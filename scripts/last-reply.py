@@ -1,27 +1,31 @@
-"""Print the last assistant text from a Claude Code transcript JSONL, stripped for speech.
+"""Turn Claude output into plain speech text.
 
-Usage: last-reply.py <transcript.jsonl> [max_chars]
-Cuts at the last sentence end before max_chars so speech never stops mid-word.
+Usage: last-reply.py <transcript.jsonl> [max_chars]   last assistant text from a transcript
+       last-reply.py - [max_chars]                     raw text from stdin
+Strips markdown and cuts at the last sentence end before max_chars.
 """
 import json
 import re
 import sys
 
-path = sys.argv[1]
+src = sys.argv[1]
 max_chars = int(sys.argv[2]) if len(sys.argv) > 2 else 4000
 
 last = ""
-for line in open(path, encoding="utf-8"):
-    try:
-        o = json.loads(line)
-    except ValueError:
-        continue
-    if o.get("type") != "assistant":
-        continue
-    content = o.get("message", {}).get("content", [])
-    parts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
-    if parts:
-        last = "\n".join(parts)
+if src == "-":
+    last = sys.stdin.read()
+else:
+    for line in open(src, encoding="utf-8"):
+        try:
+            o = json.loads(line)
+        except ValueError:
+            continue
+        if o.get("type") != "assistant":
+            continue
+        content = o.get("message", {}).get("content", [])
+        parts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
+        if parts:
+            last = "\n".join(parts)
 
 s = re.sub(r"```.*?```", " code omitted. ", last, flags=re.S)
 s = re.sub(r"`[^`]*`", "", s)

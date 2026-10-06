@@ -52,7 +52,8 @@ Read everything. Write only drafts:
 `/brief` morning brief · `/inbox` unanswered email, drafts · `/tasks` Asana
 by urgency · `/client <name>` one client's status with sources · `/repo
 <name>` one repo's status · `/review <repo> [route]` review or refine a page
-in any project, fixes as a PR there. All read-only unless stated.
+in any project · `/fix <repo> <ask>` code change in any project, delivered as
+a PR there. All read-only unless stated.
 
 ## Voice
 
