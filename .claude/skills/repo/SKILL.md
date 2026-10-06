@@ -5,17 +5,19 @@ description: Status of one HiddenGem repo. Use when AnhTuan names a repo or site
 
 Argument: a repo name, possibly partial.
 
-1. Read `registry/projects.md`. If the generated-on date is older than 14
-   days, run `scripts/refresh-registry.sh` first (read-only against repos).
+1. Read `registry/projects.md` for the canonical path and `registry/stack.md`
+   for framework, dev command, build command and deploy rule. If the
+   generated-on date in `projects.md` is older than 14 days, run
+   `scripts/refresh-registry.sh` first (read-only against repos).
 2. Match the name. Several matches: list them and ask which. None: say so and
    show the nearest names.
 3. At the canonical local path: `git status --short`, `git branch --show-current`,
    `git log -3 --format='%cs %s'`. Quote the path; many contain emoji or
    trailing spaces.
 4. `gh pr list --repo <owner/name> --state open`.
-5. Netlify: last production deploy via the deploy-services reader, if the site
-   is on Netlify. Skip silently if no site matches.
+5. Netlify: find the site in `registry/clients.md` (or by name in the Netlify
+   reader) and fetch the last production deploy. Skip silently if none.
 6. Report: path, branch, uncommitted files, last three commits, open PRs, last
-   deploy. Flag duplicate clones from the registry notes.
+   deploy, dev command. Flag duplicate clones from the registry notes.
 
 Read only. Never commit, push, or merge from this skill.

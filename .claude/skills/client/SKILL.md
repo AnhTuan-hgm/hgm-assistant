@@ -5,16 +5,19 @@ description: Status of one HiddenGem client with sources. Use when AnhTuan names
 
 Argument: a client name, possibly partial.
 
-1. Resolve the name against
-   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/client-roster.md`.
-   No match: list the three nearest roster names and stop. Do not guess.
-2. Pull, in this order, and skip any source that errors (say which):
-   - Supabase project `iymhjrmmgwrxdggcvmjn`: the client's row and any
-     onboarding questionnaire. Use `list_tables` first, then a read-only
+1. Resolve the name in `registry/clients.md` (status, Asana gids, Supabase id,
+   Netlify sites, repos). No match: list the three nearest names and stop.
+   Do not guess.
+2. For brand, goals, account manager and Drive doc ids read the roster memory
+   at `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/client-roster.md`.
+3. Pull live, in this order, skipping any source that errors (say which):
+   - Asana: open tasks in the client's Management (or Onboarding) project gid
+     via `search_tasks`; the five most recent stories if something looks stuck.
+   - Supabase project `iymhjrmmgwrxdggcvmjn`: the client's row by id, read-only
      `execute_sql` select. Never write.
-   - Google Drive: the Master Brand and Overview docs named in the roster.
-   - Asana: open tasks mentioning the client, via `search_tasks`.
-   - Registry: the client's repo row in `registry/projects.md`, plus last
-     Netlify deploy if a site exists.
-3. Answer: what the client is, current goals, what is open, what is blocked,
-   last deploy. Every line names its source and as-of time.
+   - Netlify: last production deploy for each listed site via the
+     deploy-services reader.
+   - Google Drive: the Master Brand and Overview docs named in the roster,
+     only when the question is about brand or copy.
+4. Answer: what the client is, status, current goals, what is open, what is
+   blocked, last deploy. Every line names its source and as-of time.
