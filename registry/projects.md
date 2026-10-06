@@ -6,6 +6,7 @@ rerun the script. Canonical path = clone with the newest commit. Worktrees
 
 | Repo | Canonical local path | Last commit | CLAUDE.md | Notes |
 | --- | --- | --- | --- | --- |
+| AnhTuan-hgm/hgm-assistant | `/Users/anhtuan/Documents/Me/Tuan Anh` | 2026-10-06 | yes |  |
 | AnhTuan-hgm/learning-dashboard | | | | not cloned (pushed 2026-06-17) |
 | AnhTuan-hgm/Stayon30a | | | | not cloned (pushed 2026-07-29) |
 | AnhTuan-hgm/TEST-HGM | | | | not cloned (pushed 2026-08-04) |
@@ -53,11 +54,10 @@ rerun the script. Canonical path = clone with the newest commit. Worktrees
 | hgmwebteam/treetop-escapes | `/Users/anhtuan/Documents/Client Websites 🚀/🧠 Ai Websites 💎/Paradise Pointe LIVE /Treetop Escape LIVE` | 2026-08-27 | yes |  |
 | hgmwebteam/VSL-LANDINGPAGE | | | | not cloned (pushed 2026-09-22) |
 | hgmwebteam/WaldenRetreats | | | | not cloned (pushed 2026-10-06) |
-| (no remote)/Tuan Anh | `/Users/anhtuan/Documents/Me/Tuan Anh` | no commits | yes |  |
 | AnhTuanBui-design/anhtuanbui.com | `/Users/anhtuan/Documents/AnhTuan/AnhTuanBui-dotcom` | no commits | no |  |
 | AnhTuanBui-design/buianhtuan-website | `/Users/anhtuan/Documents/Me/CLAUDE ME /anhtuanbui_website` | 2026-06-29 | yes | duplicate clones: `/Users/anhtuan/Documents/Me/CLAUDE ME 🏠/business_website/buianhtuan-website` |
 | AnhTuanBui-design/learning-dashboard | `/Users/anhtuan/Documents/Me/📚 Claude Theory Small/Useful websites/Git-anhtuan/learning-dashboard` | 2026-06-17 | yes |  |
 | AnhTuanBui-design/PERONSAL-1- | `/Users/anhtuan/Documents/Me/Personal 1/PERONSAL 1 ` | 2026-06-14 | no |  |
 | hiddengem-webteam/Clone-Website | `/Users/anhtuan/Documents/GitHub/Clone-Website` | no commits | no |  |
 
-Rows: 53. Local clones: 32. Remote repos: 47.
+Rows: 53. Local clones: 32. Remote repos: 48.
