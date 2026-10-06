@@ -15,8 +15,10 @@ Argument: a repo name, possibly partial.
    `git log -3 --format='%cs %s'`. Quote the path; many contain emoji or
    trailing spaces.
 4. `gh pr list --repo <owner/name> --state open`.
-5. Netlify: find the site in `registry/clients.md` (or by name in the Netlify
-   reader) and fetch the last production deploy. Skip silently if none.
+5. Netlify: find the site id in `registry/clients.md` (or search by name with
+   the project reader `get-projects`), then `get-project` with the site id;
+   `currentDeploy` holds the last production deploy id and state. Skip
+   silently if no site matches.
 6. Report: path, branch, uncommitted files, last three commits, open PRs, last
    deploy, dev command. Flag duplicate clones from the registry notes.
 

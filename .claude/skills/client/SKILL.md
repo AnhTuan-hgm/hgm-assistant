@@ -15,8 +15,10 @@ Argument: a client name, possibly partial.
      via `search_tasks`; the five most recent stories if something looks stuck.
    - Supabase project `iymhjrmmgwrxdggcvmjn`: the client's row by id, read-only
      `execute_sql` select. Never write.
-   - Netlify: last production deploy for each listed site via the
-     deploy-services reader.
+   - Netlify: for each listed site call the project reader `get-project` with
+     the site id; `currentDeploy.currentDeploy.id` and state are the last
+     production deploy. Use the deploy reader `get-deploy` with that id only
+     when the date or commit matters.
    - Google Drive: the Master Brand and Overview docs named in the roster,
      only when the question is about brand or copy.
 4. Answer: what the client is, status, current goals, what is open, what is
