@@ -4,7 +4,7 @@
 # or whenever the API call fails (quota, network). Failures are logged to $TMPDIR/hgm-speak.log.
 #
 # Env knobs: VOICE=off mutes. SPEAK_MAX_CHARS caps spoken text (default 1200, sentence-aware).
-# ELEVEN_VOICE_ID picks the voice (default River). ELEVEN_MODEL picks the model (default eleven_flash_v2_5).
+# ELEVEN_VOICE_ID picks the voice (default Sarah). ELEVEN_MODEL picks the model (default eleven_flash_v2_5).
 # VOICE_NAME picks the macOS fallback voice.
 # ponytail: whole reply in one request then afplay; chunk by sentence and stream when first-word latency matters.
 [ "${VOICE:-on}" = "off" ] && exit 0
@@ -28,7 +28,7 @@ speak_local() {
   tmp="$(mktemp -t hgm-speak).mp3"
   body="$(python3 -I -c 'import sys,json; print(json.dumps({"text": sys.argv[1], "model_id": sys.argv[2]}))' "$text" "${ELEVEN_MODEL:-eleven_flash_v2_5}")"
   code="$(curl -s -m 60 -o "$tmp" -w '%{http_code}' \
-    -X POST "https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_VOICE_ID:-SAz9YHcvj6GT2YYXdXww}?output_format=mp3_44100_128" \
+    -X POST "https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_VOICE_ID:-EXAVITQu4vr4xnSDxMaL}?output_format=mp3_44100_128" \
     -H "xi-api-key: $key" -H "Content-Type: application/json" --data-binary "$body" || echo 000)"
   if [ "$code" = "200" ] && [ -s "$tmp" ]; then
     afplay "$tmp"

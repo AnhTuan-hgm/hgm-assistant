@@ -57,7 +57,7 @@ in any project, fixes as a PR there. All read-only unless stated.
 ## Voice
 
 Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook). It uses
-ElevenLabs (Flash v2.5, voice River) when the API key is in macOS Keychain
+ElevenLabs (Flash v2.5, voice Sarah) when the API key is in macOS Keychain
 under service `elevenlabs-api-key`, and falls back to macOS `say` if the key is
 missing or the call fails. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes. `SPEAK_MAX_CHARS` caps speech (default 1200).
