@@ -1,0 +1,1635 @@
+{
+ "clients": [
+  {
+   "name": "Evergreen Cabins",
+   "website": "evergreencabins.co",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "evergreen-cabins",
+   "asana": {
+    "management": "1208809094103718",
+    "handover": "1211292796223772",
+    "onboarding": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Handover project exists alongside active Management; treated as AM handover, not churn."
+  },
+  {
+   "name": "Stay With Branch",
+   "website": "staywithbranch.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "stay-with-branch",
+   "asana": {
+    "onboarding": "1209354643713080",
+    "management": "1209637535835391",
+    "handover": "1218751560620158",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "The Cohost Company",
+   "website": "thecohostcompany.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "the-cohost-company",
+   "asana": {
+    "onboarding": "1209401227320934",
+    "management": "1209629839293771",
+    "website_build": "1217225916047878",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [],
+   "repos": [
+    "hgmwebteam/cohost"
+   ],
+   "confidence": "high",
+   "notes": "Repo cloned locally but no Netlify site in the input; site may be deployed elsewhere or not yet live."
+  },
+  {
+   "name": "FLOHOM",
+   "website": "flohom.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "flohom",
+   "asana": {
+    "management": "1209949000334704",
+    "website_build": "1217241446383369",
+    "onboarding": "",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "flohom-ai-hgm",
+     "url": "https://flohom.com",
+     "id": "c538889f-d827-415e-8545-55f1976b26ce"
+    },
+    {
+     "site": "flohomlandingpage",
+     "url": "https://bio.goflohom.com",
+     "id": "3bf2a5ff-ed99-4258-97c2-a775a3b56f20"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/flohom",
+    "hgmwebteam/flohom-landing-page"
+   ],
+   "confidence": "high",
+   "notes": "No Onboarding project in Asana (predates the template)."
+  },
+  {
+   "name": "Treetop Escapes",
+   "website": "enjoyuniquestays.com/treetop-escapes (own site coming)",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "treetop-escapes",
+   "asana": {
+    "onboarding": "1209536549715542",
+    "management": "1209977735139843",
+    "website_build": "1217228104452040",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "treetop-escapes-hgm-ai",
+     "url": "https://staytreetopescapes.com",
+     "id": "0781c1f6-cdce-4c3f-a77a-cc23daff4224"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/treetop-escapes"
+   ],
+   "confidence": "high",
+   "notes": "Roster still lists the enjoyuniquestays.com URL; Netlify serves staytreetopescapes.com."
+  },
+  {
+   "name": "Paradise Pointe",
+   "website": "enjoyuniquestays.com/paradise-pointe",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "paradise-pointe",
+   "asana": {
+    "onboarding": "1209536549715546",
+    "management": "1209977735139847",
+    "website_build": "1217236731022104",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "paradise-pointe-hgm-ai",
+     "url": "https://stayparadisepointe.com",
+     "id": "a025c2b1-ebbe-4d9d-85af-fc8100ba4f60"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/paradise-pointe",
+    "hgmwebteam/Paradise-Point---Landing-Page"
+   ],
+   "confidence": "high",
+   "notes": "Roster still lists the enjoyuniquestays.com URL; Netlify serves stayparadisepointe.com."
+  },
+  {
+   "name": "Asheville River Cabins",
+   "website": "ashevillerivercabins.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "asheville-river-cabins",
+   "asana": {
+    "onboarding": "1209485425467692",
+    "management": "1209740970862779",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [
+    {
+     "site": "ashevillerivercabinslandingpage",
+     "url": "http://ashevillerivercabinslandingpage.netlify.app",
+     "id": "f68bc612-3b47-4519-9a1a-898863d69617"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/Asheville-River-Cabins"
+   ],
+   "confidence": "high",
+   "notes": "Roster says web N (Megan owns WordPress); the Netlify site and repo are a landing page, not the main site."
+  },
+  {
+   "name": "Green Springs Inn",
+   "website": "greenspringsinn.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "green-springs-inn",
+   "asana": {
+    "onboarding": "1209527398893364",
+    "management": "1209845084100291",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Myrinn",
+   "website": "sarazona.host (makeshift, rebrand in progress)",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "myrinn",
+   "asana": {
+    "onboarding": "1210068615428513",
+    "management": "1210650921340979",
+    "handover": "1218752051524730",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Parker Reserve",
+   "website": "parkerhouseohio.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "parker-reserve",
+   "asana": {
+    "onboarding": "1209884978065581",
+    "management": "1210355927295451",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Three Suns Cabins",
+   "website": "threesunscabins.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "three-suns-cabins",
+   "asana": {
+    "onboarding": "1210035161704550",
+    "management": "1210317566073817",
+    "handover": "1211057928144280, 1218696104902028",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Two Handover projects; both gids listed."
+  },
+  {
+   "name": "Nature Nooks Acadia",
+   "website": "naturenooksacadia.com (booking saltairmaine.com)",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "nature-nooks-acadia",
+   "asana": {
+    "onboarding": "1210092476650987",
+    "management": "1210478033973775",
+    "handover": "1218627700086645",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Asana Management/Handover are named 'Nature Nooks' without 'Acadia'."
+  },
+  {
+   "name": "Raven Rock Mountain",
+   "website": "ravenrockmountain.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "raven-rock-mountain",
+   "asana": {
+    "onboarding": "1210328673429534",
+    "management": "1210603150918055",
+    "handover": "1211631875796360, 1218788188167889",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Two Handover projects; both gids listed."
+  },
+  {
+   "name": "Starlight Haven",
+   "website": "visitstarlight.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "starlight-haven-weiss-lake",
+   "asana": {
+    "onboarding": "1210584334026590",
+    "management": "1210650922668279",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Only the Supabase id slug says 'weiss-lake'; the record itself is named 'Starlight Haven' with location 'AR & AL', so it already covers both sites. No separate Hot Springs record."
+  },
+  {
+   "name": "Inspired Retreats",
+   "website": "stayinspiredretreats.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "inspired-retreats",
+   "asana": {
+    "onboarding": "1211045270567216",
+    "management": "1211495147354586",
+    "website_build": "1211913759850613, 1217236731276880",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "inspired-retreats-hgm",
+     "url": "https://stayinspiredretreats.com",
+     "id": "e6eeced5-0f1a-46f6-9cc1-dab24b7b6090"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/inspired-retreats"
+   ],
+   "confidence": "high",
+   "notes": "Two Website Build projects (original + AI); repo not cloned locally."
+  },
+  {
+   "name": "Stay Saluda NC",
+   "website": "staysaluda.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "stay-saluda-nc",
+   "asana": {
+    "onboarding": "1211045270567212",
+    "management": "1211495151079859",
+    "website_build": "1211862595011109, 1217236730972545",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "stay-saluda-hgm-ai",
+     "url": "https://staysaluda.com",
+     "id": "31dc3676-239c-460d-b9ac-0b8b014ea7ec"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/stay-saluda"
+   ],
+   "confidence": "high",
+   "notes": "Two Website Build projects (original + AI)."
+  },
+  {
+   "name": "Hiawassee Glamping",
+   "website": "hiawasseeglamping.com (Lodgify)",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "hiawassee-glamping",
+   "asana": {
+    "onboarding": "1211035176811817",
+    "management": "1211355167378240",
+    "website_build": "1211913759850617",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Website Build project exists but no Netlify site or repo found; roster says site not live yet."
+  },
+  {
+   "name": "Away2PA",
+   "website": "away2pa.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "away2pa",
+   "asana": {
+    "onboarding": "1211481764951260",
+    "management": "1211711374148079",
+    "website_build": "1211913760022676",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Website Build project exists but no Netlify site or repo found."
+  },
+  {
+   "name": "StayLuxe Vacations",
+   "website": "",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "stayluxe",
+   "asana": {
+    "onboarding": "1212174979118995",
+    "management": "1212679308918467",
+    "website_build": "1211913760022687",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Supabase and Asana use 'StayLuxe' without 'Vacations'; Website Build project exists but no site or repo."
+  },
+  {
+   "name": "Home Base BnBs",
+   "website": "homebasebnbs.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "home-base",
+   "asana": {
+    "onboarding": "1211784582543847",
+    "management": "1212211511124455",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Supabase and Asana Onboarding use 'Home Base' without 'BnBs'."
+  },
+  {
+   "name": "Endless Stays",
+   "website": "",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "endless-stays",
+   "asana": {
+    "onboarding": "1212453095627115",
+    "management": "1213084532280295",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Stay On 30A",
+   "website": "stayon30a.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "stay-on-30a",
+   "asana": {
+    "onboarding": "1212608296019006",
+    "management": "1213084693937901",
+    "website_build": "1212673821472196, 1217225916916878",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "stay-on-30a-hgm",
+     "url": "https://stayon30a.com",
+     "id": "bac57541-b026-4fc7-9672-49900e7b8b92"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/stay-on-30a",
+    "AnhTuan-hgm/Stayon30a"
+   ],
+   "confidence": "high",
+   "notes": "AnhTuan-hgm/Stayon30a is an older uncloned copy (pushed 2026-07-29); hgmwebteam/stay-on-30a is canonical."
+  },
+  {
+   "name": "AwayFrames",
+   "website": "awayframes.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "awayframes",
+   "asana": {
+    "onboarding": "1212712577480496",
+    "management": "1213102240795588",
+    "website_build": "1212749974270929, 1217236729996149",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [],
+   "repos": [
+    "hgmwebteam/awayframes"
+   ],
+   "confidence": "high",
+   "notes": "Repo cloned but no Netlify site in the input; AI Website Build still has 10 open tasks."
+  },
+  {
+   "name": "Red White & Blue Views",
+   "website": "redwhiteandblueviews.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "red-white-blue-views",
+   "asana": {
+    "onboarding": "1213201419977646",
+    "management": "1213234399717728",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Bison Ridge Retreat",
+   "website": "bisonridgeretreat.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "bison-ridge-retreat",
+   "asana": {
+    "onboarding": "1213661390751558",
+    "management": "1214061155098832",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "American River Resort",
+   "website": "americanriverresort.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "american-river-resort",
+   "asana": {
+    "onboarding": "1213726138191286",
+    "management": "1213737240882936",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Tàberg Falls",
+   "website": "tabergfalls.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "t-berg-falls",
+   "asana": {
+    "onboarding": "1214766620434438",
+    "management": "1215777125192350",
+    "website_build": "1213600582285111",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "tabergfalls",
+     "url": "https://tabergfalls.com",
+     "id": "fef1e128-e89d-40f1-b6ae-fbc8d3abdd28"
+    },
+    {
+     "site": "lucent-moonbeam-beaad7",
+     "url": "https://gpt.tabergfalls.com",
+     "id": "e974b0b7-0227-4904-9e0f-de6466eb1967"
+    },
+    {
+     "site": "taberg-falls-landing-page",
+     "url": "https://bio.tabergfalls.com",
+     "id": "cfeb1c8a-b7e3-4f0e-8bdf-9e6e32ba2c96"
+    },
+    {
+     "site": "tabergfallslandingpage",
+     "url": "http://tabergfallslandingpage.netlify.app",
+     "id": "51facd67-3b05-40cd-9f7b-fb0b7e4b31ee"
+    },
+    {
+     "site": "tabergfalls-3d-villa",
+     "url": "http://tabergfalls-3d-villa.netlify.app",
+     "id": "108f6007-a055-47ea-a646-0b908770fbbb"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/taberg-falls",
+    "hgmwebteam/Taberg-Falls-Landing-Page",
+    "hgmwebteam/taberg-falls-lp",
+    "hgmwebteam/tabergfalls-3d-villa"
+   ],
+   "confidence": "high",
+   "notes": "lucent-moonbeam-beaad7 matched by its gpt.tabergfalls.com domain; two landing-page sites and two landing-page repos look like duplicates."
+  },
+  {
+   "name": "Ponderosa Pines Resort",
+   "website": "ponderosapinesresort.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "ponderosa-pines-resort",
+   "asana": {
+    "onboarding": "1214961530394246",
+    "management": "1215631328596377",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Stay Southern Illinois",
+   "website": "southernilcabins.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "stay-southern-illinois",
+   "asana": {
+    "onboarding": "1214257959704313",
+    "management": "1215002006522838",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Oak & Ember",
+   "website": "stayoakandember.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "oak-ember",
+   "asana": {
+    "onboarding": "1214449737185477",
+    "management": "1216399808069476",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "The Outpost Grand Canyon",
+   "website": "outpostgrandcanyon.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "the-outpost",
+   "asana": {
+    "onboarding": "1214425867317768",
+    "management": "1215178803283489",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Supabase and Asana use 'The Outpost' without 'Grand Canyon'; same owner as Ponderosa Pines."
+  },
+  {
+   "name": "Selah Place",
+   "website": "selah.place",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "selah-place",
+   "asana": {
+    "onboarding": "1214711514606873",
+    "management": "1215810848431632",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Columbia Gorge Getaways",
+   "website": "columbiagorgegetaways.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "columbia-gorge-getaways",
+   "asana": {
+    "onboarding": "1214719249102479",
+    "management": "1216209171673332",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Best Texas Travel / River Road Cabins",
+   "website": "besttexastravel.com, riverroadcabins.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "best-texas-travel",
+   "asana": {
+    "onboarding": "1214783092826666",
+    "management": "1215835197489128",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Supabase and Asana use 'Best Texas Travel' only."
+  },
+  {
+   "name": "Sunapee Stays",
+   "website": "sunapeestays.com",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "sunapee-stays",
+   "asana": {
+    "onboarding": "1214753836145309",
+    "management": "1215562411081842",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Tuxedo Falls",
+   "website": "tuxedofalls.com (ResNexus)",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "tuxedo-falls",
+   "asana": {
+    "onboarding": "1215724242861260",
+    "management": "1216607440752619",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Ridge & Falls",
+   "website": "",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "ridge-falls",
+   "asana": {
+    "onboarding": "1216521715693501",
+    "management": "1217784889891065",
+    "website_build": "1217225916608026",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "ridge-and-falls",
+     "url": "https://ridgeandfalls.com",
+     "id": "89eb273f-5fa6-4552-86d2-e1bc56a24c9d"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/ridge-and-falls"
+   ],
+   "confidence": "high",
+   "notes": "Roster says no site yet but Netlify already serves ridgeandfalls.com; repo not cloned locally."
+  },
+  {
+   "name": "Little River Landing",
+   "website": "staylittleriver.com (in dev)",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "little-river-marina",
+   "asana": {
+    "onboarding": "1217456739850400",
+    "management": "1218556297271648",
+    "website_build": "1217225916883190",
+    "handover": "",
+    "offboarding": ""
+   },
+   "netlify": [
+    {
+     "site": "little-river-landing-website",
+     "url": "https://staylittleriver.com",
+     "id": "9243c32b-359a-4ac6-b8e3-672c9a7ec1d3"
+    },
+    {
+     "site": "littleriverlanding-landingpage",
+     "url": "https://go.staylittleriver.com",
+     "id": "53bd4a99-7a3b-401f-bda9-29317d0f538e"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/Little-River-Landing",
+    "hgmwebteam/Little-River-Landing---Landing-Page"
+   ],
+   "confidence": "medium",
+   "notes": "Supabase record is 'Little River Marina' (status onboarding, phase 0) - inferred to be the same client under its pre-brand name; Management project is in the HiddenGem Team, not Clients."
+  },
+  {
+   "name": "North Star Lodge & Resort",
+   "website": "",
+   "status": "current",
+   "in_roster": true,
+   "supabase_id": "b84694b6-1510-4d17-b3b7-82efe1209497",
+   "asana": {
+    "onboarding": "1217545197213638",
+    "management": "1218396037933897",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [
+    {
+     "site": "northstarlandingpage",
+     "url": "http://northstarlandingpage.netlify.app",
+     "id": "eae47cfd-6ec7-4665-a14a-42a26390fce4"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/North-Star-Lodge-Resort"
+   ],
+   "confidence": "medium",
+   "notes": "Supabase name is 'North Star Resort & Lodge' (status onboarding) and Asana Onboarding is just 'North Star'; the Netlify landing page could instead belong to the offboarded North Star Nature Suites."
+  },
+  {
+   "name": "Treetop Hideaways",
+   "website": "timberroot.com/chattanooga/treetop-hideaways",
+   "status": "onboarding",
+   "in_roster": true,
+   "supabase_id": "5a4a7c6f-69b0-4eab-a9ac-6c9ce4f2c574",
+   "asana": {
+    "onboarding": "1213597733788889",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Onboarding project has 0 open tasks yet no Management project; roster still says onboarding in progress."
+  },
+  {
+   "name": "Walden Retreats",
+   "website": "waldenretreats.com",
+   "status": "onboarding",
+   "in_roster": true,
+   "supabase_id": "299b4f52-407d-4baf-96da-d24a156c4dac",
+   "asana": {
+    "onboarding": "1218540538270117",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [
+    "hgmwebteam/WaldenRetreats"
+   ],
+   "confidence": "high",
+   "notes": "Repo pushed 2026-10-06, not cloned locally; roster says web N."
+  },
+  {
+   "name": "Glasscombe",
+   "website": "glasscombe.com",
+   "status": "onboarding",
+   "in_roster": true,
+   "supabase_id": "d9d195f7-a03d-4306-8e41-e883eabf18c5",
+   "asana": {
+    "onboarding": "1218952225044694",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [
+    "hgmwebteam/glasscombelandingpage"
+   ],
+   "confidence": "high",
+   "notes": "Supabase says tier-0 while roster says T1; landing-page repo pushed 2026-10-06, not cloned."
+  },
+  {
+   "name": "Cabin Collective",
+   "website": "zdg.bfk.mybluehost.me (temp)",
+   "status": "onboarding",
+   "in_roster": true,
+   "supabase_id": "1ab26da5-1351-4f5f-b854-609ff4048f8f",
+   "asana": {
+    "onboarding": "1219034030080347",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Casey Key Resort",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": true,
+   "supabase_id": "1d145ea4-2341-4828-988f-d1cb59b8a8a0",
+   "asana": {
+    "onboarding": "1219034017984016",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Arca Roatan",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": true,
+   "supabase_id": "0e9005ac-84e3-45db-9451-0ac265aef15f",
+   "asana": {
+    "onboarding": "",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "No Asana project at all yet; status from roster and Supabase only."
+  },
+  {
+   "name": "Big Moon Ranch",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "big-moon-ranch",
+   "asana": {
+    "onboarding": "1211373102518177",
+    "management": "1211478068778208",
+    "handover": "1211652435354085",
+    "website_build": "1211913760022668",
+    "offboarding": "1218449691563566"
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Supabase still marks it 'existing' though Asana has an Offboarding project and the roster omits it."
+  },
+  {
+   "name": "Canopy at Moody Moon Ridge",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213887774414458",
+    "offboarding": "1219034017984010",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [
+    {
+     "site": "canopy-mmr-staging",
+     "url": "http://canopy-mmr-staging.netlify.app",
+     "id": "8366beac-6aa7-4860-9a3e-32cb2c0fa719"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/Canopy"
+   ],
+   "confidence": "medium",
+   "notes": "Offboarding project is named just 'Canopy'; staging site and repo were never promoted to a live domain."
+  },
+  {
+   "name": "Cherry Treesort",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "management": "1208809520376804",
+    "offboarding": "1210432796346389",
+    "onboarding": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Train Stays",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1209140797970045",
+    "offboarding": "1211488858028703",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Offboarding project is still titled 'Offboarding Template - Train Stays'."
+  },
+  {
+   "name": "Twin Beds",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1209189180869502",
+    "handover": "1210127282797598",
+    "offboarding": "1212980390432578",
+    "management": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Offboarding project is named 'Twin beds Vacation Homes'; Handover still has 14 open tasks."
+  },
+  {
+   "name": "Stay in Nest",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1209216572215791",
+    "offboarding": "1210485048811377",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Lush Hollow",
+   "website": "",
+   "status": "unknown",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1209426797058065",
+    "management": "1210788486631068",
+    "handover": "1211968276002190",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "low",
+   "notes": "Management project exists (11 open) but client is absent from roster and Supabase and has no Offboarding project; likely churned without one."
+  },
+  {
+   "name": "Mirror Villas",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1209623229562323",
+    "offboarding": "1210451313011379",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Hillside Amble",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "handover": "1209857143467338, 1210879832628062, 1210977766278748, 1211893186259873, 1213314823483521",
+    "offboarding": "1217435575252166",
+    "onboarding": "",
+    "management": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Five Handover projects; all gids listed."
+  },
+  {
+   "name": "Havenwood Lodging",
+   "website": "",
+   "status": "handover",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "handover": "1209977590519661, 1210136058142909",
+    "onboarding": "",
+    "management": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "'Havenwood - Handover' assumed to be the same client as 'Havenwood Lodging - Handover'; no Management or Offboarding project."
+  },
+  {
+   "name": "StayDifferent",
+   "website": "",
+   "status": "handover",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1210035161704555",
+    "handover": "1211468544351187",
+    "management": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Spelled 'StayDifferent' and 'Stay Different' across projects; no Management or Offboarding project."
+  },
+  {
+   "name": "Riveria Stays",
+   "website": "",
+   "status": "handover",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "handover": "1210134260504756, 1210977766278766, 1211579173181553",
+    "onboarding": "",
+    "management": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Three Handover projects only; no Management or Offboarding project."
+  },
+  {
+   "name": "Park Ave Beach Villas",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "handover": "1210136056904269, 1210879520127700",
+    "offboarding": "1211960835882616, 1211960835882634",
+    "onboarding": "",
+    "management": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "'Park Ave' projects merged with 'Park Ave Beach Villas'; two Offboarding projects, one with 15 open tasks."
+  },
+  {
+   "name": "Notestone",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "offboarding": "1210432796346393",
+    "onboarding": "",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Only an Offboarding project exists."
+  },
+  {
+   "name": "Wildflower",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "offboarding": "1210451313011428",
+    "onboarding": "",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Only an Offboarding project exists."
+  },
+  {
+   "name": "Wanderin Star Farms",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1210627228857951",
+    "offboarding": "1217367679431350",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Offboarding project is named 'Wanderin star'."
+  },
+  {
+   "name": "Pinecone Stays",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1210643151255218",
+    "management": "1210847234826599",
+    "offboarding": "1212210546022265",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Management project still has 21 open tasks."
+  },
+  {
+   "name": "North Star Nature Suites",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1210766099101891",
+    "handover": "1211640769725085",
+    "offboarding": "1212969542885976",
+    "management": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "'North Star Nature Retreats - Onboarding' and 'NSNS - Offboarding' merged here; treated as distinct from the roster's North Star Lodge & Resort (Killington VT)."
+  },
+  {
+   "name": "Creekside Hideaway",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1210860042580387",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, 0 open tasks, absent from roster; probably a stalled or lost onboarding."
+  },
+  {
+   "name": "Yosemite Dream Stays",
+   "website": "",
+   "status": "handover",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1211079717087133",
+    "handover": "1211823548976700",
+    "website_build": "1211913760022672",
+    "management": "",
+    "offboarding": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "No Management or Offboarding project; not in roster or Supabase."
+  },
+  {
+   "name": "Casa Oso",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1211303153623080",
+    "handover": "1211652049090360",
+    "offboarding": "1213394323110470",
+    "management": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Offboarding project still has 9 open tasks."
+  },
+  {
+   "name": "Nordlys Lodging Co.",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "handover": "1211631631062362",
+    "offboarding": "1211862447945654",
+    "onboarding": "",
+    "management": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "'Nordlys - Handover' merged with 'Offboarding Template - Nordlys Lodging Co.'."
+  },
+  {
+   "name": "Reflections Resorts",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1211951654792716",
+    "website_build": "1212049137166263",
+    "management": "1212683653697366",
+    "offboarding": "1218005749942659",
+    "handover": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Named 'Reflections Resort' (singular) on Onboarding and Website Build."
+  },
+  {
+   "name": "Vinifera",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "offboarding": "1212694529071682",
+    "onboarding": "",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Only an Offboarding project exists."
+  },
+  {
+   "name": "Roundhouse Resort",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213006326272952",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, 0 open tasks, absent from roster and Supabase."
+  },
+  {
+   "name": "Dwell Luxury Rentals",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213055315019190",
+    "offboarding": "1217545224738595",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": "Offboarding project is named 'Dwell'."
+  },
+  {
+   "name": "Wauhatchie Woodlands",
+   "website": "",
+   "status": "offboarded",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213126795183513",
+    "offboarding": "1214204954909907",
+    "management": "",
+    "handover": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "high",
+   "notes": ""
+  },
+  {
+   "name": "Pine Valley Cabins",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213201397910576",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, absent from roster and Supabase."
+  },
+  {
+   "name": "Cowan Creek Lodges",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213334834382809",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, absent from roster and Supabase."
+  },
+  {
+   "name": "Edenwood NC",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213608827489867",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, absent from roster and Supabase."
+  },
+  {
+   "name": "Austin Surf Lodge",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1213887774414447",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, absent from roster and Supabase."
+  },
+  {
+   "name": "Apple Mountain Resort",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1214007959257170",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, absent from roster and Supabase."
+  },
+  {
+   "name": "Villa Destino Italy",
+   "website": "",
+   "status": "onboarding",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "1214074540056154",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [],
+   "repos": [],
+   "confidence": "medium",
+   "notes": "Onboarding project only, absent from roster and Supabase."
+  },
+  {
+   "name": "Renault Winery",
+   "website": "",
+   "status": "unknown",
+   "in_roster": false,
+   "supabase_id": "",
+   "asana": {
+    "onboarding": "",
+    "management": "",
+    "handover": "",
+    "offboarding": "",
+    "website_build": ""
+   },
+   "netlify": [
+    {
+     "site": "renault-winery-redesign",
+     "url": "http://renault-winery-redesign.netlify.app",
+     "id": "66080010-2abd-4726-aa11-bf02be92d09d"
+    }
+   ],
+   "repos": [
+    "hgmwebteam/Renault-Winery---Redesign"
+   ],
+   "confidence": "low",
+   "notes": "Appears only as a redesign site and an empty repo (no commits); likely a pitch or demo rather than a signed client."
+  }
+ ],
+ "unmatched": {
+  "asana": [
+   "[Client] - Website Build (1211375090966107): project template, not a client",
+   "[Client] - Management (1211375097289027): project template, not a client"
+  ],
+  "netlify": [
+   "docs-hgm (hgmportal.com): internal HGM portal",
+   "hiddengem-media-new (hiddengem.media): internal agency site",
+   "hiddengem-ads-reviews: internal tool",
+   "hgadsroi: internal tool",
+   "hiddengem-ai (ai.hiddengem.media): internal",
+   "hgm-industry-acumen: internal",
+   "vsllandingpage (go.hiddengem.media): internal VSL landing page",
+   "hgm-sop-preview: internal SOP preview",
+   "hiddengem-media (hiddengem-media.netlify.app): internal, old agency site",
+   "anhtuan-learning-dashboard: AnhTuan personal",
+   "aesthetic-lamington-3c0040: auto-named site, no custom domain, cannot attribute",
+   "voluble-sorbet-d2ab5b: auto-named site, no custom domain, cannot attribute",
+   "musical-zabaione-f8676f: auto-named site, no custom domain, cannot attribute"
+  ],
+  "supabase": [
+   "ABC Client (e149acfb-b103-4ec7-b84e-c1109f41d653): test record",
+   "Alicia Test (1c9aee36-c690-41b5-9783-89aede798bc5): test record",
+   "client test (d4b9a346-711e-47e6-a238-1aebaca73e22): test record",
+   "HGM TEST (hgm-test): internal test client",
+   "Enjoy Unique Stays (00af8bcd-3602-48df-8b1f-6a08ab532947): Fred Boothby portfolio parent account, not a distinct client (covers Treetop Escapes, Paradise Pointe, Inspired Retreats, Stay Saluda, Ridge & Falls, Little River Landing)"
+  ],
+  "repos": [
+   "AnhTuan-hgm/hgm-assistant: internal assistant",
+   "AnhTuan-hgm/TEST-HGM: internal test",
+   "AnhTuan-hgm/learning-dashboard: AnhTuan personal",
+   "AnhTuanBui-design/ATB2026-learning-dashboard: AnhTuan personal",
+   "AnhTuanBui-design/learning-dashboard: AnhTuan personal",
+   "AnhTuanBui-design/business_website: AnhTuan personal",
+   "AnhTuanBui-design/anhtuanbui.com: AnhTuan personal",
+   "AnhTuanBui-design/buianhtuan-website: AnhTuan personal",
+   "AnhTuanBui-design/PERONSAL-1-: AnhTuan personal",
+   "AnhTuanBui-design/Design-System---Docs: AnhTuan personal / design system docs",
+   "AnhTuanBui-design/hgm-doc: internal portal docs",
+   "hgmwebteam/hgm-doc: internal portal (hgmportal.com)",
+   "hgmwebteam/hiddengem-ai: internal",
+   "hgmwebteam/hiddengem-ai-database: internal",
+   "hgmwebteam/hiddengem-brain: internal",
+   "hgmwebteam/HiddenGem-Media: internal agency site",
+   "hgmwebteam/hgm-play: internal",
+   "hgmwebteam/hgm-training: internal",
+   "hgmwebteam/n8n-workflows: internal automation",
+   "hgmwebteam/content-studio: internal tool",
+   "hgmwebteam/Component-Library: internal component library",
+   "hgmwebteam/VSL-LANDINGPAGE: internal VSL landing page",
+   "hgmwebteam/Landing-Page-Template-: internal template",
+   "hgmwebteam/ai-assisted-website-template: internal template",
+   "hgmwebteam/ai-website-template-guesty: internal template",
+   "hgmwebteam/ai-website-template-hostaway: internal template",
+   "hgmwebteam/ai-website-template-hostaway-pms: internal template",
+   "hgmwebteam/Ai-website-01: internal AI website experiment",
+   "hiddengem-webteam/Clone-Website: internal experiment, no commits"
+  ]
+ },
+ "verify_missing": []
+}

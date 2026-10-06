@@ -97,3 +97,21 @@ read, and a spoken reply.
 Natural TTS, dedicated talking AI screen app on the Claude Agent SDK,
 scheduled brief, Google Chat, Notion, screen/audio capture pipeline,
 code-across-repos and client-knowledge phases.
+
+## Phase 2 (added 2026-10-06, evening)
+
+- `registry/stack.md` and `registry/data/stack.json`: framework, CMS, hosting,
+  dev and build commands, deploy rule and integrations for all 25 local clones.
+  Produced by a 12-agent workflow with an adversarial verification pass.
+- `registry/clients.md` and `registry/data/clients.json`: 79 clients joined
+  across the roster, Supabase `clients`, 180 Asana projects, 32 Netlify sites
+  and the repo list, with unmatched internal items listed separately.
+- `/fix <repo> <ask>`: code change in any project delivered as a PR there.
+- `/client` and `/repo` read the new pages first, then fetch live data.
+- Unattended spoken brief: `scripts/morning-brief.sh` runs `claude -p` with the
+  connectors and speaks the result; `scripts/install-brief-schedule.sh`
+  installs the 08:00 Mon-Fri launchd job and is run by AnhTuan.
+- Playback is serialised: a new reply stops the previous one.
+- Notion confirmed unused. Google Chat still needs enabling on the Google side.
+- Duplicate clone of awayframes moved to Trash; three duplicates with unsaved
+  work (Ai-website-01, stay-saluda, taberg-falls) left for AnhTuan.
