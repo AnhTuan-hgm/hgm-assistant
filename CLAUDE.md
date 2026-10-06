@@ -56,10 +56,15 @@ in any project, fixes as a PR there. All read-only unless stated.
 
 ## Voice
 
-Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook, macOS
-`say`). `VOICE=off claude` silences it; `VOICE_NAME=Daniel` picks a voice.
-AnhTuan talks in through Wispr Flow dictation. Keep spoken replies short:
-answer first, lists of at most five items, no tables unless asked.
+Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook). It uses
+ElevenLabs (Flash v2.5, voice River) when the API key is in macOS Keychain
+under service `elevenlabs-api-key`, and falls back to macOS `say` if the key is
+missing or the call fails. Failures log to `$TMPDIR/hgm-speak.log`.
+`VOICE=off claude` mutes. `SPEAK_MAX_CHARS` caps speech (default 1200).
+`ELEVEN_VOICE_ID` and `ELEVEN_MODEL` swap voice and model. Free tier is
+10,000 credits a month, so keep spoken replies short: answer first, lists of
+at most five items, no tables unless asked. Never write the key into a file.
+AnhTuan talks in through Wispr Flow dictation.
 
 ## Project facts for agents
 

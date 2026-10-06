@@ -17,6 +17,7 @@ missing; never fall back to memory silently.
 | Netlify | tools present | Deploy status for client sites. Reader tools only. |
 | Notion | tools present, use unconfirmed | Not wired into skills until AnhTuan confirms it is used. |
 | Canva, Figma, Higgsfield, Lead Connector | tools present | Design and marketing tooling; not daily ops. |
+| ElevenLabs (TTS) | key in Keychain `elevenlabs-api-key`, `GET /v1/user/subscription` ok 2026-10-06 | Free tier, 10,000 credits/month, resets 2026-11-06. Used by `scripts/speak-reply.sh`. |
 | GitHub (`gh`) | logged in as `AnhTuan-hgm`, member of `hgmwebteam` | `AnhTuanBui-design` repos reachable. `hiddengem-webteam/Clone-Website` is not. |
 
 ## Broken

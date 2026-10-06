@@ -1,10 +1,17 @@
-"""Print the last assistant text from a Claude Code transcript JSONL, stripped for speech."""
+"""Print the last assistant text from a Claude Code transcript JSONL, stripped for speech.
+
+Usage: last-reply.py <transcript.jsonl> [max_chars]
+Cuts at the last sentence end before max_chars so speech never stops mid-word.
+"""
 import json
 import re
 import sys
 
+path = sys.argv[1]
+max_chars = int(sys.argv[2]) if len(sys.argv) > 2 else 4000
+
 last = ""
-for line in open(sys.argv[1], encoding="utf-8"):
+for line in open(path, encoding="utf-8"):
     try:
         o = json.loads(line)
     except ValueError:
@@ -23,4 +30,9 @@ s = re.sub(r"https?://\S+", "link", s)
 s = re.sub(r"[#*_>|~]+", " ", s)
 s = re.sub(r"^\s*[-+]\s+", "", s, flags=re.M)
 s = re.sub(r"[ \t]+", " ", s).strip()
-print(s[:4000])
+
+if len(s) > max_chars:
+    cut = s[:max_chars]
+    end = max(cut.rfind(". "), cut.rfind(".\n"), cut.rfind("? "), cut.rfind("! "))
+    s = cut[: end + 1] if end > max_chars // 2 else cut
+print(s)
