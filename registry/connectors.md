@@ -1,0 +1,33 @@
+# Connectors
+
+State as verified on 2026-10-06. Re-verify before relying on a row older than
+a few weeks. When a connector errors, report the error text and say what is
+missing; never fall back to memory silently.
+
+## Working
+
+| Connector | Verified by | Notes |
+| --- | --- | --- |
+| Asana | `get_me` returned user and workspace | Read freely. Write only on explicit yes. |
+| Google Calendar | `list_calendars` returned 11 team calendars | All America/Toronto. |
+| Gmail | tools present, untested this session | Create drafts only. Never `send_message`. |
+| Google Drive | tools present, untested this session | Client Master Brand and Overview docs live here. |
+| Wispr Flow | `get_account_info` returned AnhTuan Bui | Meeting transcripts and scratchpad notes. Timestamps are UTC; convert to Toronto. |
+| Supabase | tools present | HGM Portal data in project `iymhjrmmgwrxdggcvmjn`. Read only. |
+| Netlify | tools present | Deploy status for client sites. Reader tools only. |
+| Notion | tools present, use unconfirmed | Not wired into skills until AnhTuan confirms it is used. |
+| Canva, Figma, Higgsfield, Lead Connector | tools present | Design and marketing tooling; not daily ops. |
+| GitHub (`gh`) | logged in as `AnhTuan-hgm`, member of `hgmwebteam` | `AnhTuanBui-design` repos reachable. `hiddengem-webteam/Clone-Website` is not. |
+
+## Broken
+
+| Connector | Error | Fix |
+| --- | --- | --- |
+| Google Chat | `Chat MCP access is not enabled for this project.` | Enable Chat API access on the Google Cloud project behind the connector. Until then skip chat in `brief` and `inbox`. |
+| figma-local | `ECONNREFUSED` | Figma desktop app not running or local MCP off. |
+
+## Needs sign-in (claude.ai connector settings)
+
+Airtable, Fireflies, Google Docs, Google Sheets, Google Slides, QuickBooks,
+Meta, Stripe, Vercel, Zapier, n8n, WordPress.com, Slack, Linear, HubSpot,
+Klaviyo, Ahrefs, Amplitude, Similarweb, Supermetrics.
