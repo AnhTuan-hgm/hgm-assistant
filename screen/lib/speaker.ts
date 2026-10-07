@@ -20,6 +20,9 @@ export class Speaker {
 
   constructor(private opts: Opts) {}
 
+  /** True while a sentence is queued, loading or playing. */
+  get busy() { return this.pending > 0 || this.playing }
+
   push(text: string) {
     this.buffer = stripListMarkers(this.buffer + text)
     const { sentences, rest } = takeSentences(this.buffer)
@@ -61,7 +64,8 @@ export class Speaker {
     this.pending += 1
     // The fetch starts as soon as one of the MAX_IN_FLIGHT slots is free (prefetch: the next sentences load while
     // this one plays); playback waits for its turn in the chain. A non-200, a network error and a body cut off
-    // mid-read (the route times out after 20 s, even after a 200) all end in null: the browser voice speaks it.
+    // mid-read (the route times out after 20 s, even after a 200) all end in null, after one console.warn: the
+    // browser voice speaks it. A stop() abort is not a failure and stays silent.
     const audio = new Promise<Blob | null>((resolve) => {
       const start = () => {
         this.inFlight += 1
@@ -71,8 +75,14 @@ export class Speaker {
           body: JSON.stringify({ text: sentence }),
           signal,
         })
-          .then((r) => (r.ok ? r.blob() : null))
-          .catch(() => null)
+          .then((r) => {
+            if (!r.ok) throw new Error(`status ${r.status}`)
+            return r.blob()
+          })
+          .catch((e: Error) => {
+            if (!signal.aborted) console.warn('[speaker] /api/tts failed, using the browser voice:', e.message)
+            return null
+          })
           .then((blob) => {
             if (!signal.aborted) {
               // a live fetch hands its slot to the oldest waiting chunk; after stop() the counters were reset
@@ -85,24 +95,33 @@ export class Speaker {
       if (this.inFlight < MAX_IN_FLIGHT) start()
       else this.waiting.push(start)
     })
-    this.queue = this.queue.then(async () => {
-      if (signal.aborted) return
-      const blob = await audio
-      if (signal.aborted) return
-      if (!this.playing) {
-        this.playing = true
-        this.opts.onStart()
-      }
-      if (blob) await this.playBlob(blob, signal)
-      else await this.speakFallback(sentence, signal)
-      if (signal.aborted) return // stop() has already reset the counters; this clip is not part of them
-      this.pending -= 1
-      if (this.pending <= 0 && this.playing) {
-        this.playing = false
-        this.pending = 0
-        this.opts.onEnd()
-      }
-    })
+    // A throwing callback or browser voice must not strand the chain: the finally keeps pending honest, the catch
+    // keeps the next sentence playing.
+    this.queue = this.queue
+      .then(async () => {
+        if (signal.aborted) return
+        const blob = await audio
+        if (signal.aborted) return
+        try {
+          if (!this.playing) {
+            this.playing = true
+            this.opts.onStart()
+          }
+          if (blob) await this.playBlob(blob, signal)
+          else await this.speakFallback(sentence, signal)
+        } finally {
+          if (!signal.aborted) {
+            // after stop() the counters were reset; this clip is not part of them
+            this.pending -= 1
+            if (this.pending <= 0 && this.playing) {
+              this.playing = false
+              this.pending = 0
+              this.opts.onEnd()
+            }
+          }
+        }
+      })
+      .catch(console.error)
   }
 
   private playBlob(blob: Blob, signal: AbortSignal) {
@@ -110,6 +129,7 @@ export class Speaker {
       const url = URL.createObjectURL(blob) // made at play time, so a clip that never plays leaves nothing to revoke
       const el = new Audio(url)
       const done = () => {
+        signal.removeEventListener('abort', done)
         el.pause()
         URL.revokeObjectURL(url)
         resolve()
@@ -127,6 +147,7 @@ export class Speaker {
       const u = new SpeechSynthesisUtterance(text)
       this.utterance = u // held while it speaks: Chrome can garbage-collect an unreferenced one and never fire onend
       const done = () => {
+        signal.removeEventListener('abort', done)
         if (this.utterance === u) this.utterance = null
         resolve()
       }
