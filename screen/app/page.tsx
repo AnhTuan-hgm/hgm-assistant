@@ -35,7 +35,9 @@ export default function Page() {
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
+  const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
+  const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
 
   // Session and event stream.
   useEffect(() => {
@@ -52,7 +54,12 @@ export default function Page() {
         return r.json()
       })
       .then(({ session: id }: { session: string }) => {
-        if (cancelled) return
+        if (cancelled) {
+          // This run was torn down before its session came back (strict mode runs the effect twice in dev). Nobody
+          // will use that session, so close its brain now instead of leaving it to the idle timer.
+          fetch('/api/session', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: id }) }).catch(() => {})
+          return
+        }
         es = new EventSource(`/api/events?session=${id}`)
         // The brain joins the stream only when the GET handler runs, so sending waits until the stream is open.
         es.onopen = () => {
@@ -69,16 +76,19 @@ export default function Page() {
             })
             if (!muted.current) speaker.current?.push(ev.text)
           } else if (ev.type === 'turn_end') {
+            turnSeq.current += 1
             turnOpen.current = false
             muted.current = false
             speaker.current?.flush()
             // A turn with nothing speakable never fires onStart or onEnd, so nothing else would clear "thinking".
             if (!speaker.current?.busy) setStatus(keepListening('idle'))
           } else if (ev.type === 'error') {
+            turnSeq.current += 1
             turnOpen.current = false
             muted.current = false
             setBanner(ev.message ?? 'Something went wrong')
-            setStatus(keepListening('idle'))
+            // Like turn_end: a clip that is still playing keeps the orb on speaking, and its onEnd settles it.
+            if (!speaker.current?.busy) setStatus(keepListening('idle'))
           }
         }
         es.onerror = () => setBanner('Lost the event stream. Reload the page.')
@@ -93,20 +103,27 @@ export default function Page() {
     }
   }, [])
 
+  // New text follows only while the reader is at the bottom, so scrolling up to read is not undone. A You line always
+  // brings the end into view.
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
+    const el = listRef.current
+    if (el && (pinned.current || turns[turns.length - 1]?.role === 'you')) el.scrollTo({ top: el.scrollHeight })
   }, [turns, interim])
 
   const send = useCallback(
     async (text: string) => {
       const clean = text.trim()
       if (!clean || !session) return
+      // Same rule as the press path: a reply being spoken is silenced and the rest of it stays off the speaker, so a
+      // message the brain refuses cannot let the old reply resume mid-sentence. The 200 and turn_end/error lift this.
+      if (speaker.current?.busy) muted.current = true
       speaker.current?.stop()
       setBanner('')
       const mine: Turn = { role: 'you', text: clean }
       setTurns((t) => [...t, mine])
       setStatus('thinking')
       turnOpen.current = true
+      const seq = turnSeq.current // a turn_end or error that arrives while the request is out changes it
       try {
         const r = await fetch('/api/say', {
           method: 'POST',
@@ -117,16 +134,21 @@ export default function Page() {
           muted.current = false // the brain took it: a new turn, spoken again
           return
         }
-        turnOpen.current = false
         if (r.status === 409) {
-          // The brain is still on the last turn. Take the line back by identity, not as "the last entry": text of
-          // that turn may have streamed in after our line while the request was out. Then hand the words back.
+          // The brain was on the last turn when our message arrived. If no turn_end or error has come since, that turn is
+          // still open (turnOpen is left alone) and its turn_end closes it; if one came while the request was out, there
+          // is nothing left to wait for. Take the line back by identity, not as "the last entry": text of that turn may
+          // have streamed in after our line while the request was out. Then hand the words back.
           setTurns((t) => t.filter((x) => x !== mine))
           setDraft(clean)
           setBanner('Still answering the last one. Try again in a moment.')
-        } else {
-          setBanner('Could not send that. Reload the page.')
+          const ended = turnSeq.current !== seq
+          if (ended) turnOpen.current = false
+          setStatus(keepListening(speaker.current?.busy ? 'speaking' : ended ? 'idle' : 'thinking'))
+          return
         }
+        turnOpen.current = false
+        setBanner('Could not send that. Reload the page.')
       } catch {
         turnOpen.current = false
         setBanner('Could not reach the server. Reload the page.')
@@ -139,7 +161,7 @@ export default function Page() {
   const startListening = useCallback(() => {
     if (!voiceOk || status === 'listening') return
     if (!session) {
-      setBanner(CONNECTING)
+      setBanner((b) => b || CONNECTING) // never over a banner that is already showing
       return
     }
     setBanner('')
@@ -171,9 +193,13 @@ export default function Page() {
     recognizer.current?.stop()
   }, [])
 
-  // Hold space to talk, release to send. Ignored while typing in the text box.
+  // Hold space to talk, release to send. Ignored in the text box and on any button but the mic, where Space belongs to
+  // the focused control (Tab to "New chat", Space presses it).
   useEffect(() => {
-    const typing = (e: KeyboardEvent) => (e.target as HTMLElement | null)?.tagName === 'INPUT'
+    const typing = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      return el?.tagName === 'INPUT' || !!el?.closest('button:not([data-mic])')
+    }
     const down = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || typing(e)) return
       e.preventDefault() // also for auto-repeat, or the held key scrolls the page
@@ -233,7 +259,14 @@ export default function Page() {
         </p>
       </section>
 
-      <div ref={listRef} className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-6">
+      <div
+        ref={listRef}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+        }}
+        className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-6"
+      >
         {turns.map((t, i) => (
           <p key={i} className={`my-3 whitespace-pre-wrap leading-relaxed ${t.role === 'you' ? 'text-[#8b98a5]' : 'text-[#e6edf3]'}`}>
             <span className="mr-2 text-xs uppercase tracking-wide text-[#78879a]">{t.role === 'you' ? 'You' : 'HGM'}</span>
@@ -249,7 +282,7 @@ export default function Page() {
           e.preventDefault()
           if (!draft.trim()) return
           if (!session) {
-            setBanner(CONNECTING) // keep the words: the stream is not open yet
+            setBanner((b) => b || CONNECTING) // keep the words: the stream is not open yet
             return
           }
           send(draft)
@@ -259,6 +292,7 @@ export default function Page() {
       >
         <button
           type="button"
+          data-mic=""
           onPointerDown={startListening}
           onPointerUp={stopListening}
           onPointerLeave={stopListening}

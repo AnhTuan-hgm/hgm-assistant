@@ -76,17 +76,19 @@ AnhTuan talks in through Wispr Flow dictation.
 `screen/` is the talking desk companion (Next.js, port 3100). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
-it to know the hub. Do not run the Stop hook's voice and the screen at the
-same time in one session; the screen sets `VOICE=off` for its own process.
+it to know the hub. The screen's brain runs with `VOICE=off`, so its replies
+are spoken by the page only; a separate terminal session with voice on would
+talk over it.
 
 ## Project facts for agents
 
-This repo has no UI. When a `ui-*` agent is asked to build for a HiddenGem
-project from here, it reads that project's own `CLAUDE.md` at the canonical
-path in `registry/projects.md`. Rows below are the only ones that apply here.
+This repo has no UI apart from `screen/` (see Screen above). When a `ui-*`
+agent is asked to build for a HiddenGem project from here, it reads that
+project's own `CLAUDE.md` at the canonical path in `registry/projects.md`.
+Rows below are the only ones that apply here.
 
 | fact | this project |
 | --- | --- |
 | Brand / sector / audience | HiddenGem Media; marketing for resorts, boutique hotels, glamping and lodges; internal tool for AnhTuan |
 | Design inspiration library | `~/Documents/For_You_Claude/`, outside git |
-| Dev server | none |
+| Dev server | `cd screen && npm run dev`, port 3100 (screen/ only) |

@@ -48,15 +48,24 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
 })
 `
 
-let dir, ok, exits, toolTurn
+// Fake claude that ignores SIGTERM: it prints "ready" once its handler is in place and "term" whenever SIGTERM arrives, then lives on.
+const FAKE_STUBBORN_CLAUDE = `#!/usr/bin/env node
+process.on('SIGTERM', () => console.log('term'))
+setInterval(() => {}, 1000)
+console.log('ready')
+`
+
+let dir, ok, exits, toolTurn, stubborn
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
   exits = path.join(dir, 'fake-exits') // dies at once with code 3
   toolTurn = path.join(dir, 'fake-tool-turn') // talks, calls a tool, talks again
+  stubborn = path.join(dir, 'fake-stubborn') // survives SIGTERM
   fs.writeFileSync(ok, FAKE_CLAUDE, { mode: 0o755 })
   fs.writeFileSync(exits, '#!/bin/sh\nexit 3\n', { mode: 0o755 })
   fs.writeFileSync(toolTurn, FAKE_TOOL_CLAUDE, { mode: 0o755 })
+  fs.writeFileSync(stubborn, FAKE_STUBBORN_CLAUDE, { mode: 0o755 })
   process.env.HUB_ROOT = dir
 })
 after(() => fs.rmSync(dir, { recursive: true, force: true }))
@@ -138,6 +147,23 @@ test('close() is silent and leaves no child behind', async (t) => {
   assert.throws(() => process.kill(child.pid, 0), { code: 'ESRCH' })
 })
 
+test('close() sends SIGKILL 5 s later to a child that ignores SIGTERM', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { brain } = make(t, await load(stubborn))
+  const child = brain.proc
+  t.after(() => child.kill('SIGKILL')) // whatever happens below, no stubborn child outlives the test
+  const says = (word) => new Promise((resolve) => child.stdout.on('data', (d) => String(d).includes(word) && resolve()))
+  await says('ready') // the SIGTERM handler is in place, so the kill below cannot win the race against it
+  const termed = says('term')
+  brain.close()
+  await termed // SIGTERM arrived and was ignored
+  assert.equal(child.exitCode, null)
+  assert.equal(child.signalCode, null)
+  t.mock.timers.tick(5000)
+  await once(child, 'exit', { signal: AbortSignal.timeout(3000) })
+  assert.equal(child.signalCode, 'SIGKILL')
+})
+
 test('a stale child cannot clobber its replacement after close() then ask()', async (t) => {
   const { brain, events } = make(t, await load(ok))
   const old = brain.proc
@@ -150,6 +176,33 @@ test('a stale child cannot clobber its replacement after close() then ask()', as
   assert.ok(fresh !== old && brain.proc === fresh, "the old child's late exit must not touch the new child's state")
   await done
   assert.deepEqual(events.map((ev) => ev.type), ['ready', 'delta', 'turn_end'])
+})
+
+test('brainArgs() leaves only the read tools, denies what is not pre-approved, skips local settings and keeps the hub context', async () => {
+  const { ADD_DIRS, ALLOWED_TOOLS, brainArgs } = await load(ok)
+  const args = brainArgs()
+  const after = (flag) => {
+    assert.ok(args.includes(flag), `${flag} is missing`)
+    return args[args.indexOf(flag) + 1]
+  }
+  assert.ok(!args.includes('--restricted'), '--restricted would drop CLAUDE.md, the skills and the plugins')
+  assert.equal(after('--tools'), 'Read,Grep,Glob,Skill,ToolSearch')
+  assert.equal(after('--permission-prompts'), 'none')
+  assert.equal(after('--setting-sources'), 'user,project')
+  assert.equal(after('--allowedTools'), ALLOWED_TOOLS)
+  assert.deepEqual(args.slice(args.indexOf('--add-dir') + 1, args.indexOf('--allowedTools')), ADD_DIRS)
+})
+
+test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file tool and no whole-server MCP grant', async () => {
+  const { ALLOWED_TOOLS } = await load(ok)
+  const tools = ALLOWED_TOOLS.split(',')
+  assert.ok(tools.length > 5 && tools.includes('Skill') && tools.includes('ToolSearch'), 'the list is not empty')
+  for (const tool of tools) {
+    assert.doesNotMatch(tool, /^(Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task)$/i, tool)
+    assert.doesNotMatch(tool, /^(Read|Grep|Glob)$/i, `${tool}: a bare file tool pre-approves every path`)
+    assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest/i, tool)
+    if (tool.startsWith('mcp__')) assert.equal(tool.split('__').filter(Boolean).length, 3, `${tool} must name one tool, not a whole server`)
+  }
 })
 
 test('idle timer: armed at birth, cancelled by attach(), re-armed by the last detach()', async (t) => {

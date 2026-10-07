@@ -17,14 +17,25 @@ with a live transcript. Dashboards, wake word, LAN access and writes come later.
   Tailwind. Dev server on port 3100. No database.
 - Brain: one long-lived `claude -p` process per browser session, started with
   `--input-format stream-json --output-format stream-json --verbose
-  --include-partial-messages`, working directory set to the hub root, and
-  `VOICE=off` so the Stop hook does not also speak. Allowed tools are read-only:
-  Google Calendar, Gmail search_threads and get_thread, Asana get_my_tasks,
-  get_task, get_task_stories and search_tasks, Wispr Flow, Read, Grep, Glob,
-  Skill, ToolSearch. No writes in version 1.
+  --include-partial-messages --tools Read,Grep,Glob,Skill,ToolSearch
+  --permission-prompts none --setting-sources user,project --add-dir <client
+  memory> <hub memory>`, working directory set to the hub root, and
+  `VOICE=off` so the Stop hook does not also speak. `--tools` leaves only the
+  read tools (no shell, write, web or agent tools). `--allowedTools`
+  pre-approves only these read-only connector tools: Google Calendar, Gmail
+  search_threads and get_thread, Asana get_my_tasks, get_task,
+  get_task_stories and search_tasks, Wispr Flow, plus Skill and ToolSearch.
+  `--permission-prompts none` denies every other tool call, so every MCP write
+  tool is out, and Read, Grep and Glob work only inside the hub root and the
+  two memory folders (they are deliberately not pre-approved).
+  `--setting-sources` skips `.claude/settings.local.json`, where an interactive
+  "always allow" would land. The hub CLAUDE.md, the skills and the connectors
+  stay loaded (`--restricted` would drop them). No writes in version 1.
 - Voice in: Chrome speech recognition with interim results. Hold Space or press
-  the mic button; release sends. Speaking during playback stops the audio and
-  begins a new turn. A text box is always available.
+  the mic button; release sends. Speaking during playback stops the audio at
+  once; the new turn starts once the brain has finished its current turn,
+  because the brain cannot be cancelled mid-turn yet. A text box is always
+  available.
 - Voice out: a server route streams ElevenLabs audio (Flash v2.5, voice from
   `ELEVEN_VOICE_ID`, default Sarah). The server reads the key from macOS
   Keychain (`security find-generic-password -s elevenlabs-api-key -w`) once at
@@ -46,15 +57,20 @@ text and `session_id` closing the turn. Plugin hooks emit `system`
 
 ## Components
 
-- `screen/lib/brain.ts`: spawn, line parser, per-session event emitter,
-  `ask(text)`, `close()`. Respawns on exit. Keeps `session_id`.
+- `screen/lib/brain.mjs`: spawn, per-session event emitter, `ask(text)`,
+  `close()`. Respawns on exit. Keeps `session_id`. The line parser is
+  `screen/lib/parse.mjs`.
 - `screen/lib/tts.ts`: Keychain key, ElevenLabs stream request, passthrough.
 - `screen/app/api/session/route.ts`: POST creates a session, DELETE closes it.
 - `screen/app/api/say/route.ts`: POST `{session, text}` writes a user turn.
 - `screen/app/api/events/route.ts`: GET SSE of deltas, turn end, errors.
 - `screen/app/api/tts/route.ts`: POST `{text}` returns streamed `audio/mpeg`.
-- `screen/app/page.tsx`: state machine, speech recognition, sentence splitter,
-  audio queue, transcript.
+- `screen/lib/sentences.mjs`, `screen/lib/strip.mjs`: sentence splitter and
+  markdown strip.
+- `screen/lib/speaker.ts`: audio queue.
+- `screen/lib/recognizer.ts`: speech recognition.
+- `screen/lib/guard.ts`: host guard for the API routes.
+- `screen/app/page.tsx`: state machine and transcript.
 - `screen/scripts/brain-smoke.mjs`: spawns the brain, sends "Reply with
   exactly: stream check ok", asserts the result.
 
@@ -76,7 +92,7 @@ to idle.
 
 ## Testing
 
-- `node screen/scripts/brain-smoke.mjs` passes.
+- `cd screen && npm run smoke` passes.
 - `npm run dev` in `screen/`, open http://localhost:3100, hold Space, ask
   "what is due today", hear the answer start within a few seconds, see the
   transcript fill, interrupt it mid-sentence by talking again.
@@ -86,4 +102,6 @@ to idle.
 ## Deferred
 
 Wake word, LAN access from an iPad, dashboard cards, write actions (drafts,
-Asana updates), ElevenLabs Scribe for better recognition, cloned voice.
+Asana updates), ElevenLabs Scribe for better recognition, cloned voice,
+cancelling the brain mid-turn (so that talking over a reply starts the new turn
+at once).

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
+import os from 'node:os'
 import path from 'node:path'
 import { parseLine } from './parse.mjs'
 
@@ -31,13 +32,29 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Wispr_Flow__search_calendar_events',
   'mcp__claude_ai_Wispr_Flow__search_meetings',
   'mcp__claude_ai_Wispr_Flow__search_scratchpad_notes',
-  'Read',
-  'Grep',
-  'Glob',
+  // No bare Read, Grep or Glob here: a bare name pre-approves every path. They exist through --tools and by default
+  // work only inside the hub root and --add-dir.
   'Skill',
   'ToolSearch',
 ].join(',')
+// Outside the hub root the brain may read only what the hub CLAUDE.md ("Where things are") sends it to: the client
+// memory, and the hub's own memory. Change this list together with that section.
+export const ADD_DIRS = [
+  path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory'),
+  path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-Me-Tuan-Anh/memory'),
+]
 const IDLE_MS = 60_000
+
+// --allowedTools only pre-approves: --tools removes the write and shell tools, --permission-prompts none denies everything else,
+// --add-dir keeps reads in the hub and two memory folders, --setting-sources skips settings.local.json, where "always allow" lands.
+export function brainArgs() {
+  return [
+    '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+    '--add-dir', ...ADD_DIRS,
+    '--allowedTools', ALLOWED_TOOLS,
+  ]
+}
 
 export class Brain {
   /** @param {{ onIdle: () => void }} opts */
@@ -67,11 +84,7 @@ export class Brain {
     const env = { ...process.env, VOICE: 'off' }
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    const proc = spawn(
-      CLAUDE_BIN,
-      ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--allowedTools', ALLOWED_TOOLS],
-      { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] },
-    )
+    const proc = spawn(CLAUDE_BIN, brainArgs(), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     let buffer = ''
     // Every handler acts only while this child is the current one: close() or a restart silences its late events.
@@ -150,6 +163,10 @@ export class Brain {
       this.proc = null // first: from here on this child's events are ignored
       proc.stdin.end()
       proc.kill()
+      // A child that ignores SIGTERM must not outlive its session: SIGKILL after 5 s unless it has exited by then.
+      const t = setTimeout(() => proc.kill('SIGKILL'), 5000)
+      t.unref()
+      proc.once('exit', () => clearTimeout(t))
     }
   }
 }
