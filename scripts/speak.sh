@@ -32,13 +32,14 @@ play() {  # runs the player given as arguments; waits for it to finish
 
 speak_local() {
   local f voice; f="$(mktemp -t hgm-say).txt"; printf '%s' "$text" > "$f"
-  voice="${VOICE_NAME:-Samantha}"
+  voice="${VOICE_NAME:-}"   # empty = the System Voice chosen in Settings
   say -v '?' 2>/dev/null | grep -q "^$voice " || voice=""
   if [ -n "$voice" ]; then play say -v "$voice" -f "$f"; else play say -f "$f"; fi
   rm -f "$f"
 }
 
 key="$(security find-generic-password -s elevenlabs-api-key -w 2>/dev/null || true)"
+[ "${VOICE_ENGINE:-}" = say ] && key=""   # VOICE_ENGINE=say forces the Mac voice
 if [ -z "$key" ]; then speak_local; exit 0; fi
 
 tmp="$(mktemp -t hgm-speak).mp3"
