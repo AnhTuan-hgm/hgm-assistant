@@ -29,7 +29,7 @@ Read everything. Write only drafts:
 - Gmail: `create_draft` only. Never send, reply or forward.
 - Asana: propose in chat; `update_tasks` only after an explicit yes on a
   specific task. Never create or delete tasks unasked.
-- Calendar: propose; create or change events only on explicit yes.
+- Calendar: create an event when AnhTuan asks for one, from the screen or here (his ask is the yes). Changing or deleting events still needs an explicit yes.
 - Code in project repos: branch and open PRs; never merge or push to main
   from here. A project's own `CLAUDE.md` governs work inside that project.
 - Supabase, Netlify, Drive: read only from this hub.
