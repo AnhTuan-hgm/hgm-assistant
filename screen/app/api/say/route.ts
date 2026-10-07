@@ -1,0 +1,20 @@
+import { NextResponse } from 'next/server'
+import { getBrain } from '@/lib/brain.mjs'
+import { rejectForeign } from '@/lib/guard'
+
+export const runtime = 'nodejs'
+
+export async function POST(req: Request) {
+  const denied = rejectForeign(req)
+  if (denied) return denied
+  const { session, text } = (await req.json()) as { session?: string; text?: string }
+  const brain = session ? getBrain(session) : null
+  if (!brain) return NextResponse.json({ error: 'no such session' }, { status: 404 })
+  if (typeof text !== 'string' || !text.trim()) return NextResponse.json({ error: 'empty text' }, { status: 400 })
+  try {
+    brain.ask(text.trim())
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 409 })
+  }
+  return NextResponse.json({ ok: true })
+}
