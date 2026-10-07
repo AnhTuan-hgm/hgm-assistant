@@ -20,11 +20,18 @@ export const MODEL_ID = process.env.ELEVEN_MODEL ?? 'eleven_flash_v2_5'
 export async function streamSpeech(text: string): Promise<Response> {
   const key = elevenKey()
   if (!key) return new Response('no key', { status: 503 })
-  const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}/stream?output_format=mp3_44100_128`, {
-    method: 'POST',
-    headers: { 'xi-api-key': key, 'content-type': 'application/json' },
-    body: JSON.stringify({ text, model_id: MODEL_ID }),
-  })
+  let upstream: Response
+  try {
+    upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}/stream?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': key, 'content-type': 'application/json' },
+      body: JSON.stringify({ text, model_id: MODEL_ID }),
+      signal: AbortSignal.timeout(20_000),
+    })
+  } catch (e) {
+    console.error('[tts] fetch failed', (e as Error).message)
+    return new Response('tts failed', { status: 502 })
+  }
   if (!upstream.ok || !upstream.body) {
     console.error('[tts]', upstream.status, (await upstream.text()).slice(0, 200))
     return new Response('tts failed', { status: 502 })
