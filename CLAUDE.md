@@ -71,6 +71,14 @@ missing or the call fails. Failures log to `$TMPDIR/hgm-speak.log`.
 at most five items, no tables unless asked. Never write the key into a file.
 AnhTuan talks in through Wispr Flow dictation.
 
+## Screen
+
+`screen/` is the talking desk companion (Next.js, port 3100). Start it with
+`cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
+brain in this folder with read-only tools, so nothing here needs to change for
+it to know the hub. Do not run the Stop hook's voice and the screen at the
+same time in one session; the screen sets `VOICE=off` for its own process.
+
 ## Project facts for agents
 
 This repo has no UI. When a `ui-*` agent is asked to build for a HiddenGem

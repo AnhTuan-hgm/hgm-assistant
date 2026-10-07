@@ -2,7 +2,7 @@
 
 Date: 2026-10-06
 Owner: AnhTuan Bui
-Status: approved design
+Status: built 2026-10-07 (see docs/superpowers/plans/2026-10-06-hgm-screen.md)
 
 ## Purpose
 
@@ -67,8 +67,8 @@ to idle.
 
 ## Error handling
 
-- Brain exit or parse failure: SSE `error`, banner on screen, respawn on the
-  next ask.
+- Brain exit: SSE error; unparsable lines are ignored. Banner on screen,
+  respawn on the next ask.
 - ElevenLabs non-200 or network failure: browser speech synthesis for that
   sentence, one console line.
 - Recognition unsupported or mic denied: text box only, with a short note.
