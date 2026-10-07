@@ -37,10 +37,12 @@ export class Brain {
     this.buffer = ''
     this.subscribers = 0
     this.idleTimer = null
+    this.closing = false
     this.start()
   }
 
   start() {
+    this.closing = false
     const env = { ...process.env, VOICE: 'off' }
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
@@ -49,6 +51,11 @@ export class Brain {
       ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--allowedTools', ALLOWED_TOOLS],
       { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] },
     )
+    this.proc.on('error', (err) => {
+      this.proc = null
+      this.busy = false
+      this.emitter.emit('event', { type: 'error', message: `brain failed to start: ${err.message}` })
+    })
     this.proc.stdout.setEncoding('utf8')
     this.proc.stdout.on('data', (chunk) => {
       this.buffer += chunk
@@ -61,7 +68,7 @@ export class Brain {
     this.proc.on('exit', (code) => {
       this.proc = null
       this.busy = false
-      this.emitter.emit('event', { type: 'error', message: `brain exited (${code})` })
+      if (!this.closing) this.emitter.emit('event', { type: 'error', message: `brain exited (${code})` })
     })
   }
 
@@ -97,6 +104,7 @@ export class Brain {
   }
 
   close() {
+    this.closing = true
     if (this.idleTimer) clearTimeout(this.idleTimer)
     if (this.proc) {
       this.proc.stdin.end()
