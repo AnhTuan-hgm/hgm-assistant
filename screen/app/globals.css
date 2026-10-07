@@ -36,3 +36,9 @@ body {
 .hgm-orb[data-state='thinking'] {
   animation: hgm-pulse 0.7s ease-in-out infinite;
 }
+/* Same specificity as the rules above and later in the file, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  .hgm-orb[data-state] {
+    animation: none;
+  }
+}
