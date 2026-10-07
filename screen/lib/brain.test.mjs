@@ -200,7 +200,7 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   for (const tool of tools) {
     assert.doesNotMatch(tool, /^(Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task)$/i, tool)
     assert.doesNotMatch(tool, /^(Read|Grep|Glob)$/i, `${tool}: a bare file tool pre-approves every path`)
-    assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest/i, tool)
+    if (tool !== 'mcp__claude_ai_Google_Calendar__create_event') assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest/i, tool)
     if (tool.startsWith('mcp__')) assert.equal(tool.split('__').filter(Boolean).length, 3, `${tool} must name one tool, not a whole server`)
   }
 })

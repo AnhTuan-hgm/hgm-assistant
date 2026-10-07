@@ -12,6 +12,7 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Google_Calendar__list_events',
   'mcp__claude_ai_Google_Calendar__search_events',
   'mcp__claude_ai_Google_Calendar__get_event',
+  'mcp__claude_ai_Google_Calendar__create_event', // the one write: AnhTuan asked (2026-10-07) that calendar adds he requests just happen
   'mcp__claude_ai_Gmail__search_threads',
   'mcp__claude_ai_Gmail__get_thread',
   'mcp__claude_ai_Asana__get_my_tasks',
