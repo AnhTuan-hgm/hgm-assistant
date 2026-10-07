@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stripListMarkers, stripInline } from './strip.mjs'
+import { stripListMarkers, stripInline, splitLong } from './strip.mjs'
 
 test('list markers: bullets at line starts are removed', () => {
   assert.equal(stripListMarkers('- one\n* two\n+ three'), 'one\ntwo\nthree')
@@ -59,4 +59,34 @@ test('inline: a marker inside a word leaves a space, like the Stop-hook voice do
 
 test('inline: runs of spaces and tabs collapse and the result is trimmed', () => {
   assert.equal(stripInline('  a \t b    c \t'), 'a b c')
+})
+
+test('splitLong: a short chunk comes back as it is, and so does one of exactly 900 characters', () => {
+  assert.deepEqual(splitLong('A short chunk.'), ['A short chunk.'])
+  const exact = 'aaaa '.repeat(179) + 'bbbbb'
+  assert.equal(exact.length, 900)
+  assert.deepEqual(splitLong(exact), [exact])
+})
+
+test('splitLong: 2000 characters of words are cut at whitespace into pieces of at most 900 that re-join to the original', () => {
+  const words = Array.from({ length: 400 }, (_, i) => String(i).padStart(i === 399 ? 5 : 4, '0'))
+  const text = words.join(' ')
+  assert.equal(text.length, 2000)
+  const pieces = splitLong(text)
+  assert.equal(pieces.length, 3, 'filled greedily, 2000 characters take three pieces of at most 900')
+  for (const p of pieces) assert.ok(p.length > 0 && p.length <= 900 && p === p.trim(), `bad piece of length ${p.length}`)
+  assert.equal(pieces.join(' '), text)
+})
+
+test('splitLong: 1000 characters with no whitespace are cut hard at 900', () => {
+  assert.deepEqual(splitLong('x'.repeat(1000)), ['x'.repeat(900), 'x'.repeat(100)])
+})
+
+test('splitLong: the limit is a parameter', () => {
+  assert.deepEqual(splitLong('one two three four', 9), ['one two', 'three', 'four'])
+})
+
+test('splitLong: a piece carries no whitespace from the cut, and blank input gives no pieces', () => {
+  assert.deepEqual(splitLong('aaa  bbb', 5), ['aaa', 'bbb'])
+  assert.deepEqual(splitLong(' \n '), [])
 })

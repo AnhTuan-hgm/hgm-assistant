@@ -1,6 +1,7 @@
 /**
- * Turn streamed markdown into speakable text. Two stages: list markers go off the growing buffer
- * (before takeSentences would split "1. Buy" after the "1."), everything else goes off each finished chunk.
+ * Turn streamed markdown into speakable text. List markers go off the growing buffer (before takeSentences
+ * would split "1. Buy" after the "1."), everything else goes off each finished chunk, and a chunk too long
+ * for the speech route is cut into pieces.
  */
 
 /**
@@ -32,4 +33,25 @@ export function stripInline(chunk) {
     .replace(/[#*_>|~]+/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .trim()
+}
+
+/**
+ * Cut a chunk into pieces of at most `max` characters, each ending at the last whitespace before the limit, or
+ * hard at the limit when a run has no whitespace. Pieces are trimmed and never empty. The default keeps clear of
+ * the speech route, which refuses more than 1000 characters.
+ * @param {string} chunk
+ * @param {number} [max] at least 1
+ * @returns {string[]}
+ */
+export function splitLong(chunk, max = 900) {
+  const pieces = []
+  let rest = chunk.trim()
+  while (rest.length > max) {
+    const ws = /\s\S*$/.exec(rest.slice(0, max)) // the last whitespace in the window
+    const cut = ws?.index || max // no whitespace at all: hard cut
+    pieces.push(rest.slice(0, cut).trim())
+    rest = rest.slice(cut).trim()
+  }
+  if (rest) pieces.push(rest)
+  return pieces
 }

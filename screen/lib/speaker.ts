@@ -1,24 +1,11 @@
 'use client'
 import { takeSentences } from './sentences.mjs'
-import { stripInline, stripListMarkers } from './strip.mjs'
+import { splitLong, stripInline, stripListMarkers } from './strip.mjs'
 
 type Opts = { onStart: () => void; onEnd: () => void }
 
-/** The speech route refuses more than 1000 characters; stay well clear of it. */
-const MAX_CHARS = 900
-
-/** Cut text into pieces of at most MAX_CHARS, each ending at the last whitespace before the limit. */
-function split(text: string): string[] {
-  const pieces: string[] = []
-  while (text.length > MAX_CHARS) {
-    const ws = /\s\S*$/.exec(text.slice(0, MAX_CHARS)) // the last whitespace in the window
-    const cut = ws?.index || MAX_CHARS // no whitespace at all: hard cut
-    pieces.push(text.slice(0, cut))
-    text = text.slice(cut).trim()
-  }
-  pieces.push(text)
-  return pieces
-}
+/** Cap on /api/tts requests in flight at once; the later sentences of a long reply wait for a slot, in order. */
+const MAX_IN_FLIGHT = 2
 
 /** Speaks streamed text sentence by sentence: ElevenLabs via /api/tts, browser voice as fallback. */
 export class Speaker {
@@ -27,6 +14,9 @@ export class Speaker {
   private pending = 0
   private playing = false
   private controller = new AbortController()
+  private inFlight = 0
+  private waiting: Array<() => void> = [] // fetches that have not started yet, oldest first
+  private utterance: SpeechSynthesisUtterance | null = null
 
   constructor(private opts: Opts) {}
 
@@ -49,6 +39,8 @@ export class Speaker {
     this.controller = new AbortController()
     this.buffer = ''
     this.pending = 0
+    this.inFlight = 0
+    this.waiting = [] // chunks still waiting for a slot are dropped, not started
     this.queue = Promise.resolve()
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
     if (this.playing) {
@@ -59,26 +51,40 @@ export class Speaker {
 
   /** One finished chunk: make it speakable, fit it to the speech route, queue the pieces that have words in them. */
   private say(chunk: string) {
-    for (const piece of split(stripInline(chunk))) {
-      const text = piece.trim()
-      if (/[\p{L}\p{N}]/u.test(text)) this.enqueue(text)
+    for (const piece of splitLong(stripInline(chunk))) {
+      if (/[\p{L}\p{N}]/u.test(piece)) this.enqueue(piece)
     }
   }
 
   private enqueue(sentence: string) {
     const signal = this.controller.signal
     this.pending += 1
-    // Fetch starts now (prefetch); playback waits for its turn in the chain.
-    // A non-200, a network error and a body cut off mid-read (the route times out after 20 s, even after a 200)
-    // all end in null, which falls back to the browser voice.
-    const audio = fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: sentence }),
-      signal,
+    // The fetch starts as soon as one of the MAX_IN_FLIGHT slots is free (prefetch: the next sentences load while
+    // this one plays); playback waits for its turn in the chain. A non-200, a network error and a body cut off
+    // mid-read (the route times out after 20 s, even after a 200) all end in null: the browser voice speaks it.
+    const audio = new Promise<Blob | null>((resolve) => {
+      const start = () => {
+        this.inFlight += 1
+        fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text: sentence }),
+          signal,
+        })
+          .then((r) => (r.ok ? r.blob() : null))
+          .catch(() => null)
+          .then((blob) => {
+            if (!signal.aborted) {
+              // a live fetch hands its slot to the oldest waiting chunk; after stop() the counters were reset
+              this.inFlight -= 1
+              this.waiting.shift()?.()
+            }
+            resolve(blob)
+          })
+      }
+      if (this.inFlight < MAX_IN_FLIGHT) start()
+      else this.waiting.push(start)
     })
-      .then((r) => (r.ok ? r.blob() : null))
-      .catch(() => null)
     this.queue = this.queue.then(async () => {
       if (signal.aborted) return
       const blob = await audio
@@ -119,9 +125,14 @@ export class Speaker {
     return new Promise<void>((resolve) => {
       if (typeof speechSynthesis === 'undefined') return resolve()
       const u = new SpeechSynthesisUtterance(text)
-      u.onend = () => resolve()
-      u.onerror = () => resolve()
-      signal.addEventListener('abort', () => resolve(), { once: true })
+      this.utterance = u // held while it speaks: Chrome can garbage-collect an unreferenced one and never fire onend
+      const done = () => {
+        if (this.utterance === u) this.utterance = null
+        resolve()
+      }
+      u.onend = done
+      u.onerror = done
+      signal.addEventListener('abort', done, { once: true })
       speechSynthesis.speak(u)
     })
   }
