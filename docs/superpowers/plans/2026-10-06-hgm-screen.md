@@ -1247,7 +1247,7 @@ Open http://localhost:3100, send one message, then close the tab. Run `pgrep -fl
 
 `screen/README.md`:
 
-```markdown
+````markdown
 # HGM screen
 
 Talking desk companion for the hub. Runs on this Mac only.
@@ -1269,7 +1269,7 @@ ElevenLabs with the key read from macOS Keychain on the server; if the key is
 missing or a call fails, the browser's own voice speaks instead.
 
 Env (optional, in `.env.local`): `ELEVEN_VOICE_ID`, `ELEVEN_MODEL`, `CLAUDE_BIN`, `HUB_ROOT`.
-```
+````
 
 - [ ] **Step 4: Hub CLAUDE.md section**
 
