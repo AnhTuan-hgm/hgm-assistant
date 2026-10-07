@@ -13,12 +13,14 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const denied = rejectForeign(req)
   if (denied) return denied
-  let body: { session?: string }
+  let body: unknown
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'invalid json' }, { status: 400 })
+    body = undefined
   }
-  if (body.session) closeBrain(body.session)
+  if (typeof body !== 'object' || body === null) return NextResponse.json({ error: 'invalid json' }, { status: 400 })
+  const { session } = body as { session?: string }
+  if (session) closeBrain(session)
   return NextResponse.json({ ok: true })
 }

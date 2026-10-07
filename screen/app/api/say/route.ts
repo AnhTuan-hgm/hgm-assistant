@@ -7,13 +7,14 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const denied = rejectForeign(req)
   if (denied) return denied
-  let body: { session?: string; text?: string }
+  let body: unknown
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json({ error: 'invalid json' }, { status: 400 })
+    body = undefined
   }
-  const { session, text } = body
+  if (typeof body !== 'object' || body === null) return NextResponse.json({ error: 'invalid json' }, { status: 400 })
+  const { session, text } = body as { session?: string; text?: string }
   const brain = session ? getBrain(session) : null
   if (!brain) return NextResponse.json({ error: 'no such session' }, { status: 404 })
   if (typeof text !== 'string' || !text.trim()) return NextResponse.json({ error: 'empty text' }, { status: 400 })
