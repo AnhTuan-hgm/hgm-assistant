@@ -1,6 +1,6 @@
 /**
  * Map one stream-json line from `claude -p` to a screen event, or null for noise.
- * Shapes verified on 2026-10-06 against claude 2.1.292.
+ * Shapes verified on 2026-10-06 against claude 2.1.292 (content_block_start: 2026-10-07, same version).
  */
 export function parseLine(line) {
   const s = line.trim()
@@ -15,6 +15,8 @@ export function parseLine(line) {
   if (o.type === 'system' && o.subtype === 'init') return { type: 'ready', sessionId: o.session_id ?? '' }
   if (o.type === 'stream_event') {
     const ev = o.event ?? {}
+    // A new text block (typically after a tool call) is a paragraph break; Brain drops it ahead of the first text of a turn.
+    if (ev.type === 'content_block_start' && ev.content_block?.type === 'text') return { type: 'delta', text: '\n\n' }
     if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
       return { type: 'delta', text: ev.delta.text }
     }

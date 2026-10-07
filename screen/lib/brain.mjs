@@ -46,6 +46,7 @@ export class Brain {
     this.emitter = new EventEmitter()
     this.sessionId = ''
     this.busy = false
+    this.textSeen = false // real text emitted yet this turn? Set in handle(), cleared in ask().
     this.proc = null
     this.subscribers = 0
     this.idleTimer = null
@@ -103,6 +104,12 @@ export class Brain {
   handle(ev) {
     if (!ev) return
     if (ev.type === 'ready') this.sessionId = ev.sessionId
+    // Nothing goes out before the first real text of a turn, so a leading text block's separator is dropped.
+    // After that every delta passes, including the separators that keep the text blocks around a tool call apart.
+    if (ev.type === 'delta' && !this.textSeen) {
+      if (!ev.text.trim()) return
+      this.textSeen = true
+    }
     if (ev.type === 'turn_end' || ev.type === 'error') this.busy = false
     try {
       this.emitter.emit('event', ev)
@@ -116,6 +123,7 @@ export class Brain {
     if (!this.proc) this.start()
     if (this.busy) throw new Error('busy')
     this.busy = true
+    this.textSeen = false // after the busy check: a rejected ask() must leave the turn in flight alone
     const msg = { type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }
     this.proc.stdin.write(JSON.stringify(msg) + '\n')
   }

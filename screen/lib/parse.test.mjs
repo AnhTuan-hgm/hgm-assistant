@@ -14,6 +14,18 @@ test('text delta becomes delta', () => {
   assert.deepEqual(parseLine(line), { type: 'delta', text: 'stream ' })
 })
 
+test('a text block start becomes a paragraph break', () => {
+  const line = JSON.stringify({ type: 'stream_event', event: { type: 'content_block_start', index: 2, content_block: { type: 'text', text: '' } } })
+  assert.deepEqual(parseLine(line), { type: 'delta', text: '\n\n' })
+})
+
+test('tool_use, thinking and malformed block starts return null', () => {
+  const start = (block) => JSON.stringify({ type: 'stream_event', event: { type: 'content_block_start', index: 2, content_block: block } })
+  assert.equal(parseLine(start({ type: 'tool_use', id: 'x', name: 'Read', input: {} })), null)
+  assert.equal(parseLine(start({ type: 'thinking', thinking: '', signature: '' })), null)
+  assert.equal(parseLine(JSON.stringify({ type: 'stream_event', event: { type: 'content_block_start', index: 2 } })), null)
+})
+
 test('successful result becomes turn_end', () => {
   const line = JSON.stringify({ type: 'result', subtype: 'success', result: 'stream check ok', session_id: 'c08348d9' })
   assert.deepEqual(parseLine(line), { type: 'turn_end', result: 'stream check ok' })

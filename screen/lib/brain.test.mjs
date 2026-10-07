@@ -25,13 +25,38 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
 })
 `
 
-let dir, ok, exits
+// Fake claude for a turn that talks, calls a tool, then talks again. Every content block opens with a content_block_start, and the
+// second text block is a new message, so its index restarts at 0 (shapes checked against claude 2.1.292 on 2026-10-07).
+const FAKE_TOOL_CLAUDE = `#!/usr/bin/env node
+let buf = '', started = false
+const out = (o) => console.log(JSON.stringify(o))
+const start = (index, block) => out({ type: 'stream_event', event: { type: 'content_block_start', index, content_block: block } })
+const text = (t) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    if (!started) out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+    started = true
+    start(0, { type: 'text', text: '' })
+    text('A.')
+    start(1, { type: 'tool_use', id: 'x', name: 'Read', input: {} })
+    start(0, { type: 'text', text: '' })
+    text('B.')
+    out({ type: 'result', subtype: 'success', result: 'B.', session_id: 'fake-session' })
+  }
+})
+`
+
+let dir, ok, exits, toolTurn
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
   exits = path.join(dir, 'fake-exits') // dies at once with code 3
+  toolTurn = path.join(dir, 'fake-tool-turn') // talks, calls a tool, talks again
   fs.writeFileSync(ok, FAKE_CLAUDE, { mode: 0o755 })
   fs.writeFileSync(exits, '#!/bin/sh\nexit 3\n', { mode: 0o755 })
+  fs.writeFileSync(toolTurn, FAKE_TOOL_CLAUDE, { mode: 0o755 })
   process.env.HUB_ROOT = dir
 })
 after(() => fs.rmSync(dir, { recursive: true, force: true }))
@@ -60,6 +85,31 @@ test('ask() streams ready, delta and turn_end and records the session id', async
   assert.deepEqual(events, [{ type: 'ready', sessionId: 'fake-session' }, { type: 'delta', text: 'hello' }, { type: 'turn_end', result: 'hello' }])
   assert.equal(brain.sessionId, 'fake-session')
   assert.equal(brain.busy, false)
+})
+
+test('a tool call between two text blocks leaves one paragraph break, and nothing precedes the first text', async (t) => {
+  const { brain, events } = make(t, await load(toolTurn))
+  const done = until(brain, 'turn_end')
+  brain.ask('hi')
+  await done
+  assert.deepEqual(events, [
+    { type: 'ready', sessionId: 'fake-session' },
+    { type: 'delta', text: 'A.' },
+    { type: 'delta', text: '\n\n' },
+    { type: 'delta', text: 'B.' },
+    { type: 'turn_end', result: 'B.' },
+  ])
+})
+
+test('every turn drops its own leading separator (textSeen resets per ask)', async (t) => {
+  const { brain, events } = make(t, await load(toolTurn))
+  for (const question of ['one', 'two']) {
+    const done = until(brain, 'turn_end')
+    brain.ask(question)
+    await done
+  }
+  const texts = events.filter((ev) => ev.type === 'delta').map((ev) => ev.text)
+  assert.deepEqual(texts, ['A.', '\n\n', 'B.', 'A.', '\n\n', 'B.'])
 })
 
 test('a missing binary becomes an error event and the process survives', async (t) => {
