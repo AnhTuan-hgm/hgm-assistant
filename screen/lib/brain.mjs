@@ -17,7 +17,20 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Asana__get_task',
   'mcp__claude_ai_Asana__get_task_stories',
   'mcp__claude_ai_Asana__search_tasks',
-  'mcp__claude_ai_Wispr_Flow',
+  'mcp__claude_ai_Wispr_Flow__get_account_info',
+  'mcp__claude_ai_Wispr_Flow__get_calendar_event',
+  'mcp__claude_ai_Wispr_Flow__get_meeting',
+  'mcp__claude_ai_Wispr_Flow__get_meeting_by_calendar_id',
+  'mcp__claude_ai_Wispr_Flow__get_meeting_participants_enriched',
+  'mcp__claude_ai_Wispr_Flow__get_scratchpad_note',
+  'mcp__claude_ai_Wispr_Flow__get_upcoming_meeting',
+  'mcp__claude_ai_Wispr_Flow__list_meeting_series',
+  'mcp__claude_ai_Wispr_Flow__list_upcoming_meetings',
+  'mcp__claude_ai_Wispr_Flow__resolve_calendar_link',
+  'mcp__claude_ai_Wispr_Flow__resolve_share_link',
+  'mcp__claude_ai_Wispr_Flow__search_calendar_events',
+  'mcp__claude_ai_Wispr_Flow__search_meetings',
+  'mcp__claude_ai_Wispr_Flow__search_scratchpad_notes',
   'Read',
   'Grep',
   'Glob',
@@ -34,41 +47,56 @@ export class Brain {
     this.sessionId = ''
     this.busy = false
     this.proc = null
-    this.buffer = ''
     this.subscribers = 0
     this.idleTimer = null
-    this.closing = false
     this.start()
+    this.#armIdle()
+  }
+
+  /** Arm the idle timer unless one is pending. Also armed at birth, so a brain nobody ever attaches to is still reaped. */
+  #armIdle() {
+    if (this.idleTimer) return
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null
+      this.onIdle()
+    }, IDLE_MS)
   }
 
   start() {
-    this.closing = false
     const env = { ...process.env, VOICE: 'off' }
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    this.proc = spawn(
+    const proc = spawn(
       CLAUDE_BIN,
       ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--allowedTools', ALLOWED_TOOLS],
       { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] },
     )
-    this.proc.on('error', (err) => {
+    this.proc = proc
+    let buffer = ''
+    // Every handler acts only while this child is the current one: close() or a restart silences its late events.
+    proc.stdin.on('error', () => {}) // EPIPE after the child died; the exit handler reports the death
+    proc.on('error', (err) => {
+      if (this.proc !== proc) return
       this.proc = null
-      this.busy = false
-      this.emitter.emit('event', { type: 'error', message: `brain failed to start: ${err.message}` })
+      this.handle({ type: 'error', message: `brain failed to start: ${err.message}` })
     })
-    this.proc.stdout.setEncoding('utf8')
-    this.proc.stdout.on('data', (chunk) => {
-      this.buffer += chunk
-      const lines = this.buffer.split('\n')
-      this.buffer = lines.pop() ?? ''
+    proc.stdout.setEncoding('utf8')
+    proc.stdout.on('data', (chunk) => {
+      if (this.proc !== proc) return
+      buffer += chunk
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
       for (const line of lines) this.handle(parseLine(line))
     })
-    this.proc.stderr.setEncoding('utf8')
-    this.proc.stderr.on('data', (d) => console.error('[brain]', String(d).trim()))
-    this.proc.on('exit', (code) => {
+    proc.stderr.setEncoding('utf8')
+    proc.stderr.on('data', (d) => {
+      if (this.proc !== proc) return
+      console.error('[brain]', String(d).trim())
+    })
+    proc.on('exit', (code, signal) => {
+      if (this.proc !== proc) return
       this.proc = null
-      this.busy = false
-      if (!this.closing) this.emitter.emit('event', { type: 'error', message: `brain exited (${code})` })
+      this.handle({ type: 'error', message: `brain exited (${code ?? signal})` })
     })
   }
 
@@ -76,7 +104,11 @@ export class Brain {
     if (!ev) return
     if (ev.type === 'ready') this.sessionId = ev.sessionId
     if (ev.type === 'turn_end' || ev.type === 'error') this.busy = false
-    this.emitter.emit('event', ev)
+    try {
+      this.emitter.emit('event', ev)
+    } catch (err) {
+      console.error('[brain] listener threw', err)
+    }
   }
 
   /** Send one user turn. Throws 'busy' while a turn is still running. */
@@ -98,18 +130,18 @@ export class Brain {
 
   detach() {
     this.subscribers = Math.max(0, this.subscribers - 1)
-    if (this.subscribers === 0 && !this.idleTimer) {
-      this.idleTimer = setTimeout(() => this.onIdle(), IDLE_MS)
-    }
+    if (this.subscribers === 0) this.#armIdle()
   }
 
   close() {
-    this.closing = true
     if (this.idleTimer) clearTimeout(this.idleTimer)
-    if (this.proc) {
-      this.proc.stdin.end()
-      this.proc.kill()
-      this.proc = null
+    this.idleTimer = null
+    this.busy = false
+    const proc = this.proc
+    if (proc) {
+      this.proc = null // first: from here on this child's events are ignored
+      proc.stdin.end()
+      proc.kill()
     }
   }
 }
