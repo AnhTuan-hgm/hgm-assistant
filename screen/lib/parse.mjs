@@ -11,6 +11,7 @@ export function parseLine(line) {
   } catch {
     return null
   }
+  if (o === null || typeof o !== 'object' || Array.isArray(o)) return null
   if (o.type === 'system' && o.subtype === 'init') return { type: 'ready', sessionId: o.session_id ?? '' }
   if (o.type === 'stream_event') {
     const ev = o.event ?? {}
@@ -20,7 +21,10 @@ export function parseLine(line) {
     return null
   }
   if (o.type === 'result') {
-    if (o.is_error) return { type: 'error', message: String(o.result ?? o.error ?? 'unknown error') }
+    if (o.is_error) {
+      const msg = (Array.isArray(o.errors) && o.errors.join('; ')) || o.result || 'unknown error'
+      return { type: 'error', message: String(msg) }
+    }
     return { type: 'turn_end', result: typeof o.result === 'string' ? o.result : '' }
   }
   return null
