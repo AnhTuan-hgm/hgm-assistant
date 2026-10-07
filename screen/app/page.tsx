@@ -7,7 +7,7 @@ type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Turn = { role: 'you' | 'assistant'; text: string }
 
 const LABEL: Record<Status, string> = {
-  idle: 'Hold space and talk',
+  idle: 'Tap the orb or hold space',
   listening: 'Listening',
   thinking: 'Thinking',
   speaking: 'Speaking',
@@ -242,7 +242,11 @@ export default function Page() {
       <section className="flex flex-col items-center gap-3 py-6">
         <div
           data-state={status}
-          className="hgm-orb h-28 w-28 rounded-full"
+          role="button"
+          tabIndex={0}
+          aria-label="Tap to talk"
+          onClick={() => (status === 'listening' ? stopListening() : startListening())}
+          className="hgm-orb h-28 w-28 rounded-full cursor-pointer"
           style={{
             background:
               status === 'listening'
