@@ -5,6 +5,8 @@ import { parseLine } from './parse.mjs'
 test('init line becomes ready with the session id', () => {
   const line = JSON.stringify({ type: 'system', subtype: 'init', session_id: 'c08348d9' })
   assert.deepEqual(parseLine(line), { type: 'ready', sessionId: 'c08348d9' })
+  const noId = JSON.stringify({ type: 'system', subtype: 'init' })
+  assert.deepEqual(parseLine(noId), { type: 'ready', sessionId: '' })
 })
 
 test('text delta becomes delta', () => {
@@ -24,14 +26,25 @@ test('error results carry the message from errors[] or result', () => {
   assert.deepEqual(parseLine(viaResult), { type: 'error', message: 'API Error: 529 overloaded' })
   const bare = JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true })
   assert.deepEqual(parseLine(bare), { type: 'error', message: 'unknown error' })
+  const two = JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true, errors: ['first', 'second'] })
+  assert.deepEqual(parseLine(two), { type: 'error', message: 'first; second' })
+  const both = JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true, errors: ['from errors'], result: 'from result' })
+  assert.deepEqual(parseLine(both), { type: 'error', message: 'from errors' })
 })
 
-test('non-text deltas, hook lines and non-object JSON return null', () => {
+test('non-text deltas and hook lines return null', () => {
   assert.equal(parseLine(JSON.stringify({ type: 'system', subtype: 'hook_response', outcome: 'success' })), null)
   assert.equal(parseLine(JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'hmm' } } })), null)
   assert.equal(parseLine(JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: '' } } })), null)
-  assert.deepEqual(parseLine(JSON.stringify({ type: 'system', subtype: 'init' })), { type: 'ready', sessionId: '' })
   assert.equal(parseLine('null'), null)
   assert.equal(parseLine('42'), null)
   assert.equal(parseLine('[]'), null)
+})
+
+test('noise and junk return null', () => {
+  assert.equal(parseLine(JSON.stringify({ type: 'system', subtype: 'hook_started' })), null)
+  assert.equal(parseLine(JSON.stringify({ type: 'stream_event', event: { type: 'message_start' } })), null)
+  assert.equal(parseLine(JSON.stringify({ type: 'assistant', message: {} })), null)
+  assert.equal(parseLine('not json'), null)
+  assert.equal(parseLine(''), null)
 })
