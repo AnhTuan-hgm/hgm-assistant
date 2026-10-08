@@ -1,5 +1,15 @@
 {
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pkill -x afplay; pkill -x say; exit 0"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
