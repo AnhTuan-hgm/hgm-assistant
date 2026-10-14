@@ -1,11 +1,11 @@
 import { getBrain } from '@/lib/brain.mjs'
-import { rejectForeign } from '@/lib/guard'
+import { rejectForeign } from '@/lib/guard.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request) {
-  const denied = rejectForeign(req)
+  const denied = await rejectForeign(req)
   if (denied) return denied
   const session = new URL(req.url).searchParams.get('session') ?? ''
   const brain = getBrain(session)

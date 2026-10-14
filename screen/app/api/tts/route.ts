@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { rejectForeign } from '@/lib/guard'
+import { rejectForeign } from '@/lib/guard.mjs'
 import { streamSpeech } from '@/lib/tts'
 
 export const runtime = 'nodejs'
 
 export async function POST(req: Request) {
-  const denied = rejectForeign(req)
+  const denied = await rejectForeign(req)
   if (denied) return denied
   let body: unknown
   try {

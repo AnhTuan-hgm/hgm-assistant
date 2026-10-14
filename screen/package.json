@@ -3,17 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3100 -H 127.0.0.1",
+    "dev": "next dev -p 2222 -H 127.0.0.1",
     "build": "next build",
-    "start": "next start -p 3100 -H 127.0.0.1",
+    "start": "next start -p 2222 -H 127.0.0.1",
     "lint": "eslint .",
     "test": "node --test lib/*.test.mjs",
     "smoke": "node scripts/brain-smoke.mjs"
   },
   "dependencies": {
+    "@untitledui/icons": "^0.0.22",
     "next": "16.4.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-aria-components": "^1.22.1",
+    "react-dom": "19.3.0",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss-animate": "^1.0.7",
+    "tailwindcss-react-aria-components": "^2.2.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

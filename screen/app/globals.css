@@ -1,37 +1,46 @@
 @import "tailwindcss";
+/* Untitled UI theme with HiddenGem brand blue, copied from the HGM portal (hgm-doc src/styles/theme.css). */
+@import "./theme.css";
 
-/* The page is always dark: a Mac in light appearance must not show a white body in overscroll or light scrollbars. */
+@plugin "tailwindcss-react-aria-components";
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:where(.dark-mode, .dark-mode *));
+
+@utility transition-inherit-all {
+  transition-property: inherit;
+  transition-duration: inherit;
+  transition-timing-function: inherit;
+}
+
+/* Light only, by AnhTuan's choice (2026-10-14). */
 :root {
-  --background: #0b0f14;
-  --foreground: #e6edf3;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-kerning: normal;
 }
 
+/* The avatar breathes while listening or speaking, faster while thinking. */
 @keyframes hgm-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.9; }
-  50% { transform: scale(1.08); opacity: 1; }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
 }
-.hgm-orb[data-state='listening'],
-.hgm-orb[data-state='speaking'] {
+.hgm-avatar[data-state='listening'],
+.hgm-avatar[data-state='speaking'] {
   animation: hgm-pulse 1.4s ease-in-out infinite;
 }
-.hgm-orb[data-state='thinking'] {
+.hgm-avatar[data-state='thinking'] {
   animation: hgm-pulse 0.7s ease-in-out infinite;
 }
 /* Same specificity as the rules above and later in the file, so it wins. */
 @media (prefers-reduced-motion: reduce) {
-  .hgm-orb[data-state] {
+  .hgm-avatar[data-state] {
     animation: none;
   }
 }

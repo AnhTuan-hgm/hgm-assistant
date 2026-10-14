@@ -1,0 +1,55 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+/** @typedef {{ id: string, title: string, createdAt: string, updatedAt: string, claudeSessionId: string, turns: { role: 'you' | 'assistant', text: string }[] }} Chat */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** Transcripts can hold email and task content, so they live outside the repo. Read per call so tests can point it elsewhere. */
+const dir = () => process.env.CHATS_DIR ?? path.join(os.homedir(), '.hgm-screen', 'chats')
+const file = (id) => path.join(dir(), `${id}.json`)
+
+export const newChatId = () => crypto.randomUUID()
+
+/** The first message, whitespace collapsed, cut to 60 characters. */
+export function titleFor(text) {
+  const s = text.replace(/\s+/g, ' ').trim()
+  return s.length > 60 ? `${s.slice(0, 59).trimEnd()}…` : s
+}
+
+/** Newest first. Unreadable files are skipped, not fatal. */
+// ponytail: reads every file per call; an index file once there are thousands of chats.
+export function listChats() {
+  let names
+  try {
+    names = fs.readdirSync(dir())
+  } catch {
+    return []
+  }
+  const chats = []
+  for (const name of names) {
+    const chat = name.endsWith('.json') ? getChat(name.slice(0, -'.json'.length)) : null
+    if (chat) chats.push({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt })
+  }
+  return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** The chat, or null for an unknown or malformed id: only a UUID ever becomes a path. */
+export function getChat(id) {
+  if (typeof id !== 'string' || !UUID.test(id)) return null
+  try {
+    return JSON.parse(fs.readFileSync(file(id), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** Temp file then rename, so a crash mid-write never leaves half a chat. */
+export function saveChat(chat) {
+  if (!UUID.test(chat.id)) throw new Error(`bad chat id: ${chat.id}`)
+  fs.mkdirSync(dir(), { recursive: true, mode: 0o700 })
+  const tmp = `${file(chat.id)}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(chat), { mode: 0o600 })
+  fs.renameSync(tmp, file(chat.id))
+}

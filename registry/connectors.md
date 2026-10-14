@@ -18,13 +18,13 @@ missing; never fall back to memory silently.
 | Notion | `notion-list-recent-pages` returned nothing on 2026-10-06 | Unused. Not wired into any skill. |
 | Canva, Figma, Higgsfield, Lead Connector | tools present | Design and marketing tooling; not daily ops. |
 | ElevenLabs (TTS) | key in Keychain `elevenlabs-api-key`, `GET /v1/user/subscription` ok 2026-10-06 | Free tier, 10,000 credits/month, resets 2026-11-06. Used by `scripts/speak-reply.sh`. |
+| Google Chat (local `google-chat`, user scope) | `tools/list` returned list_spaces, get_messages, search_messages 2026-10-14 | Pooja's `workspace-mcp` over stdio, replaces Google's hosted Chat MCP which errored `Chat MCP access is not enabled`. OAuth login cached in `~/.google_workspace_mcp/credentials`, shared with Claude Desktop. Started with `--disabled-tools send_message create_reaction` (2026-10-14), so sessions can only read. The screen's Send button posts drafts through the Chat REST API with the same saved sign-in (`screen/lib/gchat.mjs`). The claude.ai Google Chat connector stays off. |
 | GitHub (`gh`) | logged in as `AnhTuan-hgm`, member of `hgmwebteam` | `AnhTuanBui-design` repos reachable. `hiddengem-webteam/Clone-Website` is not. |
 
 ## Broken
 
 | Connector | Error | Fix |
 | --- | --- | --- |
-| Google Chat | `Chat MCP access is not enabled for this project.` | Enable Chat API access on the Google Cloud project behind the connector. Until then skip chat in `brief` and `inbox`. |
 | figma-local | `ECONNREFUSED` | Figma desktop app not running or local MCP off. |
 
 ## Needs sign-in (claude.ai connector settings)

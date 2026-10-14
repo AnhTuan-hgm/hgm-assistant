@@ -1,17 +1,28 @@
 import { NextResponse } from 'next/server'
 import { createBrain, closeBrain } from '@/lib/brain.mjs'
-import { rejectForeign } from '@/lib/guard'
+import { getChat } from '@/lib/chats.mjs'
+import { rejectForeign } from '@/lib/guard.mjs'
 
 export const runtime = 'nodejs'
 
+/** Body `{ chat }` reopens that saved chat; no body starts a new one. Returns the saved turns for the page to show. */
 export async function POST(req: Request) {
-  const denied = rejectForeign(req)
+  const denied = await rejectForeign(req)
   if (denied) return denied
-  return NextResponse.json({ session: createBrain() })
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    body = undefined // no body: a new chat
+  }
+  const wanted = typeof body === 'object' && body !== null ? (body as { chat?: unknown }).chat : undefined
+  const chat = wanted === undefined ? null : getChat(wanted)
+  if (wanted !== undefined && !chat) return NextResponse.json({ error: 'no such chat' }, { status: 404 })
+  return NextResponse.json({ ...createBrain(chat), turns: chat?.turns ?? [] })
 }
 
 export async function DELETE(req: Request) {
-  const denied = rejectForeign(req)
+  const denied = await rejectForeign(req)
   if (denied) return denied
   let body: unknown
   try {

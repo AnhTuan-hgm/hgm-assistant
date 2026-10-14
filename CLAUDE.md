@@ -19,7 +19,7 @@ system.
   what would be needed.
 - Two sources disagree: show both, do not pick silently.
 - A connector that errors is reported by name with its error text. See
-  `registry/connectors.md` for known breakage (Google Chat is off).
+  `registry/connectors.md` for known breakage.
 - Never write secrets, tokens or personal documents into this repo.
 
 ## Write policy
@@ -33,6 +33,10 @@ Read everything. Write only drafts:
 - Code in project repos: branch and open PRs; never merge or push to main
   from here. A project's own `CLAUDE.md` governs work inside that project.
 - Supabase, Netlify, Drive: read only from this hub.
+- Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
+  taps Send on a draft card in the screen, exactly as the card shows it
+  (`screen/app/api/chat-send`). The local server runs with `send_message` and
+  `create_reaction` disabled.
 
 ## Where things are
 
@@ -73,7 +77,7 @@ AnhTuan talks in through Wispr Flow dictation.
 
 ## Screen
 
-`screen/` is the talking desk companion (Next.js, port 3100). Start it with
+`screen/` is the talking desk companion (Next.js, port 2222). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
 it to know the hub. The screen's brain runs with `VOICE=off`, so its replies
@@ -91,4 +95,4 @@ Rows below are the only ones that apply here.
 | --- | --- |
 | Brand / sector / audience | HiddenGem Media; marketing for resorts, boutique hotels, glamping and lodges; internal tool for AnhTuan |
 | Design inspiration library | `~/Documents/For_You_Claude/`, outside git |
-| Dev server | `cd screen && npm run dev`, port 3100 (screen/ only) |
+| Dev server | `cd screen && npm run dev`, port 2222 (screen/ only) |

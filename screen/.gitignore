@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AnhTuan's photo for the avatar; personal, so never committed. Missing -> initials.
+/public/avatar.jpg

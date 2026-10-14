@@ -5,7 +5,7 @@ Talking desk companion for the hub. Runs on this Mac only.
 ```bash
 cd screen
 npm install
-npm run dev        # http://localhost:3100, use Chrome for voice input
+npm run dev        # http://localhost:2222, use Chrome for voice input
 npm test           # parser, sentence splitter, markdown strip and brain wrapper
 npm run smoke      # spawns the brain once and checks a known reply
 ```
@@ -14,9 +14,77 @@ Hold Space (or the mic button) to talk, release to send. Type in the box for
 anything the microphone gets wrong. "New chat" starts a fresh brain.
 Talking over a reply stops the audio; if the brain is still writing, your words wait in the text box until it finishes.
 
+Light mode only, on Untitled UI: the theme is the HGM portal's (`app/theme.css`,
+HiddenGem blue), the sidebar pieces come from business_website (`components/`).
+The avatar is `public/avatar.jpg`, AnhTuan's photo, kept out of git; without it
+the avatar shows "AT". Its ring shows the state: red listening, gray thinking,
+blue speaking.
+
+The left sidebar lists every chat, newest first ("New chat" on top; behind the
+menu button on a phone). Opening one shows its transcript and resumes the brain
+with `claude --resume`, so it remembers the conversation; the address
+`/?chat=<id>` survives a refresh. Chats are saved by the server after each reply
+in `~/.hgm-screen/chats/` (one JSON file each, outside the repo because they
+hold email and task content; `CHATS_DIR` overrides). Deleting a chat means
+deleting its file.
+
 The brain is a `claude -p` process started in the hub root with read-only
 tools, so CLAUDE.md, the skills and the connectors apply. Speech comes from
 ElevenLabs with the key read from macOS Keychain on the server; if the key is
 missing or a call fails, the browser's own voice speaks instead.
 
 Env (optional, in `.env.local`, read by Next only; `npm run smoke` runs under plain node and sees the shell environment): `ELEVEN_VOICE_ID`, `ELEVEN_MODEL`, `CLAUDE_BIN`, `HUB_ROOT`.
+
+## Google Chat drafts
+
+Ask the screen to drop a message in Google Chat and it drafts one: the brain
+ends its reply with a `chat-send` block (`lib/proposal.mjs`), which is never
+shown or spoken, and the page turns it into a card. The card's recipient comes
+from Google, not from the brain (`lib/gchat.mjs` `describeSpace`); a space whose
+other members can't be found keeps Send off. The text is editable. Only a tap on
+Send posts it, through the Chat REST API with the sign-in the local google-chat
+server saved, `messages.create` only, with the draft id as `requestId`, so a
+double tap posts once. The brain has no send tool, and the google-chat server
+runs with `send_message` and `create_reaction` disabled. `GCHAT_DRY_RUN=1` in
+the environment fakes the post.
+
+## Remote access (hgmguidelines.com)
+
+`https://hgmguidelines.com` and `https://hub.hgmguidelines.com` open this screen
+from any device, through a Cloudflare Tunnel with Cloudflare Access in front.
+`www` redirects to the apex. Only `anhtuan@hiddengem.media` gets in (one-time
+code by email). The guard (`lib/guard.mjs`) checks the Access token itself as
+well, so a wrong Access policy still gets 403 from the API. This Mac has to be
+awake and running both the screen and the tunnel.
+
+What is set up (Cloudflare account Buianhtuan.26@gmail.com, set up 2026-10-14):
+
+- DNS for hgmguidelines.com is on Cloudflare (nameservers changed at GoDaddy).
+  Apex, `hub` and `www` are CNAMEs to the tunnel. The Figma Sites page that used
+  to live on the apex is gone; `_figma_sites_verify` is kept in case it returns.
+- Redirect rule "Redirect from WWW to root": `https://www.*` to the apex, 301.
+- Caching > Browser Cache TTL is "Respect Existing Headers". Cloudflare's
+  default (4 hours) overrides the dev server's `no-cache` on its scripts, which
+  change in place, so a refresh ran an old copy of the page: hydration failed,
+  no sidebar, chat looked gone (2026-10-14).
+- Zero Trust Free, team `steep-cell-c5af`. Access app "HGM screen" covers the
+  apex and `hub`, policy "Owner only" (Allow, that one email).
+- Tunnel `hgm-screen`, config in `~/.cloudflared/config.yml`, binary in
+  `~/.local/bin/cloudflared`. Apex and `hub` go to `http://127.0.0.1:2222`;
+  anything else gets 404. Leave `httpHostHeader` unset: the guard identifies the
+  public host by the Host header, so rewriting it turns every remote request
+  into a 403.
+- `screen/.env.local` (gitignored):
+
+  ```
+  SCREEN_PUBLIC_HOSTS=hgmguidelines.com,hub.hgmguidelines.com
+  CF_ACCESS_TEAM=steep-cell-c5af.cloudflareaccess.com
+  CF_ACCESS_AUD=<the Access app's AUD tag, Additional settings > AUD tag>
+  SCREEN_OWNER_EMAIL=anhtuan@hiddengem.media
+  ```
+
+  Restart `npm run dev` after changing it. With any of the four missing, the
+  public hosts get 403.
+
+Each session: `npm run dev` here and `cloudflared tunnel run hgm-screen`.
+`cloudflared service install` starts the tunnel at login instead.

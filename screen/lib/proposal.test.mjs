@@ -1,0 +1,41 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { MARK, extractProposal, findProposal, visibleText } from './proposal.mjs'
+
+const reply = `Here is the draft for Dustin.\n${MARK}\nspaces/AAAA_b-1\nHi Dustin,\n\nsee you at 1pm.\n\`\`\``
+
+test('visibleText never shows any part of the block, wherever the stream splits it', () => {
+  for (let cut = 0; cut <= reply.length; cut++) {
+    const shown = visibleText(reply.slice(0, cut))
+    assert.ok('Here is the draft for Dustin.\n'.startsWith(shown), `cut ${cut} leaked ${JSON.stringify(shown)}`)
+  }
+  assert.equal(visibleText(reply), 'Here is the draft for Dustin.\n')
+})
+
+test('a reply without a block passes through whole once it ends', () => {
+  assert.equal(visibleText('No draft here.'), 'No draft here.')
+  assert.deepEqual(extractProposal('Plain `code` and ``` fences ```'), { text: 'Plain `code` and ``` fences ```', draft: null })
+})
+
+test('extractProposal reads the space and a multi-line message', () => {
+  assert.deepEqual(extractProposal(reply), {
+    text: 'Here is the draft for Dustin.',
+    draft: { space: 'spaces/AAAA_b-1', text: 'Hi Dustin,\n\nsee you at 1pm.' },
+  })
+})
+
+test('a bad space id, an empty or an oversized message gives no draft', () => {
+  for (const space of ['users/123', 'spaces/', 'spaces/a b', 'spaces/../x']) {
+    assert.equal(extractProposal(`x\n${MARK}\n${space}\nhello\n\`\`\``).draft, null, space)
+  }
+  assert.equal(extractProposal(`x\n${MARK}\nspaces/A\n\n\`\`\``).draft, null)
+  assert.equal(extractProposal(`x\n${MARK}\nspaces/A\n${'a'.repeat(4097)}\n\`\`\``).draft, null)
+})
+
+test('findProposal finds a draft on any turn by id', () => {
+  const p = { id: 'p1', space: 'spaces/A', text: 'hi' }
+  const chat = { turns: [{ role: 'you', text: 'q' }, { role: 'assistant', text: 'a', proposal: p }] }
+  assert.equal(findProposal(chat, 'p1'), p)
+  assert.equal(findProposal(chat, 'nope'), null)
+  assert.equal(findProposal(null, 'p1'), null)
+})

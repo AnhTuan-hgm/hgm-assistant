@@ -1,19 +1,32 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import Image from 'next/image'
+import { Microphone01 } from '@untitledui/icons'
+import { ChatSidebar, type ChatItem } from '@/components/chat-sidebar'
+import { DraftCard, type Proposal } from '@/components/draft-card'
+import { cx } from '@/lib/cx'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
-type Turn = { role: 'you' | 'assistant'; text: string }
+type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal }
 
 const LABEL: Record<Status, string> = {
-  idle: 'Tap the orb or hold space',
+  idle: 'Tap the photo or hold space',
   listening: 'Listening',
   thinking: 'Thinking',
   speaking: 'Speaking',
 }
 
 const CONNECTING = 'Still connecting. Try again in a moment.'
+
+// The ring around the avatar says what the screen is doing.
+const RING: Record<Status, string> = {
+  idle: 'ring-1 ring-primary',
+  listening: 'ring-4 ring-error',
+  thinking: 'ring-4 ring-primary',
+  speaking: 'ring-4 ring-brand',
+}
 
 // Whether the browser has speech recognition never changes while the page is open, so there is nothing to subscribe to.
 const noSubscribe = () => () => {}
@@ -28,6 +41,8 @@ export default function Page() {
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
   const [session, setSession] = useState('')
+  const [chats, setChats] = useState<ChatItem[]>([])
+  const [chatId, setChatId] = useState('')
   // The server and the first client render say yes; React corrects it right after hydration if the browser has no recognizer.
   const voiceOk = useSyncExternalStore(noSubscribe, Recognizer.supported, () => true)
   const speaker = useRef<Speaker | null>(null)
@@ -48,26 +63,49 @@ export default function Page() {
       // Between spoken chunks the brain may still be at work (tools): that is "thinking", not idle.
       onEnd: () => setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle')),
     })
-    fetch('/api/session', { method: 'POST' })
+    const loadChats = () =>
+      fetch('/api/chats')
+        .then((r) => (r.ok ? r.json() : { chats: [] }))
+        .then((d: { chats: ChatItem[] }) => {
+          if (!cancelled) setChats(d.chats)
+        })
+        .catch(() => {})
+    // `?chat=<id>` reopens a saved chat; no id starts a new one.
+    const open = (chat: string | null) =>
+      fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(chat ? { chat } : {}) })
+    const wanted = new URLSearchParams(window.location.search).get('chat')
+    loadChats()
+    open(wanted)
+      .then((r) => {
+        if (r.status !== 404 || !wanted) return r
+        // A chat that is gone, or a mistyped link: say so and start fresh at the plain address.
+        setBanner('That chat was not found. This is a new one.')
+        window.history.replaceState(null, '', '/')
+        return open(null)
+      })
       .then((r) => {
         if (!r.ok) throw new Error(`session ${r.status}`)
         return r.json()
       })
-      .then(({ session: id }: { session: string }) => {
+      .then(({ session: id, chat, turns: saved }: { session: string; chat: string; turns: Turn[] }) => {
         if (cancelled) {
           // This run was torn down before its session came back (strict mode runs the effect twice in dev). Nobody
           // will use that session, so close its brain now instead of leaving it to the idle timer.
           fetch('/api/session', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: id }) }).catch(() => {})
           return
         }
+        setChatId(chat)
+        setTurns(saved)
+        let lost = false // the stream dropped; its banner goes once a reconnect works, any other banner stays
         es = new EventSource(`/api/events?session=${id}`)
         // The brain joins the stream only when the GET handler runs, so sending waits until the stream is open.
         es.onopen = () => {
           setSession(id)
-          setBanner('') // a reconnect that worked should not keep saying "Reload the page"
+          if (lost) setBanner('') // a reconnect that worked should not keep saying "Reload the page"
+          lost = false
         }
         es.onmessage = (m) => {
-          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string }
+          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal }
           if (ev.type === 'delta' && ev.text) {
             setTurns((t) => {
               const last = t[t.length - 1]
@@ -75,6 +113,14 @@ export default function Page() {
               return [...t, { role: 'assistant', text: ev.text! }]
             })
             if (!muted.current) speaker.current?.push(ev.text)
+          } else if (ev.type === 'proposal' && ev.proposal) {
+            // A Google Chat draft: a card under this reply. Its block never came through as text, so nothing speaks it.
+            const proposal = ev.proposal
+            setTurns((t) => {
+              const last = t[t.length - 1]
+              if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
+              return [...t, { role: 'assistant', text: '', proposal }]
+            })
           } else if (ev.type === 'turn_end') {
             turnSeq.current += 1
             turnOpen.current = false
@@ -82,6 +128,9 @@ export default function Page() {
             speaker.current?.flush()
             // A turn with nothing speakable never fires onStart or onEnd, so nothing else would clear "thinking".
             if (!speaker.current?.busy) setStatus(keepListening('idle'))
+            // The chat is on disk now: keep its address, so a refresh reopens it, and show it in the list.
+            window.history.replaceState(null, '', `/?chat=${chat}`)
+            loadChats()
           } else if (ev.type === 'error') {
             turnSeq.current += 1
             turnOpen.current = false
@@ -91,7 +140,10 @@ export default function Page() {
             if (!speaker.current?.busy) setStatus(keepListening('idle'))
           }
         }
-        es.onerror = () => setBanner('Lost the event stream. Reload the page.')
+        es.onerror = () => {
+          lost = true
+          setBanner('Lost the event stream. Reload the page.')
+        }
       })
       .catch(() => {
         if (!cancelled) setBanner('Could not start a session. Reload the page.')
@@ -193,12 +245,12 @@ export default function Page() {
     recognizer.current?.stop()
   }, [])
 
-  // Hold space to talk, release to send. Ignored in the text box and on any button but the mic, where Space belongs to
-  // the focused control (Tab to "New chat", Space presses it).
+  // Hold space to talk, release to send. Ignored in text boxes and on any link or button but the mic, where Space
+  // belongs to the focused control.
   useEffect(() => {
     const typing = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      return el?.tagName === 'INPUT' || !!el?.closest('button:not([data-mic])')
+      return el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || !!el?.closest('a, button:not([data-mic])')
     }
     const down = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || typing(e)) return
@@ -221,100 +273,95 @@ export default function Page() {
     }
   }, [startListening, stopListening])
 
-  const newChat = () => {
-    speaker.current?.stop()
-    window.location.reload()
-  }
-
   return (
-    <main className="flex h-dvh flex-col bg-[#0b0f14] text-[#e6edf3]">
-      {/* Always in the page, so a screen reader announces the text when it appears. */}
-      <div aria-live="polite" className={banner ? 'bg-[#2a1f00] px-4 py-2 text-sm text-[#ffd602]' : undefined}>
-        {banner}
-      </div>
-      <header className="flex items-center justify-between px-6 py-4">
-        <span className="text-sm text-[#8b98a5]">HGM screen</span>
-        <button onClick={newChat} className="rounded-md border border-[#2b3540] px-3 py-1 text-sm text-[#8b98a5] hover:border-[#0066de] hover:text-[#e6edf3]">
-          New chat
-        </button>
-      </header>
+    <div className="flex h-dvh flex-col bg-primary lg:flex-row">
+      <ChatSidebar chats={chats} current={chatId} />
 
-      <section className="flex flex-col items-center gap-3 py-6">
-        <div
-          data-state={status}
-          role="button"
-          tabIndex={0}
-          aria-label="Tap to talk"
-          onClick={() => (status === 'listening' ? stopListening() : startListening())}
-          className="hgm-orb h-28 w-28 rounded-full cursor-pointer"
-          style={{
-            background:
-              status === 'listening'
-                ? 'radial-gradient(circle at 35% 35%, #ff8a65, #c62828 70%)'
-                : status === 'speaking'
-                  ? 'radial-gradient(circle at 35% 35%, #4da3ff, #0066de 70%)'
-                  : status === 'thinking'
-                    ? 'radial-gradient(circle at 35% 35%, #cfd8dc, #546e7a 70%)'
-                    : 'radial-gradient(circle at 35% 35%, #2b3540, #151b22 70%)',
-          }}
-        />
-        <p aria-live="polite" className="text-sm text-[#8b98a5]">
-          {voiceOk ? LABEL[status] : 'Voice input needs Chrome. Type below.'}
-        </p>
-      </section>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-secondary">
+        {/* Always in the page, so a screen reader announces the text when it appears. */}
+        <div aria-live="polite" className={banner ? 'bg-warning-primary px-4 py-2.5 text-sm font-medium text-primary md:px-8' : undefined}>
+          {banner}
+        </div>
 
-      <div
-        ref={listRef}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
-        }}
-        className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto px-6"
-      >
-        {turns.map((t, i) => (
-          <p key={i} className={`my-3 whitespace-pre-wrap leading-relaxed ${t.role === 'you' ? 'text-[#8b98a5]' : 'text-[#e6edf3]'}`}>
-            <span className="mr-2 text-xs uppercase tracking-wide text-[#78879a]">{t.role === 'you' ? 'You' : 'HGM'}</span>
-            {t.text}
+        <section className="flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12">
+          <button
+            type="button"
+            data-state={status}
+            aria-label={status === 'listening' ? 'Stop listening' : 'Tap to talk'}
+            onClick={() => (status === 'listening' ? stopListening() : startListening())}
+            className={cx(
+              'hgm-avatar relative size-28 cursor-pointer overflow-hidden rounded-full bg-tertiary ring-offset-4 ring-offset-bg-primary outline-focus-ring transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-8',
+              RING[status],
+            )}
+          >
+            {/* Initials sit under the photo and show when public/avatar.jpg is missing (it is kept out of git). */}
+            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-display-xs font-semibold text-tertiary">
+              AT
+            </span>
+            <Image src="/avatar.jpg" alt="" fill sizes="112px" loading="eager" className="object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          </button>
+          <p aria-live="polite" className="text-sm text-tertiary">
+            {voiceOk ? LABEL[status] : 'Voice input needs Chrome. Type below.'}
           </p>
-        ))}
-        {interim && <p className="my-3 italic text-[#8b98a5]">{interim}</p>}
-      </div>
+        </section>
 
-      <form
-        className="mx-auto flex w-full max-w-2xl items-center gap-3 px-6 py-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!draft.trim()) return
-          if (!session) {
-            setBanner((b) => b || CONNECTING) // keep the words: the stream is not open yet
-            return
-          }
-          send(draft)
-          setDraft('')
-          inputRef.current?.blur() // so Space talks again without a click
-        }}
-      >
-        <button
-          type="button"
-          data-mic=""
-          onPointerDown={startListening}
-          onPointerUp={stopListening}
-          onPointerLeave={stopListening}
-          disabled={!voiceOk}
-          className="h-12 w-12 shrink-0 rounded-full bg-[#1a222b] text-lg hover:bg-[#243040] disabled:opacity-40"
-          aria-label="Hold to talk"
+        <div
+          ref={listRef}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+          }}
+          className="mx-auto w-full max-w-180 flex-1 overflow-y-auto px-4 md:px-8"
         >
-          🎙
-        </button>
-        <input
-          ref={inputRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          aria-label="Message"
-          placeholder="Or type here and press enter"
-          className="h-12 flex-1 rounded-md border border-[#2b3540] bg-[#10161d] px-4 outline-none focus:border-[#0066de]"
-        />
-      </form>
-    </main>
+          {turns.map((t, i) => (
+            <div key={i} className="py-3">
+              <p className="text-xs font-semibold text-quaternary">{t.role === 'you' ? 'You' : 'HGM'}</p>
+              {t.text && <p className={cx('mt-1 text-md whitespace-pre-wrap', t.role === 'you' ? 'text-tertiary' : 'text-primary')}>{t.text}</p>}
+              {t.proposal && <DraftCard session={session} proposal={t.proposal} />}
+            </div>
+          ))}
+          {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
+        </div>
+
+        <form
+          className="mx-auto flex w-full max-w-180 items-center gap-3 px-4 py-4 md:px-8 md:pb-6"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!draft.trim()) return
+            if (!session) {
+              setBanner((b) => b || CONNECTING) // keep the words: the stream is not open yet
+              return
+            }
+            send(draft)
+            setDraft('')
+            inputRef.current?.blur() // so Space talks again without a click
+          }}
+        >
+          <button
+            type="button"
+            data-mic=""
+            onPointerDown={startListening}
+            onPointerUp={stopListening}
+            onPointerLeave={stopListening}
+            disabled={!voiceOk}
+            aria-label="Hold to talk"
+            className={cx(
+              'flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary text-fg-quaternary shadow-xs ring-1 ring-primary ring-inset outline-focus-ring hover:bg-primary_hover hover:text-fg-quaternary_hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+              status === 'listening' && 'bg-error-primary text-fg-error-primary ring-error hover:bg-error-primary hover:text-fg-error-primary',
+            )}
+          >
+            <Microphone01 aria-hidden="true" className="size-5" />
+          </button>
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-label="Message"
+            placeholder="Or type here and press enter"
+            className="h-11 min-w-0 flex-1 rounded-lg bg-primary px-3.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden placeholder:text-placeholder focus:ring-2 focus:ring-brand"
+          />
+        </form>
+      </main>
+    </div>
   )
 }

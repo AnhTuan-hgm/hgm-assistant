@@ -1,0 +1,119 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { cx } from '@/lib/cx'
+
+export type Sent = { name: string; text: string; createTime: string; dryRun?: boolean }
+export type Proposal = { id: string; space: string; text: string; sent?: Sent }
+
+type Recipient = { label: string; sendable: boolean; sent: Sent | null }
+
+const button =
+  'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+
+/**
+ * A Google Chat draft from the brain. The recipient label comes from the server, which checks it with Google; the
+ * text is editable; only a tap on Send posts it, exactly as shown. Never spoken.
+ */
+export function DraftCard({ session, proposal }: { session: string; proposal: Proposal }) {
+  const [text, setText] = useState(proposal.sent?.text ?? proposal.text)
+  const [recipient, setRecipient] = useState<Recipient | null>(null)
+  const [sent, setSent] = useState<Sent | null>(proposal.sent ?? null)
+  const [phase, setPhase] = useState<'ready' | 'sending' | 'cancelled'>('ready')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!session) return
+    let gone = false
+    fetch(`/api/chat-send?session=${encodeURIComponent(session)}&proposal=${encodeURIComponent(proposal.id)}`)
+      .then(async (r) => {
+        const j = await r.json()
+        if (gone) return
+        if (!r.ok) return setError(j.error ?? 'Could not check who this goes to.')
+        setRecipient(j)
+        if (j.sent) setSent(j.sent)
+      })
+      .catch(() => !gone && setError('Could not reach the server.'))
+    return () => {
+      gone = true
+    }
+  }, [session, proposal.id])
+
+  const send = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur() // holding Space to talk must not press it again
+    setPhase('sending')
+    setError('')
+    try {
+      const r = await fetch('/api/chat-send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session, proposal: proposal.id, text }),
+      })
+      const j = await r.json()
+      if (r.ok) setSent(j.sent)
+      else setError(j.error ?? 'Not sent.')
+    } catch {
+      setError('Could not reach the server. Not sent.')
+    }
+    setPhase('ready')
+  }
+
+  const at = sent && new Date(sent.createTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+  return (
+    <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
+      <p className="text-xs font-semibold text-quaternary">Google Chat draft</p>
+      <p className="mt-1 text-sm font-semibold text-primary">To {recipient?.label ?? (error ? 'unknown' : 'checking…')}</p>
+      {sent ? (
+        <p className="mt-2 text-md whitespace-pre-wrap text-secondary">{sent.text}</p>
+      ) : (
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={phase !== 'ready'}
+          rows={Math.min(8, text.split('\n').length + 1)}
+          aria-label="Message to send"
+          className="mt-2 w-full resize-y rounded-lg bg-primary px-3.5 py-2.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand disabled:opacity-60"
+        />
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {sent ? (
+          <span className="text-sm font-medium text-success-primary">
+            Sent {at}
+            {sent.dryRun ? ' (dry run)' : ''}
+          </span>
+        ) : phase === 'cancelled' ? (
+          <span className="text-sm text-tertiary">Not sent</span>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={send}
+              disabled={!recipient?.sendable || phase === 'sending' || !text.trim()}
+              className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
+            >
+              {phase === 'sending' ? 'Sending…' : 'Send'}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur()
+                setPhase('cancelled')
+              }}
+              disabled={phase === 'sending'}
+              className={cx(button, 'text-secondary hover:bg-primary_hover')}
+            >
+              Cancel
+            </button>
+            {recipient && !recipient.sendable && <span className="text-sm text-tertiary">Can&apos;t confirm who this goes to, so Send is off.</span>}
+          </>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-error-primary">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

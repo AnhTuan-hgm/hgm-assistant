@@ -13,11 +13,14 @@ process.emitWarning = (warning, ...rest) => (String(warning).includes('MockTimer
 const FAKE_CLAUDE = `#!/usr/bin/env node
 let buf = '', started = false
 const out = (o) => console.log(JSON.stringify(o))
+// Like the real one (checked 2026-10-14): --resume <id> reports that same id in its init line.
+const r = process.argv.indexOf('--resume')
+const sid = r > 0 ? process.argv[r + 1] : 'fake-session'
 process.stdin.setEncoding('utf8').on('data', (d) => {
   const lines = (buf + d).split('\\n')
   buf = lines.pop()
   for (const line of lines.filter(Boolean)) {
-    if (!started) out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+    if (!started) out({ type: 'system', subtype: 'init', session_id: sid })
     started = true
     out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'hello' } } })
     out({ type: 'result', subtype: 'success', result: 'hello', session_id: 'fake-session' })
@@ -48,6 +51,23 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
 })
 `
 
+// Fake claude that streams the given text chunks as one turn, for the Chat draft block and its edge cases.
+const fakeChunks = (chunks) => `#!/usr/bin/env node
+let buf = '', started = false
+const out = (o) => console.log(JSON.stringify(o))
+const chunks = ${JSON.stringify(chunks)}
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    if (!started) out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+    started = true
+    for (const text of chunks) out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
+    out({ type: 'result', subtype: 'success', result: chunks.join(''), session_id: 'fake-session' })
+  }
+})
+`
+
 // Fake claude that ignores SIGTERM: it prints "ready" once its handler is in place and "term" whenever SIGTERM arrives, then lives on.
 const FAKE_STUBBORN_CLAUDE = `#!/usr/bin/env node
 process.on('SIGTERM', () => console.log('term'))
@@ -55,7 +75,7 @@ setInterval(() => {}, 1000)
 console.log('ready')
 `
 
-let dir, ok, exits, toolTurn, stubborn
+let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
@@ -66,7 +86,14 @@ before(() => {
   fs.writeFileSync(exits, '#!/bin/sh\nexit 3\n', { mode: 0o755 })
   fs.writeFileSync(toolTurn, FAKE_TOOL_CLAUDE, { mode: 0o755 })
   fs.writeFileSync(stubborn, FAKE_STUBBORN_CLAUDE, { mode: 0o755 })
+  draft = path.join(dir, 'fake-draft') // text, then a Chat draft block split mid-marker
+  draftOnly = path.join(dir, 'fake-draft-only') // nothing but the block
+  tailOnly = path.join(dir, 'fake-tail') // ends in backticks that look like the start of a block but are not
+  fs.writeFileSync(draft, fakeChunks(['Done.\n```chat-s', 'end\nspaces/AAA\nHi\n```']), { mode: 0o755 })
+  fs.writeFileSync(draftOnly, fakeChunks(['```chat-send\nspaces/AAA\nHi\n```']), { mode: 0o755 })
+  fs.writeFileSync(tailOnly, fakeChunks(['Look: ``']), { mode: 0o755 })
   process.env.HUB_ROOT = dir
+  process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
 })
 after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -222,4 +249,106 @@ test('idle timer: armed at birth, cancelled by attach(), re-armed by the last de
   brain.detach()
   assert.equal(ticked(59_999), 1)
   assert.equal(ticked(1), 2) // the last detach() re-armed it
+})
+
+const freshChat = (over = {}) => ({ id: crypto.randomUUID(), title: '', createdAt: 'x', updatedAt: 'x', claudeSessionId: '', turns: [], ...over })
+
+test('a chat brain saves each finished turn with the session id from ready', async (t) => {
+  const mod = await load(ok)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  brain.ask('what is   due today')
+  await done
+  const saved = getChat(chat.id)
+  assert.equal(saved.title, 'what is due today')
+  assert.equal(saved.claudeSessionId, 'fake-session')
+  assert.deepEqual(saved.turns, [{ role: 'you', text: 'what is   due today' }, { role: 'assistant', text: 'hello' }])
+})
+
+test('a known chat starts claude with --resume and keeps its earlier turns', async (t) => {
+  const mod = await load(ok)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat({ title: 'earlier', claudeSessionId: 'old-session', turns: [{ role: 'you', text: 'a' }, { role: 'assistant', text: 'b' }] })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const ready = until(brain, 'ready')
+  const done = until(brain, 'turn_end')
+  brain.ask('c')
+  assert.deepEqual(await ready, { type: 'ready', sessionId: 'old-session' })
+  await done
+  assert.equal(getChat(chat.id).turns.length, 4)
+  assert.equal(getChat(chat.id).title, 'earlier')
+  const args = mod.brainArgs('old-session')
+  assert.equal(args[args.indexOf('--resume') + 1], 'old-session')
+  assert.ok(!mod.brainArgs().includes('--resume'))
+})
+
+test('a resumed chat whose claude dies before ready says it could not reopen', async (t) => {
+  const mod = await load(exits)
+  const brain = new mod.Brain({ onIdle: () => {}, chat: freshChat({ claudeSessionId: 'gone' }) })
+  t.after(() => brain.close())
+  const err = await until(brain, 'error')
+  assert.match(err.message, /could not reopen/)
+})
+
+test('createBrain: a new chat is not on disk until its first reply', async () => {
+  const mod = await load(ok)
+  const { getChat } = await import('./chats.mjs')
+  const { session, chat } = mod.createBrain()
+  assert.equal(getChat(chat), null)
+  mod.closeBrain(session)
+})
+
+test('a Chat draft never reaches the deltas, arrives as a proposal before turn_end and is saved on the turn', async (t) => {
+  const mod = await load(draft)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  brain.ask('drop Dustin a note')
+  await done
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'Done.\n')
+  const types = events.map((e) => e.type)
+  assert.ok(types.indexOf('proposal') >= 0 && types.indexOf('proposal') < types.indexOf('turn_end'))
+  const { proposal } = events.find((e) => e.type === 'proposal')
+  assert.deepEqual({ space: proposal.space, text: proposal.text }, { space: 'spaces/AAA', text: 'Hi' })
+  assert.match(proposal.id, /^[0-9a-f-]{36}$/)
+  assert.equal(events.find((e) => e.type === 'turn_end').result, 'Done.')
+  assert.deepEqual(getChat(chat.id).turns.at(-1), { role: 'assistant', text: 'Done.', proposal })
+})
+
+test('a reply that is only a draft still saves a turn that carries it', async (t) => {
+  const mod = await load(draftOnly)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const proposal = until(brain, 'proposal')
+  const done = until(brain, 'turn_end')
+  brain.ask('message the team')
+  await done
+  assert.deepEqual(getChat(chat.id).turns.at(-1), { role: 'assistant', text: '', proposal: (await proposal).proposal })
+})
+
+test('a tail held back as a possible block start is shown once the turn ends without one', async (t) => {
+  const { brain, events } = make(t, await load(tailOnly))
+  const done = until(brain, 'turn_end')
+  brain.ask('x')
+  await done
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'Look: ``')
+  assert.ok(!events.some((e) => e.type === 'proposal'))
+})
+
+test('brainArgs() tells the brain how to hand over a Chat draft and that it never sends', async () => {
+  const { brainArgs } = await load(ok)
+  const args = brainArgs()
+  const prompt = args[args.indexOf('--append-system-prompt') + 1]
+  assert.ok(prompt.includes('```chat-send'))
+  assert.match(prompt, /never say it was sent/i)
 })
