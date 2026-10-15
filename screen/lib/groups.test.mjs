@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { createGroup, listGroups, moveChat, renameGroup } from './groups.mjs'
+import { FOLDER_COLORS, createGroup, deleteGroup, listGroups, moveChat, renameGroup, setColor, setStarred } from './groups.mjs'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'groups-test-'))
 after(() => fs.rmSync(root, { recursive: true, force: true }))
@@ -25,4 +25,43 @@ test('create, rename and move round-trip through the file', () => {
   moveChat('chat2', null)
   assert.deepEqual(listGroups().map((g) => g.chatIds), [[], ['chat1']])
   assert.deepEqual(fs.readdirSync(path.dirname(process.env.GROUPS_FILE)), ['groups.json'])
+})
+
+test('a group starts unstarred; setStarred flips it, null for an unknown group', () => {
+  const g = createGroup('Starry')
+  assert.equal(g.starred, false)
+  assert.equal(setStarred(g.id, true).starred, true)
+  assert.equal(listGroups().find((x) => x.id === g.id).starred, true)
+  assert.equal(setStarred(g.id, false).starred, false)
+  assert.equal(setStarred('nope', true), null)
+})
+
+test('deleteGroup removes only that group; its chats simply become ungrouped', () => {
+  const keep = createGroup('Keep')
+  const gone = createGroup('Gone')
+  moveChat('c1', gone.id)
+  assert.equal(deleteGroup(gone.id), true)
+  assert.equal(deleteGroup(gone.id), false)
+  assert.ok(listGroups().some((x) => x.id === keep.id))
+  assert.ok(!listGroups().some((x) => x.id === gone.id))
+  assert.ok(!listGroups().some((x) => x.chatIds.includes('c1')))
+})
+
+test('setColor takes only the palette colors; null for an unknown group or color', () => {
+  const g = createGroup('Colorful')
+  assert.equal(g.color, 'slate')
+  assert.deepEqual(FOLDER_COLORS, ['slate', 'lavender', 'violet', 'sage', 'pink', 'yellow', 'peach', 'sky'])
+  assert.equal(setColor(g.id, 'peach').color, 'peach')
+  assert.equal(listGroups().find((x) => x.id === g.id).color, 'peach')
+  assert.equal(setColor(g.id, '#ff0000'), null)
+  assert.equal(setColor(g.id, 'url(evil)'), null)
+  assert.equal(listGroups().find((x) => x.id === g.id).color, 'peach')
+  assert.equal(setColor('nope', 'sky'), null)
+})
+
+test('colors saved before the Figma palette read as their nearest new one; none or unknown reads as slate', () => {
+  const file = process.env.GROUPS_FILE
+  const old = (id, color) => ({ id, name: id, chatIds: [], ...(color && { color }) })
+  fs.writeFileSync(file, JSON.stringify([old('a', 'gray'), old('b', 'blue'), old('c', 'green'), old('d', 'purple'), old('e'), old('f', 'magenta')]))
+  assert.deepEqual(listGroups().map((g) => g.color), ['slate', 'sky', 'sage', 'violet', 'slate', 'slate'])
 })

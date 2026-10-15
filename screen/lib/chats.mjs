@@ -53,3 +53,30 @@ export function saveChat(chat) {
   fs.writeFileSync(tmp, JSON.stringify(chat), { mode: 0o600 })
   fs.renameSync(tmp, file(chat.id))
 }
+
+/** The part of a sidebar edit that may touch a chat: a non-empty title, cut like any title. */
+export function cleanPatch(patch) {
+  const out = {}
+  if (typeof patch?.title === 'string' && titleFor(patch.title)) out.title = titleFor(patch.title)
+  return out
+}
+
+/** Rename a saved chat; its order (updatedAt) stays. Null for an unknown chat. */
+export function updateChat(id, patch) {
+  const chat = getChat(id)
+  if (!chat) return null
+  Object.assign(chat, cleanPatch(patch))
+  saveChat(chat)
+  return chat
+}
+
+/** Remove a saved chat for good. False when there was no such chat. */
+export function deleteChat(id) {
+  if (typeof id !== 'string' || !UUID.test(id)) return false
+  try {
+    fs.unlinkSync(file(id))
+    return true
+  } catch {
+    return false
+  }
+}

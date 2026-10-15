@@ -75,7 +75,7 @@ setInterval(() => {}, 1000)
 console.log('ready')
 `
 
-let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly
+let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
@@ -92,6 +92,17 @@ before(() => {
   fs.writeFileSync(draft, fakeChunks(['Done.\n```chat-s', 'end\nspaces/AAA\nHi\n```']), { mode: 0o755 })
   fs.writeFileSync(draftOnly, fakeChunks(['```chat-send\nspaces/AAA\nHi\n```']), { mode: 0o755 })
   fs.writeFileSync(tailOnly, fakeChunks(['Look: ``']), { mode: 0o755 })
+  // Fake claude for a /fix job: no stdin, the prompt is an argument; prints its own session, text and a result, then exits.
+  fixJob = path.join(dir, 'fake-fix-job')
+  fs.writeFileSync(fixJob, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+// As the chat's own brain (-p with --input-format) it idles; as the job (-p <prompt>) it runs once and exits.
+if (process.argv.includes('--input-format')) { process.stdin.resume(); setInterval(() => {}, 1000) } else {
+out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'PR #9 open: ' + process.argv[process.argv.indexOf('-p') + 1] } } })
+out({ type: 'result', subtype: 'success', result: 'PR #9 open', session_id: 'job-session' })
+}
+`, { mode: 0o755 })
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
 })
@@ -351,4 +362,64 @@ test('brainArgs() tells the brain how to hand over a Chat draft and that it neve
   const prompt = args[args.indexOf('--append-system-prompt') + 1]
   assert.ok(prompt.includes('```chat-send'))
   assert.match(prompt, /never say it was sent/i)
+})
+
+test('patchLiveChats reaches a live brain, so its next save keeps a rename', async (t) => {
+  const mod = await load(ok)
+  const { getChat, saveChat } = await import('./chats.mjs')
+  const chat = freshChat({ title: 'before' })
+  saveChat(chat)
+  const { session } = mod.createBrain(chat)
+  t.after(() => mod.closeBrain(session))
+  mod.patchLiveChats(chat.id, { title: 'after' })
+  const brain = mod.getBrain(session)
+  const done = until(brain, 'turn_end')
+  brain.ask('hi')
+  await done
+  assert.equal(getChat(chat.id).title, 'after')
+})
+
+test('closeChatBrains closes every live brain on a chat, and only those', async () => {
+  const mod = await load(ok)
+  const chat = freshChat()
+  const a = mod.createBrain(chat).session
+  const b = mod.createBrain(chat).session
+  const other = mod.createBrain().session
+  mod.closeChatBrains(chat.id)
+  assert.equal(mod.getBrain(a), null)
+  assert.equal(mod.getBrain(b), null)
+  assert.ok(mod.getBrain(other))
+  mod.closeBrain(other)
+})
+
+test('runFix() streams the job into the chat as an assistant turn, keeps the chat session id and saves it', async (t) => {
+  const mod = await load(fixJob)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  chat.claudeSessionId = 'chat-session'
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const proposal = { id: 'f1', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' }
+  const done = until(brain, 'turn_end')
+  brain.runFix(proposal)
+  assert.throws(() => brain.runFix(proposal), /busy/)
+  assert.match(proposal.ran, /^\d{4}-/)
+  await done
+  assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
+  assert.equal(chat.claudeSessionId, 'chat-session')
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
+  assert.deepEqual(getChat(chat.id).turns.at(-1), { role: 'assistant', text: 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
+  assert.equal(brain.busy, false)
+})
+
+test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', async () => {
+  const { fixArgs, FIX_TOOLS, FIX_DENIED } = await load(ok)
+  const args = fixArgs('VSL-LANDINGPAGE', 'drop the zoom')
+  assert.equal(args[1], '/fix VSL-LANDINGPAGE drop the zoom')
+  assert.deepEqual(args.slice(args.indexOf('--permission-mode'), args.indexOf('--permission-mode') + 4), ['--permission-mode', 'acceptEdits', '--permission-prompts', 'none'])
+  assert.ok(!FIX_TOOLS.split(',').includes('Bash'), 'no bare Bash')
+  assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
+  assert.equal(args[args.indexOf('--disallowedTools') + 1], FIX_DENIED)
 })

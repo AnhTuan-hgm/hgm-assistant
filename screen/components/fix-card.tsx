@@ -1,0 +1,82 @@
+'use client'
+
+import { useState } from 'react'
+import { cx } from '@/lib/cx'
+
+export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; ran?: string }
+
+const button =
+  'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
+
+/**
+ * A code change the brain proposes. Only a tap on Run starts it: `/fix <repo> <ask>` as a scoped job in the hub that
+ * branches, changes, checks and opens a PR, never a merge. Its progress streams into the chat under this card. Never spoken.
+ */
+export function FixCard({ session, proposal }: { session: string; proposal: FixProposal }) {
+  const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
+  const [phase, setPhase] = useState<'ready' | 'starting' | 'cancelled'>('ready')
+  const [error, setError] = useState('')
+
+  const run = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur() // holding Space to talk must not press it again
+    setPhase('starting')
+    setError('')
+    try {
+      const r = await fetch('/api/fix-run', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session, proposal: proposal.id }),
+      })
+      const j = await r.json()
+      if (r.ok || j.ran) setRan(j.ran)
+      else setError(j.error ?? 'Not started.')
+    } catch {
+      setError('Could not reach the server. Not started.')
+    }
+    setPhase('ready')
+  }
+
+  const at = ran && new Date(ran).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+  return (
+    <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
+      <p className="text-xs font-semibold text-quaternary">Code change</p>
+      <p className="mt-1 text-sm font-semibold text-primary">{proposal.repo}</p>
+      <p className="mt-2 text-md whitespace-pre-wrap text-secondary">{proposal.ask}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {ran ? (
+          <span className="text-sm font-medium text-success-primary">Started {at}. It branches, checks and opens a PR; it never merges.</span>
+        ) : phase === 'cancelled' ? (
+          <span className="text-sm text-tertiary">Not run</span>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={run}
+              disabled={!session || phase === 'starting'}
+              className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
+            >
+              {phase === 'starting' ? 'Starting…' : 'Run'}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur()
+                setPhase('cancelled')
+              }}
+              disabled={phase === 'starting'}
+              className={cx(button, 'text-secondary hover:bg-primary_hover')}
+            >
+              Cancel
+            </button>
+          </>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-error-primary">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

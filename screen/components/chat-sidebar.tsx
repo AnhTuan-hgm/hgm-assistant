@@ -1,116 +1,226 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore, type DragEvent } from 'react'
-import { ChevronRight, FolderPlus, Plus } from '@untitledui/icons'
+import { Suspense, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { ChevronRight, Clock, Plus } from '@untitledui/icons'
+import { ChatMenu } from '@/components/chat-menu'
+import { RenameDialog } from '@/components/dialogs'
+import { GroupIcon, groupLabel } from '@/components/group-icon'
+import { GroupMenu } from '@/components/group-menu'
+import { dotsButton } from '@/components/menu-styles'
 import { MobileNavigationHeader } from '@/components/mobile-header'
 import { NavItemBase } from '@/components/nav-item'
 import { Wordmark } from '@/components/wordmark'
 import { cx } from '@/lib/cx'
+import { announce, send, useLibrary, type ChatItem, type Group } from '@/lib/use-library'
 
-export type ChatItem = { id: string; title: string; updatedAt: string }
-type Group = { id: string; name: string; chatIds: string[] }
-
-// Folded group ids live in localStorage as a JSON string, read through useSyncExternalStore so the server render
-// (nothing folded) and the browser agree without an effect. The string itself is the snapshot, so it is stable.
-const COLLAPSED_KEY = 'hgm-collapsed-groups'
-const EVENT = 'hgm-collapsed-change'
+// The sidebar's width and which groups are closed are this browser's own: localStorage, read through
+// useSyncExternalStore so the server render (the fallback) and the browser agree without an effect.
+const STORE_EVENT = 'hgm-sidebar-store'
 const subscribe = (cb: () => void) => {
-  window.addEventListener(EVENT, cb)
-  return () => window.removeEventListener(EVENT, cb)
+  window.addEventListener(STORE_EVENT, cb)
+  return () => window.removeEventListener(STORE_EVENT, cb)
 }
-const snapshot = () => {
+const useStored = (key: string, fallback: string) =>
+  useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return localStorage.getItem(key) ?? fallback
+      } catch {
+        return fallback
+      }
+    },
+    () => fallback,
+  )
+const store = (key: string, value: string) => {
   try {
-    return localStorage.getItem(COLLAPSED_KEY) ?? '[]'
+    localStorage.setItem(key, value)
+  } catch {}
+  window.dispatchEvent(new Event(STORE_EVENT))
+}
+
+const WIDTH_KEY = 'hgm-sidebar-width'
+const MIN_W = 224
+const MAX_W = 560
+const DEFAULT_W = 280
+const clampW = (w: number) => Math.min(MAX_W, Math.max(MIN_W, Math.round(w)))
+const writeWidth = (w: number) => store(WIDTH_KEY, String(clampW(w)))
+
+// Groups start open; this keeps the ids of the ones closed.
+const CLOSED_KEY = 'hgm-closed-groups'
+const parseIds = (raw: string): string[] => {
+  try {
+    const ids = JSON.parse(raw)
+    return Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : []
   } catch {
-    return '[]'
+    return []
   }
 }
-const writeCollapsed = (ids: string[]) => {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(ids))
-  } catch {}
-  window.dispatchEvent(new Event(EVENT))
-}
 
-const json = (method: string, body: unknown) => fetch('/api/groups', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+const sectionLabel = 'px-2 text-xs font-semibold text-quaternary'
+// Edge to edge like Figma's: the negative margin cancels the nav's side padding.
+const divider = <div aria-hidden="true" className="-mx-2 my-3 h-px bg-border-secondary lg:-mx-4" />
 
 /**
- * Untitled UI simple sidebar: always shown from lg up, behind the mobile header's menu below that. Hovering it widens
- * it so long chat titles read in full. Groups come from /api/groups; a chat is dragged onto a group header to join
- * it, or onto "Chats" to leave. Which groups are folded is this browser's business only (localStorage).
+ * A group's chats, indented under it in the sidebar, each with its own ⋯ menu. The open chat is highlighted; its id is
+ * in the address (`?chat=`), which needs a Suspense boundary around this.
  */
-export function ChatSidebar({ chats, current }: { chats: ChatItem[]; current: string }) {
-  const [groups, setGroups] = useState<Group[]>([])
-  const collapsed: string[] = JSON.parse(useSyncExternalStore(subscribe, snapshot, () => '[]'))
-
-  useEffect(() => {
-    fetch('/api/groups')
-      .then((r) => (r.ok ? r.json() : { groups: [] }))
-      .then((d: { groups: Group[] }) => setGroups(d.groups))
-      .catch(() => {})
-  }, [])
-
-  const toggle = (id: string) => {
-    writeCollapsed(collapsed.includes(id) ? collapsed.filter((c) => c !== id) : [...collapsed, id])
-  }
-  const create = () =>
-    json('POST', { name: 'New group' })
-      .then((r) => r.json())
-      .then((d: { group: Group }) => setGroups((g) => [...g, d.group]))
-  const rename = (id: string, name: string) => {
-    setGroups((g) => g.map((x) => (x.id === id ? { ...x, name } : x)))
-    json('PATCH', { id, name })
-      .then((r) => r.json())
-      .then((d: { group?: Group }) => d.group && setGroups((g) => g.map((x) => (x.id === id ? d.group! : x))))
-  }
-  const drop = (group: string | null) => (e: DragEvent) => {
-    e.preventDefault()
-    const chat = e.dataTransfer.getData('text/plain')
-    if (chat) json('PUT', { chat, group }).then((r) => r.json()).then((d: { groups?: Group[] }) => d.groups && setGroups(d.groups))
-  }
-  const allow = (e: DragEvent) => e.preventDefault()
-
-  const grouped = new Set(groups.flatMap((g) => g.chatIds))
-  const byId = new Map(chats.map((c) => [c.id, c]))
-  const list = (items: ChatItem[]) => (
+function GroupChats({ chats, groups }: { chats: ChatItem[]; groups: Group[] }) {
+  const current = useSearchParams().get('chat')
+  if (chats.length === 0) return <p className="py-1.5 pl-14 text-xs text-quaternary">No chats yet</p>
+  return (
     <ul className="flex flex-col">
-      {items.map((c) => (
-        <li key={c.id} className="py-px" draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}>
-          <NavItemBase href={`/?chat=${c.id}`} current={c.id === current}>
-            {c.title || 'Untitled'}
-          </NavItemBase>
+      {chats.map((c) => (
+        <li key={c.id} className="group/chat relative py-px" draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}>
+          {/* A plain link: the conversation page starts its session on a full load. */}
+          <a
+            href={`/?chat=${c.id}`}
+            aria-current={c.id === current ? 'page' : undefined}
+            className={cx(
+              'flex h-8 items-center rounded-md pr-9 pl-14 text-sm text-secondary outline-focus-ring transition duration-100 ease-linear hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
+              c.id === current && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
+            )}
+          >
+            <span className="truncate">{c.title || 'Untitled'}</span>
+          </a>
+          <ChatMenu
+            chat={c}
+            groups={groups}
+            className="absolute top-1/2 right-1 -translate-y-1/2 lg:opacity-0 lg:group-hover/chat:opacity-100 lg:focus-visible:opacity-100"
+          />
         </li>
       ))}
     </ul>
   )
+}
+
+/**
+ * Figma-style sidebar: places, not chats. New chat, Recents, then Starred groups and the other Groups, each a folder
+ * whose chats sit indented under it. The arrow, or a double-click on the group, opens and closes it; a click opens the
+ * group's page. Each group has a ⋯ menu and takes chats dropped on it. The right edge is a drag handle (arrow keys too;
+ * double-click resets). Below lg it lives in the mobile header's drawer.
+ */
+export function ChatSidebar() {
+  const path = usePathname()
+  const router = useRouter()
+  const { chats, groups } = useLibrary()
+  const stored = Number(useStored(WIDTH_KEY, String(DEFAULT_W))) || DEFAULT_W
+  const closed = parseIds(useStored(CLOSED_KEY, '[]'))
+  const toggle = (id: string) => store(CLOSED_KEY, JSON.stringify(closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id]))
+  const [dragW, setDragW] = useState<number | null>(null)
+  const width = clampW(dragW ?? stored)
+  const [creating, setCreating] = useState(false)
+
+  const drop = (group: string) => (e: DragEvent) => {
+    e.preventDefault()
+    const chat = e.dataTransfer.getData('text/plain')
+    if (chat) send('/api/groups', 'PUT', { chat, group }).then(announce)
+  }
+
+  const startResize = (e: PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const handle = e.currentTarget
+    handle.setPointerCapture(e.pointerId)
+    const startX = e.clientX
+    const startW = width
+    const at = (x: number) => clampW(startW + x - startX)
+    const moved = (ev: globalThis.PointerEvent) => setDragW(at(ev.clientX))
+    const done = (ev: globalThis.PointerEvent) => {
+      handle.removeEventListener('pointermove', moved)
+      handle.removeEventListener('pointerup', done)
+      writeWidth(at(ev.clientX))
+      setDragW(null)
+    }
+    handle.addEventListener('pointermove', moved)
+    handle.addEventListener('pointerup', done)
+  }
+  const resizeKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowLeft: -16, ArrowRight: 16 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    writeWidth(width + step)
+  }
+
+  const row = (g: Group) => {
+    const href = `/groups/${g.id}`
+    const open = !closed.includes(g.id)
+    const label = groupLabel(g.name)
+    // A plain click on the group's link goes through the router, so the sidebar stays and the second click of a
+    // double-click lands here (a full load would swallow it). Group pages start no session, so that is safe. Clicks in
+    // the ⋯ menu reach this div through React's portal too, hence the check that the link is the row's own.
+    const onLink = (e: MouseEvent) => e.currentTarget.contains((e.target as Element).closest('a'))
+    const click = (e: MouseEvent) => {
+      if (!onLink(e) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      if (path !== href) router.push(href)
+    }
+    return (
+      <li key={g.id} className="py-px">
+        <div
+          className="group/row relative"
+          onDrop={drop(g.id)}
+          onDragOver={(e) => e.preventDefault()}
+          onClickCapture={click}
+          onDoubleClick={(e) => onLink(e) && toggle(g.id)}
+        >
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={`${open ? 'Close' : 'Open'} ${label}`}
+            onClick={() => toggle(g.id)}
+            className="absolute top-1/2 left-1 z-10 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-secondary outline-focus-ring hover:text-primary focus-visible:outline-2"
+          >
+            <ChevronRight aria-hidden="true" className={cx('size-3.5 transition-transform duration-100', open && 'rotate-90')} />
+          </button>
+          <NavItemBase href={href} current={path === href} leading={<GroupIcon name={g.name} color={g.color} className="mr-2" />} className="pr-9 pl-7">
+            {label}
+          </NavItemBase>
+          <GroupMenu
+            group={g}
+            className="absolute top-1/2 right-1 -translate-y-1/2 lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
+            onDeleted={() => path === href && router.push('/recents')}
+          />
+        </div>
+        {open && (
+          <Suspense fallback={null}>
+            <GroupChats chats={chats.filter((c) => g.chatIds.includes(c.id))} groups={groups} />
+          </Suspense>
+        )}
+      </li>
+    )
+  }
+  const starred = groups.filter((g) => g.starred)
+  const others = groups.filter((g) => !g.starred)
 
   const content = (
-    <aside className="flex h-full w-full max-w-full flex-col overflow-auto border-primary bg-primary pt-4 transition-[width] duration-200 md:border-r lg:w-70 lg:pt-5 lg:hover:w-96">
+    <aside className="flex h-full w-full max-w-full flex-col overflow-auto border-secondary bg-primary pt-4 md:border-r lg:w-(--sidebar-w) lg:pt-5">
       <div className="px-4 lg:px-5">
         <Wordmark />
       </div>
-      <nav aria-label="Chats" className="mt-5 flex flex-col px-2 pb-4 lg:px-4">
+      <nav aria-label="Library" className="mt-5 flex flex-col px-2 pb-4 lg:px-4">
         <NavItemBase href="/" icon={Plus}>
           New chat
         </NavItemBase>
-        <button
-          type="button"
-          onClick={create}
-          className="group/item flex max-h-9 w-full cursor-pointer items-center rounded-md p-2 text-sm font-semibold text-secondary outline-focus-ring transition duration-100 ease-linear hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          <FolderPlus aria-hidden="true" className="mr-2 size-5 shrink-0 text-fg-quaternary group-hover/item:text-fg-quaternary_hover" />
-          New group
-        </button>
-        {groups.map((g) => (
-          <GroupRow key={g.id} group={g} open={!collapsed.includes(g.id)} onToggle={() => toggle(g.id)} onRename={(name) => rename(g.id, name)} onDrop={drop(g.id)} onDragOver={allow}>
-            {list(g.chatIds.map((id) => byId.get(id)).filter((c): c is ChatItem => Boolean(c)))}
-          </GroupRow>
-        ))}
-        <p className="mt-5 mb-1 px-2 text-xs font-semibold text-quaternary" onDrop={drop(null)} onDragOver={allow}>
-          Chats
-        </p>
-        {list(chats.filter((c) => !grouped.has(c.id)))}
-        {chats.length === 0 && <p className="px-2 py-2 text-sm text-tertiary">No chats yet</p>}
+        <NavItemBase href="/recents" icon={Clock} current={path === '/recents'}>
+          Recents
+        </NavItemBase>
+        {starred.length > 0 && (
+          <>
+            {divider}
+            <p className={sectionLabel}>Starred</p>
+            <ul className="mt-1 flex flex-col">{starred.map(row)}</ul>
+          </>
+        )}
+        {divider}
+        <div className="flex items-center justify-between">
+          <p className={sectionLabel}>Groups</p>
+          <button type="button" aria-label="New group" onClick={() => setCreating(true)} className={dotsButton}>
+            <Plus aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+        <ul className="mt-1 flex flex-col">{others.map(row)}</ul>
+        {groups.length === 0 && <p className="px-2 py-2 text-sm text-tertiary">No groups yet</p>}
       </nav>
     </aside>
   )
@@ -118,63 +228,39 @@ export function ChatSidebar({ chats, current }: { chats: ChatItem[]; current: st
   return (
     <>
       <MobileNavigationHeader>{content}</MobileNavigationHeader>
-      <div className="hidden lg:flex lg:shrink-0">{content}</div>
-    </>
-  )
-}
-
-/** Click folds or opens the group; double-click renames it in place (Enter or blur keeps, Escape drops). */
-function GroupRow({
-  group,
-  open,
-  onToggle,
-  onRename,
-  onDrop,
-  onDragOver,
-  children,
-}: {
-  group: Group
-  open: boolean
-  onToggle: () => void
-  onRename: (name: string) => void
-  onDrop: (e: DragEvent) => void
-  onDragOver: (e: DragEvent) => void
-  children: React.ReactNode
-}) {
-  const [editing, setEditing] = useState(false)
-  const commit = (name: string) => {
-    setEditing(false)
-    if (name.trim() && name.trim() !== group.name) onRename(name)
-  }
-  return (
-    <section className="mt-3" onDrop={onDrop} onDragOver={onDragOver}>
-      {editing ? (
-        <input
-          autoFocus
-          defaultValue={group.name}
-          aria-label="Group name"
-          maxLength={40}
-          onBlur={(e) => commit(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commit(e.currentTarget.value)
-            if (e.key === 'Escape') setEditing(false)
-          }}
-          className="h-7 w-full rounded-md bg-primary px-2 text-xs font-semibold text-primary ring-1 ring-brand outline-hidden"
+      <div className="relative hidden lg:flex lg:shrink-0" style={{ '--sidebar-w': `${width}px` } as React.CSSProperties}>
+        {content}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the sidebar"
+          aria-valuemin={MIN_W}
+          aria-valuemax={MAX_W}
+          aria-valuenow={width}
+          tabIndex={0}
+          onPointerDown={startResize}
+          onKeyDown={resizeKey}
+          onDoubleClick={() => writeWidth(DEFAULT_W)}
+          title="Drag to resize, double-click to reset"
+          className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
         />
-      ) : (
-        <button
-          type="button"
-          onClick={onToggle}
-          onDoubleClick={() => setEditing(true)}
-          aria-expanded={open}
-          title="Click to fold, double-click to rename"
-          className="flex h-7 w-full cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-semibold text-quaternary outline-focus-ring select-none hover:bg-primary_hover focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          <ChevronRight aria-hidden="true" className={cx('size-3.5 shrink-0 transition-transform duration-150', open && 'rotate-90')} />
-          <span className="truncate">{group.name}</span>
-        </button>
+      </div>
+      {creating && (
+        <RenameDialog
+          title="New group"
+          initial=""
+          maxLength={40}
+          withIcon
+          onClose={() => setCreating(false)}
+          onSave={async (name) => {
+            const r = await send('/api/groups', 'POST', { name }).catch(() => null)
+            if (!r?.ok) return 'Could not create it. Try again.'
+            setCreating(false)
+            announce()
+            return null
+          }}
+        />
       )}
-      {open && children}
-    </section>
+    </>
   )
 }

@@ -2,7 +2,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-/** @typedef {{ id: string, name: string, chatIds: string[] }} Group */
+/** @typedef {{ id: string, name: string, starred?: boolean, color?: string, chatIds: string[] }} Group */
+
+/** Figma's folder colours (its picker, measured 2026-10-14), in its order. */
+export const FOLDER_COLORS = ['slate', 'lavender', 'violet', 'sage', 'pink', 'yellow', 'peach', 'sky']
+// The first palette's names, read as their nearest Figma colour; anything else, or no colour, is slate.
+const OLD_COLORS = { gray: 'slate', red: 'pink', orange: 'peach', green: 'sage', blue: 'sky', purple: 'violet' }
+const colorOf = (c) => (FOLDER_COLORS.includes(c) ? c : (OLD_COLORS[c] ?? 'slate'))
 
 /** One small file beside the chats folder; read per call so tests can point it elsewhere. */
 const file = () => process.env.GROUPS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'groups.json')
@@ -14,7 +20,7 @@ const clean = (name) => (typeof name === 'string' ? name.replace(/\s+/g, ' ').tr
 export function listGroups() {
   try {
     const groups = JSON.parse(fs.readFileSync(file(), 'utf8'))
-    return Array.isArray(groups) ? groups : []
+    return Array.isArray(groups) ? groups.map((g) => ({ ...g, color: colorOf(g.color) })) : []
   } catch {
     return []
   }
@@ -30,7 +36,7 @@ function save(groups) {
 }
 
 export function createGroup(name) {
-  const group = { id: crypto.randomUUID(), name: clean(name), chatIds: [] }
+  const group = { id: crypto.randomUUID(), name: clean(name), starred: false, color: 'slate', chatIds: [] }
   save([...listGroups(), group])
   return group
 }
@@ -53,4 +59,33 @@ export function moveChat(chatId, groupId) {
   if (groupId !== null && !target) return null
   target?.chatIds.push(chatId)
   return save(groups)
+}
+
+/** Star or unstar a group; starred ones sit in the sidebar's Starred section. Null for an unknown id. */
+export function setStarred(id, starred) {
+  const groups = listGroups()
+  const group = groups.find((g) => g.id === id)
+  if (!group) return null
+  group.starred = starred === true
+  save(groups)
+  return group
+}
+
+/** Remove a group; its chats are not touched and simply become ungrouped. False for an unknown id. */
+export function deleteGroup(id) {
+  const groups = listGroups()
+  if (!groups.some((g) => g.id === id)) return false
+  save(groups.filter((g) => g.id !== id))
+  return true
+}
+
+/** Give a group one of FOLDER_COLORS. Null for an unknown id or any other colour. */
+export function setColor(id, color) {
+  if (!FOLDER_COLORS.includes(color)) return null
+  const groups = listGroups()
+  const group = groups.find((g) => g.id === id)
+  if (!group) return null
+  group.color = color
+  save(groups)
+  return group
 }

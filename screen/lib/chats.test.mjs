@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { getChat, listChats, newChatId, saveChat, titleFor } from './chats.mjs'
+import { cleanPatch, deleteChat, getChat, listChats, newChatId, saveChat, titleFor, updateChat } from './chats.mjs'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'chats-test-'))
 after(() => fs.rmSync(root, { recursive: true, force: true }))
@@ -49,4 +49,32 @@ test('titleFor collapses whitespace and cuts at 60 characters', () => {
   const long = titleFor('a'.repeat(80))
   assert.equal(long.length, 60)
   assert.ok(long.endsWith('…'))
+})
+
+test('updateChat renames, and changes nothing else', () => {
+  fresh('update')
+  const c = chat({ title: 'old title', turns: [{ role: 'you', text: 'hi' }] })
+  saveChat(c)
+  const after = updateChat(c.id, { title: '  New\n name ', pinned: true, turns: [], updatedAt: 'x' })
+  assert.equal(after.title, 'New name')
+  assert.equal(after.pinned, undefined)
+  assert.deepEqual(getChat(c.id).turns, c.turns)
+  assert.equal(getChat(c.id).updatedAt, c.updatedAt)
+  assert.equal(updateChat(newChatId(), { title: 'x' }), null)
+})
+
+test('cleanPatch keeps only a non-empty title', () => {
+  assert.deepEqual(cleanPatch({ title: '   ', pinned: true, claudeSessionId: 'x' }), {})
+  assert.equal(cleanPatch({ title: 'a'.repeat(80) }).title.length, 60)
+})
+
+test('deleteChat removes the file, and only a uuid ever names one', () => {
+  const dir = fresh('delete')
+  const c = chat()
+  saveChat(c)
+  assert.equal(deleteChat(c.id), true)
+  assert.equal(getChat(c.id), null)
+  assert.equal(deleteChat(c.id), false)
+  assert.equal(deleteChat('../escape'), false)
+  assert.deepEqual(fs.readdirSync(dir), [])
 })

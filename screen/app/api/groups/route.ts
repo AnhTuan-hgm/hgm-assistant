@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createGroup, listGroups, moveChat, renameGroup } from '@/lib/groups.mjs'
+import { FOLDER_COLORS, createGroup, deleteGroup, listGroups, moveChat, renameGroup, setColor, setStarred } from '@/lib/groups.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 
 export const runtime = 'nodejs'
@@ -28,13 +28,27 @@ export async function POST(req: Request) {
   return NextResponse.json({ group: createGroup(b?.name) })
 }
 
-/** `{ id, name }` renames a group. */
+/** `{ id, name?, starred?, color? }` renames, stars and/or recolours a group. */
 export async function PATCH(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   const b = await body(req)
-  const group = typeof b?.id === 'string' ? renameGroup(b.id, b.name) : null
+  const id = typeof b?.id === 'string' ? b.id : null
+  if (!id || (b?.name === undefined && typeof b?.starred !== 'boolean' && b?.color === undefined)) return NextResponse.json({ error: 'nothing to change' }, { status: 400 })
+  if (b?.color !== undefined && !FOLDER_COLORS.includes(b.color as string)) return NextResponse.json({ error: 'unknown color' }, { status: 400 })
+  let group = null
+  if (b?.name !== undefined) group = renameGroup(id, b.name)
+  if (typeof b?.starred === 'boolean') group = setStarred(id, b.starred)
+  if (b?.color !== undefined) group = setColor(id, b.color)
   return group ? NextResponse.json({ group }) : NextResponse.json({ error: 'no such group' }, { status: 404 })
+}
+
+/** `{ id }` deletes a group; its chats become ungrouped. */
+export async function DELETE(req: Request) {
+  const denied = await rejectForeign(req)
+  if (denied) return denied
+  const b = await body(req)
+  return typeof b?.id === 'string' && deleteGroup(b.id) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'no such group' }, { status: 404 })
 }
 
 /** `{ chat, group }` puts a chat in that group; `group: null` takes it out of every group. */

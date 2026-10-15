@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MARK, extractProposal, findProposal, visibleText } from './proposal.mjs'
+import { FIX_MARK, MARK, extractProposal, findProposal, visibleText } from './proposal.mjs'
 
 const reply = `Here is the draft for Dustin.\n${MARK}\nspaces/AAAA_b-1\nHi Dustin,\n\nsee you at 1pm.\n\`\`\``
 
@@ -38,4 +38,23 @@ test('findProposal finds a draft on any turn by id', () => {
   assert.equal(findProposal(chat, 'p1'), p)
   assert.equal(findProposal(chat, 'nope'), null)
   assert.equal(findProposal(null, 'p1'), null)
+})
+
+const fix = `Drop the zoom and fix the row on phones.\n${FIX_MARK}\nVSL-LANDINGPAGE\non /hiddengem-media-offer-new remove the scroll zoom on videos\nand fix the content preview on mobile\n\`\`\``
+
+test('a fix-run block is hidden while streaming and read as a fix proposal', () => {
+  for (let cut = 0; cut <= fix.length; cut++) {
+    assert.ok('Drop the zoom and fix the row on phones.\n'.startsWith(visibleText(fix.slice(0, cut))), `cut ${cut}`)
+  }
+  assert.deepEqual(extractProposal(fix), {
+    text: 'Drop the zoom and fix the row on phones.',
+    draft: { kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'on /hiddengem-media-offer-new remove the scroll zoom on videos\nand fix the content preview on mobile' },
+  })
+})
+
+test('a fix-run block with a path or flag for a repo, or no ask, gives no proposal', () => {
+  for (const repo of ['../hub', '--add-dir', 'a repo', '', 'x'.repeat(81)]) {
+    assert.equal(extractProposal(`x\n${FIX_MARK}\n${repo}\ndo it\n\`\`\``).draft, null, JSON.stringify(repo))
+  }
+  assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n\n\`\`\``).draft, null)
 })

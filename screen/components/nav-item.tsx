@@ -15,16 +15,20 @@ const styles = sortCx({
 interface NavItemBaseProps {
   href: string
   icon?: FC<HTMLAttributes<HTMLOrSVGElement>>
+  /** Shown instead of `icon`, e.g. a group's emoji. */
+  leading?: ReactNode
   current?: boolean
+  className?: string
   children?: ReactNode
 }
 
-export const NavItemBase = ({ current, href, icon: Icon, children }: NavItemBaseProps) => (
-  <AriaLink href={href} className={cx('group/item p-2', styles.root, current && styles.rootSelected)} aria-current={current ? 'page' : undefined}>
-    {Icon && (
+export const NavItemBase = ({ current, href, icon: Icon, leading, className, children }: NavItemBaseProps) => (
+  <AriaLink href={href} className={cx('group/item p-2', styles.root, current && styles.rootSelected, className)} aria-current={current ? 'page' : undefined}>
+    {leading}
+    {!leading && Icon && (
       <Icon
         aria-hidden="true"
-        className={cx('mr-2 size-5 shrink-0 text-fg-quaternary transition-inherit-all group-hover/item:text-fg-quaternary_hover', current && 'text-fg-quaternary_hover')}
+        className={cx('mr-2 size-5 shrink-0 text-secondary transition-inherit-all group-hover/item:text-secondary_hover', current && 'text-secondary_hover')}
       />
     )}
     <span className={cx('flex-1 truncate text-sm font-semibold text-secondary transition-inherit-all group-hover/item:text-secondary_hover', current && 'text-secondary_hover')}>

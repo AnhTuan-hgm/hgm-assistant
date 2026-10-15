@@ -14,26 +14,28 @@ Hold Space (or the mic button) to talk, release to send. Type in the box for
 anything the microphone gets wrong. "New chat" starts a fresh brain.
 Talking over a reply stops the audio; if the brain is still writing, your words wait in the text box until it finishes.
 
-Light mode only, on Untitled UI: the theme is the HGM portal's (`app/theme.css`,
-HiddenGem blue), the sidebar pieces come from business_website (`components/`).
-The avatar is `public/avatar.jpg`, AnhTuan's photo, kept out of git; without it
-the avatar shows "AT". Its ring shows the state: red listening, gray thinking,
-blue speaking.
+Dark only, Figma's file-browser gray (AnhTuan's choice, 2026-10-14): Untitled UI's
+dark tokens (`app/theme.css`, the HGM portal theme; `<html class="dark-mode">`)
+with the colours measured from his Loom laid on top in `app/globals.css`: page
+and sidebar #2c2c2c, hover #383838, selected #394360. The wordmark uses the
+brand's on-dark colourway. The avatar is `public/avatar.jpg`, AnhTuan's photo,
+kept out of git; without it the avatar shows "AT". Its ring shows the state:
+red listening, gray thinking, blue speaking.
 
-The left sidebar lists every chat, newest first ("New chat" on top; behind the
-menu button on a phone). Opening one shows its transcript and resumes the brain
-with `claude --resume`, so it remembers the conversation; the address
-`/?chat=<id>` survives a refresh. Chats are saved by the server after each reply
-in `~/.hgm-screen/chats/` (one JSON file each, outside the repo because they
-hold email and task content; `CHATS_DIR` overrides). Deleting a chat means
-deleting its file.
+Figma-style places: the sidebar (in `app/layout.tsx`, on every page) holds New
+chat, Recents, Starred groups and the other Groups; chats are listed in the main
+area. `/recents` lists every chat, `/groups/<id>` one group's; neither starts a
+brain. A group named with a leading emoji ("💎 Branding") shows that emoji as
+its icon (`lib/emoji.mjs`), otherwise a folder. Group ⋯ menu: Star, Rename…,
+Delete group (its chats stay, ungrouped). Chat ⋯ menu: Rename…, Move to group,
+Delete. Renames happen in a dialog where the macOS emoji picker works. Drag a
+chat row onto a group to move it; drag the sidebar's right edge to resize it.
 
-The brain is a `claude -p` process started in the hub root with read-only
-tools, so CLAUDE.md, the skills and the connectors apply. Speech comes from
-ElevenLabs with the key read from macOS Keychain on the server; if the key is
-missing or a call fails, the browser's own voice speaks instead.
-
-Env (optional, in `.env.local`, read by Next only; `npm run smoke` runs under plain node and sees the shell environment): `ELEVEN_VOICE_ID`, `ELEVEN_MODEL`, `CLAUDE_BIN`, `HUB_ROOT`.
+Opening a chat shows its transcript and resumes the brain with `claude --resume`,
+so it remembers the conversation; the address `/?chat=<id>` survives a refresh.
+Chats are saved by the server after each reply in `~/.hgm-screen/chats/` (one
+JSON file each, outside the repo because they hold email and task content;
+`CHATS_DIR` overrides); groups in `~/.hgm-screen/groups.json`.
 
 ## Google Chat drafts
 
@@ -86,5 +88,6 @@ What is set up (Cloudflare account Buianhtuan.26@gmail.com, set up 2026-10-14):
   Restart `npm run dev` after changing it. With any of the four missing, the
   public hosts get 403.
 
-Each session: `npm run dev` here and `cloudflared tunnel run hgm-screen`.
-`cloudflared service install` starts the tunnel at login instead.
+Each session: `npm run dev` here and `cloudflared tunnel run hgm-screen`. Or once,
+`scripts/login-services.sh install` starts both at login (no sudo); `status` and
+`uninstall` do what they say. Logs: `~/Library/Logs/hgm-screen.log` and `hgm-tunnel.log`.

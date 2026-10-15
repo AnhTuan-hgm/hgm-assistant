@@ -6,3 +6,4 @@ capture/
 briefs/
 .impeccable/
 .claude/worktrees/
+.playwright-mcp/

@@ -13,9 +13,19 @@
   transition-timing-function: inherit;
 }
 
-/* Light only, by AnhTuan's choice (2026-10-14). */
+/* Dark only, Figma's file-browser gray, by AnhTuan's choice (2026-10-14). Untitled UI's dark tokens (the html
+   element carries .dark-mode) with the colours measured from his Loom of Figma laid on top: one gray for page and
+   sidebar, #383838 hover, a blue-gray selected item, quiet dividers. Unlayered, so it beats the theme's base layer. */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+}
+.dark-mode {
+  --color-bg-primary: #2c2c2c;
+  --color-bg-primary_hover: #383838;
+  --color-bg-secondary: #394360;
+  --color-bg-secondary_hover: #415073;
+  --color-border-primary: #4a4a4a;
+  --color-border-secondary: #3a3a3a;
 }
 
 html,

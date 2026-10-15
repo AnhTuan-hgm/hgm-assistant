@@ -1,0 +1,58 @@
+'use client'
+
+import { useParams, useRouter } from 'next/navigation'
+import { Plus, Star01 } from '@untitledui/icons'
+import { ChatList } from '@/components/chat-list'
+import { GroupIcon, groupLabel } from '@/components/group-icon'
+import { GroupMenu } from '@/components/group-menu'
+import { useLibrary } from '@/lib/use-library'
+
+/** One group's chats, newest first, like opening a Figma folder. Starts no brain: a row opens its chat. */
+export default function GroupPage() {
+  const { id } = useParams<{ id: string }>()
+  const router = useRouter()
+  const { chats, groups, loaded } = useLibrary()
+  const group = groups.find((g) => g.id === id)
+
+  if (loaded && !group) {
+    return (
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-8 md:px-10">
+        <p className="text-sm text-tertiary">That group was not found. It may have been deleted.</p>
+      </main>
+    )
+  }
+  const inGroup = group ? chats.filter((c) => group.chatIds.includes(c.id)) : []
+
+  return (
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+      <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
+        {group && (
+          <>
+            <GroupIcon name={group.name} color={group.color} className="size-7 text-2xl" />
+            <h1 className="min-w-0 truncate text-display-xs font-semibold text-primary">{groupLabel(group.name)}</h1>
+            {group.starred && <Star01 aria-label="Starred" className="size-5 shrink-0 text-fg-warning-primary" />}
+            <GroupMenu group={group} onDeleted={() => router.push('/recents')} />
+            <a
+              href={`/?group=${group.id}`}
+              className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              New chat
+            </a>
+          </>
+        )}
+      </header>
+      <div className="px-3 pb-10 md:px-7">
+        {!loaded ? (
+          <p className="px-3 text-sm text-tertiary">Loading…</p>
+        ) : inGroup.length === 0 ? (
+          <p className="px-3 text-sm text-tertiary">
+            No chats here yet. Start one with New chat, use a chat&apos;s ⋯ menu to move it in, or drag it onto this group in the sidebar.
+          </p>
+        ) : (
+          <ChatList chats={inGroup} groups={groups} />
+        )}
+      </div>
+    </main>
+  )
+}

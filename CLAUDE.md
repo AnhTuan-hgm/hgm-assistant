@@ -70,6 +70,8 @@ ElevenLabs (Flash v2.5, voice Sarah) when the API key is in macOS Keychain
 under service `elevenlabs-api-key`, and falls back to macOS `say` if the key is
 missing or the call fails. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes; `VOICE_ENGINE=say` forces the Mac voice. `SPEAK_MAX_CHARS` caps speech (default 1200).
+`scripts/voice-toggle.sh`, bound to a key in the Shortcuts app, stops the reply mid-way;
+pressed again it resumes a second before where it stopped. Sending any message stops it for good.
 `ELEVEN_VOICE_ID` and `ELEVEN_MODEL` swap voice and model. Free tier is
 10,000 credits a month, so keep spoken replies short: answer first, lists of
 at most five items, no tables unless asked. Never write the key into a file.
@@ -80,7 +82,11 @@ AnhTuan talks in through Wispr Flow dictation.
 `screen/` is the talking desk companion (Next.js, port 2222). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
-it to know the hub. The screen's brain runs with `VOICE=off`, so its replies
+it to know the hub. The brain can also read the VSL repo checkout (listed in
+`screen/lib/brain.mjs`, `ADD_DIRS`). A code change it proposes shows as a fix card;
+AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
+list (`FIX_TOOLS`: files under the HiddenGem folder, git, gh pr create, npm; never
+merge or push to main), streamed into the chat (`screen/app/api/fix-run`). The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
 talk over it.
 

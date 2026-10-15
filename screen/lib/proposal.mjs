@@ -1,42 +1,72 @@
 /**
- * A Google Chat draft the brain hands the screen. It ends its reply with a block:
+ * A proposal the brain hands the screen: something only AnhTuan's tap carries out. It ends its reply with one block.
+ *
+ * A Google Chat draft (the page's Send button posts it):
  *
  *   ```chat-send
  *   spaces/AAAA
  *   the message, any number of lines
  *   ```
  *
- * The block is never shown or spoken; the page turns it into a card, and only AnhTuan's tap on Send posts it.
+ * A code change (the page's Run button starts `/fix <repo> <ask>` as a scoped claude job, lib/brain.mjs runFix):
+ *
+ *   ```fix-run
+ *   VSL-LANDINGPAGE
+ *   the ask, one or two lines
+ *   ```
+ *
+ * The block is never shown or spoken; the page turns it into a card.
  */
 export const MARK = '```chat-send'
+export const FIX_MARK = '```fix-run'
+const MARKS = [MARK, FIX_MARK]
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
 const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
+const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/ // a repo name as registry/projects.md lists it; never a path or a flag
 
-/** The streamed reply up to the block. A tail that could still turn into the marker is held back. */
-export function visibleText(raw) {
-  const at = raw.indexOf(MARK)
-  if (at >= 0) return raw.slice(0, at)
-  for (let n = Math.min(MARK.length - 1, raw.length); n > 0; n--) {
-    if (MARK.startsWith(raw.slice(-n))) return raw.slice(0, -n)
+/** Where the first block starts, with its marker, or -1. */
+function firstMark(raw) {
+  let at = -1
+  let mark = ''
+  for (const m of MARKS) {
+    const i = raw.indexOf(m)
+    if (i >= 0 && (at < 0 || i < at)) [at, mark] = [i, m]
   }
-  return raw
+  return { at, mark }
 }
 
-/** The finished reply split into its text and the draft, or no draft when the block is missing or malformed. */
+/** The streamed reply up to the block. A tail that could still turn into a marker is held back. */
+export function visibleText(raw) {
+  const { at } = firstMark(raw)
+  if (at >= 0) return raw.slice(0, at)
+  let hold = 0
+  for (const m of MARKS) {
+    for (let n = Math.min(m.length - 1, raw.length); n > hold; n--) {
+      if (m.startsWith(raw.slice(-n))) hold = n
+    }
+  }
+  return hold ? raw.slice(0, -hold) : raw
+}
+
+/** The finished reply split into its text and the proposal, or no proposal when the block is missing or malformed. */
 export function extractProposal(raw) {
-  const at = raw.indexOf(MARK)
+  const { at, mark } = firstMark(raw)
   if (at < 0) return { text: raw, draft: null }
   const text = raw.slice(0, at).trimEnd()
-  const after = raw.slice(at + MARK.length)
+  const after = raw.slice(at + mark.length)
   const close = after.indexOf('```')
   const lines = (close >= 0 ? after.slice(0, close) : after).split('\n').slice(1) // the rest of the marker line goes
-  const space = (lines.shift() ?? '').trim()
-  const message = lines.join('\n').trim()
-  const ok = SPACE.test(space) && message.length > 0 && message.length <= MAX_TEXT
-  return { text, draft: ok ? { space, text: message } : null }
+  const head = (lines.shift() ?? '').trim()
+  const body = lines.join('\n').trim()
+  if (mark === FIX_MARK) {
+    const ok = REPO.test(head) && body.length > 0 && body.length <= 1000
+    return { text, draft: ok ? { kind: 'fix', repo: head, ask: body } : null }
+  }
+  const ok = SPACE.test(head) && body.length > 0 && body.length <= MAX_TEXT
+  return { text, draft: ok ? { space: head, text: body } : null }
 }
 
-/** The draft with this id on any turn of the chat, or null. */
+/** The proposal with this id on any turn of the chat, or null. */
 export function findProposal(chat, id) {
   return chat?.turns?.find((t) => t.proposal?.id === id)?.proposal ?? null
 }
