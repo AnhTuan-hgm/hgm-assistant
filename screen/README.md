@@ -5,13 +5,17 @@ Talking desk companion for the hub. Runs on this Mac only.
 ```bash
 cd screen
 npm install
-npm run dev        # http://localhost:2222, use Chrome for voice input
+npm run dev        # http://localhost:2222, open in Chrome
 npm test           # parser, sentence splitter, markdown strip and brain wrapper
 npm run smoke      # spawns the brain once and checks a known reply
 ```
 
-Hold Space (or the mic button) to talk, release to send. Type in the box for
-anything the microphone gets wrong. "New chat" starts a fresh brain.
+Hold Space (or the mic button) to talk, release to send. The clip goes to Groq
+Whisper (`whisper-large-v3`, English forced: auto-detect hears AnhTuan as Malay)
+through `app/api/stt`; the key comes from Keychain `groq-api-key`, `GROQ_API_KEY`,
+or the /watch skill's `~/.config/watch/.env`. Without a key the mic shows
+"Speech error: no Groq key"; type in the box instead. Wispr Flow also works in
+the box, it is a normal text field. "New chat" starts a fresh brain.
 Talking over a reply stops the audio; if the brain is still writing, your words wait in the text box until it finishes.
 
 Dark only, Figma's file-browser gray (AnhTuan's choice, 2026-10-14): Untitled UI's
