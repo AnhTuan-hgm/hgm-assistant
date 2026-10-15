@@ -2,70 +2,69 @@
 
 type Opts = { onInterim: (text: string) => void; onFinal: (text: string) => void; onError: (message: string) => void }
 
-type SR = {
-  continuous: boolean
-  interimResults: boolean
-  lang: string
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
-  onerror: ((e: { error: string }) => void) | null
-  onend: (() => void) | null
-  start(): void
-  stop(): void
-  abort(): void
-}
+const MIME = 'audio/webm;codecs=opus'
 
-function ctor(): (new () => SR) | null {
-  const w = window as unknown as { webkitSpeechRecognition?: new () => SR; SpeechRecognition?: new () => SR }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
-
-/** Push-to-talk wrapper over Chrome speech recognition. start() listens, stop() finalises and calls onFinal once. */
+/**
+ * Push-to-talk recorder. start() opens the mic, stop() closes it and sends the clip to /api/stt (Groq Whisper,
+ * English forced), then calls onFinal once. Replaced Chrome's own recognizer, which heard "AnhTuan" as "I climb".
+ */
 export class Recognizer {
-  private rec: SR | null = null
-  private finalText = ''
-  private interim = ''
-  private active = false
+  private rec: MediaRecorder | null = null
+  private chunks: Blob[] = []
+  private wanted = false // a stop() that lands while getUserMedia is still pending must not leave the mic open
 
   static supported() {
-    return typeof window !== 'undefined' && ctor() !== null
+    return typeof window !== 'undefined' && typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
   }
 
   constructor(private opts: Opts) {}
 
-  start() {
-    const C = ctor()
-    if (!C || this.active) return
-    const rec = new C()
-    rec.continuous = true
-    rec.interimResults = true
-    rec.lang = 'en-US'
-    this.finalText = ''
-    this.interim = ''
-    rec.onresult = (e) => {
-      let interim = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i]
-        if (r.isFinal) this.finalText += r[0].transcript + ' '
-        else interim += r[0].transcript
-      }
-      this.interim = interim
-      this.opts.onInterim((this.finalText + interim).trim())
+  async start() {
+    if (this.wanted) return
+    this.wanted = true
+    let stream: MediaStream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch (e) {
+      this.wanted = false
+      this.opts.onError((e as DOMException).name === 'NotAllowedError' ? 'not-allowed' : (e as Error).message)
+      return
     }
-    rec.onerror = (e) => {
-      if (e.error !== 'no-speech' && e.error !== 'aborted') this.opts.onError(e.error)
+    if (!this.wanted) {
+      stream.getTracks().forEach((t) => t.stop())
+      this.opts.onFinal('')
+      return
     }
-    rec.onend = () => {
-      this.active = false
-      const text = (this.finalText + this.interim).trim()
+    const rec = new MediaRecorder(stream, MediaRecorder.isTypeSupported(MIME) ? { mimeType: MIME } : undefined)
+    this.chunks = []
+    rec.ondataavailable = (e) => {
+      if (e.data.size) this.chunks.push(e.data)
+    }
+    rec.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop())
       this.rec = null
-      this.opts.onFinal(text)
+      void this.transcribe(new Blob(this.chunks, { type: rec.mimeType }))
     }
     this.rec = rec
-    this.active = true
     rec.start()
   }
 
   stop() {
-    this.rec?.stop()
+    this.wanted = false
+    if (this.rec?.state === 'recording') this.rec.stop()
+  }
+
+  private async transcribe(clip: Blob) {
+    if (clip.size < 2000) return this.opts.onFinal('') // a tap, no speech in it
+    this.opts.onInterim('Transcribing…')
+    try {
+      const res = await fetch('/api/stt', { method: 'POST', body: clip, headers: { 'content-type': clip.type } })
+      if (!res.ok) throw new Error(await res.text())
+      const { text } = (await res.json()) as { text: string }
+      this.opts.onFinal(text.trim())
+    } catch (e) {
+      this.opts.onInterim('')
+      this.opts.onError((e as Error).message)
+    }
   }
 }

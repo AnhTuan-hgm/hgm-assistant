@@ -233,7 +233,7 @@ export default function Page() {
         setStatus(rest())
       },
     })
-    recognizer.current.start()
+    void recognizer.current.start()
   }, [voiceOk, status, session, send])
 
   const stopListening = useCallback(() => {
