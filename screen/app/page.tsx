@@ -114,6 +114,12 @@ export default function Page() {
               if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
               return [...t, { role: 'assistant', text: '', proposal }]
             })
+          } else if (ev.type === 'turn_start' && ev.text) {
+            // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
+            setBanner('')
+            setTurns((t) => [...t, { role: 'you', text: ev.text! }])
+            turnOpen.current = true
+            setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
           } else if (ev.type === 'turn_end') {
             turnSeq.current += 1
             turnOpen.current = false
