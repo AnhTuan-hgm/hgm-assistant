@@ -37,6 +37,11 @@ Read everything. Write only drafts:
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`). The local server runs with `send_message` and
   `create_reaction` disabled.
+- Daily loop (`/morning`, `/midday`, `/eod`, spec in
+  `docs/specs/daily-loop.md`): these three skills create, update and complete
+  AnhTuan's own Asana tasks and create or delete his `Work:` calendar blocks
+  without asking. Web team tasks (Leshan, Brandon, Kyle) stay read-only, and
+  meetings are never moved. Everything else above still holds.
 
 ## Where things are
 
@@ -61,7 +66,10 @@ Read everything. Write only drafts:
 by urgency · `/client <name>` one client's status with sources · `/repo
 <name>` one repo's status · `/review <repo> [route]` review or refine a page
 in any project · `/fix <repo> <ask>` code change in any project, delivered as
-a PR there. All read-only unless stated.
+a PR there · `/morning` plan the day (overview, intake, calendar blocks,
+standup draft) · `/midday` intake only · `/eod` complete finished tasks, team
+update draft. All read-only unless stated; the daily loop's writes are listed
+under Write policy.
 
 ## Voice
 
