@@ -20,8 +20,10 @@ Talking over a reply stops the audio; if the brain is still writing, your words 
 
 While the server runs it also runs the daily loop on weekdays, Toronto time:
 `/morning` 09:00, `/midday` every 30 minutes 09:30 to 16:30, `/eod` 17:00, each
-as a turn in the chat that is open (`lib/loop.mjs`). `LOOP=off npm run dev`
-turns it off.
+as a turn in one chat titled "Daily" (`lib/loop.mjs`): made the first time a
+slot is due, remembered in `~/.hgm-screen/chats/daily`, reused after that.
+Deleting it makes a fresh one at the next slot. Chats you open yourself are
+never used. `LOOP=off npm run dev` turns it off.
 
 Dark only, Figma's file-browser gray (AnhTuan's choice, 2026-10-14): Untitled UI's
 dark tokens (`app/theme.css`, the HGM portal theme; `<html class="dark-mode">`)

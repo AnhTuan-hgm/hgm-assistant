@@ -112,9 +112,10 @@ talk over it.
 The screen server also runs the daily loop by itself (`screen/lib/loop.mjs`,
 started from `screen/instrumentation.ts`): weekdays America/Toronto, `/morning`
 at 09:00, `/midday` every 30 minutes from 09:30 to 16:30, `/eod` at 17:00. Each
-run is one brain turn in the chat AnhTuan has open (a new chat when no page is
-open), so the reply and its chat-send card show there. A run is skipped, not
-queued, while a turn is in progress. `LOOP=off` in the server's environment
+run is one brain turn in the one chat titled "Daily" (made once, its id kept in
+`~/.hgm-screen/chats/daily`, reused since; a fresh one if he deletes it), never
+in a chat he opened himself, so the reply and its chat-send card show there. A
+run is skipped, not queued, while a Daily turn is in progress. `LOOP=off` in the server's environment
 turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 

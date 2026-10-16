@@ -70,6 +70,24 @@ export function updateChat(id, patch) {
   return chat
 }
 
+// The chat the daily loop posts in (lib/loop.mjs): its id in a file next to the chats, not a .json, so listChats skips it.
+const pointer = () => path.join(dir(), 'daily')
+
+/** The id of the Daily chat, or '' when none was made yet. The chat itself may since have been deleted: check getChat. */
+export function dailyChatId() {
+  try {
+    return fs.readFileSync(pointer(), 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+
+export function setDailyChatId(id) {
+  if (!UUID.test(id)) throw new Error(`bad chat id: ${id}`)
+  fs.mkdirSync(dir(), { recursive: true, mode: 0o700 })
+  fs.writeFileSync(pointer(), id, { mode: 0o600 })
+}
+
 /** Remove a saved chat for good. False when there was no such chat. */
 export function deleteChat(id) {
   if (typeof id !== 'string' || !UUID.test(id)) return false

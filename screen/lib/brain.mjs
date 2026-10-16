@@ -308,7 +308,12 @@ export class Brain {
    * nobody typed.
    */
   ask(text, { media = [], scheduled = false } = {}) {
-    if (!this.proc) this.start()
+    if (!this.proc) {
+      // A resume that never reached ready (claude could not reopen that session) is not tried again: the next turn
+      // starts a fresh session in the same chat, so the Daily chat (lib/loop.mjs) cannot fail every slot for good.
+      if (!this.sessionId && this.chat?.claudeSessionId) this.chat.claudeSessionId = ''
+      this.start()
+    }
     if (this.busy) throw new Error('busy')
     this.busy = true
     this.textSeen = false // after the busy check: a rejected ask() must leave the turn in flight alone
@@ -436,10 +441,10 @@ export function getBrain(id) {
   return g.__hgmBrains.get(id) ?? null
 }
 
-/** The brain a page is watching right now, the newest when several are, or null. */
-export function attachedBrain() {
+/** A live brain on this chat, the one a page is watching when there is one, or null. */
+export function brainForChat(chatId) {
   let found = null
-  for (const brain of g.__hgmBrains.values()) if (brain.subscribers > 0) found = brain
+  for (const brain of g.__hgmBrains.values()) if (brain.chat?.id === chatId && (!found || brain.subscribers > 0)) found = brain
   return found
 }
 
