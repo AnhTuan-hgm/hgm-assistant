@@ -102,7 +102,10 @@ export const FIX_TOOLS = [
   'Bash(git *)', 'Bash(gh pr create *)', 'Bash(gh pr view *)', 'Bash(gh pr checks *)',
   'Bash(npm *)', 'Bash(npx *)', 'Bash(node *)', 'Bash(curl *)', 'Bash(sleep *)', 'Bash(lsof *)', 'Bash(kill *)',
 ].join(',')
-export const FIX_DENIED = ['Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)'].join(',')
+// Secrets in the hub folder (.env.local holds the Asana token since 2026-10-16) stay out of reach of the brain and of
+// fix jobs: both can read the hub, and a planted instruction could ask for them. Read rules also cover Grep and Glob.
+export const SECRET_READS = 'Read(**/.env*)'
+export const FIX_DENIED = [SECRET_READS, 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)'].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
 export function fixArgs(repo, ask) {
@@ -148,6 +151,7 @@ export function brainArgs(resumeId = '') {
     '--append-system-prompt', SCREEN_PROMPT,
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', ALLOWED_TOOLS,
+    '--disallowedTools', SECRET_READS,
   ]
 }
 

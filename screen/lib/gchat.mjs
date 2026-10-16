@@ -76,6 +76,76 @@ export async function describeSpace(space) {
   return value
 }
 
+/* -------------------------------------------------------------------------- */
+/* Reading, for the screen's Chat view (app/gchat, 2026-10-16): read only.      */
+/* -------------------------------------------------------------------------- */
+
+const MESSAGE = /^spaces\/[A-Za-z0-9_-]+\/messages\/[A-Za-z0-9_.-]+$/
+const others = new Map() // space -> { value, until }: names of its other people, for a space without a name
+
+/** The names of a space's people other than the owner. The Chat API sends each member's name and email itself. */
+async function othersIn(space) {
+  const hit = others.get(space)
+  if (hit && Date.now() < hit.until) return hit.value
+  const { memberships = [] } = await google(`${CHAT}${space}/members?pageSize=100`)
+  const value = memberships
+    .map((m) => m.member)
+    .filter((m) => m?.type === 'HUMAN' && m.email?.toLowerCase() !== owner())
+    .map((m) => m.displayName || m.email)
+    .filter(Boolean)
+  others.set(space, { value, until: Date.now() + LABEL_TTL_MS })
+  return value
+}
+
+/** His spaces, direct messages and group chats, most recently active first, each with a name to show. */
+export async function listSpaces() {
+  const all = []
+  let page = ''
+  do {
+    const j = await google(`${CHAT}spaces?pageSize=1000${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`)
+    all.push(...(j.spaces ?? []))
+    page = j.nextPageToken ?? ''
+  } while (page && all.length < 3000)
+  const list = await Promise.all(
+    all.map(async (s) => {
+      const kind = s.spaceType === 'DIRECT_MESSAGE' ? 'dm' : s.spaceType === 'GROUP_CHAT' ? 'group' : 'space'
+      const named = s.displayName || (await othersIn(s.name).catch(() => [])).join(', ')
+      return { name: s.name, kind, label: named || (kind === 'dm' ? 'Direct message' : 'Group chat'), uri: s.spaceUri ?? null, last: s.lastActiveTime ?? s.createTime ?? '' }
+    }),
+  )
+  return list.sort((a, b) => b.last.localeCompare(a.last))
+}
+
+/** The latest 50 messages of a space, oldest first, with who sent each and what it carries. */
+export async function listMessages(space) {
+  if (typeof space !== 'string' || !SPACE.test(space)) throw new Error(`not a Chat space id: ${space}`)
+  const j = await google(`${CHAT}${space}/messages?pageSize=50&orderBy=${encodeURIComponent('createTime desc')}`)
+  return (j.messages ?? []).reverse().map((m) => ({
+    name: m.name,
+    sender: { name: m.sender?.displayName || 'Someone', avatar: m.sender?.avatarUrl ?? null, me: m.sender?.email?.toLowerCase() === owner() },
+    text: m.text ?? '',
+    time: m.createTime,
+    attachments: (m.attachment ?? []).map((a, index) => ({
+      index,
+      name: a.contentName ?? 'attachment',
+      type: a.contentType ?? '',
+      media: Boolean(a.attachmentDataRef?.resourceName), // a Drive file has none: it opens in Google Chat
+    })),
+  }))
+}
+
+/** One attachment's bytes (an uploaded file, not a Drive link), or null when it has none to download. */
+export async function attachment(message, index) {
+  if (typeof message !== 'string' || !MESSAGE.test(message)) throw new Error(`not a Chat message id: ${message}`)
+  const m = await google(CHAT + message)
+  const a = m.attachment?.[index]
+  const ref = a?.attachmentDataRef?.resourceName
+  if (!ref) return null
+  const r = await fetch(`${CHAT}media/${ref}?alt=media`, { headers: { authorization: `Bearer ${await accessToken()}` } })
+  if (!r.ok || !r.body) throw new Error(`Google ${r.status}: could not download the attachment`)
+  return { body: r.body, type: a.contentType ?? 'application/octet-stream', name: a.contentName ?? 'attachment' }
+}
+
 /** Create one message. Reusing requestId returns the message already made instead of posting again. */
 export async function postMessage(space, text, requestId) {
   if (process.env.GCHAT_DRY_RUN === '1') {
