@@ -64,13 +64,25 @@ export function moveGroup(id, target, after = false) {
   return save(rest)
 }
 
-/** Puts a chat in one group, or in none when groupId is null. Null for an unknown group. */
-export function moveChat(chatId, groupId) {
+/**
+ * Puts a chat in one group, or in none when groupId is null. A group's chatIds are its order in the sidebar (AnhTuan,
+ * 2026-10-16: "Stay on 30a before Parker Reserve"): the chat goes just before `target`, or just after it with `after`,
+ * when that chat is in the group, and at the top otherwise. Null for an unknown group.
+ * @param {string} chatId
+ * @param {string | null} groupId
+ * @param {string | null} [target]
+ * @param {boolean} [after]
+ */
+export function moveChat(chatId, groupId, target = null, after = false) {
   if (typeof chatId !== 'string') return null
+  if (target === chatId) return listGroups() // dropped on itself: nothing moves
   const groups = listGroups().map((g) => ({ ...g, chatIds: g.chatIds.filter((c) => c !== chatId) }))
-  const target = groups.find((g) => g.id === groupId)
-  if (groupId !== null && !target) return null
-  target?.chatIds.push(chatId)
+  const group = groups.find((g) => g.id === groupId)
+  if (groupId !== null && !group) return null
+  if (group) {
+    const at = group.chatIds.indexOf(target)
+    group.chatIds.splice(at < 0 ? 0 : at + (after ? 1 : 0), 0, chatId)
+  }
   return save(groups)
 }
 

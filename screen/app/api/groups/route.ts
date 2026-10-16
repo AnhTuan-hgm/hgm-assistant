@@ -55,12 +55,12 @@ export async function DELETE(req: Request) {
   return typeof b?.id === 'string' && deleteGroup(b.id) ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'no such group' }, { status: 404 })
 }
 
-/** `{ chat, group }` puts a chat in that group; `group: null` takes it out of every group. */
+/** `{ chat, group, target?, after? }` puts a chat in that group (next to `target`, else at the top); `group: null` takes it out of every group. */
 export async function PUT(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   const b = await body(req)
   const group = b?.group
-  const groups = typeof b?.chat === 'string' && (group === null || typeof group === 'string') ? moveChat(b.chat, group) : null
+  const groups = typeof b?.chat === 'string' && (group === null || typeof group === 'string') ? moveChat(b.chat, group, typeof b.target === 'string' ? b.target : null, b.after === true) : null
   return groups ? NextResponse.json({ groups }) : NextResponse.json({ error: 'no such group' }, { status: 404 })
 }

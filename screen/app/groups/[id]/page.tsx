@@ -5,7 +5,7 @@ import { Plus, Star01 } from '@untitledui/icons'
 import { ChatList } from '@/components/chat-list'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
 import { GroupMenu } from '@/components/group-menu'
-import { useLibrary } from '@/lib/use-library'
+import { chatsOf, useLibrary } from '@/lib/use-library'
 
 /** One group's chats, newest first, like opening a Figma folder. Starts no brain: a row opens its chat. */
 export default function GroupPage() {
@@ -21,7 +21,7 @@ export default function GroupPage() {
       </main>
     )
   }
-  const inGroup = group ? chats.filter((c) => group.chatIds.includes(c.id)) : []
+  const inGroup = group ? chatsOf(group, chats) : [] // the group's own order, as in the sidebar
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
@@ -50,7 +50,7 @@ export default function GroupPage() {
             No chats here yet. Start one with New chat, use a chat&apos;s ⋯ menu to move it in, or drag it onto this group in the sidebar.
           </p>
         ) : (
-          <ChatList chats={inGroup} groups={groups} />
+          <ChatList chats={inGroup} groups={groups} groupId={group?.id} />
         )}
       </div>
     </main>

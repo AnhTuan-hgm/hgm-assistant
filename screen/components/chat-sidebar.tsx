@@ -12,7 +12,7 @@ import { MobileNavigationHeader } from '@/components/mobile-header'
 import { NavItemBase } from '@/components/nav-item'
 import { Wordmark } from '@/components/wordmark'
 import { cx } from '@/lib/cx'
-import { announce, send, useLibrary, type ChatItem, type Group } from '@/lib/use-library'
+import { announce, chatsOf, placeChat, send, useLibrary, type ChatItem, type Group } from '@/lib/use-library'
 
 // The sidebar's width and which groups are closed are this browser's own: localStorage, read through
 // useSyncExternalStore so the server render (the fallback) and the browser agree without an effect.
@@ -68,6 +68,11 @@ const divider = <div aria-hidden="true" className="-mx-2 my-3 h-px bg-border-sec
  */
 function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatItem[]; groups: Group[] }) {
   const params = useSearchParams()
+  const [line, setLine] = useState<{ id: string; after: boolean } | null>(null) // where a dragged chat would land
+  const below = (e: DragEvent) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    return e.clientY > box.top + box.height / 2
+  }
   const current = params.get('chat')
   // A new chat started from this group's menu (`/?group=`) shows at once, unnamed, until its first reply saves it and
   // the real row takes its place. Leaving before that leaves nothing behind.
@@ -82,8 +87,29 @@ function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatIt
           </span>
         </li>
       )}
-      {chats.map((c) => (
-        <li key={c.id} className="group/chat relative py-px" draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}>
+      {chats.map((c, i) => (
+        // A chat dragged onto another lands just above or below it, at the line, here or from another group or Recents.
+        // The drop is marked handled, so the group's own drop (which puts a chat on top) only clears its outline.
+        <li
+          key={c.id}
+          className="group/chat relative py-px"
+          draggable
+          onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes('text/plain') || e.dataTransfer.types.includes('application/x-hgm-group')) return
+            e.preventDefault()
+            const after = below(e)
+            if (line?.id !== c.id || line.after !== after) setLine({ id: c.id, after })
+          }}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setLine(null)}
+          onDrop={(e) => {
+            const moved = e.dataTransfer.getData('text/plain')
+            setLine(null)
+            if (!moved) return
+            e.preventDefault()
+            placeChat(moved, groupId, c.id, below(e))
+          }}
+        >
           {/* A plain link: the conversation page starts its session on a full load. */}
           <a
             href={`/?chat=${c.id}`}
@@ -99,7 +125,15 @@ function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatIt
             chat={c}
             groups={groups}
             className="absolute top-1/2 right-1 -translate-y-1/2 lg:opacity-0 lg:group-hover/chat:opacity-100 lg:focus-visible:opacity-100"
+            onMoveUp={i > 0 ? () => placeChat(c.id, groupId, chats[i - 1].id) : undefined}
+            onMoveDown={i < chats.length - 1 ? () => placeChat(c.id, groupId, chats[i + 1].id, true) : undefined}
           />
+          {line?.id === c.id && (
+            <span
+              aria-hidden="true"
+              className={cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand-solid', line.after ? '-bottom-px' : '-top-px')}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -205,8 +239,8 @@ export function ChatSidebar() {
         }}
         onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setChatOver(null)}
         onDrop={(e) => {
-          if (dragging.current) return
           setChatOver(null)
+          if (dragging.current || e.defaultPrevented) return // a group drag, or a chat already placed by a row above
           drop(g.id)(e)
         }}
       >
@@ -272,7 +306,7 @@ export function ChatSidebar() {
         </div>
         {open && (
           <Suspense fallback={null}>
-            <GroupChats groupId={g.id} chats={chats.filter((c) => g.chatIds.includes(c.id))} groups={groups} />
+            <GroupChats groupId={g.id} chats={chatsOf(g, chats)} groups={groups} />
           </Suspense>
         )}
       </li>

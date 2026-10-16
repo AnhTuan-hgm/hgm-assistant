@@ -34,6 +34,16 @@ export function useLibrary() {
   return { chats: chats ?? [], groups: groups ?? [], loaded: chats !== null && groups !== null }
 }
 
+/** Put a chat in a group, next to `target` (after it with `after`) or else at the top; null takes it out of every group. */
+export const placeChat = (chat: string, group: string | null, target?: string, after = false) =>
+  send('/api/groups', 'PUT', { chat, group, target, after }).then(announce)
+
+/** A group's chats in its own order (its chatIds), skipping ids whose chat is gone. */
+export function chatsOf(group: Group, chats: ChatItem[]) {
+  const byId = new Map(chats.map((c) => [c.id, c]))
+  return group.chatIds.map((id) => byId.get(id)).filter((c): c is ChatItem => Boolean(c))
+}
+
 /** "just now", "5m ago", "3h ago", "2d ago", then a date. */
 export function ago(iso: string, now = Date.now()) {
   const s = Math.max(0, (now - Date.parse(iso)) / 1000)
