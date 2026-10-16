@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIX_MARK, MARK, extractProposal, findProposal, visibleText } from './proposal.mjs'
+import { FIX_MARK, MARK, MAX_ASK, extractProposal, findProposal, visibleText } from './proposal.mjs'
 
 const reply = `Here is the draft for Dustin.\n${MARK}\nspaces/AAAA_b-1\nHi Dustin,\n\nsee you at 1pm.\n\`\`\``
 
@@ -57,4 +57,10 @@ test('a fix-run block with a path or flag for a repo, or no ask, gives no propos
     assert.equal(extractProposal(`x\n${FIX_MARK}\n${repo}\ndo it\n\`\`\``).draft, null, JSON.stringify(repo))
   }
   assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n\n\`\`\``).draft, null)
+})
+
+test('a long fix ask keeps its card; only one past MAX_ASK is dropped', () => {
+  const long = 'step '.repeat(1000) // 5000 characters, past the old 1000 cap
+  assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n${long}\n\`\`\``).draft?.ask, long.trim())
+  assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n${'a'.repeat(MAX_ASK + 1)}\n\`\`\``).draft, null)
 })

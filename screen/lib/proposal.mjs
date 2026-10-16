@@ -21,6 +21,9 @@ export const MARK = '```chat-send'
 export const FIX_MARK = '```fix-run'
 const MARKS = [MARK, FIX_MARK]
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
+// A fix ask can be long: a detailed ask makes a better fix (AnhTuan, 2026-10-16, after a 1000 cap silently dropped a
+// card). The ask rides in one argv string to `claude -p`, so the cap only keeps it far under macOS's 1 MB ARG_MAX.
+export const MAX_ASK = 32_000
 const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
 const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/ // a repo name as registry/projects.md lists it; never a path or a flag
 
@@ -59,7 +62,7 @@ export function extractProposal(raw) {
   const head = (lines.shift() ?? '').trim()
   const body = lines.join('\n').trim()
   if (mark === FIX_MARK) {
-    const ok = REPO.test(head) && body.length > 0 && body.length <= 1000
+    const ok = REPO.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'fix', repo: head, ask: body } : null }
   }
   const ok = SPACE.test(head) && body.length > 0 && body.length <= MAX_TEXT
