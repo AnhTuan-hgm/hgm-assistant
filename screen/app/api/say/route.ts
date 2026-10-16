@@ -1,6 +1,8 @@
+import fs from 'node:fs'
 import { NextResponse } from 'next/server'
 import { getBrain } from '@/lib/brain.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
+import { uploadPath } from '@/lib/media.mjs'
 
 export const runtime = 'nodejs'
 
@@ -14,12 +16,19 @@ export async function POST(req: Request) {
     body = undefined
   }
   if (typeof body !== 'object' || body === null) return NextResponse.json({ error: 'invalid json' }, { status: 400 })
-  const { session, text } = body as { session?: string; text?: string }
+  const { session, text = '', media = [] } = body as { session?: string; text?: string; media?: unknown }
   const brain = session ? getBrain(session) : null
   if (!brain) return NextResponse.json({ error: 'no such session' }, { status: 404 })
-  if (typeof text !== 'string' || !text.trim()) return NextResponse.json({ error: 'empty text' }, { status: 400 })
+  // Upload ids from /api/upload; each must name a file that exists, so a message cannot point the brain anywhere else.
+  const ids = Array.isArray(media) ? media : []
+  const known = (id: unknown) => {
+    const file = uploadPath(id)
+    return file !== null && fs.existsSync(file)
+  }
+  if (ids.length > 10 || !ids.every(known)) return NextResponse.json({ error: 'unknown attachment' }, { status: 400 })
+  if (typeof text !== 'string' || (!text.trim() && !ids.length)) return NextResponse.json({ error: 'empty text' }, { status: 400 })
   try {
-    brain.ask(text.trim())
+    brain.ask(text.trim(), { media: ids as string[] })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 })
   }

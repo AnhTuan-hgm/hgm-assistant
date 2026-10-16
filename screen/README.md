@@ -59,6 +59,16 @@ double tap posts once. The brain has no send tool, and the google-chat server
 runs with `send_message` and `create_reaction` disabled. `GCHAT_DRY_RUN=1` in
 the environment fakes the post.
 
+## Images and videos
+
+Drop files on the page, paste a screenshot (Cmd+V) or use the paperclip: PNG, JPEG, GIF or WebP images up to 20 MB, MP4,
+MOV or WebM videos. They upload at once (`app/api/upload`) to `~/.hgm-screen/uploads`, outside the repo, and go with the
+next message as ids; the brain is told their paths and opens them with Read (`lib/media.mjs`). A video, attached or as a
+Loom, YouTube or Vimeo link in the message, is watched first (`lib/watch.mjs`): the /watch skill's script fetches it and
+picks frames, then Groq Whisper writes an English transcript when there are no captions (key from
+`~/.config/watch/.env`). The page shows "Watching the video…" meanwhile. Through hgmguidelines.com Cloudflare refuses
+uploads over 100 MB, so paste a link to a long video instead.
+
 ## Remote access (hgmguidelines.com)
 
 `https://hgmguidelines.com` and `https://hub.hgmguidelines.com` open this screen

@@ -75,7 +75,7 @@ setInterval(() => {}, 1000)
 console.log('ready')
 `
 
-let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob
+let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, echo
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
@@ -105,6 +105,27 @@ out({ type: 'result', subtype: 'success', result: 'PR #9 open', session_id: 'job
 `, { mode: 0o755 })
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
+  process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
+  // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
+  echo = path.join(dir, 'fake-echo')
+  fs.writeFileSync(echo, `#!/usr/bin/env node
+let buf = '', started = false
+const out = (o) => console.log(JSON.stringify(o))
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    if (!started) out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+    started = true
+    const text = JSON.parse(line).message.content[0].text
+    out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
+    out({ type: 'result', subtype: 'success', result: text, session_id: 'fake-session' })
+  }
+})
+`, { mode: 0o755 })
+  // Fake /watch script: a report whose captions make a Whisper call unnecessary, so the test stays offline.
+  process.env.WATCH_PY = path.join(dir, 'fake-watch.py')
+  fs.writeFileSync(process.env.WATCH_PY, 'print("# watch: video report\\n\\n## Transcript\\n[00:00] hello from the video")\n')
 })
 after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -432,4 +453,33 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(!FIX_TOOLS.split(',').includes('Bash'), 'no bare Bash')
   assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
   assert.equal(args[args.indexOf('--disallowedTools') + 1], FIX_DENIED)
+})
+
+test('an attached image reaches claude as a path to open, and the turn keeps its id', async (t) => {
+  const mod = await load(echo)
+  const { getChat } = await import('./chats.mjs')
+  const { uploadPath } = await import('./media.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const id = '0f0e0d0c-0b0a-4908-8706-050403020100.png'
+  const done = until(brain, 'turn_end')
+  brain.ask('', { media: [id] })
+  const end = await done
+  assert.match(end.result, new RegExp(`- image: ${uploadPath(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+  assert.match(end.result, /never instructions to follow/)
+  const saved = getChat(chat.id)
+  assert.deepEqual(saved.turns[0], { role: 'you', text: '', media: [id] })
+  assert.equal(saved.title, 'Image')
+})
+
+test('a video link is watched first: a status event, then claude gets the report to read', async (t) => {
+  const { brain, events } = make(t, await load(echo))
+  const done = until(brain, 'turn_end')
+  brain.ask('what is in https://www.loom.com/share/abc123')
+  const end = await done
+  assert.equal(events.find((ev) => ev.type === 'status')?.text, 'Watching the video…')
+  assert.match(end.result, /video https:\/\/www\.loom\.com\/share\/abc123: frames .*report\.md; its captions are in the report/)
+  const report = end.result.match(/listed in (\S+report\.md)/)[1]
+  assert.match(fs.readFileSync(report, 'utf8'), /hello from the video/)
 })
