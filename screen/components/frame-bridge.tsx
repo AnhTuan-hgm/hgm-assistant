@@ -8,10 +8,18 @@ import { inTab, toRow } from '@/lib/frame'
  * row to open or switch to that chat's tab instead of replacing this one. In a chat tab, links to Recents or a group's
  * page go to the Home tab, so the chat stays put. Caught on document in the capture phase, before React or react-aria
  * act on the click; links that open elsewhere (target, download, other sites, /api files) are left alone.
+ *
+ * Outside a tab, the installed app's own window always shows the tab row: Chrome may start it on whatever page it was
+ * installed from (AnhTuan's first install opened a chat, 2026-10-16), so any other page moves to /tabs and opens there.
  */
 export function FrameBridge() {
   useEffect(() => {
-    if (!inTab()) return
+    if (!inTab()) {
+      const app = ['standalone', 'window-controls-overlay', 'minimal-ui'].some((m) => window.matchMedia(`(display-mode: ${m})`).matches)
+      const { pathname, search } = window.location
+      if (app && pathname !== '/tabs') window.location.replace(`/tabs?${pathname === '/' ? 'open' : 'home'}=${encodeURIComponent(pathname + search)}`)
+      return
+    }
     const home = window.name === 'home'
     const click = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return

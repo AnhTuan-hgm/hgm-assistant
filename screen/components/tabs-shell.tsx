@@ -51,6 +51,14 @@ const update = (change: (s: Saved) => Saved) => {
   window.dispatchEvent(new Event(EVENT))
 }
 const chatOf = (url: string) => new URL(url, 'http://screen').searchParams.get('chat')
+/** `s` with the chat at `url` in front: its tab if one is open, else a new tab at the end. */
+function opened(s: Saved, url: string): Saved {
+  const chat = chatOf(url)
+  const there = chat ? s.tabs.find((t) => chatOf(t.url) === chat) : null
+  if (there) return { ...s, active: there.id }
+  const id = crypto.randomUUID()
+  return { ...s, tabs: [...s.tabs, { id, url }], active: id }
+}
 const bar = 'env(titlebar-area-height, 40px)'
 
 export function TabsShell() {
@@ -79,12 +87,9 @@ export function TabsShell() {
     })
   }
   const open = (url: string) => {
-    const chat = chatOf(url)
-    const there = chat ? parse(raw()).tabs.find((t) => chatOf(t.url) === chat) : null
-    if (there) return show(there.id)
-    const id = crypto.randomUUID()
-    update((s) => ({ ...s, tabs: [...s.tabs, { id, url }] }))
-    show(id)
+    const next = opened(parse(raw()), url)
+    update(() => next)
+    show(next.active)
   }
   const goHome = (url: string) => {
     update((s) => ({ ...s, home: url }))
@@ -106,6 +111,24 @@ export function TabsShell() {
     setShown((v) => new Set([...v].filter((x) => x === HOME || parse(raw()).tabs.some((t) => t.id === x))))
   }
   const pin = (id: string) => update((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t)) }))
+
+  // Opened as /tabs?open=<chat page> or ?home=<page> (components/frame-bridge.tsx): show that, then the plain address.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const page = (key: string) => {
+      const v = q.get(key)
+      return v && /^\/(?!\/)/.test(v) ? v : null // a path on this site, never another one
+    }
+    const chat = page('open')
+    const home = page('home')
+    // Only the saved tabs change: the tab in front always renders, so nothing else needs to.
+    if (chat) update((s) => opened(s, chat))
+    if (home) {
+      update((s) => ({ ...s, home, active: HOME }))
+      frames.current[HOME]?.contentWindow?.location.assign(home)
+    }
+    if (chat || home) window.history.replaceState(null, '', '/tabs')
+  }, [])
 
   // Messages from the tabs: only from our own frames, only same origin.
   useEffect(() => {
