@@ -16,7 +16,7 @@ const LABEL_TTL_MS = 10 * 60_000
 const owner = () => (process.env.SCREEN_OWNER_EMAIL ?? '').toLowerCase()
 
 /** Saved credentials: GCHAT_CREDENTIALS, or workspace-mcp's file for the owner. Read per call, never logged. */
-function credentials() {
+export function credentials() {
   const file =
     process.env.GCHAT_CREDENTIALS ?? (owner() && path.join(os.homedir(), '.google_workspace_mcp', 'credentials', `${owner()}.json`))
   if (!file) throw new Error('set SCREEN_OWNER_EMAIL or GCHAT_CREDENTIALS')
@@ -146,16 +146,40 @@ export async function attachment(message, index) {
   return { body: r.body, type: a.contentType ?? 'application/octet-stream', name: a.contentName ?? 'attachment' }
 }
 
-/** Create one message. Reusing requestId returns the message already made instead of posting again. */
-export async function postMessage(space, text, requestId) {
+/**
+ * Upload one file AnhTuan attached in the Chat view, for his next message in that space (media.upload). Returns what
+ * the message's attachment list takes. Up to 200 MB, Google's limit.
+ */
+export async function uploadAttachment(space, file, filename, type) {
+  if (typeof space !== 'string' || !SPACE.test(space)) throw new Error(`not a Chat space id: ${space}`)
+  if (process.env.GCHAT_DRY_RUN === '1') return { attachmentDataRef: { resourceName: 'dry-run', attachmentUploadToken: 'dry-run' } }
+  const boundary = `hgm-${crypto.randomUUID()}`
+  const body = Buffer.concat([
+    Buffer.from(`--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ filename })}\r\n--${boundary}\r\ncontent-type: ${type}\r\n\r\n`),
+    await fs.promises.readFile(file),
+    Buffer.from(`\r\n--${boundary}--`),
+  ])
+  const j = await google(`https://chat.googleapis.com/upload/v1/${space}/attachments:upload?uploadType=multipart`, {
+    method: 'POST',
+    headers: { 'content-type': `multipart/related; boundary=${boundary}` },
+    body,
+  })
+  return { attachmentDataRef: j.attachmentDataRef }
+}
+
+/**
+ * Create one message: its text, and any files uploadAttachment returned. Reusing requestId returns the message already
+ * made instead of posting again.
+ */
+export async function postMessage(space, text, requestId, attachment = []) {
   if (process.env.GCHAT_DRY_RUN === '1') {
-    console.log(`[gchat] dry run: would post ${text.length} characters to ${space}`)
+    console.log(`[gchat] dry run: would post ${text.length} characters and ${attachment.length} files to ${space}`)
     return { name: `${space}/messages/dry-run`, text, createTime: new Date().toISOString(), dryRun: true }
   }
   const j = await google(`${CHAT}${space}/messages?requestId=${encodeURIComponent(requestId)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(attachment.length ? { ...(text && { text }), attachment } : { text }),
   })
   return { name: j.name, text: j.text, createTime: j.createTime }
 }

@@ -9,7 +9,7 @@ const cred = path.join(dir, 'cred.json')
 fs.writeFileSync(cred, JSON.stringify({ token_uri: 'https://oauth.test/token', refresh_token: 'r', client_id: 'c', client_secret: 's' }))
 process.env.GCHAT_CREDENTIALS = cred
 process.env.SCREEN_OWNER_EMAIL = 'owner@example.com'
-const { attachment, describeSpace, listMessages, listSpaces, postMessage, sendDraft } = await import('./gchat.mjs')
+const { attachment, describeSpace, listMessages, listSpaces, postMessage, sendDraft, uploadAttachment } = await import('./gchat.mjs')
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
 const member = (id, displayName) => ({ member: { name: `users/${id}`, type: 'HUMAN', displayName } })
@@ -30,6 +30,7 @@ function stub(t) {
       '/v1/people/1': { names: [{ displayName: 'Dustin Baker' }], emailAddresses: [{ value: 'dustin@example.com' }] },
       '/v1/people/2': { names: [{ displayName: 'AnhTuan Bui' }], emailAddresses: [{ value: 'Owner@Example.com' }] },
     }
+    if (init.method === 'POST' && u.pathname.endsWith('/attachments:upload')) return json({ attachmentDataRef: { resourceName: 'R', attachmentUploadToken: 'T' } })
     if (init.method === 'POST' && u.pathname.endsWith('/messages')) {
       return json({ name: `${u.pathname.slice(4, -9)}/messages/m1`, text: JSON.parse(init.body).text, createTime: '2026-10-14T20:00:00Z' })
     }
@@ -67,6 +68,23 @@ test('postMessage creates a new message only: requestId set, body is just the te
   assert.equal(new URL(post.url).searchParams.get('requestId'), 'req-1')
   assert.deepEqual(Object.keys(JSON.parse(post.body)), ['text'])
   assert.ok(!calls.some((c) => c.method === 'PATCH'))
+})
+
+test('a file goes up as multipart to the space, then rides on the message; a file alone needs no text', async (t) => {
+  const calls = stub(t)
+  const file = path.join(dir, 'shot.png')
+  fs.writeFileSync(file, 'PNGDATA')
+  const ref = await uploadAttachment('spaces/NAMED', file, 'shot.png', 'image/png')
+  const up = calls.find((c) => c.url.includes('/upload/v1/spaces/NAMED/attachments:upload'))
+  assert.equal(new URL(up.url).searchParams.get('uploadType'), 'multipart')
+  const sent = up.body.toString()
+  assert.ok(sent.includes('{"filename":"shot.png"}') && sent.includes('content-type: image/png') && sent.includes('PNGDATA'))
+  await postMessage('spaces/NAMED', 'Look', 'req-2', [ref])
+  await postMessage('spaces/NAMED', '', 'req-3', [ref])
+  const [withText, alone] = posts(calls).filter((c) => c.url.includes('/messages?'))
+  assert.deepEqual(JSON.parse(withText.body), { text: 'Look', attachment: [{ attachmentDataRef: { resourceName: 'R', attachmentUploadToken: 'T' } }] })
+  assert.deepEqual(Object.keys(JSON.parse(alone.body)), ['attachment'])
+  await assert.rejects(uploadAttachment('../etc', file, 'x', 'image/png'), /not a Chat space/)
 })
 
 test('sendDraft posts once for concurrent taps and returns the stored result after', async (t) => {

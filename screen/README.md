@@ -94,6 +94,12 @@ The Chat list is in sections like his Google Chat sidebar (Clients, Group Discus
 (`lib/sections.mjs`, `app/api/gchat/sections`): Google's sections API needs a scope the sign-in lacks. "+" adds a
 section; drag spaces and sections, or use their ⋯ menus. Nothing here changes Google Chat.
 
+The reply box takes files too: drop them on the thread, paste, or use the paperclip; Send uploads each to the space
+(Chat's media.upload, up to 200 MB) and posts them with the text, as him. The camera button adds a fresh Google Meet
+link to the reply (Meet API `spaces.create`); nothing goes out until Send. Meet needs one consent of its own, scope
+`meetings.space.created`, started on this Mac at `localhost:2222/api/meet/connect` (the button opens it when needed);
+its refresh token stays in `~/.hgm-screen/meet-token.json` (`lib/meet.mjs`).
+
 ## Asana
 
 Asana (sidebar, `app/asana`) lists AnhTuan's open tasks grouped Overdue, Today, Upcoming and No date (Toronto days),
