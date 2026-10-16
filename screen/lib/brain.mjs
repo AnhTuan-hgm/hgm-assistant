@@ -19,12 +19,21 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Google_Calendar__search_events',
   'mcp__claude_ai_Google_Calendar__get_event',
   'mcp__claude_ai_Google_Calendar__create_event', // the one write: AnhTuan asked (2026-10-07) that calendar adds he requests just happen
+  'mcp__claude_ai_Google_Calendar__update_event', // daily loop skills (his own Work: blocks), AnhTuan 2026-10-16
+  'mcp__claude_ai_Google_Calendar__delete_event', // daily loop skills (his own Work: blocks), AnhTuan 2026-10-16
   'mcp__claude_ai_Gmail__search_threads',
   'mcp__claude_ai_Gmail__get_thread',
   'mcp__claude_ai_Asana__get_my_tasks',
   'mcp__claude_ai_Asana__get_task',
   'mcp__claude_ai_Asana__get_task_stories',
   'mcp__claude_ai_Asana__search_tasks',
+  'mcp__claude_ai_Asana__create_tasks', // daily loop skills (his own tasks), AnhTuan 2026-10-16
+  'mcp__claude_ai_Asana__update_tasks', // daily loop skills (his own tasks), AnhTuan 2026-10-16
+  'mcp__claude_ai_Asana__add_comment', // daily loop skills, AnhTuan 2026-10-16
+  'mcp__claude_ai_Asana__get_users', // daily loop skills, AnhTuan 2026-10-16
+  'mcp__claude_ai_Asana__get_tasks', // daily loop skills, AnhTuan 2026-10-16
+  'mcp__claude_ai_Asana__get_projects', // daily loop skills, AnhTuan 2026-10-16
+  'mcp__claude_ai_Netlify__netlify-deploy-services-reader', // daily loop skills (what deployed), AnhTuan 2026-10-16
   'mcp__claude_ai_Wispr_Flow__get_account_info',
   'mcp__claude_ai_Wispr_Flow__get_calendar_event',
   'mcp__claude_ai_Wispr_Flow__get_meeting',
@@ -165,6 +174,7 @@ export class Brain {
     if (this.idleTimer) return
     this.idleTimer = setTimeout(() => {
       this.idleTimer = null
+      if (this.busy) return this.#armIdle() // a scheduled turn in a chat nobody has open (lib/loop.mjs) finishes first
       this.onIdle()
     }, IDLE_MS)
   }
@@ -282,8 +292,10 @@ export class Brain {
   /**
    * Send one user turn, with upload ids attached (lib/media.mjs). Throws 'busy' while a turn is still running. A video,
    * attached or linked in the text, is watched first ("status" event), which can take minutes; the turn is open meanwhile.
+   * A scheduled turn (the daily loop, lib/loop.mjs) also goes out as a turn_start event, so the page shows the You line
+   * nobody typed.
    */
-  ask(text, media = []) {
+  ask(text, { media = [], scheduled = false } = {}) {
     if (!this.proc) this.start()
     if (this.busy) throw new Error('busy')
     this.busy = true
@@ -297,6 +309,7 @@ export class Brain {
       this.reply = ''
       this.dirty = true
     }
+    if (scheduled) this.#emit({ type: 'turn_start', text })
     const images = media.filter((id) => kindOf(id) === 'image').map(uploadPath)
     const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
     if (!videos.length) return this.#write(text + mediaNote(images, []))
@@ -407,6 +420,13 @@ export function createBrain(chat = null) {
 
 export function getBrain(id) {
   return g.__hgmBrains.get(id) ?? null
+}
+
+/** The brain a page is watching right now, the newest when several are, or null. */
+export function attachedBrain() {
+  let found = null
+  for (const brain of g.__hgmBrains.values()) if (brain.subscribers > 0) found = brain
+  return found
 }
 
 export function closeBrain(id) {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { FOLDER_COLORS, createGroup, deleteGroup, listGroups, moveChat, renameGroup, setColor, setStarred } from '@/lib/groups.mjs'
+import { FOLDER_COLORS, createGroup, deleteGroup, listGroups, moveChat, moveGroup, renameGroup, setColor, setStarred } from '@/lib/groups.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 
 export const runtime = 'nodejs'
@@ -28,12 +28,16 @@ export async function POST(req: Request) {
   return NextResponse.json({ group: createGroup(b?.name) })
 }
 
-/** `{ id, name?, starred?, color? }` renames, stars and/or recolours a group. */
+/** `{ id, name?, starred?, color? }` renames, stars and/or recolours a group; `{ id, target, after? }` moves it next to another. */
 export async function PATCH(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   const b = await body(req)
   const id = typeof b?.id === 'string' ? b.id : null
+  if (id && typeof b?.target === 'string') {
+    const groups = moveGroup(id, b.target, b.after === true)
+    return groups ? NextResponse.json({ groups }) : NextResponse.json({ error: 'no such group' }, { status: 404 })
+  }
   if (!id || (b?.name === undefined && typeof b?.starred !== 'boolean' && b?.color === undefined)) return NextResponse.json({ error: 'nothing to change' }, { status: 400 })
   if (b?.color !== undefined && !FOLDER_COLORS.includes(b.color as string)) return NextResponse.json({ error: 'unknown color' }, { status: 400 })
   let group = null

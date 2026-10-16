@@ -18,6 +18,11 @@ or the /watch skill's `~/.config/watch/.env`. Without a key the mic shows
 the box, it is a normal text field. "New chat" starts a fresh brain.
 Talking over a reply stops the audio; if the brain is still writing, your words wait in the text box until it finishes.
 
+While the server runs it also runs the daily loop on weekdays, Toronto time:
+`/morning` 09:00, `/midday` every 30 minutes 09:30 to 16:30, `/eod` 17:00, each
+as a turn in the chat that is open (`lib/loop.mjs`). `LOOP=off npm run dev`
+turns it off.
+
 Dark only, Figma's file-browser gray (AnhTuan's choice, 2026-10-14): Untitled UI's
 dark tokens (`app/theme.css`, the HGM portal theme; `<html class="dark-mode">`)
 with the colours measured from his Loom laid on top in `app/globals.css`: page

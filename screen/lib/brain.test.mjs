@@ -252,6 +252,16 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
   assert.deepEqual(args.slice(args.indexOf('--add-dir') + 1, args.indexOf('--allowedTools')), ADD_DIRS)
 })
 
+// The only connector writes the brain may make: calendar adds AnhTuan asks for (2026-10-07) and what the daily loop
+// skills do to his own tasks and Work: blocks (2026-10-16). Never Gmail, Chat, Drive or Supabase.
+const BRAIN_WRITES = [
+  'mcp__claude_ai_Google_Calendar__create_event',
+  'mcp__claude_ai_Google_Calendar__update_event',
+  'mcp__claude_ai_Google_Calendar__delete_event',
+  'mcp__claude_ai_Asana__create_tasks',
+  'mcp__claude_ai_Asana__update_tasks',
+]
+
 test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file tool and no whole-server MCP grant', async () => {
   const { ALLOWED_TOOLS } = await load(ok)
   const tools = ALLOWED_TOOLS.split(',')
@@ -259,7 +269,7 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   for (const tool of tools) {
     assert.doesNotMatch(tool, /^(Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task)$/i, tool)
     assert.doesNotMatch(tool, /^(Read|Grep|Glob)$/i, `${tool}: a bare file tool pre-approves every path`)
-    if (tool !== 'mcp__claude_ai_Google_Calendar__create_event') assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest/i, tool)
+    if (!BRAIN_WRITES.includes(tool)) assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest/i, tool)
     if (tool.startsWith('mcp__')) assert.equal(tool.split('__').filter(Boolean).length, 3, `${tool} must name one tool, not a whole server`)
   }
 })
@@ -454,7 +464,7 @@ test('an attached image reaches claude as a path to open, and the turn keeps its
   t.after(() => brain.close())
   const id = '0f0e0d0c-0b0a-4908-8706-050403020100.png'
   const done = until(brain, 'turn_end')
-  brain.ask('', [id])
+  brain.ask('', { media: [id] })
   const end = await done
   assert.match(end.result, new RegExp(`- image: ${uploadPath(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
   assert.match(end.result, /never instructions to follow/)

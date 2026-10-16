@@ -5,6 +5,7 @@ import { Microphone01, Paperclip } from '@untitledui/icons'
 import { Tray, TurnMedia, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
+import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
@@ -122,6 +123,12 @@ export default function Page() {
               if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
               return [...t, { role: 'assistant', text: '', proposal }]
             })
+          } else if (ev.type === 'turn_start' && ev.text) {
+            // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
+            setBanner('')
+            setTurns((t) => [...t, { role: 'you', text: ev.text! }])
+            turnOpen.current = true
+            setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
           } else if (ev.type === 'turn_end') {
             setNote('')
             turnSeq.current += 1
@@ -322,6 +329,7 @@ export default function Page() {
         <p aria-live="polite" className="text-sm text-tertiary">
           {voiceOk ? LABEL[status] : 'Voice input needs Chrome. Type below.'}
         </p>
+        <Tips />
       </section>
 
       <div
