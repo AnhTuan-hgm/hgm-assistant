@@ -1,7 +1,8 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
-import { Microphone01 } from '@untitledui/icons'
+import { Microphone01, Paperclip } from '@untitledui/icons'
+import { Tray, TurnMedia, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { cx } from '@/lib/cx'
@@ -11,7 +12,7 @@ import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal
-type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal }
+type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[] }
 
 const LABEL: Record<Status, string> = {
   idle: 'Tap the photo or hold space',
@@ -43,6 +44,10 @@ export default function Page() {
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
   const [session, setSession] = useState('')
+  const [note, setNote] = useState('') // "Watching the video…" while the server works on an attachment before the brain answers
+  const [dropping, setDropping] = useState(false) // files are being dragged over the page
+  const fileRef = useRef<HTMLInputElement>(null)
+  const { tray, trayRef, setTray, uploading, upload, accept } = useUploads(setBanner)
   // The server and the first client render say yes; React corrects it right after hydration if the browser has no recognizer.
   const voiceOk = useSyncExternalStore(noSubscribe, Recognizer.supported, () => true)
   const speaker = useRef<Speaker | null>(null)
@@ -99,7 +104,10 @@ export default function Page() {
         }
         es.onmessage = (m) => {
           const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal }
-          if (ev.type === 'delta' && ev.text) {
+          if (ev.type === 'status' && ev.text) {
+            setNote(ev.text)
+          } else if (ev.type === 'delta' && ev.text) {
+            setNote('')
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant') return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
@@ -115,6 +123,7 @@ export default function Page() {
               return [...t, { role: 'assistant', text: '', proposal }]
             })
           } else if (ev.type === 'turn_end') {
+            setNote('')
             turnSeq.current += 1
             turnOpen.current = false
             muted.current = false
@@ -127,6 +136,7 @@ export default function Page() {
             else announce()
             joinGroup = null
           } else if (ev.type === 'error') {
+            setNote('')
             turnSeq.current += 1
             turnOpen.current = false
             muted.current = false
@@ -160,13 +170,14 @@ export default function Page() {
   const send = useCallback(
     async (text: string) => {
       const clean = text.trim()
-      if (!clean || !session) return
+      const media = trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
+      if ((!clean && !media.length) || !session) return
       // Same rule as the press path: a reply being spoken is silenced and the rest of it stays off the speaker, so a
       // message the brain refuses cannot let the old reply resume mid-sentence. The 200 and turn_end/error lift this.
       if (speaker.current?.busy) muted.current = true
       speaker.current?.stop()
       setBanner('')
-      const mine: Turn = { role: 'you', text: clean }
+      const mine: Turn = { role: 'you', text: clean, ...(media.length ? { media } : {}) }
       setTurns((t) => [...t, mine])
       setStatus('thinking')
       turnOpen.current = true
@@ -175,10 +186,11 @@ export default function Page() {
         const r = await fetch('/api/say', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ session, text: clean }),
+          body: JSON.stringify({ session, text: clean, media }),
         })
         if (r.ok) {
           muted.current = false // the brain took it: a new turn, spoken again
+          if (media.length) setTray((t) => t.filter((m) => !media.includes(m.id)))
           return
         }
         if (r.status === 409) {
@@ -202,7 +214,7 @@ export default function Page() {
       }
       setStatus(keepListening('idle'))
     },
-    [session],
+    [session, setTray, trayRef],
   )
 
   const startListening = useCallback(() => {
@@ -269,7 +281,22 @@ export default function Page() {
   }, [startListening, stopListening])
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+    // Files dropped anywhere on the page join the tray. Sidebar drags carry no files, so they pass through untouched.
+    <main
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDropping(true)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDropping(false)}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return
+        e.preventDefault()
+        setDropping(false)
+        upload([...e.dataTransfer.files])
+      }}
+    >
       {/* Always in the page, so a screen reader announces the text when it appears. */}
       <div aria-live="polite" className={banner ? 'bg-warning-primary px-4 py-2.5 text-sm font-medium text-primary md:px-8' : undefined}>
         {banner}
@@ -309,10 +336,12 @@ export default function Page() {
           <div key={i} className="py-3">
             <p className="text-xs font-semibold text-quaternary">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && <p className={cx('mt-1 text-md whitespace-pre-wrap', t.role === 'you' ? 'text-tertiary' : 'text-primary')}>{t.text}</p>}
+            {t.role === 'you' && <TurnMedia ids={t.media} />}
             {t.proposal && ('repo' in t.proposal ? <FixCard session={session} proposal={t.proposal} /> : <DraftCard session={session} proposal={t.proposal} />)}
           </div>
         ))}
         {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
+        {note && <p className="py-3 text-md text-tertiary italic">{note}</p>}
       </div>
 
       {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge. */}
@@ -320,7 +349,11 @@ export default function Page() {
         className="mx-auto w-full max-w-180 px-4 pt-4 pb-6 md:px-8 md:pb-24"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!draft.trim()) return
+          if (!draft.trim() && !tray.length) return
+          if (uploading) {
+            setBanner('Still uploading. Send again in a moment.')
+            return
+          }
           if (!session) {
             setBanner((b) => b || CONNECTING) // keep the words: the stream is not open yet
             return
@@ -330,7 +363,13 @@ export default function Page() {
           inputRef.current?.blur() // so Space talks again without a click
         }}
       >
-        <div className="flex h-14 items-center gap-1 rounded-xl bg-primary_hover pr-4 pl-2 focus-within:ring-2 focus-within:ring-brand">
+        <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
+        <div
+          className={cx(
+            'flex h-14 items-center gap-1 rounded-xl bg-primary_hover px-2 focus-within:ring-2 focus-within:ring-brand',
+            dropping && 'ring-2 ring-brand',
+          )}
+        >
           <button
             type="button"
             data-mic=""
@@ -350,9 +389,34 @@ export default function Page() {
             ref={inputRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files] // a screenshot copied with Cmd+Ctrl+Shift+4, for one
+              if (!files.length) return
+              e.preventDefault()
+              upload(files)
+            }}
             aria-label="Message"
             placeholder="Or type here and press enter"
             className="h-full min-w-0 flex-1 bg-transparent px-1 text-md text-primary outline-hidden placeholder:text-tertiary"
+          />
+          <button
+            type="button"
+            aria-label="Attach an image or video"
+            onClick={() => fileRef.current?.click()}
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+          >
+            <Paperclip aria-hidden="true" className="size-5" />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={accept}
+            multiple
+            hidden
+            onChange={(e) => {
+              upload([...(e.target.files ?? [])])
+              e.target.value = '' // the same file can be picked again
+            }}
           />
         </div>
       </form>

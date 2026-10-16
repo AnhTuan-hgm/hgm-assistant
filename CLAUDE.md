@@ -90,8 +90,10 @@ AnhTuan talks in through Wispr Flow dictation.
 `screen/` is the talking desk companion (Next.js, port 2222). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
-it to know the hub. The brain can also read the VSL repo checkout and images it
-downloads from Google Chat (`~/.workspace-mcp/attachments`), both listed in
+it to know the hub. The brain can also read the VSL repo checkout, images it
+downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
+videos AnhTuan drops, pastes or links in the screen (`~/.hgm-screen/uploads`; a
+video is watched first with the /watch skill's script), all listed in
 `screen/lib/brain.mjs`, `ADD_DIRS`. A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem folder, git, gh pr create, npm; never
