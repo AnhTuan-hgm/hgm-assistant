@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { ChatSidebar } from "@/components/chat-sidebar";
+import { FrameBridge } from "@/components/frame-bridge";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
@@ -16,7 +17,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} dark-mode h-full antialiased`} suppressHydrationWarning>
       <body className="bg-primary text-primary" suppressHydrationWarning>
-        {/* Every page shares the sidebar; a page renders only its <main>. */}
+        {/* The installed app's manifest, sent with the Cloudflare Access cookie (app/app.webmanifest). React puts it in <head>. */}
+        <link rel="manifest" href="/app.webmanifest" crossOrigin="use-credentials" />
+        {/* Inside a tab of /tabs, links to chats open tabs instead of navigating (components/frame-bridge.tsx). */}
+        <FrameBridge />
+        {/* Every page shares the sidebar; a page renders only its <main>. The tab row (/tabs) hides it. */}
         <div className="flex h-dvh flex-col lg:flex-row">
           <ChatSidebar />
           {children}

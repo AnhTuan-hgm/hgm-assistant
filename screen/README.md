@@ -72,6 +72,15 @@ picks frames, then Groq Whisper writes an English transcript when there are no c
 `~/.config/watch/.env`). The page shows "Watching the video…" meanwhile. Through hgmguidelines.com Cloudflare refuses
 uploads over 100 MB, so paste a link to a long video instead.
 
+## Desktop app and tabs
+
+Open http://localhost:2222/tabs in Chrome and install it: the install icon at the right of the address bar, or ⋮ →
+Cast, save and share → Install page as app. "HGM screen" then opens in its own window from the Dock, with a tab row in
+the title bar: Home (sidebar, Recents, groups), one tab per open chat, "+" for a new one. Right-click a tab to pin it
+(icon only, kept at the left) or close it. Each tab is the app in a frame (`components/tabs-shell.tsx`), so a chat in a
+hidden tab finishes its reply and gets a dot; only the tab in front speaks. Open tabs are remembered per device. Spec:
+`docs/superpowers/specs/2026-10-16-hgm-screen-tabs-design.md`.
+
 ## Remote access (hgmguidelines.com)
 
 `https://hgmguidelines.com` and `https://hub.hgmguidelines.com` open this screen

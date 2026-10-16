@@ -347,6 +347,7 @@ export function ChatSidebar() {
     </aside>
   )
 
+  if (path === '/tabs') return null // the tab row is the whole page there; each tab shows its own sidebar
   return (
     <>
       <MobileNavigationHeader>{content}</MobileNavigationHeader>

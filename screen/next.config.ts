@@ -5,9 +5,10 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // The dev server blocks other hosts from its assets; let the tunnelled ones in (README, remote access).
   allowedDevOrigins: (process.env.SCREEN_PUBLIC_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean),
-  // No other site may embed the page and spawn brains through it.
+  // No other site may embed the page and spawn brains through it. 'self', not 'none': the desktop app's tab row
+  // (/tabs) shows each tab as this same origin in a frame.
   async headers() {
-    return [{ source: "/(.*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" }] }];
+    return [{ source: "/(.*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] }];
   },
   turbopack: {
     rules: {
