@@ -250,6 +250,7 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
   assert.equal(after('--setting-sources'), 'user,project')
   assert.equal(after('--allowedTools'), ALLOWED_TOOLS)
   assert.deepEqual(args.slice(args.indexOf('--add-dir') + 1, args.indexOf('--allowedTools')), ADD_DIRS)
+  assert.equal(after('--disallowedTools'), 'Read(**/.env*)', 'no .env file may be read: the hub keeps the Asana token in one')
 })
 
 // The only connector writes the brain may make: calendar adds AnhTuan asks for (2026-10-07) and what the daily loop
@@ -452,6 +453,7 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.deepEqual(args.slice(args.indexOf('--permission-mode'), args.indexOf('--permission-mode') + 4), ['--permission-mode', 'acceptEdits', '--permission-prompts', 'none'])
   assert.ok(!FIX_TOOLS.split(',').includes('Bash'), 'no bare Bash')
   assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
+  assert.ok(FIX_DENIED.includes('Read(**/.env*)'), 'a fix job may not read .env files either')
   assert.equal(args[args.indexOf('--disallowedTools') + 1], FIX_DENIED)
 })
 

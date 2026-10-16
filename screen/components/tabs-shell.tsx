@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
-import { Calendar, Home03, MessageChatCircle, MessageSquare01, Plus, XClose } from '@untitledui/icons'
+import { Calendar, CheckCircle, Home03, MessageChatCircle, MessageSquare01, Plus, XClose } from '@untitledui/icons'
 import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
@@ -75,6 +75,7 @@ export function TabsShell() {
   const label = (t: Tab) => {
     if (t.url.startsWith('/calendar')) return 'Calendar'
     if (t.url.startsWith('/gchat')) return 'Google Chat'
+    if (t.url.startsWith('/asana')) return 'Asana'
     const chat = chatOf(t.url)
     return chat ? chats.find((c) => c.id === chat)?.title || 'Untitled' : 'New chat'
   }
@@ -216,6 +217,8 @@ export function TabsShell() {
                 <Calendar aria-hidden="true" className="size-4" />
               ) : t.url.startsWith('/gchat') ? (
                 <MessageChatCircle aria-hidden="true" className="size-4" />
+              ) : t.url.startsWith('/asana') ? (
+                <CheckCircle aria-hidden="true" className="size-4" />
               ) : (
                 <MessageSquare01 aria-hidden="true" className="size-4" />
               )}

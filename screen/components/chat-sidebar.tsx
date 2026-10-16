@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Calendar, ChevronRight, Clock, MessageChatCircle, Plus } from '@untitledui/icons'
+import { Calendar, CheckCircle, ChevronRight, Clock, MessageChatCircle, Plus } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
 import { RenameDialog } from '@/components/dialogs'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
@@ -332,6 +332,9 @@ export function ChatSidebar() {
         </NavItemBase>
         <NavItemBase href="/gchat" icon={MessageChatCircle} current={path === '/gchat'}>
           Google Chat
+        </NavItemBase>
+        <NavItemBase href="/asana" icon={CheckCircle} current={path === '/asana'}>
+          Asana
         </NavItemBase>
         {starred.length > 0 && (
           <>

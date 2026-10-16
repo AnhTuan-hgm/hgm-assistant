@@ -89,6 +89,13 @@ the Chat drafts use: spaces and DMs, the latest 50 messages with names, photos a
 AnhTuan types there goes out as him (`app/api/gchat/send`, JSON only, a requestId per message); the brain cannot use
 it. In the desktop app each opens as its own tab.
 
+## Asana
+
+Asana (sidebar, `app/asana`) lists AnhTuan's open tasks grouped Overdue, Today, Upcoming and No date (Toronto days),
+and shows a task's notes and comments, with Open in Asana for changes. Asana refuses to be framed, so it reads the
+Asana API with his personal access token: `ASANA_TOKEN=…` in the hub's (or screen's) `.env.local`, read per request
+(`lib/asana.mjs`), never logged. The brain and fix jobs may not read `.env` files (`SECRET_READS` in `lib/brain.mjs`).
+
 ## Remote access (hgmguidelines.com)
 
 `https://hgmguidelines.com` and `https://hub.hgmguidelines.com` open this screen
