@@ -79,6 +79,8 @@ const IDLE_MS = 60_000
 export const FIX_ADD_DIR = path.join(os.homedir(), 'Documents/HiddenGem 💎')
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
+  // cd and ls so a job's usual `cd <repo> && git …` is not refused before it can branch (AnhTuan, 2026-10-16).
+  'Bash(cd *)', 'Bash(ls *)',
   'Bash(git *)', 'Bash(gh pr create *)', 'Bash(gh pr view *)', 'Bash(gh pr checks *)',
   'Bash(npm *)', 'Bash(npx *)', 'Bash(node *)', 'Bash(curl *)', 'Bash(sleep *)', 'Bash(lsof *)', 'Bash(kill *)',
 ].join(',')
