@@ -124,6 +124,7 @@ export function ChatSidebar() {
   const [naming, setNaming] = useState<Group | null>(null)
   const dragging = useRef<Group | null>(null)
   const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null)
+  const [chatOver, setChatOver] = useState<string | null>(null) // the group a dragged chat would land in
 
   // A new chat started from a closed group opens that group, so its "New chat" row is in sight. Read from storage, not
   // `closed`: on the first render that is still the server's empty list. `/?group=` is always a full load.
@@ -192,9 +193,24 @@ export function ChatSidebar() {
       if (path !== href) router.push(href)
     }
     return (
-      <li key={g.id} className="py-px">
-        {/* Draggable: a group dropped on another group of its own section lands above or below it, at the line. A chat
-            dropped here joins the group, as before. */}
+      // A chat dragged anywhere over the group, its name or the chats under it, lands in it; the outline says where.
+      // Group drags are the row's business: this lets them pass (dragging.current is set only for those).
+      <li
+        key={g.id}
+        className={cx('rounded-md py-px', chatOver === g.id && 'bg-white/5 ring-1 ring-brand')}
+        onDragOver={(e) => {
+          if (dragging.current || !e.dataTransfer.types.includes('text/plain')) return
+          e.preventDefault()
+          if (chatOver !== g.id) setChatOver(g.id)
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setChatOver(null)}
+        onDrop={(e) => {
+          if (dragging.current) return
+          setChatOver(null)
+          drop(g.id)(e)
+        }}
+      >
+        {/* Draggable: a group dropped on another group of its own section lands above or below it, at the line. */}
         <div
           className="group/row relative"
           draggable
@@ -210,8 +226,7 @@ export function ChatSidebar() {
           }}
           onDragOver={(e) => {
             const d = dragging.current
-            if (!d) return e.preventDefault() // a chat: every group takes it
-            if (d.id === g.id || !!d.starred !== !!g.starred) return
+            if (!d || d.id === g.id || !!d.starred !== !!g.starred) return
             e.preventDefault()
             const box = e.currentTarget.getBoundingClientRect()
             const after = e.clientY > box.top + box.height / 2
@@ -220,7 +235,7 @@ export function ChatSidebar() {
           onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDropAt(null)}
           onDrop={(e) => {
             const d = dragging.current
-            if (!d) return drop(g.id)(e)
+            if (!d) return
             e.preventDefault()
             const box = e.currentTarget.getBoundingClientRect()
             setDropAt(null)
