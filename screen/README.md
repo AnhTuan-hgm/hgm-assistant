@@ -119,6 +119,10 @@ code by email). The guard (`lib/guard.mjs`) checks the Access token itself as
 well, so a wrong Access policy still gets 403 from the API. This Mac has to be
 awake and running both the screen and the tunnel.
 
+API routes answer a failed Google, Asana or voice call with 424, never 502:
+Cloudflare replaces an origin's 502 with its own HTML page, so the screen lost
+the error text (the Meet button, 2026-10-16).
+
 What is set up (Cloudflare account Buianhtuan.26@gmail.com, set up 2026-10-14):
 
 - DNS for hgmguidelines.com is on Cloudflare (nameservers changed at GoDaddy).

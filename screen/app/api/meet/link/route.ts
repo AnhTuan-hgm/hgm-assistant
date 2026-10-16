@@ -14,6 +14,6 @@ export async function POST(req: Request) {
   } catch (err) {
     const message = (err as Error).message
     if (message === 'not connected') return NextResponse.json({ connect: 'http://localhost:2222/api/meet/connect' }, { status: 409 })
-    return NextResponse.json({ error: message }, { status: 502 })
+    return NextResponse.json({ error: message }, { status: 424 })
   }
 }

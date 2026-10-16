@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const today = torontoDay(new Date().toISOString())
     return NextResponse.json({ today, groups: groupTasks(await myTasks(), today) })
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 502 })
+    return NextResponse.json({ error: (err as Error).message }, { status: 424 })
   }
 }
 
@@ -27,6 +27,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ gid: await createTask(b?.name, typeof b?.due === 'string' ? b.due : null) })
   } catch (err) {
     const message = (err as Error).message
-    return NextResponse.json({ error: message }, { status: message.startsWith('a task name') ? 400 : 502 })
+    return NextResponse.json({ error: message }, { status: message.startsWith('a task name') ? 400 : 424 })
   }
 }

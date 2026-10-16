@@ -25,6 +25,6 @@ export async function GET(req: Request) {
       },
     })
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 502 })
+    return NextResponse.json({ error: (err as Error).message }, { status: 424 })
   }
 }

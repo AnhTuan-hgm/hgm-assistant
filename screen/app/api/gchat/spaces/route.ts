@@ -12,6 +12,6 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json({ spaces: await listSpaces() })
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 502 })
+    return NextResponse.json({ error: (err as Error).message }, { status: 424 })
   }
 }
