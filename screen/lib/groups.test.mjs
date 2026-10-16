@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { FOLDER_COLORS, createGroup, deleteGroup, listGroups, moveChat, renameGroup, setColor, setStarred } from './groups.mjs'
+import { FOLDER_COLORS, createGroup, deleteGroup, listGroups, moveChat, moveGroup, renameGroup, setColor, setStarred } from './groups.mjs'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'groups-test-'))
 after(() => fs.rmSync(root, { recursive: true, force: true }))
@@ -64,4 +64,20 @@ test('colors saved before the Figma palette read as their nearest new one; none 
   const old = (id, color) => ({ id, name: id, chatIds: [], ...(color && { color }) })
   fs.writeFileSync(file, JSON.stringify([old('a', 'gray'), old('b', 'blue'), old('c', 'green'), old('d', 'purple'), old('e'), old('f', 'magenta')]))
   assert.deepEqual(listGroups().map((g) => g.color), ['slate', 'sky', 'sage', 'violet', 'slate', 'slate'])
+})
+
+test('moveGroup puts a group before or after another; null for an unknown or the same group', () => {
+  for (const g of listGroups()) deleteGroup(g.id)
+  const [a, b, c] = ['A', 'B', 'C'].map((n) => createGroup(n))
+  const names = () => listGroups().map((g) => g.name).join('')
+  moveGroup(c.id, a.id)
+  assert.equal(names(), 'CAB')
+  moveGroup(c.id, b.id, true)
+  assert.equal(names(), 'ABC')
+  moveGroup(a.id, b.id, true)
+  assert.equal(names(), 'BAC')
+  assert.equal(moveGroup(a.id, a.id), null)
+  assert.equal(moveGroup('nope', a.id), null)
+  assert.equal(moveGroup(a.id, 'nope'), null)
+  assert.equal(names(), 'BAC')
 })

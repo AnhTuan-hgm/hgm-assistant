@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { Microphone01 } from '@untitledui/icons'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
+import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
@@ -301,6 +302,7 @@ export default function Page() {
         <p aria-live="polite" className="text-sm text-tertiary">
           {voiceOk ? LABEL[status] : 'Voice input needs Chrome. Type below.'}
         </p>
+        <Tips />
       </section>
 
       <div

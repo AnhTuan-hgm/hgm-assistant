@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, ChevronRight, DotsHorizontal, Edit05, Palette, Plus, Star01, Trash01 } from '@untitledui/icons'
+import { ArrowDown, ArrowUp, Check, ChevronRight, DotsHorizontal, Edit05, Palette, Plus, Star01, Trash01 } from '@untitledui/icons'
 import { Button as AriaButton, Menu, MenuItem, MenuTrigger, Popover, Separator, SubmenuTrigger } from 'react-aria-components'
 import { ConfirmDialog, RenameDialog } from '@/components/dialogs'
 import { FOLDER_HEX, FolderGlyph, groupLabel } from '@/components/group-icon'
@@ -13,7 +13,20 @@ import { announce, send, type Group } from '@/lib/use-library'
  * A group's ⋯ menu: New chat, Star / Unstar, Rename…, Color, Delete group. Used in the sidebar and on the group's own
  * page. New chat is a plain link (a full load starts the session); the chat joins the group after its first reply.
  */
-export function GroupMenu({ group, className, onDeleted }: { group: Group; className?: string; onDeleted?: () => void }) {
+export function GroupMenu({
+  group,
+  className,
+  onDeleted,
+  onMoveUp,
+  onMoveDown,
+}: {
+  group: Group
+  className?: string
+  onDeleted?: () => void
+  /** The sidebar passes these (keyboard twin of dragging a group); each is left out at its section's edge. */
+  onMoveUp?: () => void
+  onMoveDown?: () => void
+}) {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const star = () => send('/api/groups', 'PATCH', { id: group.id, starred: !group.starred }).then(announce)
   const paint = (color: string) => send('/api/groups', 'PATCH', { id: group.id, color }).then(announce)
@@ -25,7 +38,15 @@ export function GroupMenu({ group, className, onDeleted }: { group: Group; class
           <DotsHorizontal aria-hidden="true" className="size-4" />
         </AriaButton>
         <Popover placement="bottom end" className={popover}>
-          <Menu className="outline-hidden" onAction={(key) => (key === 'star' ? star() : (key === 'rename' || key === 'delete') && setDialog(key))}>
+          <Menu
+            className="outline-hidden"
+            onAction={(key) => {
+              if (key === 'star') star()
+              else if (key === 'up') onMoveUp?.()
+              else if (key === 'down') onMoveDown?.()
+              else if (key === 'rename' || key === 'delete') setDialog(key)
+            }}
+          >
             <MenuItem id="new" href={`/?group=${group.id}`} className={item}>
               <Plus aria-hidden="true" className={itemIcon} />
               New chat
@@ -35,6 +56,18 @@ export function GroupMenu({ group, className, onDeleted }: { group: Group; class
               <Star01 aria-hidden="true" className={itemIcon} />
               {group.starred ? 'Unstar' : 'Star'}
             </MenuItem>
+            {onMoveUp && (
+              <MenuItem id="up" className={item}>
+                <ArrowUp aria-hidden="true" className={itemIcon} />
+                Move up
+              </MenuItem>
+            )}
+            {onMoveDown && (
+              <MenuItem id="down" className={item}>
+                <ArrowDown aria-hidden="true" className={itemIcon} />
+                Move down
+              </MenuItem>
+            )}
             <MenuItem id="rename" className={item}>
               <Edit05 aria-hidden="true" className={itemIcon} />
               Rename…
