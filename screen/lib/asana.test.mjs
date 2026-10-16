@@ -8,7 +8,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'asana-test-'))
 after(() => fs.rmSync(root, { recursive: true, force: true }))
 process.env.HUB_ROOT = root
 for (const k of Object.keys(process.env)) if (k.startsWith('ASANA_')) delete process.env[k]
-const { asanaToken, groupTasks, myTasks, taskDetail, torontoDay } = await import('./asana.mjs')
+const { addComment, asanaToken, createTask, groupTasks, myTasks, taskDetail, torontoDay, updateTask } = await import('./asana.mjs')
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
 
@@ -67,6 +67,7 @@ test('myTasks asks for open tasks in each workspace, follows pages, and sends th
 
 test('taskDetail keeps only comments and refuses an id that is not a number', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
+    if (String(url).includes('/subtasks')) return json({ data: [{ gid: '21', name: 'Check mobile', completed: true }] })
     if (String(url).includes('/stories'))
       return json({
         data: [
@@ -79,10 +80,43 @@ test('taskDetail keeps only comments and refuses an id that is not a number', as
   const d = await taskDetail('11')
   assert.deepEqual(d.comments, [{ who: 'Gillian', text: 'Done?', time: '2026-10-16T14:00:00Z' }])
   assert.equal(d.notes, 'Booking URLs')
+  assert.deepEqual(d.subtasks, [{ gid: '21', name: 'Check mobile', completed: true, due: null }])
   await assert.rejects(taskDetail('../x'), /not an Asana task id/)
 })
 
 test('a 401 says the token was not accepted', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => json({ errors: [{ message: 'Not Authorized' }] }, 401))
   await assert.rejects(myTasks(), /did not accept the token \(401\)/)
+})
+
+test('changes go to Asana as his taps say, and only well-formed ones', async (t) => {
+  const seen = []
+  t.mock.method(globalThis, 'fetch', async (url, init = {}) => {
+    const u = new URL(url)
+    seen.push({ path: u.pathname, method: init.method ?? 'GET', data: init.body ? JSON.parse(init.body).data : null })
+    if (u.pathname === '/api/1.0/users/me') return json({ data: { workspaces: [{ gid: '9' }] } })
+    if (u.pathname.endsWith('/stories')) return json({ data: { text: 'On it', created_by: { name: 'AnhTuan' }, created_at: 't' } })
+    if (u.pathname === '/api/1.0/tasks') return json({ data: { gid: '77' } })
+    return json({ data: { completed: true, due_on: null, due_at: null } })
+  })
+  assert.deepEqual(await updateTask('11', { completed: true }), { gid: '11', completed: true, due: null, timed: false })
+  await updateTask('11', { due: null })
+  await updateTask('11', { due: '2026-10-20' })
+  await assert.rejects(updateTask('11', { due: 'tomorrow' }), /nothing to change/)
+  await assert.rejects(updateTask('../x', { completed: true }), /not an Asana task id/)
+  assert.deepEqual(await addComment('11', '  On it '), { who: 'AnhTuan', text: 'On it', time: 't' })
+  await assert.rejects(addComment('11', '   '), /1 to 10,000/)
+  assert.equal(await createTask(' Call  Gillian ', '2026-10-17'), '77')
+  await assert.rejects(createTask(''), /1 to 500/)
+  assert.deepEqual(
+    seen.filter((x) => x.method !== 'GET').map((x) => [x.method, x.path, x.data]),
+    [
+      ['PUT', '/api/1.0/tasks/11', { completed: true }],
+      ['PUT', '/api/1.0/tasks/11', { due_on: null }],
+      ['PUT', '/api/1.0/tasks/11', { due_on: '2026-10-20' }],
+      ['POST', '/api/1.0/tasks/11/stories', { text: 'On it' }],
+      ['POST', '/api/1.0/tasks', { name: 'Call Gillian', assignee: 'me', workspace: '9', due_on: '2026-10-17' }],
+    ],
+  )
+  assert.ok(!seen.some((x) => x.method === 'DELETE'))
 })

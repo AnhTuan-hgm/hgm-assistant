@@ -3,7 +3,8 @@ import path from 'node:path'
 
 /**
  * AnhTuan's Asana tasks for the screen's Asana view (app/asana, 2026-10-16): Asana refuses to be framed, so the screen
- * reads his tasks with a personal access token instead. Read only. The token is ASANA_TOKEN (or ASANA_PAT,
+ * reads his tasks with a personal access token instead. Changes happen only when he taps them in that view: done or not,
+due date, comment, subtask done, new task (2026-10-16, "so I don't need to go back to Asana"); never a delete. The token is ASANA_TOKEN (or ASANA_PAT,
  * ASANA_ACCESS_TOKEN, ASANA_API_KEY): from the environment, else from .env.local in the hub or in screen/, read per
  * call so a newly saved token works without a restart. It is never logged or sent anywhere but Asana.
  */
@@ -29,10 +30,14 @@ export function asanaToken() {
   return null
 }
 
-async function asana(p) {
+async function asana(p, method = 'GET', data) {
   const token = asanaToken()
   if (!token) throw new Error('No Asana token yet: save ASANA_TOKEN=… in .env.local')
-  const r = await fetch(API + p, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' } })
+  const r = await fetch(API + p, {
+    method,
+    headers: { authorization: `Bearer ${token}`, accept: 'application/json', ...(data && { 'content-type': 'application/json' }) },
+    ...(data && { body: JSON.stringify({ data }) }),
+  })
   const j = await r.json().catch(() => ({}))
   if (!r.ok)
     throw new Error(
@@ -92,9 +97,10 @@ export async function myTasks() {
 /** One task in full: notes, who, where, and its comments, oldest first. */
 export async function taskDetail(gid) {
   if (typeof gid !== 'string' || !/^\d{1,30}$/.test(gid)) throw new Error(`not an Asana task id: ${gid}`)
-  const [t, s] = await Promise.all([
+  const [t, s, sub] = await Promise.all([
     asana(`/tasks/${gid}?opt_fields=name,notes,due_on,due_at,completed,assignee.name,projects.name,permalink_url,created_at,modified_at`),
     asana(`/tasks/${gid}/stories?opt_fields=type,resource_subtype,text,created_by.name,created_at&limit=100`),
+    asana(`/tasks/${gid}/subtasks?opt_fields=name,completed,due_on&limit=100`),
   ])
   const d = t.data
   return {
@@ -108,5 +114,52 @@ export async function taskDetail(gid) {
     projects: (d.projects ?? []).map((p) => p.name),
     url: d.permalink_url,
     comments: (s.data ?? []).filter((x) => x.type === 'comment').map((x) => ({ who: x.created_by?.name ?? 'Someone', text: x.text ?? '', time: x.created_at })),
+    subtasks: (sub.data ?? []).map((x) => ({ gid: x.gid, name: x.name || 'Untitled subtask', completed: Boolean(x.completed), due: x.due_on ?? null })),
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Changes, each from a tap in the screen's Asana view; nothing else calls them. */
+/* -------------------------------------------------------------------------- */
+
+const GID = /^\d{1,30}$/
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const gidOf = (gid) => {
+  if (typeof gid !== 'string' || !GID.test(gid)) throw new Error(`not an Asana task id: ${gid}`)
+  return gid
+}
+
+/**
+ * Done or not, and/or a new due day ("YYYY-MM-DD", or null for no date; it replaces a due time too). A subtask is a
+ * task, so this ticks those as well.
+ */
+export async function updateTask(gid, { completed, due } = {}) {
+  const data = {}
+  if (typeof completed === 'boolean') data.completed = completed
+  if (due === null || (typeof due === 'string' && DAY.test(due))) data.due_on = due
+  if (!Object.keys(data).length) throw new Error('nothing to change')
+  const t = (await asana(`/tasks/${gidOf(gid)}?opt_fields=completed,due_on,due_at`, 'PUT', data)).data
+  return { gid, completed: Boolean(t.completed), due: t.due_at ?? t.due_on ?? null, timed: Boolean(t.due_at) }
+}
+
+/** A comment on the task, as him. */
+export async function addComment(gid, text) {
+  const clean = typeof text === 'string' ? text.trim() : ''
+  if (!clean || clean.length > 10_000) throw new Error('a comment is 1 to 10,000 characters')
+  const c = (await asana(`/tasks/${gidOf(gid)}/stories?opt_fields=text,created_by.name,created_at`, 'POST', { text: clean })).data
+  return { who: c.created_by?.name ?? 'You', text: c.text ?? clean, time: c.created_at }
+}
+
+/**
+ * A new task for him in his (first) workspace, in My tasks, optionally due on a day.
+ * @param {unknown} name
+ * @param {string | null} [due]
+ */
+export async function createTask(name, due = null) {
+  const clean = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : ''
+  if (!clean || clean.length > 500) throw new Error('a task name is 1 to 500 characters')
+  const workspace = (await asana('/users/me?opt_fields=workspaces')).data.workspaces?.[0]?.gid
+  if (!workspace) throw new Error('no Asana workspace')
+  const data = { name: clean, assignee: 'me', workspace, ...(typeof due === 'string' && DAY.test(due) && { due_on: due }) }
+  return (await asana('/tasks?opt_fields=name', 'POST', data)).data.gid
 }
