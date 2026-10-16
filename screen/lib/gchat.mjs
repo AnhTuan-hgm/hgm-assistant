@@ -83,7 +83,7 @@ export async function describeSpace(space) {
 const MESSAGE = /^spaces\/[A-Za-z0-9_-]+\/messages\/[A-Za-z0-9_.-]+$/
 const others = new Map() // space -> { value, until }: names of its other people, for a space without a name
 
-/** The names of a space's people other than the owner. The Chat API sends each member's name and email itself. */
+/** A space's people other than the owner, each `{ name, avatar }`. The Chat API sends each member's name, email and photo. */
 async function othersIn(space) {
   const hit = others.get(space)
   if (hit && Date.now() < hit.until) return hit.value
@@ -91,8 +91,8 @@ async function othersIn(space) {
   const value = memberships
     .map((m) => m.member)
     .filter((m) => m?.type === 'HUMAN' && m.email?.toLowerCase() !== owner())
-    .map((m) => m.displayName || m.email)
-    .filter(Boolean)
+    .map((m) => ({ name: m.displayName || m.email, avatar: m.avatarUrl ?? null }))
+    .filter((p) => p.name)
   others.set(space, { value, until: Date.now() + LABEL_TTL_MS })
   return value
 }
@@ -109,8 +109,17 @@ export async function listSpaces() {
   const list = await Promise.all(
     all.map(async (s) => {
       const kind = s.spaceType === 'DIRECT_MESSAGE' ? 'dm' : s.spaceType === 'GROUP_CHAT' ? 'group' : 'space'
-      const named = s.displayName || (await othersIn(s.name).catch(() => [])).join(', ')
-      return { name: s.name, kind, label: named || (kind === 'dm' ? 'Direct message' : 'Group chat'), uri: s.spaceUri ?? null, last: s.lastActiveTime ?? s.createTime ?? '' }
+      // People's photos for a DM or a group chat (the list shows them); a named space has none in the API.
+      const people = kind === 'space' && s.displayName ? [] : await othersIn(s.name).catch(() => [])
+      const named = s.displayName || people.map((p) => p.name).join(', ')
+      return {
+        name: s.name,
+        kind,
+        label: named || (kind === 'dm' ? 'Direct message' : 'Group chat'),
+        avatars: people.flatMap((p) => p.avatar ?? []).slice(0, 2),
+        uri: s.spaceUri ?? null,
+        last: s.lastActiveTime ?? s.createTime ?? '',
+      }
     }),
   )
   return list.sort((a, b) => b.last.localeCompare(a.last))

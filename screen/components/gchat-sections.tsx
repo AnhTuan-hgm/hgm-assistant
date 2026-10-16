@@ -1,35 +1,24 @@
 'use client'
 
+/* eslint-disable @next/next/no-img-element -- people's photos come from Google; next/image would fetch them again through
+   its optimizer */
 import { useState, type DragEvent, type ReactNode } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronRight,
-  DotsHorizontal,
-  Edit05,
-  Eye,
-  EyeOff,
-  Folder,
-  MessageChatCircle,
-  Trash01,
-  User01,
-  Users01,
-} from '@untitledui/icons'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, DotsHorizontal, Edit05, Eye, EyeOff, Folder, Trash01, Users01 } from '@untitledui/icons'
 import { Button as AriaButton, Menu, MenuItem, MenuTrigger, Popover, Separator, SubmenuTrigger } from 'react-aria-components'
 import { ConfirmDialog, RenameDialog } from '@/components/dialogs'
+import { FOLDER_HEX } from '@/components/group-icon'
 import { dotsButton, item, itemIcon, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
+import { splitIcon } from '@/lib/emoji.mjs'
 import { ago, send } from '@/lib/use-library'
 
-export type Space = { name: string; kind: 'space' | 'dm' | 'group'; label: string; uri: string | null; last: string }
+export type Space = { name: string; kind: 'space' | 'dm' | 'group'; label: string; avatars?: string[]; uri: string | null; last: string }
 export type Section = { id: string; name: string; spaceIds: string[] }
 
 const HIDDEN = 'hidden' // lib/sections.mjs HIDDEN (that file reads the disk, so the page cannot import it)
 const OTHER = 'other' // spaces in no section; not stored
 const SPACE_DRAG = 'application/x-hgm-space'
 const SECTION_DRAG = 'application/x-hgm-section'
-const ICON = { space: MessageChatCircle, dm: User01, group: Users01 }
 const below = (e: DragEvent) => {
   const box = e.currentTarget.getBoundingClientRect()
   return e.clientY > box.top + box.height / 2
@@ -41,6 +30,56 @@ export const changeSections = (method: string, body: unknown, done: (s: Section[
   send('/api/gchat/sections', method, body)
     .then((r) => r.json().then((j) => (r.ok ? (done(j.sections), null) : 'Could not save that. Try again.')))
     .catch(() => 'Could not reach the server. Try again.')
+
+const TINTS = Object.values(FOLDER_HEX)
+// The same colour for a space every time, from its id.
+const tint = (id: string) => TINTS[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % TINTS.length]
+const initial = (label: string) => label.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? '#'
+const photo = 'shrink-0 rounded-full object-cover'
+
+/**
+ * Each row's picture (AnhTuan, 2026-10-16: "make the icon look different"): a person's photo, or their initial; a group
+ * chat's first two people overlapped; a space's leading emoji or first letter on a colour of its own. Google's API has
+ * photos for people only, not the icons spaces have in Google Chat.
+ */
+function SpaceIcon({ space }: { space: Space }) {
+  const [a, b] = space.avatars ?? []
+  if (space.kind === 'dm')
+    return a ? (
+      <img src={a} alt="" referrerPolicy="no-referrer" className={cx(photo, 'size-6')} />
+    ) : (
+      <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-tertiary text-xs font-semibold text-secondary">
+        {initial(space.label)}
+      </span>
+    )
+  if (space.kind === 'group')
+    return (
+      <span aria-hidden="true" className="relative size-6 shrink-0">
+        {a ? (
+          <img src={a} alt="" referrerPolicy="no-referrer" className={cx(photo, 'absolute top-0 left-0 size-4')} />
+        ) : (
+          <span className="absolute top-0 left-0 size-4 rounded-full bg-tertiary" />
+        )}
+        {b ? (
+          <img src={b} alt="" referrerPolicy="no-referrer" className={cx(photo, 'absolute right-0 bottom-0 size-4 ring-2 ring-bg-primary')} />
+        ) : (
+          <span className="absolute right-0 bottom-0 flex size-4 items-center justify-center rounded-full bg-tertiary ring-2 ring-bg-primary">
+            <Users01 className="size-2.5 text-secondary" />
+          </span>
+        )}
+      </span>
+    )
+  const { icon } = splitIcon(space.label)
+  return (
+    <span
+      aria-hidden="true"
+      style={{ backgroundColor: tint(space.name) }}
+      className={cx('flex size-6 shrink-0 items-center justify-center rounded-md font-semibold text-black/70', icon ? 'text-sm' : 'text-xs')}
+    >
+      {icon || initial(space.label)}
+    </span>
+  )
+}
 
 /** One space or person; the ⋯ menu is the parent's, laid over the time. */
 export function SpaceRow({
@@ -57,7 +96,6 @@ export function SpaceRow({
   /** Under a section: its icon lines up with the section's name. */
   nested?: boolean
 }) {
-  const Icon = ICON[space.kind]
   return (
     <div className="group/row relative">
       <button
@@ -70,7 +108,7 @@ export function SpaceRow({
           current && 'bg-secondary hover:bg-secondary_hover',
         )}
       >
-        <Icon aria-hidden="true" className="size-4 shrink-0 text-secondary" />
+        <SpaceIcon space={space} />
         <span className="min-w-0 flex-1 truncate text-sm text-secondary">{space.label}</span>
         {space.last && (
           <span
