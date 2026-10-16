@@ -126,7 +126,7 @@ function stubView(t) {
     }
     if (u.pathname === '/v1/spaces') return json({ spaces: [{ name: 'spaces/D1', spaceType: 'DIRECT_MESSAGE', lastActiveTime: '2026-10-16T09:00:00Z' }] })
     if (u.pathname === '/v1/spaces/D1/members') {
-      return json({ memberships: [{ member: { type: 'HUMAN', displayName: 'Gillian Conley', email: 'gillian@example.com' } }, { member: { type: 'HUMAN', displayName: 'AnhTuan', email: 'OWNER@example.com' } }] })
+      return json({ memberships: [{ member: { type: 'HUMAN', displayName: 'Gillian Conley', email: 'gillian@example.com', avatarUrl: 'https://x/g.png' } }, { member: { type: 'HUMAN', displayName: 'AnhTuan', email: 'OWNER@example.com' } }] })
     }
     if (u.pathname === '/v1/spaces/OLD/messages') {
       return json({
@@ -145,6 +145,7 @@ test('listSpaces walks every page, names a DM by the other person, and puts the 
   const calls = stubView(t)
   const list = await listSpaces()
   assert.deepEqual(list.map((s) => [s.name, s.kind, s.label]), [['spaces/D1', 'dm', 'Gillian Conley'], ['spaces/OLD', 'space', 'Web Team']])
+  assert.deepEqual(list.map((s) => s.avatars), [['https://x/g.png'], []], "a DM carries the other person's photo, never the owner's")
   assert.ok(calls.some((c) => c.includes('pageToken=p2')))
   assert.ok(!calls.some((c) => c.includes('spaces/OLD/members')), 'a named space needs no member lookup')
 })
