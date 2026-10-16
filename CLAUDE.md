@@ -28,7 +28,10 @@ Read everything. Write only drafts:
 
 - Gmail: `create_draft` only. Never send, reply or forward.
 - Asana: propose in chat; `update_tasks` only after an explicit yes on a
-  specific task. Never create or delete tasks unasked.
+  specific task. Never create or delete tasks unasked. In the screen's Asana
+  view AnhTuan ticks tasks and subtasks done, changes due dates, comments and
+  adds tasks himself (`screen/app/api/asana`, 2026-10-16); his tap is the yes,
+  the brain cannot use it, and it never deletes.
 - Calendar: create an event when AnhTuan asks for one, from the screen or here (his ask is the yes). Changing or deleting events still needs an explicit yes.
 - Code in project repos: branch and open PRs; never merge or push to main
   from here. A project's own `CLAUDE.md` governs work inside that project.

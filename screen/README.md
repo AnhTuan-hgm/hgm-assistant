@@ -103,7 +103,10 @@ its refresh token stays in `~/.hgm-screen/meet-token.json` (`lib/meet.mjs`).
 ## Asana
 
 Asana (sidebar, `app/asana`) lists AnhTuan's open tasks grouped Overdue, Today, Upcoming and No date (Toronto days),
-and shows a task's notes and comments, with Open in Asana for changes. Asana refuses to be framed, so it reads the
+and shows a task's notes, subtasks and comments. What he would open Asana for happens there at his tap: the round tick
+marks a task or subtask done (tap again to undo until the list reloads), the date field moves or clears the due day,
+the box under the comments posts one, and Add a task at the top creates one in My tasks. Nothing deletes; Open in Asana
+is still there for the rest. Asana refuses to be framed, so it reads the
 Asana API with his personal access token: `ASANA_TOKEN=…` in the hub's (or screen's) `.env.local`, read per request
 (`lib/asana.mjs`), never logged. The brain and fix jobs may not read `.env` files (`SECRET_READS` in `lib/brain.mjs`).
 
