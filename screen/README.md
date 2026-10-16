@@ -59,10 +59,13 @@ double tap posts once. The brain has no send tool, and the google-chat server
 runs with `send_message` and `create_reaction` disabled. `GCHAT_DRY_RUN=1` in
 the environment fakes the post.
 
-## Images and videos
+## Images, videos and documents
 
 Drop files on the page, paste a screenshot (Cmd+V) or use the paperclip: PNG, JPEG, GIF or WebP images up to 20 MB, MP4,
-MOV or WebM videos. They upload at once (`app/api/upload`) to `~/.hgm-screen/uploads`, outside the repo, and go with the
+MOV or WebM videos, and documents up to 50 MB: PDF, TXT, MD, CSV, TSV, JSON, Word (DOC, DOCX), RTF, ODT, Excel (XLSX) and
+PowerPoint (PPTX). Word, RTF and ODT get a text twin from macOS textutil at upload, Excel and PowerPoint one from the Python
+standard library (`lib/convert.mjs`); PDFs and text are read as they are. Not HTML, SVG, archives or apps. A Google Docs,
+Sheets, Slides or Drive link in a message is read with the Drive connector (read only). They upload at once (`app/api/upload`) to `~/.hgm-screen/uploads`, outside the repo, and go with the
 next message as ids; the brain is told their paths and opens them with Read (`lib/media.mjs`). A video, attached or as a
 Loom, YouTube or Vimeo link in the message, is watched first (`lib/watch.mjs`): the /watch skill's script fetches it and
 picks frames, then Groq Whisper writes an English transcript when there are no captions (key from

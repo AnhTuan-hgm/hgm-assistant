@@ -13,6 +13,8 @@ const TIPS = [
   'Ask me to drop a message in Google Chat. Check the draft, then tap Send.',
   'Ask what is in an image someone sent you in Google Chat.',
   'Ask for a change on a site. Tap Run on the card to start it.',
+  'Drop or paste an image, video, PDF, Word or Excel file, then ask about it.',
+  'Paste a Loom or YouTube link, or a Google Docs or Sheets link, and ask about it.',
   'Drag a chat onto a group in the sidebar to file it there.',
   'Hold Space to talk, and let go when you are done.',
 ]
