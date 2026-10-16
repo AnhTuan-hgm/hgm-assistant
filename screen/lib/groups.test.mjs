@@ -81,3 +81,25 @@ test('moveGroup puts a group before or after another; null for an unknown or the
   assert.equal(moveGroup(a.id, 'nope'), null)
   assert.equal(names(), 'BAC')
 })
+
+test('moveChat orders a group: new chats on top, or just before or after another chat; a drop on itself moves nothing', () => {
+  for (const g of listGroups()) deleteGroup(g.id)
+  const a = createGroup('A')
+  const b = createGroup('B')
+  const order = (g) => listGroups().find((x) => x.id === g.id).chatIds.join(' ')
+  moveChat('parker', a.id)
+  moveChat('stay', a.id)
+  moveChat('away', a.id)
+  assert.equal(order(a), 'away stay parker')
+  moveChat('parker', a.id, 'stay') // before
+  assert.equal(order(a), 'away parker stay')
+  moveChat('away', a.id, 'stay', true) // after
+  assert.equal(order(a), 'parker stay away')
+  moveChat('stay', a.id, 'stay')
+  assert.equal(order(a), 'parker stay away')
+  moveChat('stay', b.id, 'not-in-b') // into another group, at its top
+  assert.equal(order(a), 'parker away')
+  assert.equal(order(b), 'stay')
+  moveChat('parker', b.id, 'stay', true)
+  assert.equal(order(b), 'stay parker')
+})

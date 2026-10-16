@@ -3,16 +3,17 @@
 import { MessageSquare01 } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
-import { ago, type ChatItem, type Group } from '@/lib/use-library'
+import { ago, placeChat, type ChatItem, type Group } from '@/lib/use-library'
 
 /**
  * Chats as a Figma-style list: title, group (on Recents), how long ago. A row opens its chat with a full page load
- * (the conversation page starts its session on load). Rows can be dragged onto a group in the sidebar.
+ * (the conversation page starts its session on load). Rows can be dragged onto a group in the sidebar. On a group's
+ * page (`groupId`) the list is that group's own order, and each menu can move its chat up or down in it.
  */
-export function ChatList({ chats, groups, showGroup = false }: { chats: ChatItem[]; groups: Group[]; showGroup?: boolean }) {
+export function ChatList({ chats, groups, showGroup = false, groupId }: { chats: ChatItem[]; groups: Group[]; showGroup?: boolean; groupId?: string }) {
   return (
     <ul className="flex flex-col">
-      {chats.map((c) => {
+      {chats.map((c, i) => {
         const g = groups.find((x) => x.chatIds.includes(c.id))
         return (
           <li key={c.id} className="group/row relative" draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}>
@@ -34,6 +35,8 @@ export function ChatList({ chats, groups, showGroup = false }: { chats: ChatItem
               chat={c}
               groups={groups}
               className="absolute top-1/2 right-2 -translate-y-1/2 lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
+              onMoveUp={groupId && i > 0 ? () => placeChat(c.id, groupId, chats[i - 1].id) : undefined}
+              onMoveDown={groupId && i < chats.length - 1 ? () => placeChat(c.id, groupId, chats[i + 1].id, true) : undefined}
             />
           </li>
         )
