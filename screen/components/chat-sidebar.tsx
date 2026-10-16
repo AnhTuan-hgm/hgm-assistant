@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { ChevronRight, Clock, Plus } from '@untitledui/icons'
+import { Calendar, ChevronRight, Clock, Plus } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
 import { RenameDialog } from '@/components/dialogs'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
@@ -326,6 +326,9 @@ export function ChatSidebar() {
         </NavItemBase>
         <NavItemBase href="/recents" icon={Clock} current={path === '/recents'}>
           Recents
+        </NavItemBase>
+        <NavItemBase href="/calendar" icon={Calendar} current={path === '/calendar'}>
+          Calendar
         </NavItemBase>
         {starred.length > 0 && (
           <>

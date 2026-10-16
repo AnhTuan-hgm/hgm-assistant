@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
-import { Home03, MessageSquare01, Plus, XClose } from '@untitledui/icons'
+import { Calendar, Home03, MessageSquare01, Plus, XClose } from '@untitledui/icons'
 import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
@@ -54,7 +54,8 @@ const chatOf = (url: string) => new URL(url, 'http://screen').searchParams.get('
 /** `s` with the chat at `url` in front: its tab if one is open, else a new tab at the end. */
 function opened(s: Saved, url: string): Saved {
   const chat = chatOf(url)
-  const there = chat ? s.tabs.find((t) => chatOf(t.url) === chat) : null
+  // A chat, or a page like Calendar, has one tab; every "/" (a new chat) gets a fresh one.
+  const there = chat ? s.tabs.find((t) => chatOf(t.url) === chat) : url !== '/' && !url.startsWith('/?') ? s.tabs.find((t) => t.url === url) : null
   if (there) return { ...s, active: there.id }
   const id = crypto.randomUUID()
   return { ...s, tabs: [...s.tabs, { id, url }], active: id }
@@ -72,6 +73,7 @@ export function TabsShell() {
 
   const ordered = useMemo(() => [...saved.tabs.filter((t) => t.pinned), ...saved.tabs.filter((t) => !t.pinned)], [saved.tabs])
   const label = (t: Tab) => {
+    if (t.url.startsWith('/calendar')) return 'Calendar'
     const chat = chatOf(t.url)
     return chat ? chats.find((c) => c.id === chat)?.title || 'Untitled' : 'New chat'
   }
@@ -209,7 +211,7 @@ export function TabsShell() {
               onKeyDown={tabKeys(t.id)}
               className={cx(tabBase, look(t.id))}
             >
-              <MessageSquare01 aria-hidden="true" className="size-4" />
+              {t.url.startsWith('/calendar') ? <Calendar aria-hidden="true" className="size-4" /> : <MessageSquare01 aria-hidden="true" className="size-4" />}
               {dot(t.id)}
             </button>
           ) : (
