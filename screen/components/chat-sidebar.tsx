@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ChevronRight, Clock, Plus } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
@@ -66,11 +66,22 @@ const divider = <div aria-hidden="true" className="-mx-2 my-3 h-px bg-border-sec
  * A group's chats, indented under it in the sidebar, each with its own ⋯ menu. The open chat is highlighted; its id is
  * in the address (`?chat=`), which needs a Suspense boundary around this.
  */
-function GroupChats({ chats, groups }: { chats: ChatItem[]; groups: Group[] }) {
-  const current = useSearchParams().get('chat')
-  if (chats.length === 0) return <p className="py-1.5 pl-14 text-xs text-quaternary">No chats yet</p>
+function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatItem[]; groups: Group[] }) {
+  const params = useSearchParams()
+  const current = params.get('chat')
+  // A new chat started from this group's menu (`/?group=`) shows at once, unnamed, until its first reply saves it and
+  // the real row takes its place. Leaving before that leaves nothing behind.
+  const pending = usePathname() === '/' && !current && params.get('group') === groupId
+  if (chats.length === 0 && !pending) return <p className="py-1.5 pl-14 text-xs text-quaternary">No chats yet</p>
   return (
     <ul className="flex flex-col">
+      {pending && (
+        <li className="py-px">
+          <span aria-current="page" className="flex h-8 items-center rounded-md bg-secondary pr-9 pl-14 text-sm text-secondary_hover">
+            New chat
+          </span>
+        </li>
+      )}
       {chats.map((c) => (
         <li key={c.id} className="group/chat relative py-px" draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}>
           {/* A plain link: the conversation page starts its session on a full load. */}
@@ -110,7 +121,32 @@ export function ChatSidebar() {
   const toggle = (id: string) => store(CLOSED_KEY, JSON.stringify(closed.includes(id) ? closed.filter((x) => x !== id) : [...closed, id]))
   const [dragW, setDragW] = useState<number | null>(null)
   const width = clampW(dragW ?? stored)
-  const [creating, setCreating] = useState(false)
+  const [naming, setNaming] = useState<Group | null>(null)
+  const dragging = useRef<Group | null>(null)
+  const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null)
+
+  // A new chat started from a closed group opens that group, so its "New chat" row is in sight. Read from storage, not
+  // `closed`: on the first render that is still the server's empty list. `/?group=` is always a full load.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const g = q.get('group')
+    if (!g || q.get('chat')) return
+    let ids: string[] = []
+    try {
+      ids = parseIds(localStorage.getItem(CLOSED_KEY) ?? '[]')
+    } catch {}
+    if (ids.includes(g)) store(CLOSED_KEY, JSON.stringify(ids.filter((x) => x !== g)))
+  }, [])
+
+  // "+" makes the group at once, unnamed, then offers the name; closing the dialog keeps "Untitled group".
+  const newGroup = async () => {
+    const r = await send('/api/groups', 'POST', { name: 'Untitled group' }).catch(() => null)
+    if (!r?.ok) return
+    const { group } = (await r.json()) as { group: Group }
+    announce()
+    setNaming(group)
+  }
+  const moveGroup = (id: string, target: string, after: boolean) => send('/api/groups', 'PATCH', { id, target, after }).then(announce)
 
   const drop = (group: string) => (e: DragEvent) => {
     e.preventDefault()
@@ -142,7 +178,7 @@ export function ChatSidebar() {
     writeWidth(width + step)
   }
 
-  const row = (g: Group) => {
+  const row = (g: Group, i: number, list: Group[]) => {
     const href = `/groups/${g.id}`
     const open = !closed.includes(g.id)
     const label = groupLabel(g.name)
@@ -157,10 +193,39 @@ export function ChatSidebar() {
     }
     return (
       <li key={g.id} className="py-px">
+        {/* Draggable: a group dropped on another group of its own section lands above or below it, at the line. A chat
+            dropped here joins the group, as before. */}
         <div
           className="group/row relative"
-          onDrop={drop(g.id)}
-          onDragOver={(e) => e.preventDefault()}
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.clearData() // the link's own URL must not read as a chat id on drop
+            e.dataTransfer.setData('application/x-hgm-group', g.id)
+            e.dataTransfer.effectAllowed = 'move'
+            dragging.current = g
+          }}
+          onDragEnd={() => {
+            dragging.current = null
+            setDropAt(null)
+          }}
+          onDragOver={(e) => {
+            const d = dragging.current
+            if (!d) return e.preventDefault() // a chat: every group takes it
+            if (d.id === g.id || !!d.starred !== !!g.starred) return
+            e.preventDefault()
+            const box = e.currentTarget.getBoundingClientRect()
+            const after = e.clientY > box.top + box.height / 2
+            if (dropAt?.id !== g.id || dropAt.after !== after) setDropAt({ id: g.id, after })
+          }}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDropAt(null)}
+          onDrop={(e) => {
+            const d = dragging.current
+            if (!d) return drop(g.id)(e)
+            e.preventDefault()
+            const box = e.currentTarget.getBoundingClientRect()
+            setDropAt(null)
+            moveGroup(d.id, g.id, e.clientY > box.top + box.height / 2)
+          }}
           onClickCapture={click}
           onDoubleClick={(e) => onLink(e) && toggle(g.id)}
         >
@@ -180,11 +245,19 @@ export function ChatSidebar() {
             group={g}
             className="absolute top-1/2 right-1 -translate-y-1/2 lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
             onDeleted={() => path === href && router.push('/recents')}
+            onMoveUp={i > 0 ? () => moveGroup(g.id, list[i - 1].id, false) : undefined}
+            onMoveDown={i < list.length - 1 ? () => moveGroup(g.id, list[i + 1].id, true) : undefined}
           />
+          {dropAt?.id === g.id && (
+            <span
+              aria-hidden="true"
+              className={cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand-solid', dropAt.after ? '-bottom-px' : '-top-px')}
+            />
+          )}
         </div>
         {open && (
           <Suspense fallback={null}>
-            <GroupChats chats={chats.filter((c) => g.chatIds.includes(c.id))} groups={groups} />
+            <GroupChats groupId={g.id} chats={chats.filter((c) => g.chatIds.includes(c.id))} groups={groups} />
           </Suspense>
         )}
       </li>
@@ -215,7 +288,7 @@ export function ChatSidebar() {
         {divider}
         <div className="flex items-center justify-between">
           <p className={sectionLabel}>Groups</p>
-          <button type="button" aria-label="New group" onClick={() => setCreating(true)} className={dotsButton}>
+          <button type="button" aria-label="New group" onClick={newGroup} className={dotsButton}>
             <Plus aria-hidden="true" className="size-4" />
           </button>
         </div>
@@ -245,17 +318,18 @@ export function ChatSidebar() {
           className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
         />
       </div>
-      {creating && (
+      {naming && (
         <RenameDialog
-          title="New group"
-          initial=""
+          title="Name the group"
+          initial={naming.name}
           maxLength={40}
           withIcon
-          onClose={() => setCreating(false)}
+          color={naming.color}
+          onClose={() => setNaming(null)}
           onSave={async (name) => {
-            const r = await send('/api/groups', 'POST', { name }).catch(() => null)
-            if (!r?.ok) return 'Could not create it. Try again.'
-            setCreating(false)
+            const r = await send('/api/groups', 'PATCH', { id: naming.id, name }).catch(() => null)
+            if (!r?.ok) return 'Could not rename it. Try again.'
+            setNaming(null)
             announce()
             return null
           }}

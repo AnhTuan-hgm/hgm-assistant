@@ -51,6 +51,19 @@ export function renameGroup(id, name) {
   return group
 }
 
+/**
+ * Moves a group to just before `target`, or just after it with `after`. The sidebar lists groups in the file's order,
+ * so this is how a drag reorders them. Null when either id is unknown or they are the same group.
+ */
+export function moveGroup(id, target, after = false) {
+  const groups = listGroups()
+  const moving = groups.find((g) => g.id === id)
+  if (!moving || id === target || !groups.some((g) => g.id === target)) return null
+  const rest = groups.filter((g) => g.id !== id)
+  rest.splice(rest.findIndex((g) => g.id === target) + (after ? 1 : 0), 0, moving)
+  return save(rest)
+}
+
 /** Puts a chat in one group, or in none when groupId is null. Null for an unknown group. */
 export function moveChat(chatId, groupId) {
   if (typeof chatId !== 'string') return null
