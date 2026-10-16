@@ -34,7 +34,8 @@ export function transcriptLines(segments, offset = 0) {
   return segments.map((s) => `[${stamp(offset + s.start)}] ${String(s.text).trim()}`).filter((l) => !l.endsWith('] '))
 }
 
-const run = (cmd, args, timeoutMs) =>
+/** Run a command to the end (or kill it at the timeout); never throws. Shared with convert.mjs. */
+export const run = (cmd, args, timeoutMs) =>
   new Promise((resolve) => {
     const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] })
     let stdout = ''

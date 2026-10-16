@@ -409,7 +409,7 @@ export default function Page() {
           />
           <button
             type="button"
-            aria-label="Attach an image or video"
+            aria-label="Attach a file"
             onClick={() => fileRef.current?.click()}
             className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
           >

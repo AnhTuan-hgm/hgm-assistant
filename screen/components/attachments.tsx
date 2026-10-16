@@ -3,13 +3,52 @@
 /* eslint-disable @next/next/no-img-element -- thumbnails come from /api/upload behind the guard; next/image would fetch
    them again through its optimizer, which the guard does not know */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PlayCircle, XClose } from '@untitledui/icons'
+import { File04, PlayCircle, XClose } from '@untitledui/icons'
 
-export type Media = { id: string; kind: 'image' | 'video'; name?: string }
+export type Media = { id: string; kind: 'image' | 'video' | 'doc'; name?: string }
 
-const TAKES = 'image/png,image/jpeg,image/gif,image/webp,video/mp4,video/quicktime,video/webm'
+// By extension, as the server decides (lib/media.mjs); checked here only to refuse a wrong file before it uploads.
+const KINDS: Record<string, Media['kind']> = {
+  png: 'image',
+  jpg: 'image',
+  jpeg: 'image',
+  gif: 'image',
+  webp: 'image',
+  mp4: 'video',
+  mov: 'video',
+  webm: 'video',
+  pdf: 'doc',
+  txt: 'doc',
+  md: 'doc',
+  csv: 'doc',
+  tsv: 'doc',
+  json: 'doc',
+  doc: 'doc',
+  docx: 'doc',
+  rtf: 'doc',
+  odt: 'doc',
+  xlsx: 'doc',
+  pptx: 'doc',
+}
+const TAKES = Object.keys(KINDS)
+  .map((ext) => `.${ext}`)
+  .join(',')
+const LABEL: Record<string, string> = {
+  pdf: 'PDF',
+  txt: 'Text',
+  md: 'Markdown',
+  csv: 'CSV',
+  tsv: 'TSV',
+  json: 'JSON',
+  doc: 'Word',
+  docx: 'Word',
+  rtf: 'RTF',
+  odt: 'Document',
+  xlsx: 'Excel',
+  pptx: 'PowerPoint',
+}
+const extOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
 const REMOTE_MAX = 100 * 2 ** 20 // Cloudflare's request body cap on the tunnel's plan
-const isVideo = (id: string) => /\.(mp4|mov|webm)$/.test(id)
 const src = (id: string) => `/api/upload?id=${encodeURIComponent(id)}`
 
 /**
@@ -27,8 +66,8 @@ export function useUploads(onError: (message: string) => void) {
   const upload = useCallback(
     async (files: File[]) => {
       for (const file of files) {
-        if (!TAKES.split(',').includes(file.type)) {
-          onError(`${file.name}: the screen takes PNG, JPEG, GIF and WebP images and MP4, MOV and WebM videos.`)
+        if (!KINDS[extOf(file.name)]) {
+          onError(`${file.name}: the screen takes images, videos, PDFs, text files and Word, Excel and PowerPoint files.`)
           continue
         }
         const local = ['localhost', '127.0.0.1'].includes(window.location.hostname)
@@ -38,7 +77,11 @@ export function useUploads(onError: (message: string) => void) {
         }
         setUploading((n) => n + 1)
         try {
-          const r = await fetch('/api/upload', { method: 'POST', headers: { 'content-type': file.type }, body: file })
+          const r = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'content-type': file.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) },
+            body: file,
+          })
           const j = (await r.json().catch(() => ({}))) as { id?: string; kind?: Media['kind']; error?: string }
           if (r.ok && j.id && j.kind) setTray((t) => [...t, { id: j.id!, kind: j.kind!, name: file.name }])
           else onError(`${file.name}: ${r.status === 413 ? 'too big to send' : (j.error ?? 'could not upload it')}.`)
@@ -65,8 +108,8 @@ export function Tray({ tray, uploading, onRemove }: { tray: Media[]; uploading: 
             <img src={src(m.id)} alt={m.name ?? 'Attached image'} className="size-16 rounded-lg object-cover ring-1 ring-primary" />
           ) : (
             <span className="flex h-16 max-w-56 items-center gap-2 rounded-lg bg-primary_hover px-3 text-sm text-secondary ring-1 ring-primary">
-              <PlayCircle aria-hidden="true" className="size-5 shrink-0" />
-              <span className="truncate">{m.name ?? 'Video'}</span>
+              {m.kind === 'video' ? <PlayCircle aria-hidden="true" className="size-5 shrink-0" /> : <File04 aria-hidden="true" className="size-5 shrink-0" />}
+              <span className="truncate">{m.name ?? (m.kind === 'video' ? 'Video' : 'Document')}</span>
             </span>
           )}
           <button
@@ -88,17 +131,29 @@ export function Tray({ tray, uploading, onRemove }: { tray: Media[]; uploading: 
   )
 }
 
-/** The images and videos a sent message carried, under its text. An image opens full size in a new tab. */
+/** The images, videos and documents a sent message carried, under its text. An image opens full size in a new tab. */
 export function TurnMedia({ ids }: { ids?: string[] }) {
   if (!ids?.length) return null
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {ids.map((id) =>
-        isVideo(id) ? (
+        KINDS[extOf(id)] === 'video' ? (
           <span key={id} className="flex h-10 items-center gap-2 rounded-lg bg-primary_hover px-3 text-sm text-secondary">
             <PlayCircle aria-hidden="true" className="size-4 shrink-0" />
             Video
           </span>
+        ) : KINDS[extOf(id)] === 'doc' ? (
+          // A PDF or text file opens in a new tab; Word, Excel and PowerPoint download (app/api/upload).
+          <a
+            key={id}
+            href={src(id)}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-10 items-center gap-2 rounded-lg bg-primary_hover px-3 text-sm text-secondary outline-focus-ring hover:text-primary focus-visible:outline-2"
+          >
+            <File04 aria-hidden="true" className="size-4 shrink-0" />
+            {LABEL[extOf(id)] ?? 'Document'}
+          </a>
         ) : (
           <a key={id} href={src(id)} target="_blank" rel="noreferrer" className="rounded-lg outline-focus-ring focus-visible:outline-2">
             <img src={src(id)} alt="Attached image" className="max-h-40 max-w-64 rounded-lg object-cover ring-1 ring-primary" />
