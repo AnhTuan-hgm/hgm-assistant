@@ -9,7 +9,7 @@ const cred = path.join(dir, 'cred.json')
 fs.writeFileSync(cred, JSON.stringify({ token_uri: 'https://oauth.test/token', refresh_token: 'r', client_id: 'c', client_secret: 's' }))
 process.env.GCHAT_CREDENTIALS = cred
 process.env.SCREEN_OWNER_EMAIL = 'owner@example.com'
-const { describeSpace, postMessage, sendDraft } = await import('./gchat.mjs')
+const { attachment, describeSpace, listMessages, listSpaces, postMessage, sendDraft } = await import('./gchat.mjs')
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
 const member = (id, displayName) => ({ member: { name: `users/${id}`, type: 'HUMAN', displayName } })
@@ -94,4 +94,50 @@ test('dry run makes no request', async (t) => {
   assert.equal(sent.dryRun, true)
   assert.equal(sent.text, 'Dry')
   assert.equal(calls.length, 0)
+})
+
+// Fake Google for the Chat view: two pages of spaces, a DM's members, and a space's messages newest first.
+function stubView(t) {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    calls.push(String(url))
+    const u = new URL(url)
+    if (u.hostname === 'oauth.test') return json({ access_token: 't', expires_in: 3600 })
+    if (u.pathname === '/v1/spaces' && !u.searchParams.get('pageToken')) {
+      return json({ spaces: [{ name: 'spaces/OLD', spaceType: 'SPACE', displayName: 'Web Team', lastActiveTime: '2026-10-01T00:00:00Z' }], nextPageToken: 'p2' })
+    }
+    if (u.pathname === '/v1/spaces') return json({ spaces: [{ name: 'spaces/D1', spaceType: 'DIRECT_MESSAGE', lastActiveTime: '2026-10-16T09:00:00Z' }] })
+    if (u.pathname === '/v1/spaces/D1/members') {
+      return json({ memberships: [{ member: { type: 'HUMAN', displayName: 'Gillian Conley', email: 'gillian@example.com' } }, { member: { type: 'HUMAN', displayName: 'AnhTuan', email: 'OWNER@example.com' } }] })
+    }
+    if (u.pathname === '/v1/spaces/OLD/messages') {
+      return json({
+        messages: [
+          { name: 'spaces/OLD/messages/2', text: 'second', createTime: '2026-10-16T10:01:00Z', sender: { displayName: 'AnhTuan', email: 'owner@example.com' }, attachment: [{ contentName: 'a.png', contentType: 'image/png', attachmentDataRef: { resourceName: 'R1' } }, { contentName: 'Brief', contentType: 'application/vnd.google-apps.document', driveDataRef: {} }] },
+          { name: 'spaces/OLD/messages/1', text: 'first', createTime: '2026-10-16T10:00:00Z', sender: { displayName: 'Dustin Baker', email: 'dustin@example.com', avatarUrl: 'https://x/d.png' } },
+        ],
+      })
+    }
+    return json({ error: { message: `unexpected ${u.pathname}` } }, 404)
+  })
+  return calls
+}
+
+test('listSpaces walks every page, names a DM by the other person, and puts the latest first', async (t) => {
+  const calls = stubView(t)
+  const list = await listSpaces()
+  assert.deepEqual(list.map((s) => [s.name, s.kind, s.label]), [['spaces/D1', 'dm', 'Gillian Conley'], ['spaces/OLD', 'space', 'Web Team']])
+  assert.ok(calls.some((c) => c.includes('pageToken=p2')))
+  assert.ok(!calls.some((c) => c.includes('spaces/OLD/members')), 'a named space needs no member lookup')
+})
+
+test('listMessages returns oldest first, marks his own, and lists attachments without fetching them', async (t) => {
+  stubView(t)
+  const msgs = await listMessages('spaces/OLD')
+  assert.deepEqual(msgs.map((m) => m.text), ['first', 'second'])
+  assert.equal(msgs[0].sender.me, false)
+  assert.equal(msgs[1].sender.me, true)
+  assert.deepEqual(msgs[1].attachments.map((a) => [a.name, a.media]), [['a.png', true], ['Brief', false]])
+  await assert.rejects(listMessages('spaces/OLD/../x'), /not a Chat space id/)
+  await assert.rejects(attachment('spaces/OLD', 0), /not a Chat message id/)
 })

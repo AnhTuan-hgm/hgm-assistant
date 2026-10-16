@@ -81,6 +81,14 @@ the title bar: Home (sidebar, Recents, groups), one tab per open chat, "+" for a
 hidden tab finishes its reply and gets a dot; only the tab in front speaks. Open tabs are remembered per device. Spec:
 `docs/superpowers/specs/2026-10-16-hgm-screen-tabs-design.md`.
 
+## Calendar and Google Chat
+
+Calendar (sidebar) shows Google's embeddable week view of `SCREEN_OWNER_EMAIL`'s calendar; the full Calendar app
+refuses to be framed. Google Chat (sidebar, `app/gchat`) is the screen's own view over the Chat API with the sign-in
+the Chat drafts use: spaces and DMs, the latest 50 messages with names, photos and images, and a reply box. What
+AnhTuan types there goes out as him (`app/api/gchat/send`, JSON only, a requestId per message); the brain cannot use
+it. In the desktop app each opens as its own tab.
+
 ## Remote access (hgmguidelines.com)
 
 `https://hgmguidelines.com` and `https://hub.hgmguidelines.com` open this screen

@@ -28,7 +28,7 @@ export function FrameBridge() {
       const url = new URL(a.href, window.location.href)
       if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return
       const to = url.pathname + url.search
-      if (url.pathname === '/' || url.pathname === '/calendar') toRow({ type: 'hgm-open', url: to }) // own tab, like a chat
+      if (['/', '/calendar', '/gchat'].includes(url.pathname)) toRow({ type: 'hgm-open', url: url.pathname === '/gchat' ? '/gchat' : to }) // own tab, like a chat
       else if (!home) toRow({ type: 'hgm-home', url: to })
       else return // the Home tab moves between Recents and group pages itself
       e.preventDefault()
