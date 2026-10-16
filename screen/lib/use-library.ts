@@ -7,7 +7,16 @@ export type Group = { id: string; name: string; starred?: boolean; color?: strin
 
 /** Window events that tell every list and the sidebar to load again after a change made anywhere on the page. */
 export const CHANGED = 'hgm-library-changed'
-export const announce = () => window.dispatchEvent(new Event(CHANGED))
+// The same news for every tab of /tabs (each tab is its own page): a rename in one shows in all.
+const CHANNEL = 'hgm-library'
+export const announce = () => {
+  window.dispatchEvent(new Event(CHANGED))
+  try {
+    const channel = new BroadcastChannel(CHANNEL)
+    channel.postMessage('changed') // delivered to the other tabs even though this end closes at once
+    channel.close()
+  } catch {}
+}
 
 export const send = (url: string, method: string, body: unknown) =>
   fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -29,7 +38,12 @@ export function useLibrary() {
   useEffect(() => {
     load()
     window.addEventListener(CHANGED, load)
-    return () => window.removeEventListener(CHANGED, load)
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL)
+    if (channel) channel.onmessage = load
+    return () => {
+      window.removeEventListener(CHANGED, load)
+      channel?.close()
+    }
   }, [load])
   return { chats: chats ?? [], groups: groups ?? [], loaded: chats !== null && groups !== null }
 }

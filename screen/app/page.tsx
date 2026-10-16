@@ -9,6 +9,7 @@ import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
+import { fromRow, toRow } from '@/lib/frame'
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -59,6 +60,16 @@ export default function Page() {
   const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
+  const front = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
+
+  useEffect(
+    () =>
+      fromRow(({ active }) => {
+        front.current = active
+        if (!active) speaker.current?.stop()
+      }),
+    [],
+  )
 
   // Session and event stream.
   useEffect(() => {
@@ -114,7 +125,7 @@ export default function Page() {
               if (last?.role === 'assistant') return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
               return [...t, { role: 'assistant', text: ev.text! }]
             })
-            if (!muted.current) speaker.current?.push(ev.text)
+            if (!muted.current && front.current) speaker.current?.push(ev.text)
           } else if (ev.type === 'proposal' && ev.proposal) {
             // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
             const proposal = ev.proposal
@@ -139,6 +150,7 @@ export default function Page() {
             if (!speaker.current?.busy) setStatus(keepListening('idle'))
             // The chat is on disk now: keep its address, so a refresh reopens it, and tell the sidebar.
             window.history.replaceState(null, '', `/?chat=${chat}`)
+            toRow({ type: 'hgm-reply', chat }) // the tab row keeps this chat in the tab, and marks it if hidden
             if (joinGroup) sendJson('/api/groups', 'PUT', { chat, group: joinGroup }).catch(() => {}).finally(announce)
             else announce()
             joinGroup = null
