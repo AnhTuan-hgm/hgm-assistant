@@ -7,7 +7,7 @@ are out of scope.
 
 | Person | Email / calendar id | Role |
 | --- | --- | --- |
-| AnhTuan Bui (me) | anhtuan@hiddengem.media | Designer and developer |
+| AnhTuan Bui (me) | anhtuan@hiddengem.media | Web team lead, designer and developer |
 | Dustin | dustin@hiddengem.media | Founder; owns case-study copy |
 | Gillian | gillian@hiddengem.media | Operations manager |
 | Leshan | leshan@hiddengem.media | Developer |
