@@ -43,7 +43,20 @@ export const changeSections = (method: string, body: unknown, done: (s: Section[
     .catch(() => 'Could not reach the server. Try again.')
 
 /** One space or person; the ⋯ menu is the parent's, laid over the time. */
-export function SpaceRow({ space, current, onChoose, menu }: { space: Space; current: boolean; onChoose: () => void; menu?: ReactNode }) {
+export function SpaceRow({
+  space,
+  current,
+  onChoose,
+  menu,
+  nested = false,
+}: {
+  space: Space
+  current: boolean
+  onChoose: () => void
+  menu?: ReactNode
+  /** Under a section: its icon lines up with the section's name. */
+  nested?: boolean
+}) {
   const Icon = ICON[space.kind]
   return (
     <div className="group/row relative">
@@ -52,7 +65,8 @@ export function SpaceRow({ space, current, onChoose, menu }: { space: Space; cur
         aria-current={current ? 'page' : undefined}
         onClick={onChoose}
         className={cx(
-          'flex h-9 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+          'flex h-9 w-full cursor-pointer items-center gap-3 rounded-md pr-3 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+          nested ? 'pl-7.5' : 'pl-3',
           current && 'bg-secondary hover:bg-secondary_hover',
         )}
       >
@@ -121,7 +135,7 @@ export function SpaceSections({
   return (
     <>
       {error && <p className="px-2 py-2 text-sm text-error-primary">{error}</p>}
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-3">
         {lists.map((l) => {
           const isNamed = ordered(l.id)
           const at = named.findIndex((s) => s.id === l.id)
@@ -179,7 +193,8 @@ export function SpaceSections({
                   ) : (
                     <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-tertiary" />
                   )}
-                  <span className="truncate text-xs font-semibold tracking-wide text-tertiary uppercase">{l.name}</span>
+                  {/* Yellow, to read at a glance (AnhTuan, 2026-10-16). */}
+                  <span className="truncate text-xs font-bold tracking-wide text-warning-primary uppercase">{l.name}</span>
                   {isClosed && <span className="text-xs text-quaternary">{l.items.length}</span>}
                 </button>
                 {isNamed && (
@@ -195,7 +210,7 @@ export function SpaceSections({
               </div>
               {!isClosed && (
                 <ul>
-                  {l.items.length === 0 && <li className="px-3 py-1.5 text-xs text-quaternary">Drag a space or person here</li>}
+                  {l.items.length === 0 && <li className="py-1.5 pr-3 pl-7.5 text-xs text-quaternary">Drag a space or person here</li>}
                   {l.items.map((s, i) => (
                     <li
                       key={s.name}
@@ -225,6 +240,7 @@ export function SpaceSections({
                       className="relative"
                     >
                       <SpaceRow
+                        nested
                         space={s}
                         current={s.name === current}
                         onChoose={() => onChoose(s.name)}

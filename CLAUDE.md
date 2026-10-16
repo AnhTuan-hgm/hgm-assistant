@@ -37,8 +37,10 @@ Read everything. Write only drafts:
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`), or when he types his own message in the screen's
   Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16). The brain can
-  use neither. The local server runs with `send_message` and `create_reaction`
-  disabled.
+  use neither. Files he attaches there go with his message. Its Meet button
+  makes a Google Meet link when he presses it (`screen/app/api/meet/link`),
+  which lands in his reply box unsent. The local server runs with
+  `send_message` and `create_reaction` disabled.
 - Daily loop (`/morning`, `/midday`, `/eod`, spec in
   `docs/specs/daily-loop.md`): these three skills create, update and complete
   AnhTuan's own Asana tasks and create or delete his `Work:` calendar blocks
