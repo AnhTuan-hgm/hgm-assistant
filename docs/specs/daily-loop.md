@@ -43,22 +43,60 @@ itself.
 
 ## Intake rule (morning and midday)
 
-An ask is anything that wants work from him or the web team: something he
-says in the invocation, a Google Chat message in a team space or DM from the
-last 24 hours that names him or the web team, or a client email that asks for
-a site change. Each ask becomes exactly one Asana task:
+Window: since the last run. Morning: since yesterday's morning run, or the
+last 24 hours when that is unknown. Midday: since today's morning run, or
+06:00 when unknown.
+
+Sources, every run:
+
+- Google Chat: `list_spaces`, then `search_messages` on every space and DM
+  (`space_id` plus a `time_filter` for the window, no text query). Keep the
+  messages that name him (AnhTuan, Anh Tuan, Tuan) or @mention him. Nothing
+  else from Chat counts, whoever wrote it.
+- Gmail: the `/inbox` query in `.claude/skills/inbox/SKILL.md`, same window,
+  client mail only.
+- The invocation text.
+
+Judge each kept message the way a person reading it would:
+
+- A request (wants work from him or the web team): exactly one Asana task
+  plus one calendar block.
+- A status update (tells him something, asks nothing): one FYI line in the
+  draft, no task.
+- Chatter (thanks, greetings, banter): ignored, not in the draft.
+
+Priority, applied to Chat and client Gmail alike:
+
+- An @mention of him, from a client or the team, is high priority. In Gmail
+  the equivalent is a client mail with him in To (not only Cc). Due today when
+  a block still fits before 17:00, otherwise due tomorrow in the first slot
+  of the morning. Description line two reads `Priority: high`.
+- "urgent", "asap", "today", "right now", "by EOD" or the like: due today,
+  placed first. Today's other loop blocks move later to make room; what no
+  longer fits goes under "Did not fit". Meetings never move.
+- Anything else: due today unless the ask names a date.
+
+Each task:
 
 - Search Asana first (`search_tasks` by a few words of the ask). An existing
   task is reused, never duplicated.
 - Project: the client's Asana project from `registry/clients.md` when the ask
   belongs to a client, otherwise his My Tasks (no project).
-- Assignee: AnhTuan. Due: today unless the ask names a date.
-- Description: the ask in his words, the source (thread link, Chat space and
-  time, or "AnhTuan, in person"), and the estimate on the first line as
-  `Est: 30m` / `Est: 2h` / `Est: 4h`.
+- Assignee: AnhTuan.
+- Description: `Est:` on line one, `Priority: high` on line two when it
+  applies, then the ask in his words and the source: the Chat message link,
+  the Gmail thread link, or "AnhTuan, in person".
 - Estimate: copy fix 30m, page change 2h, new page half a day (4h). Anything
-  that fits none of these gets 2h and the standup says it is a guess.
+  that fits none of these gets 2h and the draft says it is a guess.
+- Block: the morning run places it with the rest (see Calendar blocks). The
+  midday run places it in what is left of today, urgent first, otherwise in
+  the first free slot tomorrow morning.
 
+Chat message link: `https://chat.google.com/room/<space>/<thread>/<message>`
+from the message `name` and `thread.name` (`spaces/<space>/threads/<thread>`,
+`spaces/<space>/messages/<message>`); `dm` instead of `room` for a DM.
+
+Every task created this run is listed in the draft with its source link.
 Tasks created today are flagged "new today" in the standup. A task the web
 team owns is read, reported, and never edited from here.
 
@@ -89,15 +127,18 @@ Standup (morning), four short lines at most per section:
 
 ```
 Today
-- <task> (<block time>) [new today]
+- <task> (<block time>) [new today] <source link>
 Blocked
 - <task>: <why, who>
 Team
 - <Leshan/Brandon/Kyle>: <their due or overdue items, one line each>
+FYI
+- <status update, who, source link>
 ```
 
-Midday draft only when intake created at least one task: "New since
-standup" and the new tasks.
+FYI is left out when empty. Midday draft only when intake created at least
+one task or found an FYI: "New since standup" with each new task, its block
+time and source link, then FYI.
 
 Team update (end of day):
 
