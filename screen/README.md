@@ -87,7 +87,12 @@ Calendar (sidebar) shows Google's embeddable week view of `SCREEN_OWNER_EMAIL`'s
 refuses to be framed. Google Chat (sidebar, `app/gchat`) is the screen's own view over the Chat API with the sign-in
 the Chat drafts use: spaces and DMs, the latest 50 messages with names, photos and images, and a reply box. What
 AnhTuan types there goes out as him (`app/api/gchat/send`, JSON only, a requestId per message); the brain cannot use
-it. In the desktop app each opens as its own tab.
+it. In the desktop app each opens as its own tab. His messages sit on the right in blue, everyone else's on the left.
+
+The Chat list is in sections like his Google Chat sidebar (Clients, Group Discussion, GM + AM + MA, ...), then Other
+(spaces in no section, newest first) and Hidden. The screen keeps them itself in `~/.hgm-screen/gchat-sections.json`
+(`lib/sections.mjs`, `app/api/gchat/sections`): Google's sections API needs a scope the sign-in lacks. "+" adds a
+section; drag spaces and sections, or use their ⋯ menus. Nothing here changes Google Chat.
 
 ## Asana
 

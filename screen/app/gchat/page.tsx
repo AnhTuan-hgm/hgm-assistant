@@ -4,11 +4,11 @@
    guard; next/image would fetch both again through its optimizer */
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, File04, LinkExternal01, MessageChatCircle, SearchLg, Send01, User01, Users01 } from '@untitledui/icons'
+import { ArrowLeft, File04, LinkExternal01, Plus, SearchLg, Send01 } from '@untitledui/icons'
+import { RenameDialog } from '@/components/dialogs'
+import { SpaceRow, SpaceSections, changeSections, type Section, type Space } from '@/components/gchat-sections'
 import { cx } from '@/lib/cx'
-import { ago } from '@/lib/use-library'
 
-type Space = { name: string; kind: 'space' | 'dm' | 'group'; label: string; uri: string | null; last: string }
 type Msg = {
   name: string
   sender: { name: string; avatar: string | null; me: boolean }
@@ -17,7 +17,6 @@ type Msg = {
   attachments: { index: number; name: string; type: string; media: boolean }[]
 }
 
-const ICON = { space: MessageChatCircle, dm: User01, group: Users01 }
 const time = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const media = (m: Msg, i: number) => `/api/gchat/attachment?message=${encodeURIComponent(m.name)}&index=${i}`
 
@@ -41,6 +40,8 @@ function ChatView() {
   const [spaces, setSpaces] = useState<Space[] | null>(null)
   const [error, setError] = useState('')
   const [find, setFind] = useState('')
+  const [sections, setSections] = useState<Section[] | null>(null)
+  const [adding, setAdding] = useState(false)
 
   // The list, and again each minute: a new message moves its space to the top.
   useEffect(() => {
@@ -50,6 +51,10 @@ function ChatView() {
         .catch(() => setError('Could not reach the server.'))
     load()
     const id = setInterval(load, 60_000)
+    fetch('/api/gchat/sections')
+      .then((r) => r.json())
+      .then((j) => j.sections && setSections(j.sections))
+      .catch(() => setSections([])) // the list still shows, in Other
     return () => clearInterval(id)
   }, [])
 
@@ -64,7 +69,16 @@ function ChatView() {
         className={cx('flex w-full min-w-0 flex-col border-secondary lg:w-80 lg:shrink-0 lg:border-r', current && 'hidden lg:flex')}
       >
         <header className="flex items-center gap-2 px-4 pt-6 pb-3">
-          <h1 className="text-lg font-semibold text-primary">Google Chat</h1>
+          <h1 className="min-w-0 flex-1 text-lg font-semibold text-primary">Google Chat</h1>
+          <button
+            type="button"
+            aria-label="New section"
+            title="New section"
+            onClick={() => setAdding(true)}
+            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-secondary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+          </button>
         </header>
         <label className="mx-3 mb-2 flex h-9 items-center gap-2 rounded-lg bg-primary_hover px-3 focus-within:ring-2 focus-within:ring-brand">
           <SearchLg aria-hidden="true" className="size-4 shrink-0 text-tertiary" />
@@ -78,29 +92,34 @@ function ChatView() {
         </label>
         {error && <p className="px-4 py-2 text-sm text-error-primary">{error}</p>}
         {!spaces && !error && <p className="px-4 py-2 text-sm text-tertiary">Loading…</p>}
-        <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-          {shown.map((s) => {
-            const Icon = ICON[s.kind]
-            return (
-              <li key={s.name}>
-                <button
-                  type="button"
-                  aria-current={s.name === current ? 'page' : undefined}
-                  onClick={() => choose(s.name)}
-                  className={cx(
-                    'flex h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
-                    s.name === current && 'bg-secondary hover:bg-secondary_hover',
-                  )}
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0 text-secondary" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-secondary">{s.label}</span>
-                  {s.last && <span className="shrink-0 text-xs text-quaternary">{ago(s.last)}</span>}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          {find.trim() || !sections ? (
+            // Searching looks through every space, Hidden ones too, newest first.
+            <ul>
+              {shown.map((s) => (
+                <li key={s.name}>
+                  <SpaceRow space={s} current={s.name === current} onChoose={() => choose(s.name)} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            spaces && <SpaceSections spaces={spaces} sections={sections} onSections={setSections} current={current} onChoose={choose} />
+          )}
+        </div>
       </nav>
+      {adding && (
+        <RenameDialog
+          title="New section"
+          initial=""
+          maxLength={40}
+          onClose={() => setAdding(false)}
+          onSave={async (name) => {
+            const e = await changeSections('POST', { name }, setSections)
+            if (!e) setAdding(false)
+            return e
+          }}
+        />
+      )}
       {current ? (
         <Thread key={current} space={current} label={open?.label ?? ''} uri={open?.uri ?? null} onBack={() => choose(null)} />
       ) : (
@@ -118,6 +137,7 @@ function Thread({ space, label, uri, onBack }: { space: string; label: string; u
   const [sending, setSending] = useState(false)
   const request = useRef(crypto.randomUUID()) // kept until a send works, so a retry cannot post twice
   const end = useRef<HTMLDivElement>(null)
+  const stick = useRef(true) // at the bottom: images that load late keep it there (they grow the list after the scroll)
 
   const load = () =>
     fetch(`/api/gchat/messages?space=${encodeURIComponent(space)}`)
@@ -185,49 +205,77 @@ function Thread({ space, label, uri, onBack }: { space: string; label: string; u
           </a>
         )}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+      <div
+        onScroll={(e) => {
+          const d = e.currentTarget
+          stick.current = d.scrollHeight - d.scrollTop - d.clientHeight < 80
+        }}
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6"
+      >
         {!msgs && !error && <p className="text-sm text-tertiary">Loading…</p>}
         {msgs?.length === 0 && <p className="text-sm text-tertiary">No messages yet.</p>}
-        <ul className="flex flex-col gap-4">
-          {msgs?.map((m) => (
-            <li key={m.name} className="flex gap-3">
-              {m.sender.avatar ? (
-                <img src={m.sender.avatar} alt="" referrerPolicy="no-referrer" className="size-8 shrink-0 rounded-full" />
+        <ul>
+          {msgs?.map((m, i) => {
+            // A run of messages from one person shows their name and photo once, like Google Chat.
+            const first = i === 0 || msgs[i - 1].sender.name !== m.sender.name || msgs[i - 1].sender.me !== m.sender.me
+            const files = m.attachments.map((a) =>
+              a.media && a.type.startsWith('image/') ? (
+                <a key={a.index} href={media(m, a.index)} target="_blank" rel="noreferrer" className="mt-1 block w-fit">
+                  <img
+                    src={media(m, a.index)}
+                    alt={a.name}
+                    onLoad={() => stick.current && end.current?.scrollIntoView({ block: 'end' })}
+                    className="max-h-64 max-w-full rounded-lg ring-1 ring-primary"
+                  />
+                </a>
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tertiary text-xs font-semibold text-secondary"
+                <a
+                  key={a.index}
+                  href={a.media ? media(m, a.index) : (uri ?? 'https://chat.google.com')}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 flex w-fit max-w-full items-center gap-2 rounded-lg bg-primary_hover px-3 py-2 text-sm text-secondary hover:text-primary"
                 >
-                  {m.sender.name.slice(0, 1)}
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  <span className="font-semibold text-primary">{m.sender.me ? 'You' : m.sender.name}</span>
-                  <span className="ml-2 text-xs text-quaternary">{time(m.time)}</span>
-                </p>
-                {m.text && <p className="mt-0.5 text-sm break-words whitespace-pre-wrap text-secondary">{m.text}</p>}
-                {m.attachments.map((a) =>
-                  a.media && a.type.startsWith('image/') ? (
-                    <a key={a.index} href={media(m, a.index)} target="_blank" rel="noreferrer" className="mt-2 block w-fit">
-                      <img src={media(m, a.index)} alt={a.name} className="max-h-64 max-w-full rounded-lg ring-1 ring-primary" />
-                    </a>
-                  ) : (
-                    <a
-                      key={a.index}
-                      href={a.media ? media(m, a.index) : (uri ?? 'https://chat.google.com')}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-lg bg-primary_hover px-3 py-2 text-sm text-secondary hover:text-primary"
-                    >
-                      <File04 aria-hidden="true" className="size-4 shrink-0" />
-                      <span className="truncate">{a.name}</span>
-                    </a>
-                  ),
+                  <File04 aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="truncate">{a.name}</span>
+                </a>
+              ),
+            )
+            const bubble = 'max-w-[80%] rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap'
+            // His own messages on the right in blue, everyone else's on the left (AnhTuan, 2026-10-16).
+            return m.sender.me ? (
+              <li key={m.name} className={cx('flex flex-col items-end', first ? 'mt-4' : 'mt-1')}>
+                {first && <p className="mb-1 text-xs text-quaternary">{time(m.time)}</p>}
+                {m.text && <p className={cx(bubble, 'rounded-br-md bg-brand-solid text-white')}>{m.text}</p>}
+                {files}
+              </li>
+            ) : (
+              <li key={m.name} className={cx('flex gap-3', first ? 'mt-4' : 'mt-1')}>
+                {!first ? (
+                  <span aria-hidden="true" className="w-8 shrink-0" />
+                ) : m.sender.avatar ? (
+                  <img src={m.sender.avatar} alt="" referrerPolicy="no-referrer" className="size-8 shrink-0 rounded-full" />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tertiary text-xs font-semibold text-secondary"
+                  >
+                    {m.sender.name.slice(0, 1)}
+                  </span>
                 )}
-              </div>
-            </li>
-          ))}
+                <div className="flex min-w-0 flex-1 flex-col items-start">
+                  {first && (
+                    <p className="mb-1 text-xs">
+                      <span className="font-semibold text-secondary">{m.sender.name}</span>
+                      <span className="ml-2 text-quaternary">{time(m.time)}</span>
+                    </p>
+                  )}
+                  {m.text && <p className={cx(bubble, 'rounded-bl-md bg-primary_hover text-primary')}>{m.text}</p>}
+                  {files}
+                </div>
+              </li>
+            )
+          })}
         </ul>
         <div ref={end} />
       </div>
