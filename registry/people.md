@@ -21,6 +21,14 @@ are out of scope.
 
 AnhTuan's Asana: user gid 1207045074636326, workspace gid 1207045074636337.
 
+Chat spaces (Google Chat, ids given by AnhTuan on 2026-10-16; skills use the
+id, never a name lookup):
+
+| Space | Id | Used by |
+| --- | --- | --- |
+| Client Websites | `spaces/AAAAYu0NapQ` | `/morning` standup draft, intake search |
+| Testing | `spaces/AAAA8UB1iYU` | `/midday` and `/eod` drafts |
+
 Clients: the 46-client roster lives in
 `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/client-roster.md`.
 Do not copy it here.

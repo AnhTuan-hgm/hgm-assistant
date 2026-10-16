@@ -35,9 +35,9 @@ itself.
 - Netlify: `netlify-deploy-services-reader`, latest deploy per site listed in
   `registry/clients.md`.
 - GitHub: `gh search prs --state open --involves @me`.
-- Google Chat: the local `google-chat` server (`list_spaces`,
-  `search_messages`, `get_messages`). Read only; the server has `send_message`
-  disabled.
+- Google Chat: the local `google-chat` server (`search_messages`,
+  `get_messages`). Read only; the server has `send_message` disabled. Space
+  ids are in `registry/people.md`.
 - Gmail: the `/inbox` query in `.claude/skills/inbox/SKILL.md`.
 - Google Calendar: calendar id `anhtuan@hiddengem.media`.
 
@@ -78,9 +78,12 @@ team owns is read, reported, and never edited from here.
 
 ## Standup and team update
 
-Both are Google Chat drafts in the web team space, ended with a `chat-send`
-block (`screen/lib/proposal.mjs`). On the screen it becomes a Send card; in a
-terminal he copies it. Nothing is ever sent by Claude.
+Both are Google Chat drafts ended with a `chat-send` block
+(`screen/lib/proposal.mjs`). On the screen it becomes a Send card; in a
+terminal he copies it. Nothing is ever sent by Claude. Spaces are fixed ids
+from `registry/people.md`, never found by name: the morning standup goes to
+Client Websites (`spaces/AAAAYu0NapQ`); the midday and end-of-day drafts go to
+Testing (`spaces/AAAA8UB1iYU`).
 
 Standup (morning), four short lines at most per section:
 
