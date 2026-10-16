@@ -30,11 +30,11 @@ export async function streamSpeech(text: string): Promise<Response> {
     })
   } catch (e) {
     console.error('[tts] fetch failed', (e as Error).message)
-    return new Response('tts failed', { status: 502 })
+    return new Response('tts failed', { status: 424 })
   }
   if (!upstream.ok || !upstream.body) {
     console.error('[tts]', upstream.status, (await upstream.text()).slice(0, 200))
-    return new Response('tts failed', { status: 502 })
+    return new Response('tts failed', { status: 424 })
   }
   return new Response(upstream.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } })
 }

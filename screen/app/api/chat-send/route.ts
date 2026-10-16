@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   try {
     return NextResponse.json({ ...(await describeSpace(found.proposal.space)), sent: found.proposal.sent ?? null })
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 502 })
+    return NextResponse.json({ error: (e as Error).message }, { status: 424 })
   }
 }
 
@@ -52,6 +52,6 @@ export async function POST(req: Request) {
     saveChat(found.brain.chat) // the live chat, so the brain's next save keeps the sent mark
     return NextResponse.json({ sent })
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 502 })
+    return NextResponse.json({ error: (e as Error).message }, { status: 424 })
   }
 }

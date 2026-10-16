@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   try {
     await finishAuth(code, REDIRECT)
   } catch (err) {
-    return page(`${(err as Error).message}. Press the Meet button to try again.`, 502)
+    return page(`${(err as Error).message}. Press the Meet button to try again.`, 424)
   }
   const res = page('Google Meet is connected. Close this tab and press the Meet button again.')
   res.cookies.delete({ name: 'hgm-meet-state', path: '/api/meet' })

@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ task: await taskDetail(new URL(req.url).searchParams.get('gid') ?? '') })
   } catch (err) {
     const message = (err as Error).message
-    return NextResponse.json({ error: message }, { status: message.startsWith('not an Asana') ? 400 : 502 })
+    return NextResponse.json({ error: message }, { status: message.startsWith('not an Asana') ? 400 : 424 })
   }
 }
 
@@ -22,7 +22,7 @@ const json = async (req: Request) =>
   req.headers.get('content-type')?.startsWith('application/json') ? ((await req.json().catch(() => null)) as Record<string, unknown> | null) : null
 const failed = (err: unknown) => {
   const message = (err as Error).message
-  return NextResponse.json({ error: message }, { status: /^(not an Asana|nothing to change|a comment)/.test(message) ? 400 : 502 })
+  return NextResponse.json({ error: message }, { status: /^(not an Asana|nothing to change|a comment)/.test(message) ? 400 : 424 })
 }
 
 /** `{ gid, completed?, due? }`: done or not (a subtask too), and/or a due day "YYYY-MM-DD" or null for none. */

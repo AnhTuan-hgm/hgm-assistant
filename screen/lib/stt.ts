@@ -42,11 +42,11 @@ export async function transcribe(audio: Blob): Promise<Response> {
     })
   } catch (e) {
     console.error('[stt] fetch failed', (e as Error).message)
-    return new Response('transcription failed', { status: 502 })
+    return new Response('transcription failed', { status: 424 })
   }
   if (!upstream.ok) {
     console.error('[stt]', upstream.status, (await upstream.text()).slice(0, 200))
-    return new Response('transcription failed', { status: 502 })
+    return new Response('transcription failed', { status: 424 })
   }
   const { text } = (await upstream.json()) as { text?: string }
   return Response.json({ text: (text ?? '').trim() })

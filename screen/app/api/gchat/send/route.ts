@@ -43,6 +43,6 @@ export async function POST(req: Request) {
     for (const f of files) attachment.push(await uploadAttachment(space, f!.file, f!.name, typeOf(f!.id) ?? 'application/octet-stream'))
     return NextResponse.json({ sent: await postMessage(space, text, requestId, attachment) })
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 502 })
+    return NextResponse.json({ error: (err as Error).message }, { status: 424 })
   }
 }

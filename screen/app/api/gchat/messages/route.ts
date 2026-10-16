@@ -14,6 +14,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ messages: await listMessages(space) })
   } catch (err) {
     const message = (err as Error).message
-    return NextResponse.json({ error: message }, { status: message.startsWith('not a Chat') ? 400 : 502 })
+    return NextResponse.json({ error: message }, { status: message.startsWith('not a Chat') ? 400 : 424 })
   }
 }
