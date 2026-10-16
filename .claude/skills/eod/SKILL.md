@@ -3,7 +3,8 @@ name: eod
 description: End of day for AnhTuan. Use when he invokes /eod, says he is done for the day, or asks to close out. Completes his finished Asana tasks with a shipped comment and actual time, drafts the team update. Never sends.
 ---
 
-Spec: `docs/specs/daily-loop.md`. Times in America/Toronto.
+Spec: `docs/specs/daily-loop.md` is the source of truth. Times in
+America/Toronto. Keep the spoken reply short: five items per list at most.
 
 1. Candidates: today's loop blocks on `anhtuan@hiddengem.media` (`list_events`,
    description contains `hgm-assistant daily loop · task <gid>`) plus his
@@ -20,11 +21,11 @@ Spec: `docs/specs/daily-loop.md`. Times in America/Toronto.
    then `update_tasks` completed. His tasks only; team tasks are read-only.
 4. Team update draft in the spec's format (Done with actual time and link,
    Blocked with reason, Tomorrow = his remaining open tasks in due order).
-   Find the web team space with `list_spaces` (name contains "web") and end
-   the reply with:
+   The space is Testing, the fixed id from `registry/people.md`, never a name
+   lookup. End the reply with:
 
 ```chat-send
-spaces/<space id>
+spaces/AAAA8UB1iYU
 <the update>
 ```
 

@@ -1,23 +1,35 @@
 ---
 name: midday
-description: Midday intake for AnhTuan. Use when he invokes /midday or asks what came in since the standup. Turns new asks since this morning into his Asana tasks; drafts a Chat update only when something new was created. Never sends.
+description: Midday intake for AnhTuan. Use when he invokes /midday or asks what came in since the standup. Turns new asks since this morning into his Asana tasks, blocks what is left of today, drafts a Chat update only when something new came in. Never sends.
 ---
 
-Spec: `docs/specs/daily-loop.md`. Times in America/Toronto.
+Spec: `docs/specs/daily-loop.md` is the source of truth. Times in
+America/Toronto. Keep the spoken reply short: five items per list at most.
 
 1. Run step 2 (Intake) of `.claude/skills/morning/SKILL.md` with the window
-   narrowed to since 06:00 today. Skip asks already turned into tasks this
-   morning (search Asana first, as the rule says).
-2. Reply with one line per new task: name, project, estimate, source. Nothing
-   new: one line saying so, and stop.
-3. Only when at least one task was created, end the reply with a draft for
-   the web team space (`list_spaces`, name contains "web"):
+   narrowed to since today's morning run, or 06:00 when unknown. Same
+   sources, same judging, same priority rules. Search Asana first so asks
+   already turned into tasks this morning are reused, not duplicated.
+2. Calendar, one `create_event` per new task (title `Work: <task name>`,
+   description `hgm-assistant daily loop · task <gid>`, no attendees):
+   `list_events` today, then place each new block in what is left of today,
+   urgent first, then high priority, then the rest. Today's other loop blocks
+   move later to make room; meetings never move. A block that no longer fits
+   before 17:00 goes in the first free slot tomorrow morning, and the reply
+   says so.
+3. Reply with one line per new task: name, project, estimate, block time,
+   source link. Then FYI lines from status updates. Nothing new and no FYI:
+   one line saying so, and stop.
+4. Only when intake created at least one task or found an FYI, end the reply
+   with a draft for Testing (fixed id from `registry/people.md`, never a name
+   lookup):
 
 ```chat-send
-spaces/<space id>
+spaces/AAAA8UB1iYU
 New since standup
-- <task> (<est>)
+- <task> (<block time>) <source link>
+FYI
+- <status update, who, source link>
 ```
 
-No calendar changes here; the next `/morning` plans them. Never say it was
-sent.
+FYI is left out when empty. Nothing after the block. Never say it was sent.
