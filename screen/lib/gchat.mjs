@@ -10,7 +10,7 @@ import { MAX_TEXT } from './proposal.mjs'
  */
 const CHAT = 'https://chat.googleapis.com/v1/'
 const PEOPLE = 'https://people.googleapis.com/v1/'
-const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
+export const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
 const LABEL_TTL_MS = 10 * 60_000
 
 const owner = () => (process.env.SCREEN_OWNER_EMAIL ?? '').toLowerCase()
