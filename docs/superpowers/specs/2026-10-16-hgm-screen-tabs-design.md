@@ -16,6 +16,14 @@ design below).
 - **One frame per tab**: each tab is the existing app page in an iframe, so each chat keeps its own session and a
   background reply finishes and saves. Only the tab in front speaks and listens; a tab whose reply ended while hidden
   gets a dot. A restored tab loads only when first opened, so reopening the app starts no brains.
+- **One brain per chat** (2026-10-19): opening a chat that already has a live brain (a second tab or window, a page
+  reloaded mid-reply, the Daily chat while the loop runs in it) joins that brain instead of starting another, which
+  would resume the same claude session and overwrite its saves. A page that joins mid-turn shows the reply so far and
+  does not speak the rest from mid-sentence.
+- **Working dot**: a tab whose turn is still open shows a pulsing dot (`hgm-busy`); the unread dot replaces it when
+  the reply lands.
+- **One voice across tabs and windows**: the screen page he used last holds the voice (`hgm-voice` BroadcastChannel),
+  so two Chrome tabs never talk over each other. Hiding a page keeps its voice; using another screen page takes it.
 - **Links inside a tab** (`components/frame-bridge.tsx`): a link to a chat or a new chat asks the tab row to open or
   switch to that chat's tab; in a chat tab, a link to Recents or a group goes to Home.
 - **Library refresh across tabs**: `announce()` also posts on a BroadcastChannel, so a rename in one tab shows in all.

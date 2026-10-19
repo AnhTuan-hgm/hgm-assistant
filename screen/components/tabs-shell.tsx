@@ -61,6 +61,13 @@ function opened(s: Saved, url: string): Saved {
   return { ...s, tabs: [...s.tabs, { id, url }], active: id }
 }
 const bar = 'env(titlebar-area-height, 40px)'
+/** `v` without `id`, the same set when it was not there. */
+const without = (v: Set<string>, id: string) => {
+  if (!v.has(id)) return v
+  const next = new Set(v)
+  next.delete(id)
+  return next
+}
 
 export function TabsShell() {
   const saved = parse(useSyncExternalStore(subscribe, raw, () => ''))
@@ -68,6 +75,7 @@ export function TabsShell() {
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({})
   const [shown, setShown] = useState<Set<string>>(() => new Set([HOME])) // tabs loaded at least once this session
   const [unread, setUnread] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState<Set<string>>(new Set()) // tabs whose turn is still open (hgm-busy)
   const [menu, setMenu] = useState<string | null>(null) // the tab whose menu is open
   const menuAt = useRef<HTMLElement | null>(null)
 
@@ -83,12 +91,7 @@ export function TabsShell() {
   const show = (id: string) => {
     update((s) => ({ ...s, active: id }))
     setShown((v) => (v.has(id) ? v : new Set(v).add(id)))
-    setUnread((v) => {
-      if (!v.has(id)) return v
-      const next = new Set(v)
-      next.delete(id)
-      return next
-    })
+    setUnread((v) => without(v, id))
   }
   const open = (url: string) => {
     const next = opened(parse(raw()), url)
@@ -107,6 +110,7 @@ export function TabsShell() {
     const next = s.active === id ? ((rest[i] ?? rest[i - 1])?.id ?? HOME) : s.active
     update(() => ({ ...s, tabs: s.tabs.filter((t) => t.id !== id), active: next }))
     delete frames.current[id]
+    setBusy((v) => without(v, id))
     setShown((v) => new Set([...v].filter((x) => x !== id)).add(next))
   }
   const closeOthers = (id: string) => {
@@ -146,6 +150,8 @@ export function TabsShell() {
       else if (m?.type === 'hgm-reply' && from !== HOME) {
         update((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === from ? { ...t, url: `/?chat=${m.chat}` } : t)) }))
         if (parse(raw()).active !== from) setUnread((v) => new Set(v).add(from))
+      } else if (m?.type === 'hgm-busy') {
+        setBusy((v) => (m.busy ? (v.has(from) ? v : new Set(v).add(from)) : without(v, from)))
       }
     }
     window.addEventListener('message', listen)
@@ -180,7 +186,13 @@ export function TabsShell() {
   const tabBase =
     'flex h-full shrink-0 cursor-pointer items-center gap-2 rounded-t-md px-3 text-xs font-medium outline-focus-ring [-webkit-app-region:no-drag] focus-visible:outline-2 focus-visible:-outline-offset-2'
   const look = (id: string) => (saved.active === id ? 'bg-primary text-primary' : 'text-tertiary hover:bg-white/5 hover:text-secondary')
-  const dot = (id: string) => unread.has(id) && <span aria-label="New reply" className="size-1.5 shrink-0 rounded-full bg-brand-solid" />
+  // A reply waiting to be read wins over a turn still at work.
+  const dot = (id: string) =>
+    unread.has(id) ? (
+      <span aria-label="New reply" className="size-1.5 shrink-0 rounded-full bg-brand-solid" />
+    ) : busy.has(id) ? (
+      <span aria-label="Working" className="size-1.5 shrink-0 rounded-full bg-fg-tertiary motion-safe:animate-pulse" />
+    ) : null
 
   return (
     <div className="fixed inset-0 bg-primary">

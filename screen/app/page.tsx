@@ -39,6 +39,12 @@ const noSubscribe = () => () => {}
 // A reply ending, an error or a failed send must not knock the orb off "listening": the user is mid-press.
 const keepListening = (next: Status) => (s: Status) => (s === 'listening' ? s : next)
 
+// Open or close the turn, and tell the tab row, which shows a working dot on a tab while its turn is open.
+function setOpen(turnOpen: { current: boolean }, open: boolean) {
+  turnOpen.current = open
+  toRow({ type: 'hgm-busy', busy: open })
+}
+
 export default function Page() {
   const [status, setStatus] = useState<Status>('idle')
   const [turns, setTurns] = useState<Turn[]>([])
@@ -60,16 +66,42 @@ export default function Page() {
   const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
-  const front = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
+  const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
+  const owner = useRef(true) // this page holds the voice; see below
+  const claim = useRef(() => {})
 
-  useEffect(
-    () =>
-      fromRow(({ active }) => {
-        front.current = active
-        if (!active) speaker.current?.stop()
-      }),
-    [],
-  )
+  // One voice across every screen page, tabs of the tab row, Chrome tabs and windows alike: the page he used last
+  // speaks, and the others stop. Hiding a page keeps its voice, so going to Gmail does not cut the reply off.
+  useEffect(() => {
+    const me = crypto.randomUUID()
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hgm-voice')
+    if (channel)
+      channel.onmessage = (e) => {
+        if (e.data === me) return
+        owner.current = false
+        speaker.current?.stop()
+      }
+    claim.current = () => {
+      owner.current = true
+      channel?.postMessage(me)
+    }
+    const seen = () => {
+      if (!document.hidden && rowFront.current) claim.current()
+    }
+    seen()
+    document.addEventListener('visibilitychange', seen)
+    const offRow = fromRow(({ active }) => {
+      const was = rowFront.current
+      rowFront.current = active
+      if (!active) speaker.current?.stop()
+      else if (!was) seen()
+    })
+    return () => {
+      offRow()
+      document.removeEventListener('visibilitychange', seen)
+      channel?.close()
+    }
+  }, [])
 
   // Session and event stream.
   useEffect(() => {
@@ -86,6 +118,7 @@ export default function Page() {
     const wanted = new URLSearchParams(window.location.search).get('chat')
     // `?group=<id>` (a group's New chat): the new chat joins that group once its first reply is saved.
     let joinGroup = wanted ? null : new URLSearchParams(window.location.search).get('group')
+    let joined = false // the first hello came: later ones are reconnects of this page's own stream
     open(wanted)
       .then((r) => {
         if (r.status !== 404 || !wanted) return r
@@ -115,8 +148,26 @@ export default function Page() {
           lost = false
         }
         es.onmessage = (m) => {
-          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal }
-          if (ev.type === 'status' && ev.text) {
+          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal; busy?: boolean; reply?: string }
+          if (ev.type === 'hello') {
+            // This chat is mid-turn: another tab asked, the daily loop is running in it, or this page was reloaded. Show
+            // the reply so far and wait for its end. The rest of a reply joined halfway is shown, not spoken from mid-sentence.
+            const first = !joined
+            joined = true
+            if (ev.busy) {
+              setOpen(turnOpen, true)
+              const reply = ev.reply
+              if (first && reply) {
+                muted.current = true
+                setTurns((t) => [...t, { role: 'assistant', text: reply }])
+              }
+              setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
+            } else if (turnOpen.current) {
+              // The turn ended while the stream was down: nothing is coming, so do not stay on "thinking".
+              setOpen(turnOpen, false)
+              if (!speaker.current?.busy) setStatus(keepListening('idle'))
+            }
+          } else if (ev.type === 'status' && ev.text) {
             setNote(ev.text)
           } else if (ev.type === 'delta' && ev.text) {
             setNote('')
@@ -125,7 +176,7 @@ export default function Page() {
               if (last?.role === 'assistant') return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
               return [...t, { role: 'assistant', text: ev.text! }]
             })
-            if (!muted.current && front.current) speaker.current?.push(ev.text)
+            if (!muted.current && rowFront.current && owner.current) speaker.current?.push(ev.text)
           } else if (ev.type === 'proposal' && ev.proposal) {
             // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
             const proposal = ev.proposal
@@ -138,12 +189,12 @@ export default function Page() {
             // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
             setBanner('')
             setTurns((t) => [...t, { role: 'you', text: ev.text! }])
-            turnOpen.current = true
+            setOpen(turnOpen, true)
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
           } else if (ev.type === 'turn_end') {
             setNote('')
             turnSeq.current += 1
-            turnOpen.current = false
+            setOpen(turnOpen, false)
             muted.current = false
             speaker.current?.flush()
             // A turn with nothing speakable never fires onStart or onEnd, so nothing else would clear "thinking".
@@ -157,7 +208,7 @@ export default function Page() {
           } else if (ev.type === 'error') {
             setNote('')
             turnSeq.current += 1
-            turnOpen.current = false
+            setOpen(turnOpen, false)
             muted.current = false
             setBanner(ev.message ?? 'Something went wrong')
             // Like turn_end: a clip that is still playing keeps the orb on speaking, and its onEnd settles it.
@@ -198,8 +249,9 @@ export default function Page() {
       setBanner('')
       const mine: Turn = { role: 'you', text: clean, ...(media.length ? { media } : {}) }
       setTurns((t) => [...t, mine])
+      claim.current() // he is using this page: its reply is the one spoken
       setStatus('thinking')
-      turnOpen.current = true
+      setOpen(turnOpen, true)
       const seq = turnSeq.current // a turn_end or error that arrives while the request is out changes it
       try {
         const r = await fetch('/api/say', {
@@ -221,14 +273,14 @@ export default function Page() {
           setDraft(clean)
           setBanner('Still answering the last one. Try again in a moment.')
           const ended = turnSeq.current !== seq
-          if (ended) turnOpen.current = false
+          if (ended) setOpen(turnOpen, false)
           setStatus(keepListening(speaker.current?.busy ? 'speaking' : ended ? 'idle' : 'thinking'))
           return
         }
-        turnOpen.current = false
+        setOpen(turnOpen, false)
         setBanner('Could not send that. Reload the page.')
       } catch {
-        turnOpen.current = false
+        setOpen(turnOpen, false)
         setBanner('Could not reach the server. Reload the page.')
       }
       setStatus(keepListening('idle'))
@@ -243,6 +295,7 @@ export default function Page() {
       return
     }
     setBanner('')
+    claim.current()
     // Talking over a reply: silence what is queued or playing and keep the rest of that reply off the speaker.
     if (speaker.current?.busy) {
       speaker.current.stop()
