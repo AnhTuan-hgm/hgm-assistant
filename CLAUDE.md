@@ -33,8 +33,10 @@ Read everything. Write only drafts:
   adds tasks himself (`screen/app/api/asana`, 2026-10-16); his tap is the yes,
   the brain cannot use it, and it never deletes.
 - Calendar: create an event when AnhTuan asks for one, from the screen or here (his ask is the yes). Changing or deleting events still needs an explicit yes.
-- Code in project repos: branch and open PRs; never merge or push to main
-  from here. A project's own `CLAUDE.md` governs work inside that project.
+- Code in project repos: branch and open PRs. Merge a PR (`gh pr merge
+  --squash`) only when AnhTuan says "push live" for that change, then pull and
+  check it is live; never push to main directly. A project's own `CLAUDE.md`
+  governs work inside that project.
 - Supabase, Netlify, Drive: read only from this hub.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
