@@ -2,7 +2,7 @@
 import { takeSentences } from './sentences.mjs'
 import { splitLong, stripInline, stripListMarkers } from './strip.mjs'
 
-type Opts = { onStart: () => void; onEnd: () => void }
+type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void }
 
 /** Cap on /api/tts requests in flight at once; the later sentences of a long reply wait for a slot, in order. */
 const MAX_IN_FLIGHT = 2
@@ -17,11 +17,35 @@ export class Speaker {
   private inFlight = 0
   private waiting: Array<() => void> = [] // fetches that have not started yet, oldest first
   private utterance: SpeechSynthesisUtterance | null = null
+  private clip: HTMLAudioElement | null = null // the clip playing now, so pause() can hold it
+  private paused = false
+  private resumers: Array<() => void> = [] // the chain, waiting at the next sentence until resume()
 
   constructor(private opts: Opts) {}
 
   /** True while a sentence is queued, loading or playing. */
   get busy() { return this.pending > 0 || this.playing }
+
+  /**
+   * Hold the reply where it is: the clip playing now stops mid-word and no later sentence starts until resume(). Text
+   * that streams in meanwhile still queues and loads.
+   */
+  pause() {
+    if (this.paused || !this.busy) return
+    this.paused = true
+    this.clip?.pause()
+    if (this.utterance) speechSynthesis.pause() // only while the browser voice speaks: a paused synth holds later ones too
+    this.opts.onPause?.(true)
+  }
+
+  resume() {
+    if (!this.paused) return
+    this.paused = false
+    this.clip?.play().catch(() => {})
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.resume()
+    for (const go of this.resumers.splice(0)) go()
+    this.opts.onPause?.(false)
+  }
 
   push(text: string) {
     this.buffer = stripListMarkers(this.buffer + text)
@@ -45,7 +69,15 @@ export class Speaker {
     this.inFlight = 0
     this.waiting = [] // chunks still waiting for a slot are dropped, not started
     this.queue = Promise.resolve()
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
+    if (typeof speechSynthesis !== 'undefined') {
+      if (this.paused) speechSynthesis.resume() // or the next browser voice reply would wait on a pause nobody lifts
+      speechSynthesis.cancel()
+    }
+    for (const go of this.resumers.splice(0)) go() // released into an aborted signal: they return without playing
+    if (this.paused) {
+      this.paused = false
+      this.opts.onPause?.(false)
+    }
     if (this.playing) {
       this.playing = false
       this.opts.onEnd()
@@ -102,6 +134,8 @@ export class Speaker {
         if (signal.aborted) return
         const blob = await audio
         if (signal.aborted) return
+        if (this.paused) await new Promise<void>((go) => this.resumers.push(go))
+        if (signal.aborted) return
         try {
           if (!this.playing) {
             this.playing = true
@@ -128,8 +162,10 @@ export class Speaker {
     return new Promise<void>((resolve) => {
       const url = URL.createObjectURL(blob) // made at play time, so a clip that never plays leaves nothing to revoke
       const el = new Audio(url)
+      this.clip = el
       const done = () => {
         signal.removeEventListener('abort', done)
+        if (this.clip === el) this.clip = null
         el.pause()
         URL.revokeObjectURL(url)
         resolve()

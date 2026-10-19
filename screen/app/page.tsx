@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
-import { Microphone01, Paperclip } from '@untitledui/icons'
+import { Microphone01, Paperclip, PauseCircle, PlayCircle } from '@untitledui/icons'
 import { Tray, TurnMedia, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
@@ -9,7 +9,7 @@ import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
-import { fromRow, toRow } from '@/lib/frame'
+import { fromRow, inTab, toRow } from '@/lib/frame'
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -24,6 +24,9 @@ const LABEL: Record<Status, string> = {
 }
 
 const CONNECTING = 'Still connecting. Try again in a moment.'
+
+// Outside the tab row, a reply that lands while this Chrome tab is hidden marks the tab's title until he comes back.
+const DONE = '🟢 '
 
 // The ring around the avatar says what the screen is doing.
 const RING: Record<Status, string> = {
@@ -47,6 +50,7 @@ function setOpen(turnOpen: { current: boolean }, open: boolean) {
 
 export default function Page() {
   const [status, setStatus] = useState<Status>('idle')
+  const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
   const [turns, setTurns] = useState<Turn[]>([])
   const [draft, setDraft] = useState('')
   const [interim, setInterim] = useState('')
@@ -86,6 +90,7 @@ export default function Page() {
       channel?.postMessage(me)
     }
     const seen = () => {
+      if (!document.hidden && document.title.startsWith(DONE)) document.title = document.title.slice(DONE.length)
       if (!document.hidden && rowFront.current) claim.current()
     }
     seen()
@@ -111,6 +116,7 @@ export default function Page() {
       onStart: () => setStatus(keepListening('speaking')),
       // Between spoken chunks the brain may still be at work (tools): that is "thinking", not idle.
       onEnd: () => setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle')),
+      onPause: setPaused,
     })
     // `?chat=<id>` reopens a saved chat; no id starts a new one.
     const open = (chat: string | null) =>
@@ -202,6 +208,7 @@ export default function Page() {
             // The chat is on disk now: keep its address, so a refresh reopens it, and tell the sidebar.
             window.history.replaceState(null, '', `/?chat=${chat}`)
             toRow({ type: 'hgm-reply', chat }) // the tab row keeps this chat in the tab, and marks it if hidden
+            if (!inTab() && document.hidden && !document.title.startsWith(DONE)) document.title = DONE + document.title
             if (joinGroup) sendJson('/api/groups', 'PUT', { chat, group: joinGroup }).catch(() => {}).finally(announce)
             else announce()
             joinGroup = null
@@ -391,9 +398,21 @@ export default function Page() {
           </span>
           <Image src="/avatar.jpg" alt="" fill sizes="112px" loading="eager" className="object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
         </button>
-        <p aria-live="polite" className="text-sm text-tertiary">
-          {voiceOk ? LABEL[status] : 'Voice input needs Chrome. Type below.'}
-        </p>
+        <div className="flex min-h-9 items-center gap-2">
+          <p aria-live="polite" className="text-sm text-tertiary">
+            {!voiceOk ? 'Voice input needs Chrome. Type below.' : status === 'speaking' && paused ? 'Paused' : LABEL[status]}
+          </p>
+          {status === 'speaking' && (
+            <button
+              type="button"
+              onClick={() => (paused ? speaker.current?.resume() : speaker.current?.pause())}
+              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+            >
+              {paused ? <PlayCircle aria-hidden="true" className="size-5" /> : <PauseCircle aria-hidden="true" className="size-5" />}
+              {paused ? 'Play' : 'Pause'}
+            </button>
+          )}
+        </div>
         <Tips />
       </section>
 

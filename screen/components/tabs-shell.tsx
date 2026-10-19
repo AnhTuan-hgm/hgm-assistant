@@ -186,10 +186,10 @@ export function TabsShell() {
   const tabBase =
     'flex h-full shrink-0 cursor-pointer items-center gap-2 rounded-t-md px-3 text-xs font-medium outline-focus-ring [-webkit-app-region:no-drag] focus-visible:outline-2 focus-visible:-outline-offset-2'
   const look = (id: string) => (saved.active === id ? 'bg-primary text-primary' : 'text-tertiary hover:bg-white/5 hover:text-secondary')
-  // A reply waiting to be read wins over a turn still at work.
+  // Green: this tab finished while he was elsewhere, go read it. It wins over a turn still at work.
   const dot = (id: string) =>
     unread.has(id) ? (
-      <span aria-label="New reply" className="size-1.5 shrink-0 rounded-full bg-brand-solid" />
+      <span aria-label="Finished, reply ready" className="size-2 shrink-0 rounded-full bg-success-solid" />
     ) : busy.has(id) ? (
       <span aria-label="Working" className="size-1.5 shrink-0 rounded-full bg-fg-tertiary motion-safe:animate-pulse" />
     ) : null
