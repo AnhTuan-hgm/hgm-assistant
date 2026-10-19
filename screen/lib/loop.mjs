@@ -1,10 +1,13 @@
-import { attachedBrain, createBrain, getBrain } from './brain.mjs'
+import { brainForChat, createBrain, getBrain } from './brain.mjs'
+import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 
 // The daily loop (docs/specs/daily-loop.md) run by the screen server itself, started from instrumentation.ts
-// (AnhTuan, 2026-10-16). Each slot is one brain turn in the chat he has open, a new chat when no page is open, so the
-// reply and its chat-send card show up where he is looking. LOOP=off in the environment disables it.
+// (AnhTuan, 2026-10-16). Each slot is one brain turn in the Daily chat: one chat, made the first time a slot is due
+// and remembered (lib/chats.mjs, dailyChatId), never the chat he happens to have open (AnhTuan, 2026-10-16). LOOP=off in
+// the environment disables it.
 
 export const TZ = 'America/Toronto'
+export const DAILY_TITLE = 'Daily'
 const TICK_MS = 20_000
 const wall = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
@@ -25,16 +28,25 @@ export function slotAt(date) {
   return (m === 0 || m === 30) && t >= 9 * 60 + 30 && t <= 16 * 60 + 30 ? '/midday' : null
 }
 
-/** The brain to ask: the one a page is watching, else a new chat that lands in Recents after its reply. */
-function currentBrain() {
-  return attachedBrain() ?? getBrain(createBrain().session)
+/**
+ * The brain on the Daily chat: the live one when a page has that chat open (so the turn shows there), else the saved
+ * chat resumed. A deleted Daily chat, or none yet, means a new one, remembered for the next slot.
+ */
+export function dailyBrain() {
+  const saved = getChat(dailyChatId())
+  if (saved) return brainForChat(saved.id) ?? getBrain(createBrain(saved).session)
+  const { session, chat } = createBrain()
+  const brain = getBrain(session)
+  brain.chat.title = DAILY_TITLE
+  setDailyChatId(chat)
+  return brain
 }
 
 /**
- * One tick: start the slot due this minute, once per minute, unless the current brain is mid-turn (then that run is
+ * One tick: start the slot due this minute, once per minute, unless the Daily brain is mid-turn (then that run is
  * skipped, not queued). Returns a line for the log, or null when nothing was due.
  */
-export function tick(now = new Date(), state = g.__hgmLoop, brainFor = currentBrain) {
+export function tick(now = new Date(), state = g.__hgmLoop, brainFor = dailyBrain) {
   const slot = slotAt(now)
   const minute = Math.floor(now.getTime() / 60_000)
   if (!slot || state.last === minute) return null
