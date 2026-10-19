@@ -39,7 +39,8 @@ export async function GET(req: Request) {
       brain.attach()
       brain.emitter.on('event', send)
       const beat = setInterval(() => write(': ping\n\n'), 15_000)
-      send({ type: 'hello', sessionId: brain.sessionId })
+      // A page joining mid-turn (a second tab on this chat, a reload) gets what was said so far; nothing can come between.
+      send({ type: 'hello', sessionId: brain.sessionId, busy: brain.busy, reply: brain.busy ? brain.partial : '' })
       req.signal.addEventListener('abort', cleanup)
       // Next hands over an already-aborted signal when the client left first; no abort event will follow.
       if (req.signal.aborted) cleanup()

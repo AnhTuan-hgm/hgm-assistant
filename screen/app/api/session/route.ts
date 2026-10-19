@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createBrain, closeBrain } from '@/lib/brain.mjs'
+import { createBrain, releaseBrain } from '@/lib/brain.mjs'
 import { getChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 
 export const runtime = 'nodejs'
 
-/** Body `{ chat }` reopens that saved chat; no body starts a new one. Returns the saved turns for the page to show. */
+/**
+ * Body `{ chat }` reopens that saved chat, joining its live brain when it has one; no body starts a new one. Returns the
+ * turns for the page to show.
+ */
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
@@ -18,7 +21,7 @@ export async function POST(req: Request) {
   const wanted = typeof body === 'object' && body !== null ? (body as { chat?: unknown }).chat : undefined
   const chat = wanted === undefined ? null : getChat(wanted)
   if (wanted !== undefined && !chat) return NextResponse.json({ error: 'no such chat' }, { status: 404 })
-  return NextResponse.json({ ...createBrain(chat), turns: chat?.turns ?? [] })
+  return NextResponse.json(createBrain(chat))
 }
 
 export async function DELETE(req: Request) {
@@ -32,6 +35,6 @@ export async function DELETE(req: Request) {
   }
   if (typeof body !== 'object' || body === null) return NextResponse.json({ error: 'invalid json' }, { status: 400 })
   const { session } = body as { session?: string }
-  if (session) closeBrain(session)
+  if (session) releaseBrain(session) // another page may share this brain
   return NextResponse.json({ ok: true })
 }

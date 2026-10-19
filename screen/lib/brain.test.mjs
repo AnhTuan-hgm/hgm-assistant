@@ -485,3 +485,42 @@ test('a video link is watched first: a status event, then claude gets the report
   const report = end.result.match(/listed in (\S+report\.md)/)[1]
   assert.match(fs.readFileSync(report, 'utf8'), /hello from the video/)
 })
+
+test('createBrain: a chat with a live brain shares it, with the live turns; another chat gets its own', async (t) => {
+  const mod = await load(ok)
+  const chat = freshChat({ turns: [{ role: 'you', text: 'a' }] })
+  const first = mod.createBrain(chat)
+  t.after(() => mod.closeBrain(first.session))
+  mod.getBrain(first.session).chat.turns.push({ role: 'you', text: 'still being answered' }) // as ask() does mid-turn
+  const again = mod.createBrain({ ...chat, turns: [] }) // what the file says: it has not got the open question yet
+  assert.equal(again.session, first.session)
+  assert.deepEqual(again.turns.map((x) => x.text), ['a', 'still being answered'])
+  const other = mod.createBrain(freshChat())
+  t.after(() => mod.closeBrain(other.session))
+  assert.notEqual(other.session, first.session)
+})
+
+test('releaseBrain keeps a brain another page watches or one mid-turn, and closes an idle unwatched one', async () => {
+  const mod = await load(ok)
+  const { session } = mod.createBrain(freshChat())
+  const brain = mod.getBrain(session)
+  brain.attach()
+  mod.releaseBrain(session)
+  assert.equal(mod.getBrain(session), brain)
+  brain.detach()
+  brain.busy = true
+  mod.releaseBrain(session)
+  assert.equal(mod.getBrain(session), brain)
+  brain.busy = false
+  mod.releaseBrain(session)
+  assert.equal(mod.getBrain(session), null)
+})
+
+test('partial is the reply shown so far this turn', async (t) => {
+  const mod = await load(ok)
+  const { brain } = make(t, mod)
+  brain.busy = true
+  brain.handle({ type: 'delta', text: 'Two tasks are due' })
+  brain.handle({ type: 'delta', text: ' today.' })
+  assert.equal(brain.partial, 'Two tasks are due today.')
+})

@@ -389,6 +389,11 @@ export class Brain {
     })
   }
 
+  /** The reply text shown so far this turn, for a page that joins while it is still coming (the events hello). */
+  get partial() {
+    return this.raw.slice(0, this.shown)
+  }
+
   attach() {
     this.subscribers += 1
     if (this.idleTimer) {
@@ -429,12 +434,18 @@ const g = globalThis
 g.__hgmBrains ??= new Map()
 
 /** A brain for a saved chat (resumed) or, with none, a new chat that reaches the disk with its first reply. */
+/**
+ * A session for this chat. A chat that already has a live brain (another tab, a page reloaded mid-reply, the daily loop)
+ * shares it: a second brain would resume the same claude session and its saves would overwrite the first one's. The
+ * turns are the live brain's, so a question still being answered is in them; the file has it only once the turn ends.
+ */
 export function createBrain(chat = null) {
+  if (chat) for (const [id, brain] of g.__hgmBrains) if (brain.chat?.id === chat.id) return { session: id, chat: chat.id, turns: brain.chat.turns }
   const now = new Date().toISOString()
   const record = chat ?? { id: newChatId(), title: '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [] }
   const id = crypto.randomUUID()
   g.__hgmBrains.set(id, new Brain({ onIdle: () => closeBrain(id), chat: record }))
-  return { session: id, chat: record.id }
+  return { session: id, chat: record.id, turns: record.turns }
 }
 
 export function getBrain(id) {
@@ -454,6 +465,12 @@ export function closeBrain(id) {
     brain.close()
     g.__hgmBrains.delete(id)
   }
+}
+
+/** A page gives its session back. A brain another page watches, or one mid-turn, stays; the idle timer reaps it later. */
+export function releaseBrain(id) {
+  const brain = g.__hgmBrains.get(id)
+  if (brain && brain.subscribers === 0 && !brain.busy) closeBrain(id)
 }
 
 /** Apply a rename to every live brain on this chat, so its next save keeps the change. */

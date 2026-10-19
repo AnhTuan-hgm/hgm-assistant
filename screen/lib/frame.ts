@@ -5,9 +5,10 @@
  *   tab → row   { type: 'hgm-open', url }    open a chat (or a new one) in its own tab, or switch to it
  *               { type: 'hgm-home', url }    show this page in the Home tab
  *               { type: 'hgm-reply', chat }  a reply finished; the tab's chat is this one now
+ *               { type: 'hgm-busy', busy }   a turn opened or closed; the row shows a working dot meanwhile
  *   row → tab   { type: 'hgm-active', active }  only the tab in front speaks and listens
  */
-export type ToRow = { type: 'hgm-open' | 'hgm-home'; url: string } | { type: 'hgm-reply'; chat: string }
+export type ToRow = { type: 'hgm-open' | 'hgm-home'; url: string } | { type: 'hgm-reply'; chat: string } | { type: 'hgm-busy'; busy: boolean }
 export type ToTab = { type: 'hgm-active'; active: boolean }
 
 /** True inside a tab of the tab row. */
