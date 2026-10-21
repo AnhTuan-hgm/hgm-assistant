@@ -7,6 +7,7 @@ import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-car
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
+import { inlineParts } from '@/lib/inline.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { fromRow, inTab, toRow } from '@/lib/frame'
@@ -46,6 +47,27 @@ const keepListening = (next: Status) => (s: Status) => (s === 'listening' ? s : 
 function setOpen(turnOpen: { current: boolean }, open: boolean) {
   turnOpen.current = open
   toRow({ type: 'hgm-busy', busy: open })
+}
+
+// A reply's **bold**, `code` and links, so he can scan it; the speaker strips the same marks before speaking.
+function Rich({ text }: { text: string }) {
+  return inlineParts(text).map((p, i) =>
+    p.kind === 'bold' ? (
+      <strong key={i} className="font-semibold text-primary">
+        {p.text}
+      </strong>
+    ) : p.kind === 'code' ? (
+      <code key={i} className="rounded bg-tertiary px-1 text-sm">
+        {p.text}
+      </code>
+    ) : p.kind === 'link' ? (
+      <a key={i} href={p.href} target="_blank" rel="noreferrer" className="break-all text-brand-secondary underline underline-offset-2 hover:text-brand-secondary_hover">
+        {p.text}
+      </a>
+    ) : (
+      p.text
+    ),
+  )
 }
 
 export default function Page() {
@@ -446,7 +468,11 @@ export default function Page() {
         {turns.map((t, i) => (
           <div key={i} className="py-3">
             <p className="text-xs font-semibold text-quaternary">{t.role === 'you' ? 'You' : 'HGM'}</p>
-            {t.text && <p className={cx('mt-1 text-md whitespace-pre-wrap', t.role === 'you' ? 'text-tertiary' : 'text-primary')}>{t.text}</p>}
+            {t.text && (
+              <p className={cx('mt-1 text-md whitespace-pre-wrap', t.role === 'you' ? 'text-tertiary' : 'text-primary')}>
+                {t.role === 'you' ? t.text : <Rich text={t.text} />}
+              </p>
+            )}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
             {t.proposal && ('repo' in t.proposal ? <FixCard session={session} proposal={t.proposal} /> : <DraftCard session={session} proposal={t.proposal} />)}
           </div>
