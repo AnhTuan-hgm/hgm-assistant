@@ -88,7 +88,9 @@ under service `elevenlabs-api-key`, and falls back to macOS `say` if the key is
 missing or the call fails. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes; `VOICE_ENGINE=say` forces the Mac voice. `SPEAK_MAX_CHARS` caps speech (default 1200).
 `scripts/voice-toggle.sh`, bound to a key in the Shortcuts app, stops the reply mid-way;
-pressed again it resumes a second before where it stopped. Sending any message stops it for good.
+pressed again it resumes a second before where it stopped. Sending any message stops it for good,
+except OKK, which pauses it like the key, and PLAYY, which plays it again from the pause. The reply to
+either word is not spoken (`scripts/on-prompt.sh`, the UserPromptSubmit hook).
 `ELEVEN_VOICE_ID` and `ELEVEN_MODEL` swap voice and model. Free tier is
 10,000 credits a month, so keep spoken replies short: answer first, lists of
 at most five items, no tables unless asked. Never write the key into a file.

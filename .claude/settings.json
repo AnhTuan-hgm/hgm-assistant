@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "pkill -x afplay; pkill -x say; exit 0"
+            "command": "\"$CLAUDE_PROJECT_DIR/scripts/on-prompt.sh\""
           }
         ]
       }
