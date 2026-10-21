@@ -75,7 +75,42 @@ setInterval(() => {}, 1000)
 console.log('ready')
 `
 
-let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, echo
+// Fake claude for a message sent mid-reply. Like the real one with --replay-user-messages (checked 2026-10-21 on 2.1.306),
+// it echoes each message as it takes it in. The first message gets "A." and then waits. In fold mode the second is taken
+// in mid-turn and the one turn ends with "B."; in queue mode the first turn ends with "C." first, and the second message
+// is echoed only then, at the start of a turn of its own.
+const fakeMidReply = (mode) => `#!/usr/bin/env node
+let buf = '', n = 0
+const out = (o) => console.log(JSON.stringify(o))
+const taken = () => out({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'x' }] }, isReplay: true })
+const text = (t) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+const result = (t) => out({ type: 'result', subtype: 'success', result: t, session_id: 'fake-session' })
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    n += 1
+    if (n === 1) {
+      out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+      taken()
+      text('A.')
+    } else if (${JSON.stringify(mode)} === 'fold') {
+      taken()
+      text('B.')
+      result('A.B.')
+    } else {
+      text('C.')
+      result('A.C.')
+      out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+      taken()
+      text('B.')
+      result('B.')
+    }
+  }
+})
+`
+
+let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, echo, midFold, midQueue
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
@@ -92,6 +127,10 @@ before(() => {
   fs.writeFileSync(draft, fakeChunks(['Done.\n```chat-s', 'end\nspaces/AAA\nHi\n```']), { mode: 0o755 })
   fs.writeFileSync(draftOnly, fakeChunks(['```chat-send\nspaces/AAA\nHi\n```']), { mode: 0o755 })
   fs.writeFileSync(tailOnly, fakeChunks(['Look: ``']), { mode: 0o755 })
+  midFold = path.join(dir, 'fake-mid-fold') // takes a message sent mid-reply into the same turn
+  midQueue = path.join(dir, 'fake-mid-queue') // answers a message sent mid-reply as a turn of its own
+  fs.writeFileSync(midFold, fakeMidReply('fold'), { mode: 0o755 })
+  fs.writeFileSync(midQueue, fakeMidReply('queue'), { mode: 0o755 })
   // Fake claude for a /fix job: no stdin, the prompt is an argument; prints its own session, text and a result, then exits.
   fixJob = path.join(dir, 'fake-fix-job')
   fs.writeFileSync(fixJob, `#!/usr/bin/env node
@@ -536,4 +575,63 @@ test('partial is the reply shown so far this turn', async (t) => {
   brain.handle({ type: 'delta', text: 'Two tasks are due' })
   brain.handle({ type: 'delta', text: ' today.' })
   assert.equal(brain.partial, 'Two tasks are due today.')
+})
+
+// A chat brain on a mid-reply fake, with every event recorded and a wait for the turn_end that closes the whole reply.
+const midReply = async (t, bin) => {
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  const last = new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === 'turn_end' && !ev.more && resolve()))
+  return { brain, events, last, saved: () => getChat(chat.id).turns }
+}
+
+test('a message sent mid-reply goes in at once and sits after the reply so far; claude folds it into the same turn', async (t) => {
+  const { brain, events, last, saved } = await midReply(t, midFold)
+  const first = until(brain, 'delta')
+  brain.ask('one')
+  await first
+  brain.ask('two')
+  assert.equal(brain.partial, '', 'a page joining now gets the reply so far from the chat turns, not twice')
+  await last
+  assert.deepEqual(events, [{ type: 'ready', sessionId: 'fake-session' }, { type: 'delta', text: 'A.' }, { type: 'delta', text: 'B.' }, { type: 'turn_end', result: 'A.B.' }])
+  assert.deepEqual(saved(), [{ role: 'you', text: 'one' }, { role: 'assistant', text: 'A.' }, { role: 'you', text: 'two' }, { role: 'assistant', text: 'B.' }])
+  assert.equal(brain.busy, false)
+})
+
+test('a message claude answers as a turn of its own: the first turn_end says more, the brain stays busy, both are saved', async (t) => {
+  const { brain, events, last, saved } = await midReply(t, midQueue)
+  const first = until(brain, 'delta')
+  brain.ask('one')
+  await first
+  brain.ask('two')
+  const between = until(brain, 'turn_end')
+  await between
+  assert.equal(brain.busy, true, 'the answer to "two" is still coming')
+  await last
+  assert.deepEqual(events.map((e) => e.type + (e.more ? '+more' : '') + (e.text ? ` ${e.text}` : '')), ['ready', 'delta A.', 'delta C.', 'turn_end+more', 'ready', 'delta B.', 'turn_end'])
+  assert.deepEqual(saved(), [
+    { role: 'you', text: 'one' },
+    { role: 'assistant', text: 'A.' },
+    { role: 'you', text: 'two' },
+    { role: 'assistant', text: 'C.' },
+    { role: 'assistant', text: 'B.' },
+  ])
+  assert.equal(brain.busy, false)
+})
+
+test('mid-reply is not for the daily loop, a message with a video, or a claude that never echoes', async (t) => {
+  const { brain } = await midReply(t, midFold)
+  const first = until(brain, 'delta')
+  brain.ask('one')
+  await first
+  assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/)
+  assert.throws(() => brain.ask('watch https://www.loom.com/share/abc'), /busy/)
+  const { brain: old } = make(t, await load(ok)) // the plain fake prints no echo
+  old.ask('hi')
+  assert.throws(() => old.ask('again'), /busy/)
 })
