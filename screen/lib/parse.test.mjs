@@ -9,6 +9,13 @@ test('init line becomes ready with the session id', () => {
   assert.deepEqual(parseLine(noId), { type: 'ready', sessionId: '' })
 })
 
+test('a replayed user message becomes taken; a tool result does not', () => {
+  const replay = { type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'also this' }] }, isReplay: true }
+  assert.deepEqual(parseLine(JSON.stringify(replay)), { type: 'taken' })
+  const toolResult = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: 'a.txt' }] } }
+  assert.equal(parseLine(JSON.stringify(toolResult)), null)
+})
+
 test('text delta becomes delta', () => {
   const line = JSON.stringify({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'stream ' } } })
   assert.deepEqual(parseLine(line), { type: 'delta', text: 'stream ' })

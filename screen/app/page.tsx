@@ -70,6 +70,7 @@ export default function Page() {
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
   const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
+  const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
   const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
   const owner = useRef(true) // this page holds the voice; see below
@@ -155,7 +156,7 @@ export default function Page() {
           lost = false
         }
         es.onmessage = (m) => {
-          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal; busy?: boolean; reply?: string }
+          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal; busy?: boolean; reply?: string; more?: boolean }
           if (ev.type === 'hello') {
             // This chat is mid-turn: another tab asked, the daily loop is running in it, or this page was reloaded. Show
             // the reply so far and wait for its end. The rest of a reply joined halfway is shown, not spoken from mid-sentence.
@@ -178,9 +179,11 @@ export default function Page() {
             setNote(ev.text)
           } else if (ev.type === 'delta' && ev.text) {
             setNote('')
+            const own = nextBubble.current
+            nextBubble.current = false
             setTurns((t) => {
               const last = t[t.length - 1]
-              if (last?.role === 'assistant') return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
+              if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
               return [...t, { role: 'assistant', text: ev.text! }]
             })
             if (!muted.current && rowFront.current && owner.current) speaker.current?.push(ev.text)
@@ -198,6 +201,11 @@ export default function Page() {
             setTurns((t) => [...t, { role: 'you', text: ev.text! }])
             setOpen(turnOpen, true)
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
+          } else if (ev.type === 'turn_end' && ev.more) {
+            // He sent a line mid-reply and claude answers it as a turn of its own, right after this one: still thinking.
+            setNote('')
+            speaker.current?.flush()
+            nextBubble.current = true
           } else if (ev.type === 'turn_end') {
             setNote('')
             turnSeq.current += 1
@@ -213,8 +221,13 @@ export default function Page() {
             if (joinGroup) sendJson('/api/groups', 'PUT', { chat, group: joinGroup }).catch(() => {}).finally(announce)
             else announce()
             joinGroup = null
+          } else if (ev.type === 'error' && ev.more) {
+            setNote('')
+            setBanner(ev.message ?? 'Something went wrong')
+            nextBubble.current = true // the answer to his line sent mid-reply is still coming
           } else if (ev.type === 'error') {
             setNote('')
+            nextBubble.current = false
             turnSeq.current += 1
             setOpen(turnOpen, false)
             muted.current = false

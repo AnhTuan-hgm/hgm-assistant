@@ -13,6 +13,9 @@ export function parseLine(line) {
   }
   if (o === null || typeof o !== 'object' || Array.isArray(o)) return null
   if (o.type === 'system' && o.subtype === 'init') return { type: 'ready', sessionId: o.session_id ?? '' }
+  // --replay-user-messages echoes each message the moment claude takes it in (checked against claude 2.1.306 on
+  // 2026-10-21): mid-turn at its next tool step, or after the result when it answers it as a turn of its own.
+  if (o.type === 'user' && o.isReplay === true) return { type: 'taken' }
   if (o.type === 'stream_event') {
     const ev = o.event ?? {}
     // A new text block (typically after a tool call) is a paragraph break; Brain drops it ahead of the first text of a turn.

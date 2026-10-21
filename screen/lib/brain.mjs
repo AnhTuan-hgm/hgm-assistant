@@ -150,6 +150,7 @@ export const SCREEN_PROMPT = [
 export function brainArgs(resumeId = '') {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', SCREEN_PROMPT,
@@ -173,6 +174,10 @@ export class Brain {
     this.sessionId = ''
     this.busy = false
     this.textSeen = false // real text emitted yet this turn? Set in handle(), cleared in ask().
+    this.sent = false // this turn's message has gone to claude (not while a video is watched, never for a /fix job)
+    this.untaken = 0 // messages written to claude that it has not taken in yet (its "taken" echo)
+    this.echoes = false // claude has echoed a message: without that, a message sent mid-reply could not be tracked
+    this.savedTo = 0 // how much of this turn's shown text is already in the chat, before a message sent mid-reply
     this.proc = null
     this.job = null // the /fix job in flight, if any (runFix)
     this.subscribers = 0
@@ -199,6 +204,7 @@ export class Brain {
     delete env.CLAUDE_CODE_ENTRYPOINT
     const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
+    this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
     // Every handler acts only while this child is the current one: close() or a restart silences its late events.
     proc.stdin.on('error', () => {}) // EPIPE after the child died; the exit handler reports the death
@@ -231,6 +237,11 @@ export class Brain {
 
   handle(ev) {
     if (!ev) return
+    if (ev.type === 'taken') {
+      this.echoes = true
+      this.untaken = Math.max(0, this.untaken - 1)
+      return
+    }
     if (ev.type === 'ready') {
       this.sessionId = ev.sessionId
       if (this.chat) this.chat.claudeSessionId = ev.sessionId
@@ -252,18 +263,25 @@ export class Brain {
       const { text, draft } = extractProposal(this.raw)
       const rest = this.#reveal(text) // a tail held back as a possible block start that never became one
       if (rest) this.#emit({ type: 'delta', text: rest })
-      this.reply = text
+      this.reply = text.slice(this.savedTo)
       if (draft) {
         this.proposal = { id: crypto.randomUUID(), ...draft }
         this.#emit({ type: 'proposal', proposal: this.proposal })
         ev = { ...ev, result: text }
       }
     }
-    if (ev.type === 'error') this.reply = this.raw.slice(0, this.shown)
+    if (ev.type === 'error') this.reply = this.raw.slice(this.savedTo, this.shown)
     let saveError = null
     if (ev.type === 'turn_end' || ev.type === 'error') {
-      this.busy = false
+      // A message sent mid-reply that claude has not taken in yet: it answers it as a turn of its own right after this one.
+      const more = this.echoes && this.untaken > 0 && this.proc !== null
+      this.busy = more
       saveError = this.#save()
+      if (more) {
+        this.#newTurn()
+        this.dirty = Boolean(this.chat)
+        ev = { ...ev, more: true }
+      } else this.sent = false
     }
     this.#emit(ev)
     if (saveError) this.#emit({ type: 'error', message: `could not save this chat: ${saveError.message}` })
@@ -303,10 +321,13 @@ export class Brain {
   }
 
   /**
-   * Send one user turn, with upload ids attached (lib/media.mjs). Throws 'busy' while a turn is still running. A video,
-   * attached or linked in the text, is watched first ("status" event), which can take minutes; the turn is open meanwhile.
-   * A scheduled turn (the daily loop, lib/loop.mjs) also goes out as a turn_start event, so the page shows the You line
-   * nobody typed.
+   * Send one user turn, with upload ids attached (lib/media.mjs). A video, attached or linked in the text, is watched
+   * first ("status" event), which can take minutes; the turn is open meanwhile. A scheduled turn (the daily loop,
+   * lib/loop.mjs) also goes out as a turn_start event, so the page shows the You line nobody typed.
+   *
+   * Sent while a reply is still coming, the message goes to claude at once, which takes it in at its next tool step or
+   * answers it right after this turn (then that turn_end says more: true). Throws 'busy' instead for the daily loop, a
+   * /fix job, a video still being watched, or a message that brings a video of its own.
    */
   ask(text, { media = [], scheduled = false } = {}) {
     if (!this.proc) {
@@ -315,12 +336,25 @@ export class Brain {
       if (!this.sessionId && this.chat?.claudeSessionId) this.chat.claudeSessionId = ''
       this.start()
     }
-    if (this.busy) throw new Error('busy')
+    const images = media.filter((id) => kindOf(id) === 'image').map(uploadPath)
+    // An Office file's text twin was made at upload (lib/convert.mjs); a PDF or text file is read as it is.
+    const docs = media.filter((id) => kindOf(id) === 'doc').map((id) => uploadPath(id)).map((file) => ({ file, text: fs.existsSync(`${file}.txt`) ? `${file}.txt` : null }))
+    const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
+    if (this.busy) {
+      if (scheduled || !this.sent || !this.echoes || videos.length) throw new Error('busy')
+      // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
+      const said = this.raw.slice(this.savedTo, this.shown)
+      if (this.chat) {
+        if (said.trim()) this.chat.turns.push({ role: 'assistant', text: said })
+        this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
+        this.dirty = true
+      }
+      this.savedTo = this.shown
+      this.textSeen = false // the text after his line starts without a leading break
+      return this.#write(text + mediaNote(images, [], docs))
+    }
     this.busy = true
-    this.textSeen = false // after the busy check: a rejected ask() must leave the turn in flight alone
-    this.raw = ''
-    this.shown = 0
-    this.proposal = null
+    this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
     if (this.chat) {
       this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
@@ -328,10 +362,6 @@ export class Brain {
       this.dirty = true
     }
     if (scheduled) this.#emit({ type: 'turn_start', text })
-    const images = media.filter((id) => kindOf(id) === 'image').map(uploadPath)
-    // An Office file's text twin was made at upload (lib/convert.mjs); a PDF or text file is read as it is.
-    const docs = media.filter((id) => kindOf(id) === 'doc').map((id) => uploadPath(id)).map((file) => ({ file, text: fs.existsSync(`${file}.txt`) ? `${file}.txt` : null }))
-    const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
     if (!videos.length) return this.#write(text + mediaNote(images, [], docs))
     this.#emit({ type: 'status', text: videos.length > 1 ? 'Watching the videos…' : 'Watching the video…' })
     const proc = this.proc
@@ -342,7 +372,18 @@ export class Brain {
 
   #write(text) {
     const msg = { type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }
+    this.sent = true
+    this.untaken += 1
     this.proc?.stdin.write(JSON.stringify(msg) + '\n')
+  }
+
+  /** Per-turn state back to empty, for a new turn (ask, runFix, or the one claude starts for a message sent mid-reply). */
+  #newTurn() {
+    this.textSeen = false
+    this.raw = ''
+    this.shown = 0
+    this.savedTo = 0
+    this.proposal = null
   }
 
   /**
@@ -352,10 +393,7 @@ export class Brain {
   runFix(proposal) {
     if (this.busy) throw new Error('busy')
     this.busy = true
-    this.textSeen = false
-    this.raw = ''
-    this.shown = 0
-    this.proposal = null
+    this.#newTurn()
     this.reply = ''
     this.dirty = true
     proposal.ran = new Date().toISOString()
@@ -390,9 +428,12 @@ export class Brain {
     })
   }
 
-  /** The reply text shown so far this turn, for a page that joins while it is still coming (the events hello). */
+  /**
+   * The reply text shown so far this turn, for a page that joins while it is still coming (the events hello). Only what
+   * came after his last line sent mid-reply: what came before is in the chat's turns already.
+   */
   get partial() {
-    return this.raw.slice(0, this.shown)
+    return this.raw.slice(this.savedTo, this.shown)
   }
 
   attach() {
