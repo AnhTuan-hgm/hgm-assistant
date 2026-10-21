@@ -176,6 +176,7 @@ export class Brain {
     this.proc = null
     this.job = null // the /fix job in flight, if any (runFix)
     this.subscribers = 0
+    this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
     this.idleTimer = null
     this.start()
     this.#armIdle()
@@ -440,11 +441,19 @@ g.__hgmBrains ??= new Map()
  * turns are the live brain's, so a question still being answered is in them; the file has it only once the turn ends.
  */
 export function createBrain(chat = null) {
-  if (chat) for (const [id, brain] of g.__hgmBrains) if (brain.chat?.id === chat.id) return { session: id, chat: chat.id, turns: brain.chat.turns }
+  if (chat) {
+    for (const [id, brain] of g.__hgmBrains) {
+      if (brain.chat?.id !== chat.id) continue
+      brain.holders += 1
+      return { session: id, chat: chat.id, turns: brain.chat.turns }
+    }
+  }
   const now = new Date().toISOString()
   const record = chat ?? { id: newChatId(), title: '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [] }
   const id = crypto.randomUUID()
-  g.__hgmBrains.set(id, new Brain({ onIdle: () => closeBrain(id), chat: record }))
+  const brain = new Brain({ onIdle: () => closeBrain(id), chat: record })
+  brain.holders = 1
+  g.__hgmBrains.set(id, brain)
   return { session: id, chat: record.id, turns: record.turns }
 }
 
@@ -467,10 +476,15 @@ export function closeBrain(id) {
   }
 }
 
-/** A page gives its session back. A brain another page watches, or one mid-turn, stays; the idle timer reaps it later. */
+/**
+ * A page gives its session back. A brain another page watches, or was handed and has not opened its stream on yet (dev
+ * strict mode asks twice for one chat, then gives the first back), or one mid-turn, stays; the idle timer reaps it later.
+ */
 export function releaseBrain(id) {
   const brain = g.__hgmBrains.get(id)
-  if (brain && brain.subscribers === 0 && !brain.busy) closeBrain(id)
+  if (!brain) return
+  brain.holders = Math.max(0, brain.holders - 1)
+  if (brain.holders === 0 && brain.subscribers === 0 && !brain.busy) closeBrain(id)
 }
 
 /** Apply a rename to every live brain on this chat, so its next save keeps the change. */
