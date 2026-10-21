@@ -77,12 +77,17 @@ export const ALLOWED_TOOLS = [
 ].join(',')
 // Outside the hub root the brain may read only what the hub CLAUDE.md ("Where things are") sends it to: the client
 // memory, and the hub's own memory. Change this list together with that section.
+/** The AI client sites folder (registry/projects.md canonical paths). The brain reads it; a /fix job may write in it. */
+export const AI_SITES_DIR = path.join(os.homedir(), 'Documents/Client Websites 🚀/🧠 Ai Websites 💎')
 export const ADD_DIRS = [
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory'),
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-Me-Tuan-Anh/memory'),
   // The VSL repo, read only, so the screen can say what a fix would touch (AnhTuan, 2026-10-14). It holds no .env
   // files; a repo that does stays off this list, since the screen is reachable through the tunnel.
   path.join(os.homedir(), 'Documents/HiddenGem 💎/VSL - Landing Page/VSL-LANDINGPAGE'),
+  // The AI client sites, read only (AnhTuan, 2026-10-21). Most hold a .env.local; SECRET_READS below keeps those out of
+  // reach, and the brain has no shell to cat them with.
+  AI_SITES_DIR,
   // Where mcp__google-chat__download_chat_attachment saves, so the brain can look at an image someone sent in Chat.
   path.join(os.homedir(), '.workspace-mcp/attachments'),
   // Images and videos AnhTuan drops or pastes into the screen, and what watching a video leaves (lib/media.mjs, watch.mjs).
@@ -94,7 +99,7 @@ const IDLE_MS = 60_000
 // needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
 // and the dev server, curl to check it. No merge, no push to main, no other shell. Nothing prompts; anything outside the
 // list is denied. Deny rules win over allow rules in claude's permission check.
-export const FIX_ADD_DIR = path.join(os.homedir(), 'Documents/HiddenGem 💎')
+export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem 💎'), AI_SITES_DIR]
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
   // cd and ls so a job's usual `cd <repo> && git …` is not refused before it can branch (AnhTuan, 2026-10-16).
@@ -115,7 +120,7 @@ export function fixArgs(repo, ask) {
   return [
     '-p', `/fix ${repo} ${ask}`, '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
-    '--add-dir', FIX_ADD_DIR,
+    '--add-dir', ...FIX_ADD_DIRS,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
   ]
