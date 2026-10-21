@@ -52,6 +52,7 @@ export default function Page() {
   const [status, setStatus] = useState<Status>('idle')
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
   const [turns, setTurns] = useState<Turn[]>([])
+  const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
   const [draft, setDraft] = useState('')
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
@@ -402,16 +403,21 @@ export default function Page() {
           <p aria-live="polite" className="text-sm text-tertiary">
             {!voiceOk ? 'Voice input needs Chrome. Type below.' : status === 'speaking' && paused ? 'Paused' : LABEL[status]}
           </p>
-          {status === 'speaking' && (
-            <button
-              type="button"
-              onClick={() => (paused ? speaker.current?.resume() : speaker.current?.pause())}
-              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
-            >
-              {paused ? <PlayCircle aria-hidden="true" className="size-5" /> : <PauseCircle aria-hidden="true" className="size-5" />}
-              {paused ? 'Play' : 'Pause'}
-            </button>
-          )}
+          {/* Always there: Pause and Play while a reply speaks; when idle, Play reads the last reply again (new TTS credits). */}
+          <button
+            type="button"
+            disabled={status !== 'speaking' && (status !== 'idle' || !lastReply)}
+            onClick={() => {
+              if (status === 'speaking') return paused ? speaker.current?.resume() : speaker.current?.pause()
+              claim.current() // replayed here, so the other screen pages stay quiet
+              speaker.current?.push(lastReply)
+              speaker.current?.flush()
+            }}
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
+          >
+            {status === 'speaking' && !paused ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
+            {status === 'speaking' && !paused ? 'Pause' : 'Play'}
+          </button>
         </div>
         <Tips />
       </section>
