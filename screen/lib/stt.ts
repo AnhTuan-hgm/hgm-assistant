@@ -31,7 +31,7 @@ export async function transcribe(audio: Blob): Promise<Response> {
   form.append('model', STT_MODEL)
   form.append('language', 'en')
   form.append('response_format', 'json')
-  form.append('prompt', 'HiddenGem Media, AnhTuan, Asana, Netlify, Supabase, Sanity, Loom, VSL.') // spelling hints for names Whisper would otherwise guess
+  form.append('prompt', 'HiddenGem Media, AnhTuan, Dustin, Gillian, Leshan, Makenna, Pooja, Charlotte, Kyle, Brandon, Alicia, Google Chat message, Asana, Netlify, Supabase, Sanity, Loom, VSL.') // spelling hints for names Whisper would otherwise guess
   let upstream: Response
   try {
     upstream = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
