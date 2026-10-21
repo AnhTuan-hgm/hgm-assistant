@@ -516,6 +516,19 @@ test('releaseBrain keeps a brain another page watches or one mid-turn, and close
   assert.equal(mod.getBrain(session), null)
 })
 
+test('releaseBrain keeps a shared brain until every page it was handed to gives it back', async (t) => {
+  const mod = await load(ok)
+  const chat = freshChat()
+  // Dev strict mode: the page asks twice for one chat, gets the same session, and the first run gives it back.
+  const { session } = mod.createBrain(chat)
+  t.after(() => mod.closeBrain(session))
+  assert.equal(mod.createBrain(chat).session, session)
+  mod.releaseBrain(session)
+  assert.notEqual(mod.getBrain(session), null)
+  mod.releaseBrain(session)
+  assert.equal(mod.getBrain(session), null)
+})
+
 test('partial is the reply shown so far this turn', async (t) => {
   const mod = await load(ok)
   const { brain } = make(t, mod)
