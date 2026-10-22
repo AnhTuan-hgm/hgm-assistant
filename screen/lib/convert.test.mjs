@@ -53,3 +53,18 @@ test('PDFs and text files need no twin; a broken Office file gives none', async 
   fs.writeFileSync(bad, 'not a zip')
   assert.equal(await toText(bad), null)
 })
+
+test('the Chat download hook names the text twin of an Office file and stays quiet for anything else', async () => {
+  const txt = path.join(root, 'terms.txt')
+  fs.writeFileSync(txt, 'Applicable Law. The laws of the State of Florida.')
+  const docx = path.join(root, 'terms_1234.docx')
+  execFileSync('textutil', ['-convert', 'docx', '-output', docx, txt])
+  // The shape download_chat_attachment answers in: JSON text inside a content block.
+  const answer = (file) => JSON.stringify({ tool_response: [{ type: 'text', text: JSON.stringify({ result: `Attachment downloaded: x\nType: y\n\nSaved to: ${file}\n\nThe file has been saved.` }) }] })
+  const hook = (file) => execFileSync('node', [path.join(import.meta.dirname, 'twin-hook.mjs')], { input: answer(file) }).toString()
+  const out = JSON.parse(hook(docx)).hookSpecificOutput
+  assert.equal(out.hookEventName, 'PostToolUse')
+  assert.ok(out.additionalContext.includes(`${docx}.txt`))
+  assert.match(fs.readFileSync(`${docx}.txt`, 'utf8'), /State of Florida/)
+  assert.equal(hook(path.join(root, 'photo.png')), '')
+})
