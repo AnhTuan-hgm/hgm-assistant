@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { inTab, toRow } from '@/lib/frame'
+import { ORBIT_FRAME, inTab, toRow } from '@/lib/frame'
 
 /**
  * Inside a tab of the tab row (/tabs), links to the conversation page (a chat, a new chat, a new chat in a group) ask the
@@ -14,6 +14,8 @@ import { inTab, toRow } from '@/lib/frame'
  */
 export function FrameBridge() {
   useEffect(() => {
+    // In the TEAM orbit's frame, the sidebar and the big photo step aside for the conversation (app/globals.css).
+    if (window.name === ORBIT_FRAME) document.documentElement.classList.add('in-orbit')
     if (!inTab()) {
       const app = ['standalone', 'window-controls-overlay', 'minimal-ui'].some((m) => window.matchMedia(`(display-mode: ${m})`).matches)
       const { pathname, search } = window.location
