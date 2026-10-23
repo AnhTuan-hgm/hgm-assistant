@@ -533,12 +533,16 @@ export default function Page() {
           const el = e.currentTarget
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
         }}
-        className="mx-auto w-full max-w-180 flex-1 overflow-y-auto px-4 md:px-8"
+        className="mx-auto flex w-full max-w-180 flex-1 flex-col overflow-y-auto px-4 md:px-8"
       >
+        {/* Few messages sit at the bottom, by the reply box, like a chat; more than fit scroll as usual. */}
+        <div aria-hidden="true" className="grow" />
         {turns.map((t, i) => (
           // The conversation reads like a chat: his lines on the right in Claude's colour, replies on the left, each reply with
           // its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat", then on the main page too).
-          <div key={i} className={cx('py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
+          // relative: the sr-only label is absolute, and without a positioned row it escaped the list and made the whole page
+          // scroll past the last message (AnhTuan's Loom, 2026-10-23).
+          <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
             <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
               <p
