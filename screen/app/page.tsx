@@ -536,17 +536,15 @@ export default function Page() {
         className="mx-auto w-full max-w-180 flex-1 overflow-y-auto px-4 md:px-8"
       >
         {turns.map((t, i) => (
-          // In the TEAM orbit the conversation reads like a chat: his lines on the right in blue, replies on the left, each
-          // reply with its own Play (AnhTuan's Loom, 2026-10-23: "improve the interface like chat").
-          <div key={i} className={cx('py-3 orbit:py-1.5', t.role === 'you' && 'orbit:flex orbit:flex-col orbit:items-end')}>
-            <p className="text-xs font-semibold text-quaternary orbit:hidden">{t.role === 'you' ? 'You' : 'HGM'}</p>
+          // The conversation reads like a chat: his lines on the right in Claude's colour, replies on the left, each reply with
+          // its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat", then on the main page too).
+          <div key={i} className={cx('py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
+            <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
               <p
                 className={cx(
-                  'mt-1 text-md whitespace-pre-wrap orbit:mt-0 orbit:w-fit orbit:max-w-[85%] orbit:rounded-2xl orbit:px-3.5 orbit:py-2 orbit:text-sm',
-                  t.role === 'you'
-                    ? 'text-tertiary orbit:rounded-br-md orbit:bg-brand-solid orbit:text-white'
-                    : 'text-primary orbit:rounded-bl-md orbit:bg-primary_hover',
+                  'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md whitespace-pre-wrap orbit:text-sm',
+                  t.role === 'you' ? 'rounded-br-md bg-claude text-claude-ink' : 'rounded-bl-md bg-primary_hover text-primary',
                 )}
               >
                 {t.role === 'you' ? t.text : <Rich text={t.text} />}
@@ -556,7 +554,7 @@ export default function Page() {
               <button
                 type="button"
                 onClick={() => playTurn(i, t.text)}
-                className="mt-1 hidden h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 orbit:flex"
+                className="mt-1 flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
               >
                 {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
                   <PauseCircle aria-hidden="true" className="size-4" />
@@ -576,7 +574,7 @@ export default function Page() {
           <p role="status" className="orbit-only py-3 text-md text-tertiary">
             <span
               aria-hidden="true"
-              className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-brand-solid')}
+              className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-claude')}
             />
             {ORBIT_LABEL[status]}
           </p>

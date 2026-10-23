@@ -9,6 +9,13 @@
 /* Inside the TEAM orbit's Claude frame (components/frame-bridge.tsx adds .in-orbit): the chat looks like a chat. */
 @custom-variant orbit (&:where(.in-orbit, .in-orbit *));
 
+/* Claude's colour for the Claude chat (AnhTuan, 2026-10-23: "Claude chat, can you use Claude color"), so it never reads
+   as Google Chat's blue. Dark ink on it measures 5.9:1; white would be 3.1:1. */
+@theme {
+  --color-claude: #d97757;
+  --color-claude-ink: #141413;
+}
+
 @utility transition-inherit-all {
   transition-property: inherit;
   transition-duration: inherit;
