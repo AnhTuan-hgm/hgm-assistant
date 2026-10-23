@@ -98,8 +98,11 @@ async function othersIn(space) {
   return value
 }
 
-/** His spaces, direct messages and group chats, most recently active first, each with a name to show. */
-export async function listSpaces() {
+/**
+ * His spaces, direct messages and group chats, most recently active first, each with a name to show. `onlyDms` looks up
+ * members for his direct messages only (the TEAM orbit): 27 calls instead of 153, about 4 s faster cold (2026-10-23).
+ */
+export async function listSpaces(onlyDms = false) {
   const all = []
   let page = ''
   do {
@@ -108,7 +111,7 @@ export async function listSpaces() {
     page = j.nextPageToken ?? ''
   } while (page && all.length < 3000)
   const list = await Promise.all(
-    all.map(async (s) => {
+    (onlyDms ? all.filter((s) => s.spaceType === 'DIRECT_MESSAGE') : all).map(async (s) => {
       const kind = s.spaceType === 'DIRECT_MESSAGE' ? 'dm' : s.spaceType === 'GROUP_CHAT' ? 'group' : 'space'
       // People's photos for a DM or a group chat (the list shows them); a named space has none in the API.
       const people = kind === 'space' && s.displayName ? [] : await othersIn(s.name).catch(() => [])

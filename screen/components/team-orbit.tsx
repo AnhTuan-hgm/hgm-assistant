@@ -88,16 +88,17 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   const wide = useWide()
 
   // Again each minute, like the Chat view's list, and at once after he opens someone or replies.
+  // The server's last read first (instant), then a fresh one; the minute's check and his reply read fresh.
   const load = useCallback(
-    () =>
-      fetch('/api/gchat/team')
+    (fresh = false) =>
+      fetch(`/api/gchat/team${fresh ? '?fresh=1' : ''}`)
         .then((r) => r.json().then((j) => (r.ok ? (setOrbit(j), setError('')) : setError(j.error ?? 'Could not load Google Chat.'))))
         .catch(() => setError('Could not reach the server.')),
     [],
   )
   useEffect(() => {
-    load()
-    const id = setInterval(load, 60_000)
+    load().then(() => load(true))
+    const id = setInterval(() => load(true), 60_000)
     return () => clearInterval(id)
   }, [load])
 
@@ -161,7 +162,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
       uri={open.uri}
       backLabel="Team"
       onBack={() => setPick(null)}
-      onSent={load}
+      onSent={() => load(true)}
       fill={fill}
     />
   )

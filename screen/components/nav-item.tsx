@@ -20,10 +20,17 @@ interface NavItemBaseProps {
   current?: boolean
   className?: string
   children?: ReactNode
+  /** In the tab row, opens in a tab of its own, like Calendar (components/frame-bridge.tsx). */
+  ownTab?: boolean
 }
 
-export const NavItemBase = ({ current, href, icon: Icon, leading, className, children }: NavItemBaseProps) => (
-  <AriaLink href={href} className={cx('group/item p-2', styles.root, current && styles.rootSelected, className)} aria-current={current ? 'page' : undefined}>
+export const NavItemBase = ({ current, href, icon: Icon, leading, className, children, ownTab }: NavItemBaseProps) => (
+  <AriaLink
+    href={href}
+    data-own-tab={ownTab || undefined}
+    className={cx('group/item p-2', styles.root, current && styles.rootSelected, className)}
+    aria-current={current ? 'page' : undefined}
+  >
     {leading}
     {!leading && Icon && (
       <Icon
