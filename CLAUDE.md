@@ -41,8 +41,10 @@ Read everything. Write only drafts:
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`), or when he types his own message in the screen's
-  Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16). The brain can
-  use neither. Files he attaches there go with his message. Its Meet button
+  Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16). An emoji he
+  taps under a message there goes on it as his reaction
+  (`screen/app/api/gchat/react`, 2026-10-23). The brain can use none of these.
+  Files he attaches there go with his message. Its Meet button
   makes a Google Meet link when he presses it (`screen/app/api/meet/link`),
   which lands in his reply box unsent. The local server runs with
   `send_message` and `create_reaction` disabled.

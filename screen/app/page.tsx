@@ -26,6 +26,14 @@ const LABEL: Record<Status, string> = {
 
 const CONNECTING = 'Still connecting. Try again in a moment.'
 
+// In the TEAM orbit's frame the photo and its label are hidden, so the conversation says what the voice is doing
+// (AnhTuan's Loom, 2026-10-23: "can we have something so it gives me feedback").
+const ORBIT_LABEL: Partial<Record<Status, string>> = {
+  listening: 'Listening… tap the mic again, or let go, to send',
+  thinking: 'Thinking…',
+  speaking: 'Speaking…',
+}
+
 // Outside the tab row, a reply that lands while this Chrome tab is hidden marks the tab's title until he comes back.
 const DONE = '🟢 '
 
@@ -75,6 +83,9 @@ export default function Page() {
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
   const [turns, setTurns] = useState<Turn[]>([])
   const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
+  const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
+  const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
+  const lastIndex = turns.findLastIndex((t) => t.role === 'assistant' && t.text)
   const [draft, setDraft] = useState('')
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
@@ -119,7 +130,9 @@ export default function Page() {
     }
     seen()
     document.addEventListener('visibilitychange', seen)
-    const offRow = fromRow(({ active }) => {
+    const offRow = fromRow((m) => {
+      if (m.type === 'hgm-play') return play.current()
+      const active = m.active
       const was = rowFront.current
       rowFront.current = active
       if (!active) speaker.current?.stop()
@@ -139,7 +152,10 @@ export default function Page() {
     speaker.current = new Speaker({
       onStart: () => setStatus(keepListening('speaking')),
       // Between spoken chunks the brain may still be at work (tools): that is "thinking", not idle.
-      onEnd: () => setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle')),
+      onEnd: () => {
+        setPlaying(null)
+        setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle'))
+      },
       onPause: setPaused,
     })
     // `?chat=<id>` reopens a saved chat; no id starts a new one.
@@ -212,6 +228,8 @@ export default function Page() {
           } else if (ev.type === 'proposal' && ev.proposal) {
             // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
             const proposal = ev.proposal
+            // In the TEAM orbit a Chat draft also lands in that person's reply box, for him to Send (AnhTuan's Loom, 2026-10-23).
+            if ('space' in proposal) toRow({ type: 'hgm-draft', space: proposal.space, text: proposal.text })
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
@@ -331,6 +349,19 @@ export default function Page() {
     [session, setTray, trayRef],
   )
 
+  // `?ask=<text>` (the TEAM orbit's Ask Claude): sent once, as if he typed it, when the session is open. It leaves the
+  // address, so a refresh does not ask again.
+  const asked = useRef(false)
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const ask = url.searchParams.get('ask')
+    if (!session || !ask || asked.current) return
+    asked.current = true
+    url.searchParams.delete('ask')
+    window.history.replaceState(null, '', url.pathname + url.search)
+    send(ask)
+  }, [session, send])
+
   const startListening = useCallback(() => {
     if (!voiceOk || status === 'listening') return
     if (!session) {
@@ -363,9 +394,53 @@ export default function Page() {
     void recognizer.current.start()
   }, [voiceOk, status, session, send])
 
+  // Pause and Play while a reply speaks; when idle, Play reads the last reply again (new TTS credits).
+  const playPause = () => {
+    if (status === 'speaking') return paused ? speaker.current?.resume() : speaker.current?.pause()
+    if (status !== 'idle' || !lastReply) return
+    claim.current() // replayed here, so the other screen pages stay quiet
+    speaker.current?.push(lastReply)
+    speaker.current?.flush()
+  }
+  // One reply's own Play (the orbit's chat view): pause or resume it while it speaks, else read it from the start.
+  const playTurn = (i: number, text: string) => {
+    if (status === 'speaking' && (playing ?? lastIndex) === i) return paused ? speaker.current?.resume() : speaker.current?.pause()
+    speaker.current?.stop()
+    claim.current()
+    setPlaying(i)
+    speaker.current?.push(text)
+    speaker.current?.flush()
+  }
+  // The TEAM orbit hides this page's Play button and shows its own: it presses this one and follows the voice's state.
+  useEffect(() => {
+    play.current = playPause
+  })
+  useEffect(() => toRow({ type: 'hgm-voice', status, paused, canPlay: Boolean(lastReply) }), [status, paused, lastReply])
+
   const stopListening = useCallback(() => {
     recognizer.current?.stop()
   }, [])
+
+  // The mic button: hold to talk, or tap once to start and again to send. A tap used to record nothing, which read as
+  // a dead mic in the orbit's frame, where the photo (tap to talk) is hidden.
+  const tapped = useRef(false) // listening from a tap: the next press stops it
+  const pressedAt = useRef(0)
+  const micDown = () => {
+    if (tapped.current && status === 'listening') {
+      tapped.current = false
+      pressedAt.current = 0
+      return stopListening()
+    }
+    tapped.current = false // a tap whose listening already ended (an error, a send) starts afresh
+    pressedAt.current = Date.now()
+    startListening()
+  }
+  const micUp = () => {
+    if (!pressedAt.current) return
+    if (Date.now() - pressedAt.current < 300) tapped.current = true // a tap: keep listening
+    else stopListening()
+    pressedAt.current = 0
+  }
 
   // Hold space to talk, release to send. Ignored in text boxes and on any link or button but the mic, where Space
   // belongs to the focused control.
@@ -417,7 +492,7 @@ export default function Page() {
         {banner}
       </div>
 
-      <section className="flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12">
+      <section className="orbit-hide flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12">
         <button
           type="button"
           data-state={status}
@@ -442,12 +517,7 @@ export default function Page() {
           <button
             type="button"
             disabled={status !== 'speaking' && (status !== 'idle' || !lastReply)}
-            onClick={() => {
-              if (status === 'speaking') return paused ? speaker.current?.resume() : speaker.current?.pause()
-              claim.current() // replayed here, so the other screen pages stay quiet
-              speaker.current?.push(lastReply)
-              speaker.current?.flush()
-            }}
+            onClick={playPause}
             className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
           >
             {status === 'speaking' && !paused ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
@@ -466,12 +536,33 @@ export default function Page() {
         className="mx-auto w-full max-w-180 flex-1 overflow-y-auto px-4 md:px-8"
       >
         {turns.map((t, i) => (
-          <div key={i} className="py-3">
-            <p className="text-xs font-semibold text-quaternary">{t.role === 'you' ? 'You' : 'HGM'}</p>
+          // The conversation reads like a chat: his lines on the right in Claude's colour, replies on the left, each reply with
+          // its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat", then on the main page too).
+          <div key={i} className={cx('py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
+            <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
-              <p className={cx('mt-1 text-md whitespace-pre-wrap', t.role === 'you' ? 'text-tertiary' : 'text-primary')}>
+              <p
+                className={cx(
+                  'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md whitespace-pre-wrap orbit:text-sm',
+                  t.role === 'you' ? 'rounded-br-md bg-claude text-white' : 'rounded-bl-md bg-primary_hover text-primary',
+                )}
+              >
                 {t.role === 'you' ? t.text : <Rich text={t.text} />}
               </p>
+            )}
+            {t.role === 'assistant' && t.text && (
+              <button
+                type="button"
+                onClick={() => playTurn(i, t.text)}
+                className="mt-1 flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+              >
+                {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
+                  <PauseCircle aria-hidden="true" className="size-4" />
+                ) : (
+                  <PlayCircle aria-hidden="true" className="size-4" />
+                )}
+                {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
+              </button>
             )}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
             {t.proposal && ('repo' in t.proposal ? <FixCard session={session} proposal={t.proposal} /> : <DraftCard session={session} proposal={t.proposal} />)}
@@ -479,6 +570,15 @@ export default function Page() {
         ))}
         {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
         {note && <p className="py-3 text-md text-tertiary italic">{note}</p>}
+        {!note && !interim && ORBIT_LABEL[status] && (
+          <p role="status" className="orbit-only py-3 text-md text-tertiary">
+            <span
+              aria-hidden="true"
+              className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-claude')}
+            />
+            {ORBIT_LABEL[status]}
+          </p>
+        )}
       </div>
 
       {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge. */}
@@ -510,11 +610,11 @@ export default function Page() {
           <button
             type="button"
             data-mic=""
-            onPointerDown={startListening}
-            onPointerUp={stopListening}
-            onPointerLeave={stopListening}
+            onPointerDown={micDown}
+            onPointerUp={micUp}
+            onPointerLeave={() => !tapped.current && micUp()}
             disabled={!voiceOk}
-            aria-label="Hold to talk"
+            aria-label={status === 'listening' ? 'Stop and send' : 'Talk: hold, or tap to start and tap again to send'}
             className={cx(
               'flex size-10 shrink-0 items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50',
               status === 'listening' && 'bg-error-primary text-fg-error-primary hover:bg-error-primary hover:text-fg-error-primary',

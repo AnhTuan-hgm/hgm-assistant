@@ -6,6 +6,15 @@
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:where(.dark-mode, .dark-mode *));
+/* Inside the TEAM orbit's Claude frame (components/frame-bridge.tsx adds .in-orbit): the chat looks like a chat. */
+@custom-variant orbit (&:where(.in-orbit, .in-orbit *));
+
+/* Claude's colour for the Claude chat (AnhTuan, 2026-10-23: "Claude chat, can you use Claude color"), so it never reads
+   as Google Chat's blue. He wants white text on it ("so it's easy for me to read"): Claude's #d97757 gives white only
+   3.1:1, so this is the lightest deeper shade of it where white passes AA, 4.65:1. */
+@theme {
+  --color-claude: #b9583a;
+}
 
 @utility transition-inherit-all {
   transition-property: inherit;
@@ -53,4 +62,11 @@ body {
   .hgm-avatar[data-state] {
     animation: none;
   }
+}
+
+/* The TEAM orbit's Claude frame (components/team-orbit.tsx): only the conversation and its reply box. */
+.in-orbit .hgm-shell > :not(main),
+.in-orbit .orbit-hide,
+:root:not(.in-orbit) .orbit-only {
+  display: none;
 }
