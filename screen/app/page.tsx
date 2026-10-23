@@ -430,7 +430,7 @@ export default function Page() {
         {banner}
       </div>
 
-      <section className="flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12">
+      <section className="orbit-hide flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12">
         <button
           type="button"
           data-state={status}

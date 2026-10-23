@@ -11,6 +11,9 @@
 export type ToRow = { type: 'hgm-open' | 'hgm-home'; url: string } | { type: 'hgm-reply'; chat: string } | { type: 'hgm-busy'; busy: boolean }
 export type ToTab = { type: 'hgm-active'; active: boolean }
 
+/** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */
+export const ORBIT_FRAME = 'orbit-claude'
+
 /** True inside a tab of the tab row. */
 export const inTab = () => typeof window !== 'undefined' && window.parent !== window
 

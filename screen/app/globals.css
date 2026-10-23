@@ -54,3 +54,9 @@ body {
     animation: none;
   }
 }
+
+/* The TEAM orbit's Claude frame (components/team-orbit.tsx): only the conversation and its reply box. */
+.in-orbit .hgm-shell > :not(main),
+.in-orbit .orbit-hide {
+  display: none;
+}

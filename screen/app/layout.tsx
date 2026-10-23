@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Inside a tab of /tabs, links to chats open tabs instead of navigating (components/frame-bridge.tsx). */}
         <FrameBridge />
         {/* Every page shares the sidebar; a page renders only its <main>. The tab row (/tabs) hides it. */}
-        <div className="flex h-dvh flex-col lg:flex-row">
+        <div className="hgm-shell flex h-dvh flex-col lg:flex-row">
           <ChatSidebar />
           {children}
         </div>
