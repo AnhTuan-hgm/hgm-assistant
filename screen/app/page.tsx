@@ -331,6 +331,19 @@ export default function Page() {
     [session, setTray, trayRef],
   )
 
+  // `?ask=<text>` (the TEAM orbit's Ask Claude): sent once, as if he typed it, when the session is open. It leaves the
+  // address, so a refresh does not ask again.
+  const asked = useRef(false)
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const ask = url.searchParams.get('ask')
+    if (!session || !ask || asked.current) return
+    asked.current = true
+    url.searchParams.delete('ask')
+    window.history.replaceState(null, '', url.pathname + url.search)
+    send(ask)
+  }, [session, send])
+
   const startListening = useCallback(() => {
     if (!voiceOk || status === 'listening') return
     if (!session) {

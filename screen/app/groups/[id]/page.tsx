@@ -5,9 +5,14 @@ import { Plus, Star01 } from '@untitledui/icons'
 import { ChatList } from '@/components/chat-list'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
 import { GroupMenu } from '@/components/group-menu'
+import { TeamOrbit, isTeam } from '@/components/team-orbit'
+import { cx } from '@/lib/cx'
 import { chatsOf, useLibrary } from '@/lib/use-library'
 
-/** One group's chats, newest first, like opening a Figma folder. Starts no brain: a row opens its chat. */
+/**
+ * One group's chats, newest first, like opening a Figma folder. Starts no brain: a row opens its chat. The TEAM group
+ * shows the people orbit instead (components/team-orbit.tsx); its chats stay in the sidebar.
+ */
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
@@ -22,9 +27,10 @@ export default function GroupPage() {
     )
   }
   const inGroup = group ? chatsOf(group, chats) : [] // the group's own order, as in the sidebar
+  const team = group && isTeam(groupLabel(group.name))
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+    <main className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !team && 'overflow-y-auto')}>
       <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
         {group && (
           <>
@@ -42,17 +48,21 @@ export default function GroupPage() {
           </>
         )}
       </header>
-      <div className="px-3 pb-10 md:px-7">
-        {!loaded ? (
-          <p className="px-3 text-sm text-tertiary">Loading…</p>
-        ) : inGroup.length === 0 ? (
-          <p className="px-3 text-sm text-tertiary">
-            No chats here yet. Start one with New chat, use a chat&apos;s ⋯ menu to move it in, or drag it onto this group in the sidebar.
-          </p>
-        ) : (
-          <ChatList chats={inGroup} groups={groups} groupId={group?.id} />
-        )}
-      </div>
+      {team ? (
+        <TeamOrbit group={group} chats={inGroup} />
+      ) : (
+        <div className="px-3 pb-10 md:px-7">
+          {!loaded ? (
+            <p className="px-3 text-sm text-tertiary">Loading…</p>
+          ) : inGroup.length === 0 ? (
+            <p className="px-3 text-sm text-tertiary">
+              No chats here yet. Start one with New chat, use a chat&apos;s ⋯ menu to move it in, or drag it onto this group in the sidebar.
+            </p>
+          ) : (
+            <ChatList chats={inGroup} groups={groups} groupId={group?.id} />
+          )}
+        </div>
+      )}
     </main>
   )
 }

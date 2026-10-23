@@ -125,10 +125,10 @@ export async function listSpaces() {
   return list.sort((a, b) => b.last.localeCompare(a.last))
 }
 
-/** The latest 50 messages of a space, oldest first, with who sent each and what it carries. */
-export async function listMessages(space) {
+/** The latest `size` messages of a space (50, or a few for the TEAM orbit), oldest first, with who sent each and what it carries. */
+export async function listMessages(space, size = 50) {
   if (typeof space !== 'string' || !SPACE.test(space)) throw new Error(`not a Chat space id: ${space}`)
-  const j = await google(`${CHAT}${space}/messages?pageSize=50&orderBy=${encodeURIComponent('createTime desc')}`)
+  const j = await google(`${CHAT}${space}/messages?pageSize=${size}&orderBy=${encodeURIComponent('createTime desc')}`)
   return (j.messages ?? []).reverse().map((m) => ({
     name: m.name,
     sender: { name: m.sender?.displayName || 'Someone', avatar: m.sender?.avatarUrl ?? null, me: m.sender?.email?.toLowerCase() === owner() },
