@@ -6,9 +6,14 @@
  *               { type: 'hgm-home', url }    show this page in the Home tab
  *               { type: 'hgm-reply', chat }  a reply finished; the tab's chat is this one now
  *               { type: 'hgm-busy', busy }   a turn opened or closed; the row shows a working dot meanwhile
+ *               { type: 'hgm-draft', space, text }  a Chat draft came; the TEAM orbit puts it in that reply box
  *   row → tab   { type: 'hgm-active', active }  only the tab in front speaks and listens
  */
-export type ToRow = { type: 'hgm-open' | 'hgm-home'; url: string } | { type: 'hgm-reply'; chat: string } | { type: 'hgm-busy'; busy: boolean }
+export type ToRow =
+  | { type: 'hgm-open' | 'hgm-home'; url: string }
+  | { type: 'hgm-reply'; chat: string }
+  | { type: 'hgm-busy'; busy: boolean }
+  | { type: 'hgm-draft'; space: string; text: string }
 export type ToTab = { type: 'hgm-active'; active: boolean }
 
 /** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */

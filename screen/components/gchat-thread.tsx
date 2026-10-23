@@ -27,7 +27,8 @@ const media = (m: Msg, i: number) => `/api/gchat/attachment?message=${encodeURIC
 /**
  * One space (the Chat view, the TEAM orbit): its latest messages (checked again every 10 seconds) and the reply box. A
  * message shows its reactions, and his tap on an emoji under it adds his (AnhTuan's Loom, 2026-10-23); the mic beside
- * the box types what he says into it, for him to read before Send. `onSent` lets the orbit recount at once.
+ * the box types what he says into it, for him to read before Send. `onSent` lets the orbit recount at once; `fill` is a
+ * draft Claude wrote there, put in the box unsent.
  */
 export function Thread({
   space,
@@ -36,6 +37,7 @@ export function Thread({
   onBack,
   backLabel = 'All spaces',
   onSent,
+  fill,
 }: {
   space: string
   label: string
@@ -43,6 +45,7 @@ export function Thread({
   onBack: () => void
   backLabel?: string
   onSent?: () => void
+  fill?: { text: string; n: number } | null
 }) {
   const [msgs, setMsgs] = useState<Msg[] | null>(null)
   const [error, setError] = useState('')
@@ -125,6 +128,17 @@ export function Thread({
     void mic.current.start()
   }
   useEffect(() => () => mic.current?.stop(), [])
+
+  // A draft handed in from outside (the orbit's Claude chat) replaces the box, ready for Send: set while rendering, the
+  // way React suggests for state that follows a prop, then focused.
+  const [filled, setFilled] = useState(fill)
+  if (fill !== filled) {
+    setFilled(fill)
+    if (fill) setDraft(fill.text)
+  }
+  useEffect(() => {
+    if (fill) box.current?.focus()
+  }, [fill])
 
   // One tap, one reaction as him; the list shows Google's count once it comes back.
   const react = async (m: Msg, emoji: string) => {

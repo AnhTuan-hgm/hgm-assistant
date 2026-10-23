@@ -212,6 +212,8 @@ export default function Page() {
           } else if (ev.type === 'proposal' && ev.proposal) {
             // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
             const proposal = ev.proposal
+            // In the TEAM orbit a Chat draft also lands in that person's reply box, for him to Send (AnhTuan's Loom, 2026-10-23).
+            if ('space' in proposal) toRow({ type: 'hgm-draft', space: proposal.space, text: proposal.text })
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]

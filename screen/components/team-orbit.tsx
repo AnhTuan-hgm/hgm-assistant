@@ -81,6 +81,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   // chats refresh cannot reload it. `fresh` is a new chat, named after the person once its first reply is saved.
   const [frame, setFrame] = useState({ src: null as string | null, n: 0, fresh: false })
   const frameRef = useRef<HTMLIFrameElement>(null)
+  const [fill, setFill] = useState<{ text: string; n: number } | null>(null) // Claude's draft, into the reply box
   const wide = useWide()
 
   // Again each minute, like the Chat view's list, and at once after he opens someone or replies.
@@ -104,6 +105,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   const choose = (p: Person) => {
     const chat = chatFor(p, chats)
     setPick(p.space)
+    setFill(null)
     setFrame((f) => ({ src: chat ? `/?chat=${chat.id}` : null, n: f.n + 1, fresh: false }))
     const seen = p.waiting.at(-1)?.time
     if (!seen) return
@@ -129,6 +131,9 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
         send('/api/chats', 'PATCH', { id: m.chat, title: firstName(open.name) })
           .catch(() => {})
           .finally(announce)
+      } else if (m?.type === 'hgm-draft' && m.space === open?.space) {
+        // Claude drafted a message to this person: it goes in their reply box, unsent, as if he had typed it.
+        setFill((f) => ({ text: m.text, n: (f?.n ?? 0) + 1 }))
       } else if (m?.type === 'hgm-open' || m?.type === 'hgm-home') {
         if (inTab()) toRow(m)
         else window.location.href = m.url
@@ -139,7 +144,16 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   }, [frame.fresh, open])
 
   const thread = open && (
-    <Thread key={open.space} space={open.space} label={open.name} uri={open.uri} backLabel="Team" onBack={() => setPick(null)} onSent={load} />
+    <Thread
+      key={open.space}
+      space={open.space}
+      label={open.name}
+      uri={open.uri}
+      backLabel="Team"
+      onBack={() => setPick(null)}
+      onSent={load}
+      fill={fill}
+    />
   )
 
   return (
@@ -215,9 +229,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
             })}
           </div>
         )}
-        {open && wide && (
-          <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl ring-1 ring-secondary">{thread}</div>
-        )}
+        {open && wide && <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl ring-1 ring-secondary">{thread}</div>}
       </section>
       <aside
         aria-label={open ? (wide ? `Claude about ${open.name}` : open.name) : 'Waiting on you'}
@@ -229,7 +241,9 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
         {open ? (
           <>
             <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
-              <p className="min-w-0 flex-1 truncate text-md font-semibold text-primary">{wide ? `Claude · ${firstName(open.name)}` : open.name}</p>
+              <p className="min-w-0 flex-1 truncate text-md font-semibold text-primary">
+                {wide ? `Claude · ${firstName(open.name)}` : open.name}
+              </p>
               {wide ? (
                 <button type="button" onClick={() => ask(open)} className={askButton}>
                   <Stars02 aria-hidden="true" className="size-4" />
