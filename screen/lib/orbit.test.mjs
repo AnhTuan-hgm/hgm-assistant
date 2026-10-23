@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { PEOPLE, RECENT_MS, SEATS, WAITING_MS, isAck, markSeen, person, readSeen, seat } from './orbit.mjs'
+import { RECENT_MS, SEATS, WAITING_MS, isAck, markSeen, person, readSeen, seat } from './orbit.mjs'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'orbit-test-'))
 after(() => fs.rmSync(root, { recursive: true, force: true }))
@@ -60,12 +60,9 @@ test('markSeen keeps one time per space and refuses anything else', () => {
   for (const [s, t] of [['../etc', at(0)], ['spaces/AAA', 'yesterday'], ['spaces/AAA', 5]]) assert.equal(markSeen(s, t), false)
 })
 
-test('seats: Dustin first, the account side, the rest by recency, the web team last; never more than PEOPLE', () => {
+test('seats: only his named people, in his order, whatever order the DMs come in', () => {
   const dm = (label) => ({ name: `spaces/${label.replace(/\W/g, '')}`, label })
-  const others = ['Pooja Murugavel', 'Makenna Moran', 'Lily Phanthavong', 'Someone Else'].map(dm) // most recent first
-  const named = [...SEATS.first, ...SEATS.last].reverse().map(dm) // in any order, mixed in
-  const seated = seat([others[0], ...named.slice(0, 5), others[1], ...named.slice(5), others[2], others[3]]).map((s) => s.label)
-  assert.equal(seated.length, PEOPLE)
-  assert.deepEqual(seated, [...SEATS.first, 'Pooja Murugavel', 'Makenna Moran', ...SEATS.last])
-  assert.deepEqual(seat([dm('Kyle Zinger'), dm('Pooja Murugavel')]).map((s) => s.label), ['Pooja Murugavel', 'Kyle Zinger'])
+  const dms = ['Makenna Moran', ...[...SEATS].reverse(), 'Lily Phanthavong'].map(dm)
+  assert.deepEqual(seat(dms).map((s) => s.label), SEATS)
+  assert.deepEqual(seat([dm('Leshan Patterson'), dm('Makenna Moran'), dm('Dustin Baker')]).map((s) => s.label), ['Dustin Baker', 'Leshan Patterson'])
 })

@@ -11,25 +11,27 @@ import { HIDDEN, listSections } from './sections.mjs'
  * counting (AnhTuan's third Loom: "when I read Kyle's message I still see number one"); the sign-in has no Google read-state
  * scope, so the screen keeps that itself, in one small file.
  */
-export const PEOPLE = 12
-
 /**
- * AnhTuan's seating (seventh Loom, 2026-10-23: "always keep Dustin up top"), clockwise from the top: Dustin, the account
- * side down the right, then whoever else wrote most recently, then the web team up the left (Leshan next to Dustin).
- * Matched on the DM's full name; someone with no DM is simply left out.
+ * AnhTuan's seating (Looms, 2026-10-23: "always keep Dustin up top", then the full list), clockwise from the top: Dustin,
+ * the account side down the right, the web team up the left with Leshan next to Dustin. Only these people, matched on
+ * the DM's full name; someone with no DM is simply left out.
  */
-export const SEATS = {
-  first: ['Dustin Baker', 'Gillian Conley', 'Alicia Morin', 'Charlotte Pickering', 'Chiara Henry', 'Ananya Arora', 'Nicole Araya'],
-  last: ['Kyle Zinger', 'Brandon Nguyen', 'Leshan Patterson'],
-}
+export const SEATS = [
+  'Dustin Baker',
+  'Gillian Conley',
+  'Alicia Morin',
+  'Charlotte Pickering',
+  'Chiara Henry',
+  'Ananya Arora',
+  'Nicole Araya',
+  'Pooja Murugavel',
+  'Kyle Zinger',
+  'Brandon Nguyen',
+  'Leshan Patterson',
+]
 
-/** His person DMs (most recent first) in seat order, PEOPLE at most: the named ones always, the rest by recency. */
-export function seat(dms) {
-  const named = [...SEATS.first, ...SEATS.last]
-  const find = (name) => dms.find((s) => s.label === name)
-  const rest = dms.filter((s) => !named.includes(s.label)).slice(0, Math.max(0, PEOPLE - named.length))
-  return [...SEATS.first.map(find), ...rest, ...SEATS.last.map(find)].filter(Boolean)
-}
+/** His person DMs in seat order. */
+export const seat = (dms) => SEATS.map((name) => dms.find((s) => s.label === name)).filter(Boolean)
 export const RECENT_MS = 15 * 60_000
 // ponytail: "waiting" is "their messages since his last one", not what they asked; Ask Claude reads the thread for that.
 export const WAITING_MS = 3 * 24 * 3600_000 // an unanswered "thanks!" from last month is not waiting
