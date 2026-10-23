@@ -544,7 +544,7 @@ export default function Page() {
               <p
                 className={cx(
                   'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md whitespace-pre-wrap orbit:text-sm',
-                  t.role === 'you' ? 'rounded-br-md bg-claude text-claude-ink' : 'rounded-bl-md bg-primary_hover text-primary',
+                  t.role === 'you' ? 'rounded-br-md bg-claude text-white' : 'rounded-bl-md bg-primary_hover text-primary',
                 )}
               >
                 {t.role === 'you' ? t.text : <Rich text={t.text} />}

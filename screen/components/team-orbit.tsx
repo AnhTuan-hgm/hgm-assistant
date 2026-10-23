@@ -50,7 +50,7 @@ function askUrl(p: Person, group: Group, chat: ChatItem | null) {
 }
 
 const askButton =
-  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-claude px-3 py-1.5 text-sm font-semibold text-claude-ink outline-focus-ring hover:bg-claude/90 focus-visible:outline-2'
+  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-claude px-3 py-1.5 text-sm font-semibold text-white outline-focus-ring hover:bg-claude/90 focus-visible:outline-2'
 
 // Tailwind's lg: a wide screen has room for the Claude chat under the orbit; a phone opens it as its own page.
 const WIDE = '(min-width: 64rem)'
