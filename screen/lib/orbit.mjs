@@ -1,10 +1,15 @@
-import { listMessages, listSpaces } from './gchat.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { SPACE, listMessages, listSpaces } from './gchat.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 
 /**
  * The TEAM group's orbit (AnhTuan's Loom, 2026-10-23): him in the middle, the people he has direct messages with around
  * him. Whoever wrote last and has not had an answer is waiting on him; whoever wrote in the last 15 minutes shows bigger.
- * Read only, from the same Chat API calls as the Chat view.
+ * Read only, from the same Chat API calls as the Chat view. Opening a person marks what they sent as seen, so it stops
+ * counting (AnhTuan's third Loom: "when I read Kyle's message I still see number one"); the sign-in has no Google read-state
+ * scope, so the screen keeps that itself, in one small file.
  */
 export const PEOPLE = 12
 export const RECENT_MS = 15 * 60_000
@@ -20,19 +25,43 @@ export function isAck(text) {
   return Boolean(text.trim()) && words.length <= 6 && words.every((w) => ACK.test(w))
 }
 
-/** One person, from their DM space and its latest messages (oldest first). */
-export function person(space, messages, now = Date.now()) {
+/** Read per call so tests can point it elsewhere. Space id -> the time of the last message he has seen there. */
+const seenFile = () => process.env.ORBIT_SEEN_FILE ?? path.join(os.homedir(), '.hgm-screen', 'orbit-seen.json')
+
+export function readSeen() {
+  try {
+    const seen = JSON.parse(fs.readFileSync(seenFile(), 'utf8'))
+    return seen && typeof seen === 'object' ? seen : {}
+  } catch {
+    return {}
+  }
+}
+
+/** He opened this person: what they sent up to `time` is seen. Temp file then rename, like groups.mjs. False for bad input. */
+export function markSeen(space, time) {
+  if (typeof space !== 'string' || !SPACE.test(space) || typeof time !== 'string' || Number.isNaN(Date.parse(time))) return false
+  const seen = { ...readSeen(), [space]: time }
+  fs.mkdirSync(path.dirname(seenFile()), { recursive: true, mode: 0o700 })
+  const tmp = `${seenFile()}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(seen), { mode: 0o600 })
+  fs.renameSync(tmp, seenFile())
+  return true
+}
+
+/** One person, from their DM space, its latest messages (oldest first) and when he last saw it. */
+export function person(space, messages, now = Date.now(), seen = '') {
   const since = messages.slice(messages.findLastIndex((m) => m.sender.me) + 1)
   const last = since.at(-1)
   const closed = Boolean(last && isAck(last.text)) // they had the last word, and it was "thanks"
-  const waiting = closed ? [] : since.filter((m) => now - Date.parse(m.time) < WAITING_MS && !isAck(m.text))
+  const fresh = (m) => now - Date.parse(m.time) < WAITING_MS && !isAck(m.text) && !(seen && Date.parse(m.time) <= Date.parse(seen))
+  const waiting = closed ? [] : since.filter(fresh)
   return {
     space: space.name,
     name: space.label,
     avatar: space.avatars?.[0] ?? null,
     uri: space.uri,
     last: last?.time ?? space.last,
-    waiting: waiting.map((m) => m.text || 'Sent a file'),
+    waiting: waiting.map((m) => ({ text: m.text || 'Sent a file', time: m.time })),
     recent: Boolean(last && now - Date.parse(last.time) < RECENT_MS),
   }
 }
@@ -44,5 +73,6 @@ export async function teamOrbit() {
   const dms = (await listSpaces()).filter((s) => s.kind === 'dm' && s.label !== 'Direct message' && !hidden.has(s.name)).slice(0, PEOPLE)
   const threads = await Promise.all(dms.map((s) => listMessages(s.name, 10).catch(() => [])))
   const me = threads.flat().find((m) => m.sender.me)?.sender
-  return { me: me ? { name: me.name, avatar: me.avatar } : null, people: dms.map((s, i) => person(s, threads[i])) }
+  const seen = readSeen()
+  return { me: me ? { name: me.name, avatar: me.avatar } : null, people: dms.map((s, i) => person(s, threads[i], Date.now(), seen[s.name])) }
 }

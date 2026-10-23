@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- people's photos come from Google; next/image would fetch them again through
    its optimizer */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Stars02 } from '@untitledui/icons'
 import { Thread } from '@/components/gchat-thread'
 import { cx } from '@/lib/cx'
@@ -10,12 +10,18 @@ import { ORBIT_FRAME, inTab, toRow, type ToRow } from '@/lib/frame'
 import { ago, announce, send, type ChatItem, type Group } from '@/lib/use-library'
 
 /** lib/orbit.mjs person(). */
-type Person = { space: string; name: string; avatar: string | null; uri: string | null; last: string; waiting: string[]; recent: boolean }
+type Person = {
+  space: string
+  name: string
+  avatar: string | null
+  uri: string | null
+  last: string
+  waiting: { text: string; time: string }[]
+  recent: boolean
+}
 type Orbit = { me: { name: string; avatar: string | null } | null; people: Person[] }
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
-/** The TEAM group gets the orbit (AnhTuan's Loom, 2026-10-23); every other group keeps its chat list. */
-export const isTeam = (label: string) => /\bteam\b/i.test(label.replace(/_/g, ' '))
 
 function Face({ src, name, className }: { src: string | null; name: string; className: string }) {
   return src ? (
@@ -62,9 +68,10 @@ const useWide = () =>
 
 /**
  * AnhTuan in the middle and the people he has DMs with around him. Whoever is waiting on an answer gets a red ring and
- * a count; whoever wrote in the last 15 minutes is bigger. A person opens their Google Chat on the right and, on a wide
- * screen, their Claude chat under the orbit (AnhTuan's second Loom, 2026-10-23), with Ask Claude; his own photo brings
- * back the list of everyone waiting.
+ * a count; whoever wrote in the last 15 minutes is bigger. Opening a person marks what they sent as seen. On a wide
+ * screen their Google Chat sits under the orbit and their Claude chat on the right (AnhTuan's Looms, 2026-10-23: "I want
+ * to know more about what it is on this side"); a phone shows the Google Chat with Ask Claude as its own page. His own
+ * photo brings back the list of everyone waiting.
  */
 export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] }) {
   const [orbit, setOrbit] = useState<Orbit | null>(null)
@@ -76,16 +83,19 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   const frameRef = useRef<HTMLIFrameElement>(null)
   const wide = useWide()
 
-  // Again each minute, like the Chat view's list.
-  useEffect(() => {
-    const load = () =>
+  // Again each minute, like the Chat view's list, and at once after he opens someone or replies.
+  const load = useCallback(
+    () =>
       fetch('/api/gchat/team')
         .then((r) => r.json().then((j) => (r.ok ? (setOrbit(j), setError('')) : setError(j.error ?? 'Could not load Google Chat.'))))
-        .catch(() => setError('Could not reach the server.'))
+        .catch(() => setError('Could not reach the server.')),
+    [],
+  )
+  useEffect(() => {
     load()
     const id = setInterval(load, 60_000)
     return () => clearInterval(id)
-  }, [])
+  }, [load])
 
   const people = orbit?.people ?? []
   const waiting = people.filter((p) => p.waiting.length).sort((a, b) => b.last.localeCompare(a.last))
@@ -95,6 +105,13 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
     const chat = chatFor(p, chats)
     setPick(p.space)
     setFrame((f) => ({ src: chat ? `/?chat=${chat.id}` : null, n: f.n + 1, fresh: false }))
+    const seen = p.waiting.at(-1)?.time
+    if (!seen) return
+    // Read: the count goes now, and the server remembers it for the next load.
+    setOrbit((o) => o && { ...o, people: o.people.map((x) => (x.space === p.space ? { ...x, waiting: [] } : x)) })
+    send('/api/gchat/team', 'POST', { space: p.space, time: seen })
+      .catch(() => {})
+      .finally(load)
   }
   const ask = (p: Person) => {
     const chat = chatFor(p, chats)
@@ -121,8 +138,13 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
     return () => window.removeEventListener('message', listen)
   }, [frame.fresh, open])
 
+  const thread = open && (
+    <Thread key={open.space} space={open.space} label={open.name} uri={open.uri} backLabel="Team" onBack={() => setPick(null)} onSent={load} />
+  )
+
   return (
-    // A phone shows the orbit with the waiting list under it, or one person's chat; a wide screen shows the two side by side.
+    // A phone shows the orbit with the waiting list under it, or one person's Google Chat; a wide screen shows the orbit
+    // over the Google Chat on the left and Claude on the right.
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <section
         aria-label="Team"
@@ -194,8 +216,35 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
           </div>
         )}
         {open && wide && (
-          <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl ring-1 ring-secondary">
-            {frame.src ? (
+          <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl ring-1 ring-secondary">{thread}</div>
+        )}
+      </section>
+      <aside
+        aria-label={open ? (wide ? `Claude about ${open.name}` : open.name) : 'Waiting on you'}
+        className={cx(
+          'w-full min-w-0 flex-col border-secondary lg:flex lg:min-h-0 lg:shrink-0 lg:border-l',
+          open ? 'flex min-h-0 flex-1 lg:w-1/2' : 'flex border-t lg:w-110 lg:border-t-0',
+        )}
+      >
+        {open ? (
+          <>
+            <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
+              <p className="min-w-0 flex-1 truncate text-md font-semibold text-primary">{wide ? `Claude · ${firstName(open.name)}` : open.name}</p>
+              {wide ? (
+                <button type="button" onClick={() => ask(open)} className={askButton}>
+                  <Stars02 aria-hidden="true" className="size-4" />
+                  Ask Claude
+                </button>
+              ) : (
+                <a href={askUrl(open, group, chatFor(open, chats))} className={askButton}>
+                  <Stars02 aria-hidden="true" className="size-4" />
+                  Ask Claude
+                </a>
+              )}
+            </div>
+            {!wide ? (
+              thread
+            ) : frame.src ? (
               <iframe
                 key={frame.n}
                 ref={frameRef}
@@ -209,37 +258,6 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                 No Claude chat with {firstName(open.name)} yet. Ask Claude starts one here, in this group.
               </p>
             )}
-          </div>
-        )}
-      </section>
-      <aside
-        aria-label={open ? open.name : 'Waiting on you'}
-        className={cx(
-          'w-full min-w-0 flex-col border-secondary lg:flex lg:min-h-0 lg:w-110 lg:shrink-0 lg:border-l',
-          open ? 'flex min-h-0 flex-1' : 'flex border-t lg:border-t-0',
-        )}
-      >
-        {open ? (
-          <>
-            <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
-              <p className="min-w-0 flex-1 text-sm text-tertiary">
-                {open.waiting.length
-                  ? `${open.waiting.length} ${open.waiting.length === 1 ? 'message' : 'messages'} waiting on you`
-                  : 'Nothing waiting on you'}
-              </p>
-              {wide ? (
-                <button type="button" onClick={() => ask(open)} className={askButton}>
-                  <Stars02 aria-hidden="true" className="size-4" />
-                  Ask Claude
-                </button>
-              ) : (
-                <a href={askUrl(open, group, chatFor(open, chats))} className={askButton}>
-                  <Stars02 aria-hidden="true" className="size-4" />
-                  Ask Claude
-                </a>
-              )}
-            </div>
-            <Thread key={open.space} space={open.space} label={open.name} uri={open.uri} backLabel="Team" onBack={() => setPick(null)} />
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
@@ -259,7 +277,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">{p.name}</span>
                         <span className="shrink-0 text-xs text-tertiary">{ago(p.last)}</span>
                       </span>
-                      <span className="mt-0.5 line-clamp-2 text-sm text-secondary">{p.waiting.at(-1)}</span>
+                      <span className="mt-0.5 line-clamp-2 text-sm text-secondary">{p.waiting.at(-1)?.text}</span>
                     </span>
                   </button>
                 </li>

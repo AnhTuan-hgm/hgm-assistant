@@ -3,15 +3,15 @@
 import { useParams, useRouter } from 'next/navigation'
 import { Plus, Star01 } from '@untitledui/icons'
 import { ChatList } from '@/components/chat-list'
-import { GroupIcon, groupLabel } from '@/components/group-icon'
+import { GroupIcon, groupLabel, isTeam } from '@/components/group-icon'
 import { GroupMenu } from '@/components/group-menu'
-import { TeamOrbit, isTeam } from '@/components/team-orbit'
+import { TeamOrbit } from '@/components/team-orbit'
 import { cx } from '@/lib/cx'
 import { chatsOf, useLibrary } from '@/lib/use-library'
 
 /**
  * One group's chats, newest first, like opening a Figma folder. Starts no brain: a row opens its chat. The TEAM group
- * shows the people orbit instead (components/team-orbit.tsx); its chats stay in the sidebar.
+ * shows the people orbit instead (components/team-orbit.tsx); its chats are reached from there and from Recents.
  */
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>()

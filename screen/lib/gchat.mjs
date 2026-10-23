@@ -6,7 +6,8 @@ import { MAX_TEXT } from './proposal.mjs'
 /**
  * Google Chat for the screen's Send button: straight REST calls, no AI and no MCP in between, so a message goes out
  * exactly as shown. It uses the sign-in the local google-chat server (workspace-mcp) already saved, whose scopes
- * include chat.messages. Only messages.create is ever called: no edits, no reactions, no threads.
+ * include chat.messages. Only messages.create is ever called, and reactions.create when AnhTuan taps an emoji under a
+ * message (2026-10-23): no edits, no deletes, no threads.
  */
 const CHAT = 'https://chat.googleapis.com/v1/'
 const PEOPLE = 'https://people.googleapis.com/v1/'
@@ -140,7 +141,20 @@ export async function listMessages(space, size = 50) {
       type: a.contentType ?? '',
       media: Boolean(a.attachmentDataRef?.resourceName), // a Drive file has none: it opens in Google Chat
     })),
+    // A custom emoji has no unicode; it shows as its count only in Google Chat.
+    reactions: (m.emojiReactionSummaries ?? []).flatMap((r) => (r.emoji?.unicode ? [{ emoji: r.emoji.unicode, count: r.reactionCount ?? 1 }] : [])),
   }))
+}
+
+/** The emoji under each message in the screen, the only ones it can add. */
+export const REACTIONS = ['👍', '❤️', '😂', '🎉', '🙏', '👀']
+
+/** AnhTuan's own tap on an emoji under a message: one reaction, as him. Never called by the brain. */
+export async function react(message, emoji) {
+  if (typeof message !== 'string' || !MESSAGE.test(message)) throw new Error(`not a Chat message id: ${message}`)
+  if (!REACTIONS.includes(emoji)) throw new Error(`not one of the screen's emoji: ${emoji}`)
+  if (process.env.GCHAT_DRY_RUN === '1') return console.log(`[gchat] dry run: would react ${emoji} to ${message}`)
+  await google(`${CHAT}${message}/reactions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ emoji: { unicode: emoji } }) })
 }
 
 /** One attachment's bytes (an uploaded file, not a Drive link), or null when it has none to download. */

@@ -3,9 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- avatars come from Google and images from /api/gchat/attachment behind the
    guard; next/image would fetch both again through its optimizer */
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, File04, LinkExternal01, Paperclip, Send01, VideoRecorder } from '@untitledui/icons'
+import { ArrowLeft, File04, LinkExternal01, Microphone01, Paperclip, Send01, StopCircle, VideoRecorder } from '@untitledui/icons'
 import { Tray, useUploads } from '@/components/attachments'
 import { cx } from '@/lib/cx'
+import { Recognizer } from '@/lib/recognizer'
 
 type Msg = {
   name: string
@@ -13,26 +14,35 @@ type Msg = {
   text: string
   time: string
   attachments: { index: number; name: string; type: string; media: boolean }[]
+  reactions: { emoji: string; count: number }[]
 }
+
+const EMOJI = ['👍', '❤️', '😂', '🎉', '🙏', '👀'] // lib/gchat.mjs REACTIONS (that file reads the disk, so the page cannot import it)
 
 const time = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const tool =
   'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2'
 const media = (m: Msg, i: number) => `/api/gchat/attachment?message=${encodeURIComponent(m.name)}&index=${i}`
 
-/** One space (the Chat view, the TEAM orbit): its latest messages (checked again every 10 seconds) and the reply box. */
+/**
+ * One space (the Chat view, the TEAM orbit): its latest messages (checked again every 10 seconds) and the reply box. A
+ * message shows its reactions, and his tap on an emoji under it adds his (AnhTuan's Loom, 2026-10-23); the mic beside
+ * the box types what he says into it, for him to read before Send. `onSent` lets the orbit recount at once.
+ */
 export function Thread({
   space,
   label,
   uri,
   onBack,
   backLabel = 'All spaces',
+  onSent,
 }: {
   space: string
   label: string
   uri: string | null
   onBack: () => void
   backLabel?: string
+  onSent?: () => void
 }) {
   const [msgs, setMsgs] = useState<Msg[] | null>(null)
   const [error, setError] = useState('')
@@ -46,6 +56,8 @@ export function Thread({
   const request = useRef(crypto.randomUUID()) // kept until a send works, so a retry cannot post twice
   const end = useRef<HTMLDivElement>(null)
   const stick = useRef(true) // at the bottom: images that load late keep it there (they grow the list after the scroll)
+  const mic = useRef<Recognizer | null>(null)
+  const [hearing, setHearing] = useState<'' | 'on' | 'typing'>('') // recording, then Whisper writing it out
 
   const load = () =>
     fetch(`/api/gchat/messages?space=${encodeURIComponent(space)}`)
@@ -83,11 +95,46 @@ export function Thread({
       setTray([])
       setNote('')
       load()
+      onSent?.()
     } catch {
       setNote('Could not reach the server. Try again.')
     } finally {
       setSending(false)
     }
+  }
+
+  // Press to talk, press again to stop: the words join the draft, nothing is sent.
+  const talk = () => {
+    if (mic.current) return mic.current.stop()
+    setNote('')
+    setHearing('on')
+    mic.current = new Recognizer({
+      onInterim: (t) => t && setHearing('typing'),
+      onFinal: (text) => {
+        mic.current = null
+        setHearing('')
+        if (text) setDraft((d) => (d.trim() ? `${d.trimEnd()} ${text}` : text))
+        box.current?.focus()
+      },
+      onError: (m) => {
+        mic.current = null
+        setHearing('')
+        setNote(m === 'not-allowed' ? 'Microphone blocked. Allow it in Chrome and try again.' : `Could not hear that: ${m}`)
+      },
+    })
+    void mic.current.start()
+  }
+  useEffect(() => () => mic.current?.stop(), [])
+
+  // One tap, one reaction as him; the list shows Google's count once it comes back.
+  const react = async (m: Msg, emoji: string) => {
+    const r = await fetch('/api/gchat/react', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: m.name, emoji }),
+    }).catch(() => null)
+    if (!r?.ok) setNote((await r?.json().catch(() => null))?.error ?? 'Could not add that reaction. Try again.')
+    else load()
   }
 
   // Google Chat's "Send a Meet link": a new meeting's link goes into the reply box; Send posts it like any text.
@@ -185,15 +232,44 @@ export function Thread({
                 ),
               )
               const bubble = 'max-w-[80%] rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap'
+              // Its reactions, and over it on hover or keyboard focus the emoji he can add, like Google Chat's own bar.
+              const reactions = (
+                <>
+                  {m.reactions.length > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {m.reactions.map((r) => (
+                        <span key={r.emoji} className="rounded-full bg-primary_hover px-2 py-0.5 text-xs text-secondary">
+                          {r.emoji} {r.count}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="pointer-events-none absolute -top-4 right-0 z-10 flex gap-0.5 rounded-lg bg-secondary p-0.5 opacity-0 shadow-lg ring-1 ring-secondary transition-opacity duration-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+                    {EMOJI.map((e) => (
+                      <button
+                        key={e}
+                        type="button"
+                        aria-label={`React with ${e}`}
+                        title={`React with ${e}`}
+                        onClick={() => react(m, e)}
+                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-sm outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                      >
+                        {e}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )
               // His own messages on the right in blue, everyone else's on the left (AnhTuan, 2026-10-16).
               return m.sender.me ? (
-                <li key={m.name} className={cx('flex flex-col items-end', first ? 'mt-4' : 'mt-1')}>
+                <li key={m.name} className={cx('group/msg relative flex flex-col items-end', first ? 'mt-4' : 'mt-1')}>
                   {first && <p className="mb-1 text-xs text-quaternary">{time(m.time)}</p>}
                   {m.text && <p className={cx(bubble, 'rounded-br-md bg-brand-solid text-white')}>{m.text}</p>}
                   {files}
+                  {reactions}
                 </li>
               ) : (
-                <li key={m.name} className={cx('flex gap-3', first ? 'mt-4' : 'mt-1')}>
+                <li key={m.name} className={cx('group/msg relative flex gap-3', first ? 'mt-4' : 'mt-1')}>
                   {!first ? (
                     <span aria-hidden="true" className="w-8 shrink-0" />
                   ) : m.sender.avatar ? (
@@ -215,6 +291,7 @@ export function Thread({
                     )}
                     {m.text && <p className={cx(bubble, 'rounded-bl-md bg-primary_hover text-primary')}>{m.text}</p>}
                     {files}
+                    {reactions}
                   </div>
                 </li>
               )
@@ -238,7 +315,10 @@ export function Thread({
           )}
           <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
           <div
-            className={cx('flex items-end gap-1 rounded-xl bg-primary_hover p-2 focus-within:ring-2 focus-within:ring-brand', dropping && 'ring-2 ring-brand')}
+            className={cx(
+              'flex items-end gap-1 rounded-xl bg-primary_hover p-2 focus-within:ring-2 focus-within:ring-brand',
+              dropping && 'ring-2 ring-brand',
+            )}
           >
             <button type="button" aria-label="Attach a file" title="Attach a file" onClick={() => pick.current?.click()} className={tool}>
               <Paperclip aria-hidden="true" className="size-4" />
@@ -275,6 +355,25 @@ export function Thread({
               placeholder={`Message ${label || 'this space'}. Enter sends, Shift+Enter for a new line.`}
               className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-primary outline-hidden placeholder:text-tertiary"
             />
+            <button
+              type="button"
+              aria-label={hearing === 'on' ? 'Stop and type what I said' : hearing ? 'Writing it out' : 'Say it'}
+              title={hearing === 'on' ? 'Stop and type what I said' : hearing ? 'Writing it out…' : 'Say it: press, talk, press again'}
+              aria-pressed={hearing === 'on'}
+              disabled={hearing === 'typing'}
+              onClick={talk}
+              className={cx(
+                tool,
+                hearing === 'on' && 'bg-error-solid text-white hover:bg-error-solid_hover hover:text-white',
+                'disabled:opacity-40',
+              )}
+            >
+              {hearing === 'on' ? (
+                <StopCircle aria-hidden="true" className="size-4" />
+              ) : (
+                <Microphone01 aria-hidden="true" className="size-4" />
+              )}
+            </button>
             <button type="button" aria-label="Add a Google Meet link" title="Add a Google Meet link" onClick={meet} className={tool}>
               <VideoRecorder aria-hidden="true" className="size-4" />
             </button>
