@@ -83,6 +83,7 @@ export default function Page() {
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
   const [turns, setTurns] = useState<Turn[]>([])
   const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
+  const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
   const [draft, setDraft] = useState('')
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
@@ -127,7 +128,9 @@ export default function Page() {
     }
     seen()
     document.addEventListener('visibilitychange', seen)
-    const offRow = fromRow(({ active }) => {
+    const offRow = fromRow((m) => {
+      if (m.type === 'hgm-play') return play.current()
+      const active = m.active
       const was = rowFront.current
       rowFront.current = active
       if (!active) speaker.current?.stop()
@@ -386,6 +389,20 @@ export default function Page() {
     void recognizer.current.start()
   }, [voiceOk, status, session, send])
 
+  // Pause and Play while a reply speaks; when idle, Play reads the last reply again (new TTS credits).
+  const playPause = () => {
+    if (status === 'speaking') return paused ? speaker.current?.resume() : speaker.current?.pause()
+    if (status !== 'idle' || !lastReply) return
+    claim.current() // replayed here, so the other screen pages stay quiet
+    speaker.current?.push(lastReply)
+    speaker.current?.flush()
+  }
+  // The TEAM orbit hides this page's Play button and shows its own: it presses this one and follows the voice's state.
+  useEffect(() => {
+    play.current = playPause
+  })
+  useEffect(() => toRow({ type: 'hgm-voice', status, paused, canPlay: Boolean(lastReply) }), [status, paused, lastReply])
+
   const stopListening = useCallback(() => {
     recognizer.current?.stop()
   }, [])
@@ -486,12 +503,7 @@ export default function Page() {
           <button
             type="button"
             disabled={status !== 'speaking' && (status !== 'idle' || !lastReply)}
-            onClick={() => {
-              if (status === 'speaking') return paused ? speaker.current?.resume() : speaker.current?.pause()
-              claim.current() // replayed here, so the other screen pages stay quiet
-              speaker.current?.push(lastReply)
-              speaker.current?.flush()
-            }}
+            onClick={playPause}
             className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
           >
             {status === 'speaking' && !paused ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}

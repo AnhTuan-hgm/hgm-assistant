@@ -193,16 +193,18 @@ export function Thread({
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
         </button>
-        <h2 className="min-w-0 flex-1 truncate text-md font-semibold text-primary">{label || 'Google Chat'}</h2>
+        <h2 className="min-w-0 truncate text-md font-semibold text-primary">{label || 'Google Chat'}</h2>
+        {/* Just the icon, beside the name (AnhTuan's Loom, 2026-10-23: "I don't want the button, just this icon"). */}
         {uri && (
           <a
             href={uri}
             target="_blank"
             rel="noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+            aria-label="Open in Google Chat"
+            title="Open in Google Chat"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
           >
             <LinkExternal01 aria-hidden="true" className="size-4" />
-            Open in Google Chat
           </a>
         )}
       </header>

@@ -3,10 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- people's photos come from Google; next/image would fetch them again through
    its optimizer */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Stars02 } from '@untitledui/icons'
+import { PauseCircle, PlayCircle, Stars02 } from '@untitledui/icons'
 import { Thread } from '@/components/gchat-thread'
 import { cx } from '@/lib/cx'
-import { ORBIT_FRAME, inTab, toRow, type ToRow } from '@/lib/frame'
+import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, announce, send, type ChatItem, type Group } from '@/lib/use-library'
 
 /** lib/orbit.mjs person(). */
@@ -83,6 +83,8 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [fill, setFill] = useState<{ text: string; n: number } | null>(null) // Claude's draft, into the reply box
   const [busy, setBusy] = useState(false) // Claude in the frame is answering (AnhTuan's Loom: "show something, you working")
+  // The frame's voice, for Play/Pause beside the panel's title (AnhTuan's Loom: "the play and pause button right here").
+  const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
   const wide = useWide()
 
   // Again each minute, like the Chat view's list, and at once after he opens someone or replies.
@@ -108,6 +110,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
     setPick(p.space)
     setFill(null)
     setBusy(false)
+    setVoice({ status: 'idle', paused: false, canPlay: false })
     setFrame((f) => ({ src: chat ? `/?chat=${chat.id}` : null, n: f.n + 1, fresh: false }))
     const seen = p.waiting.at(-1)?.time
     if (!seen) return
@@ -134,6 +137,8 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
         send('/api/chats', 'PATCH', { id: m.chat, title: firstName(open.name) })
           .catch(() => {})
           .finally(announce)
+      } else if (m?.type === 'hgm-voice') {
+        setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
       } else if (m?.type === 'hgm-busy') {
         setBusy(m.busy)
       } else if (m?.type === 'hgm-draft' && m.space === open?.space) {
@@ -246,9 +251,28 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
         {open ? (
           <>
             <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
-              <p className="min-w-0 flex-1 truncate text-md font-semibold text-primary">
-                {wide ? `Claude · ${firstName(open.name)}` : open.name}
-              </p>
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <p className="min-w-0 truncate text-md font-semibold text-primary">
+                  {wide ? `Claude · ${firstName(open.name)}` : open.name}
+                </p>
+                {wide && (
+                  <button
+                    type="button"
+                    disabled={voice.status !== 'speaking' && (voice.status !== 'idle' || !voice.canPlay)}
+                    onClick={() =>
+                      frameRef.current?.contentWindow?.postMessage({ type: 'hgm-play' } satisfies ToTab, window.location.origin)
+                    }
+                    className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
+                  >
+                    {voice.status === 'speaking' && !voice.paused ? (
+                      <PauseCircle aria-hidden="true" className="size-5" />
+                    ) : (
+                      <PlayCircle aria-hidden="true" className="size-5" />
+                    )}
+                    {voice.status === 'speaking' && !voice.paused ? 'Pause' : 'Play'}
+                  </button>
+                )}
+              </div>
               {wide && busy && (
                 <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
                   <span aria-hidden="true" className="size-2 rounded-full bg-brand-solid motion-safe:animate-pulse" />
