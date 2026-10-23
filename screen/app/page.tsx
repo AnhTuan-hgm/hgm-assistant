@@ -84,6 +84,8 @@ export default function Page() {
   const [turns, setTurns] = useState<Turn[]>([])
   const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
   const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
+  const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
+  const lastIndex = turns.findLastIndex((t) => t.role === 'assistant' && t.text)
   const [draft, setDraft] = useState('')
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
@@ -150,7 +152,10 @@ export default function Page() {
     speaker.current = new Speaker({
       onStart: () => setStatus(keepListening('speaking')),
       // Between spoken chunks the brain may still be at work (tools): that is "thinking", not idle.
-      onEnd: () => setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle')),
+      onEnd: () => {
+        setPlaying(null)
+        setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle'))
+      },
       onPause: setPaused,
     })
     // `?chat=<id>` reopens a saved chat; no id starts a new one.
@@ -397,6 +402,15 @@ export default function Page() {
     speaker.current?.push(lastReply)
     speaker.current?.flush()
   }
+  // One reply's own Play (the orbit's chat view): pause or resume it while it speaks, else read it from the start.
+  const playTurn = (i: number, text: string) => {
+    if (status === 'speaking' && (playing ?? lastIndex) === i) return paused ? speaker.current?.resume() : speaker.current?.pause()
+    speaker.current?.stop()
+    claim.current()
+    setPlaying(i)
+    speaker.current?.push(text)
+    speaker.current?.flush()
+  }
   // The TEAM orbit hides this page's Play button and shows its own: it presses this one and follows the voice's state.
   useEffect(() => {
     play.current = playPause
@@ -522,12 +536,35 @@ export default function Page() {
         className="mx-auto w-full max-w-180 flex-1 overflow-y-auto px-4 md:px-8"
       >
         {turns.map((t, i) => (
-          <div key={i} className="py-3">
-            <p className="text-xs font-semibold text-quaternary">{t.role === 'you' ? 'You' : 'HGM'}</p>
+          // In the TEAM orbit the conversation reads like a chat: his lines on the right in blue, replies on the left, each
+          // reply with its own Play (AnhTuan's Loom, 2026-10-23: "improve the interface like chat").
+          <div key={i} className={cx('py-3 orbit:py-1.5', t.role === 'you' && 'orbit:flex orbit:flex-col orbit:items-end')}>
+            <p className="text-xs font-semibold text-quaternary orbit:hidden">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
-              <p className={cx('mt-1 text-md whitespace-pre-wrap', t.role === 'you' ? 'text-tertiary' : 'text-primary')}>
+              <p
+                className={cx(
+                  'mt-1 text-md whitespace-pre-wrap orbit:mt-0 orbit:w-fit orbit:max-w-[85%] orbit:rounded-2xl orbit:px-3.5 orbit:py-2 orbit:text-sm',
+                  t.role === 'you'
+                    ? 'text-tertiary orbit:rounded-br-md orbit:bg-brand-solid orbit:text-white'
+                    : 'text-primary orbit:rounded-bl-md orbit:bg-primary_hover',
+                )}
+              >
                 {t.role === 'you' ? t.text : <Rich text={t.text} />}
               </p>
+            )}
+            {t.role === 'assistant' && t.text && (
+              <button
+                type="button"
+                onClick={() => playTurn(i, t.text)}
+                className="mt-1 hidden h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 orbit:flex"
+              >
+                {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
+                  <PauseCircle aria-hidden="true" className="size-4" />
+                ) : (
+                  <PlayCircle aria-hidden="true" className="size-4" />
+                )}
+                {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
+              </button>
             )}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
             {t.proposal && ('repo' in t.proposal ? <FixCard session={session} proposal={t.proposal} /> : <DraftCard session={session} proposal={t.proposal} />)}

@@ -6,6 +6,8 @@
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:where(.dark-mode, .dark-mode *));
+/* Inside the TEAM orbit's Claude frame (components/frame-bridge.tsx adds .in-orbit): the chat looks like a chat. */
+@custom-variant orbit (&:where(.in-orbit, .in-orbit *));
 
 @utility transition-inherit-all {
   transition-property: inherit;
