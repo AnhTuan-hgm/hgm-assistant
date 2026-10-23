@@ -12,6 +12,24 @@ import { HIDDEN, listSections } from './sections.mjs'
  * scope, so the screen keeps that itself, in one small file.
  */
 export const PEOPLE = 12
+
+/**
+ * AnhTuan's seating (seventh Loom, 2026-10-23: "always keep Dustin up top"), clockwise from the top: Dustin, the account
+ * side down the right, then whoever else wrote most recently, then the web team up the left (Leshan next to Dustin).
+ * Matched on the DM's full name; someone with no DM is simply left out.
+ */
+export const SEATS = {
+  first: ['Dustin Baker', 'Gillian Conley', 'Alicia Morin', 'Charlotte Pickering', 'Chiara Henry', 'Ananya Arora', 'Nicole Araya'],
+  last: ['Kyle Zinger', 'Brandon Nguyen', 'Leshan Patterson'],
+}
+
+/** His person DMs (most recent first) in seat order, PEOPLE at most: the named ones always, the rest by recency. */
+export function seat(dms) {
+  const named = [...SEATS.first, ...SEATS.last]
+  const find = (name) => dms.find((s) => s.label === name)
+  const rest = dms.filter((s) => !named.includes(s.label)).slice(0, Math.max(0, PEOPLE - named.length))
+  return [...SEATS.first.map(find), ...rest, ...SEATS.last.map(find)].filter(Boolean)
+}
 export const RECENT_MS = 15 * 60_000
 // ponytail: "waiting" is "their messages since his last one", not what they asked; Ask Claude reads the thread for that.
 export const WAITING_MS = 3 * 24 * 3600_000 // an unanswered "thanks!" from last month is not waiting
@@ -66,11 +84,11 @@ export function person(space, messages, now = Date.now(), seen = '') {
   }
 }
 
-/** His photo and the people: his PEOPLE most recently active direct messages with a person, Hidden ones left out. */
+/** His photo and the people, seated (seat()), from his direct messages with a person, Hidden ones left out. */
 export async function teamOrbit() {
   const hidden = new Set(listSections().find((s) => s.id === HIDDEN)?.spaceIds ?? [])
   // A DM with an app (Jarvis, Ask Gemini, Google Drive) has no person in it, so listSpaces leaves its generic label.
-  const dms = (await listSpaces()).filter((s) => s.kind === 'dm' && s.label !== 'Direct message' && !hidden.has(s.name)).slice(0, PEOPLE)
+  const dms = seat((await listSpaces()).filter((s) => s.kind === 'dm' && s.label !== 'Direct message' && !hidden.has(s.name)))
   const threads = await Promise.all(dms.map((s) => listMessages(s.name, 10).catch(() => [])))
   const me = threads.flat().find((m) => m.sender.me)?.sender
   const seen = readSeen()
