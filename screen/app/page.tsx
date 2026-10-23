@@ -26,6 +26,14 @@ const LABEL: Record<Status, string> = {
 
 const CONNECTING = 'Still connecting. Try again in a moment.'
 
+// In the TEAM orbit's frame the photo and its label are hidden, so the conversation says what the voice is doing
+// (AnhTuan's Loom, 2026-10-23: "can we have something so it gives me feedback").
+const ORBIT_LABEL: Partial<Record<Status, string>> = {
+  listening: 'Listening… tap the mic again, or let go, to send',
+  thinking: 'Thinking…',
+  speaking: 'Speaking…',
+}
+
 // Outside the tab row, a reply that lands while this Chrome tab is hidden marks the tab's title until he comes back.
 const DONE = '🟢 '
 
@@ -382,6 +390,27 @@ export default function Page() {
     recognizer.current?.stop()
   }, [])
 
+  // The mic button: hold to talk, or tap once to start and again to send. A tap used to record nothing, which read as
+  // a dead mic in the orbit's frame, where the photo (tap to talk) is hidden.
+  const tapped = useRef(false) // listening from a tap: the next press stops it
+  const pressedAt = useRef(0)
+  const micDown = () => {
+    if (tapped.current && status === 'listening') {
+      tapped.current = false
+      pressedAt.current = 0
+      return stopListening()
+    }
+    tapped.current = false // a tap whose listening already ended (an error, a send) starts afresh
+    pressedAt.current = Date.now()
+    startListening()
+  }
+  const micUp = () => {
+    if (!pressedAt.current) return
+    if (Date.now() - pressedAt.current < 300) tapped.current = true // a tap: keep listening
+    else stopListening()
+    pressedAt.current = 0
+  }
+
   // Hold space to talk, release to send. Ignored in text boxes and on any link or button but the mic, where Space
   // belongs to the focused control.
   useEffect(() => {
@@ -494,8 +523,15 @@ export default function Page() {
         ))}
         {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
         {note && <p className="py-3 text-md text-tertiary italic">{note}</p>}
-        {/* The photo's "Thinking" label is hidden in the TEAM orbit's frame, so the wait shows here instead. */}
-        {!note && status === 'thinking' && <p className="orbit-only py-3 text-md text-tertiary italic">Thinking…</p>}
+        {!note && !interim && ORBIT_LABEL[status] && (
+          <p role="status" className="orbit-only py-3 text-md text-tertiary">
+            <span
+              aria-hidden="true"
+              className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-brand-solid')}
+            />
+            {ORBIT_LABEL[status]}
+          </p>
+        )}
       </div>
 
       {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge. */}
@@ -527,11 +563,11 @@ export default function Page() {
           <button
             type="button"
             data-mic=""
-            onPointerDown={startListening}
-            onPointerUp={stopListening}
-            onPointerLeave={stopListening}
+            onPointerDown={micDown}
+            onPointerUp={micUp}
+            onPointerLeave={() => !tapped.current && micUp()}
             disabled={!voiceOk}
-            aria-label="Hold to talk"
+            aria-label={status === 'listening' ? 'Stop and send' : 'Talk: hold, or tap to start and tap again to send'}
             className={cx(
               'flex size-10 shrink-0 items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50',
               status === 'listening' && 'bg-error-primary text-fg-error-primary hover:bg-error-primary hover:text-fg-error-primary',
