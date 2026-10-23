@@ -494,6 +494,8 @@ export default function Page() {
         ))}
         {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
         {note && <p className="py-3 text-md text-tertiary italic">{note}</p>}
+        {/* The photo's "Thinking" label is hidden in the TEAM orbit's frame, so the wait shows here instead. */}
+        {!note && status === 'thinking' && <p className="orbit-only py-3 text-md text-tertiary italic">Thinking…</p>}
       </div>
 
       {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge. */}
