@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
-import { Calendar, CheckCircle, Home03, MessageChatCircle, MessageSquare01, Plus, XClose } from '@untitledui/icons'
+import { Calendar, CheckCircle, Home03, MessageChatCircle, MessageSquare01, Plus, Users01, XClose } from '@untitledui/icons'
 import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
 import type { ToRow, ToTab } from '@/lib/frame'
+import { groupLabel } from '@/components/group-icon'
 import { useLibrary } from '@/lib/use-library'
 
 /**
@@ -71,7 +72,7 @@ const without = (v: Set<string>, id: string) => {
 
 export function TabsShell() {
   const saved = parse(useSyncExternalStore(subscribe, raw, () => ''))
-  const { chats } = useLibrary()
+  const { chats, groups } = useLibrary()
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({})
   const [shown, setShown] = useState<Set<string>>(() => new Set([HOME])) // tabs loaded at least once this session
   const [unread, setUnread] = useState<Set<string>>(new Set())
@@ -84,6 +85,7 @@ export function TabsShell() {
     if (t.url.startsWith('/calendar')) return 'Calendar'
     if (t.url.startsWith('/gchat')) return 'Google Chat'
     if (t.url.startsWith('/asana')) return 'Asana'
+    if (t.url.startsWith('/groups/')) return groupLabel(groups.find((g) => t.url === `/groups/${g.id}`)?.name ?? 'Group')
     const chat = chatOf(t.url)
     return chat ? chats.find((c) => c.id === chat)?.title || 'Untitled' : 'New chat'
   }
@@ -231,6 +233,8 @@ export function TabsShell() {
                 <MessageChatCircle aria-hidden="true" className="size-4" />
               ) : t.url.startsWith('/asana') ? (
                 <CheckCircle aria-hidden="true" className="size-4" />
+              ) : t.url.startsWith('/groups/') ? (
+                <Users01 aria-hidden="true" className="size-4" />
               ) : (
                 <MessageSquare01 aria-hidden="true" className="size-4" />
               )}

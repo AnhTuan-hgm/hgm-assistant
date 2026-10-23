@@ -12,6 +12,7 @@ import { MobileNavigationHeader } from '@/components/mobile-header'
 import { NavItemBase } from '@/components/nav-item'
 import { Wordmark } from '@/components/wordmark'
 import { cx } from '@/lib/cx'
+import { inTab } from '@/lib/frame'
 import { announce, chatsOf, placeChat, send, useLibrary, type ChatItem, type Group } from '@/lib/use-library'
 
 // The sidebar's width and which groups are closed are this browser's own: localStorage, read through
@@ -225,6 +226,9 @@ export function ChatSidebar() {
     const onLink = (e: MouseEvent) => e.currentTarget.contains((e.target as Element).closest('a'))
     const click = (e: MouseEvent) => {
       if (!onLink(e) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      // In the tab row the TEAM link opens its own tab (components/frame-bridge.tsx); moving this page too would take Home
+      // with it. React's handlers run before the bridge's (both sit on document), so this one has to step aside itself.
+      if (team && inTab()) return
       e.preventDefault()
       if (path !== href) router.push(href)
     }
@@ -290,7 +294,14 @@ export function ChatSidebar() {
           >
             <ChevronRight aria-hidden="true" className={cx('size-3.5 transition-transform duration-100', open && 'rotate-90')} />
           </button>
-          <NavItemBase href={href} current={path === href} leading={<GroupIcon name={g.name} color={g.color} className="mr-2" />} className="pr-9 pl-7">
+          {/* The TEAM orbit gets a tab of its own in the tab row (AnhTuan's Loom, 2026-10-23: "can it appear on a new tab"). */}
+          <NavItemBase
+            href={href}
+            current={path === href}
+            ownTab={team}
+            leading={<GroupIcon name={g.name} color={g.color} className="mr-2" />}
+            className="pr-9 pl-7"
+          >
             {label}
           </NavItemBase>
           <GroupMenu

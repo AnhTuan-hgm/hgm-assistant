@@ -30,8 +30,9 @@ export function FrameBridge() {
       const url = new URL(a.href, window.location.href)
       if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return
       const to = url.pathname + url.search
-      // Own tab, like a chat; Google Chat and Asana keep one tab whatever they show.
-      if (['/', '/calendar', '/gchat', '/asana'].includes(url.pathname)) toRow({ type: 'hgm-open', url: ['/gchat', '/asana'].includes(url.pathname) ? url.pathname : to })
+      // Own tab, like a chat; Google Chat and Asana keep one tab whatever they show; so does a link marked data-own-tab (TEAM).
+      if (['/', '/calendar', '/gchat', '/asana'].includes(url.pathname) || a.hasAttribute('data-own-tab'))
+        toRow({ type: 'hgm-open', url: ['/gchat', '/asana'].includes(url.pathname) ? url.pathname : to })
       else if (!home) toRow({ type: 'hgm-home', url: to })
       else return // the Home tab moves between Recents and group pages itself
       e.preventDefault()

@@ -5,12 +5,12 @@ import { markSeen, teamOrbit } from '@/lib/orbit.mjs'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-/** The TEAM orbit: his photo and the people he has DMs with, who is waiting on him and who wrote just now. */
+/** The TEAM orbit: his photo and the people he has DMs with, who is waiting on him and who wrote just now. `?fresh=1` reads Chat again; without it the last read answers at once. */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   try {
-    return NextResponse.json(await teamOrbit())
+    return NextResponse.json(await teamOrbit({ fresh: new URL(req.url).searchParams.has('fresh') }))
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 424 })
   }
