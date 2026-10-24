@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { devFor } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 
 export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; ran?: string }
@@ -40,7 +41,7 @@ export function FixCard({ session, proposal }: { session: string; proposal: FixP
 
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
-      <p className="text-xs font-semibold text-quaternary">Code change</p>
+      <p className="text-xs font-semibold text-quaternary">Code change · {devFor(proposal.repo)}</p>
       <p className="mt-1 text-sm font-semibold text-primary">{proposal.repo}</p>
       <p className="mt-2 text-md whitespace-pre-wrap text-secondary">{proposal.ask}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">

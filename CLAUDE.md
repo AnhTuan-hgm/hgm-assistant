@@ -103,7 +103,7 @@ AnhTuan talks in through Wispr Flow dictation.
 `screen/` is the talking desk companion (Next.js, port 2222). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
-it to know the hub. The brain can also read the VSL repo checkout, the AI client
+it to know the hub. The brain can also read the VSL and hiddengem.media checkouts, the AI client
 sites folder (`~/Documents/Client Websites 🚀/🧠 Ai Websites 💎`; `.env*` files
 stay denied; `/fix` jobs may write there), images it
 downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
@@ -116,6 +116,21 @@ list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr cr
 merge or push to main), streamed into the chat (`screen/app/api/fix-run`). The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
 talk over it.
+
+A group whose name has the word "AI" shows AnhTuan's AI team instead of its chats
+(`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen.
+He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
+leads the developers (client websites) with Leo on his team (hgm-doc,
+hgm-assistant, hiddengem.media, VSL); Emma (communications: client Chat spaces
+in his Clients section, portal requests in Asana project 1211787699775340, his
+DMs with the HiddenGem team and the team spaces, drafts his replies) and Olivia
+(ideas, direction) report to Sophia. Each agent's job description lives in
+`AGENTS` and is both what the page shows and what the agent is told; tools and
+the Write policy are the same for all. Sophia, and Lucas
+for Leo, hand work down with a `handoff` block: the teammate answers at once in
+the same chat as a one-shot brain, at most two hops per message of his, and the
+answer reaches the manager with his next message. A handoff is never his yes to
+a change. Code changes still go through a fix card he taps.
 
 The screen server also runs the daily loop by itself (`screen/lib/loop.mjs`,
 started from `screen/instrumentation.ts`): weekdays America/Toronto, `/morning`

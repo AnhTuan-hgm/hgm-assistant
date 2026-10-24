@@ -42,5 +42,8 @@ export function GroupIcon({ name, color, className }: { name: string; color?: st
 /** A group's name without its icon emoji. */
 export const groupLabel = (name: string) => splitIcon(name).label || 'Untitled'
 
+/** The AI group shows the AI team instead of its chats (components/agent-orbit.tsx, AnhTuan's Loom, 2026-10-24). */
+export const isAgents = (label: string) => /\bai\b/i.test(label.replace(/_/g, ' '))
+
 /** The TEAM group shows the people orbit instead of its chats (components/team-orbit.tsx, AnhTuan's Loom, 2026-10-23). */
-export const isTeam = (label: string) => /\bteam\b/i.test(label.replace(/_/g, ' '))
+export const isTeam = (label: string) => !isAgents(label) && /\bteam\b/i.test(label.replace(/_/g, ' '))

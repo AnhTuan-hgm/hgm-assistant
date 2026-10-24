@@ -16,10 +16,19 @@
  *   ```
  *
  * The block is never shown or spoken; the page turns it into a card.
+ *
+ * A handoff from one AI team agent to another (lib/agents.mjs canDirect): no card and no tap, since it changes nothing.
+ * The brain asks that agent at once and their answer streams into the chat (lib/brain.mjs):
+ *
+ *   ```handoff
+ *   emma
+ *   what Sophia needs from her
+ *   ```
  */
 export const MARK = '```chat-send'
 export const FIX_MARK = '```fix-run'
-const MARKS = [MARK, FIX_MARK]
+export const HANDOFF_MARK = '```handoff'
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK]
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
 // A fix ask can be long: a detailed ask makes a better fix (AnhTuan, 2026-10-16, after a 1000 cap silently dropped a
 // card). The ask rides in one argv string to `claude -p`, so the cap only keeps it far under macOS's 1 MB ARG_MAX.
@@ -64,6 +73,10 @@ export function extractProposal(raw) {
   if (mark === FIX_MARK) {
     const ok = REPO.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'fix', repo: head, ask: body } : null }
+  }
+  if (mark === HANDOFF_MARK) {
+    const ok = /^[a-z]{1,20}$/.test(head) && body.length > 0 && body.length <= MAX_ASK
+    return { text, draft: ok ? { kind: 'handoff', agent: head, ask: body } : null }
   }
   const ok = SPACE.test(head) && body.length > 0 && body.length <= MAX_TEXT
   return { text, draft: ok ? { space: head, text: body } : null }
