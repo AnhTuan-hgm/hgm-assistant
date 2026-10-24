@@ -40,7 +40,7 @@ const chatUrl = (a: Agent, group: Group, chats: ChatItem[], fresh = false) => {
  * Lucas, Leo, Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). On a wide screen the picked agent's
  * chat sits on the right; a phone opens it as its own page.
  */
-export function AgentOrbit({ group, chats }: { group: Group; chats: ChatItem[] }) {
+export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
   const [pick, setPick] = useState<string | null>(null)
   // Set only when an agent or New chat is pressed, so a chats refresh (a new chat joining the group) cannot reload it.
@@ -65,6 +65,15 @@ export function AgentOrbit({ group, chats }: { group: Group; chats: ChatItem[] }
     setVoice({ status: 'idle', paused: false, canPlay: false })
     setFrame((f) => ({ src: chatUrl(a, group, chats, fresh), n: f.n + 1 }))
   }
+  // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
+  // his own photo still shows the whole team.
+  const greeted = useRef(false)
+  useEffect(() => {
+    if (!loaded || !wide || greeted.current) return
+    greeted.current = true
+    choose(AGENTS[0])
+  }) // every render until it has run once: loaded and wide can each come late
+
   // Agents are links, so a phone (or a middle click) opens the chat as its own page; a wide screen keeps it beside the orbit.
   const onPick = (a: Agent) => (e: MouseEvent) => {
     if (!wide || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return

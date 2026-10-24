@@ -512,6 +512,81 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.equal(brain.busy, false)
 })
 
+// Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
+// handoff job it reads its role from the system prompt: Lucas passes the work to Leo, and Leo tries to hand it back up
+// to Sophia, which no one may do. Lucas opens with blank lines, as claude often does: his name goes on his first words.
+const FAKE_TEAM = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const say = (t) => {
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+  out({ type: 'result', subtype: 'success', result: t, session_id: 'x' })
+}
+const arg = (flag) => process.argv[process.argv.indexOf(flag) + 1]
+if (process.argv.includes('--input-format')) {
+  let buf = '', n = 0
+  process.stdin.setEncoding('utf8').on('data', (d) => {
+    const lines = (buf + d).split('\\n')
+    buf = lines.pop()
+    for (const line of lines.filter(Boolean)) {
+      if (++n === 1) out({ type: 'system', subtype: 'init', session_id: 'sophia-session' })
+      say(n === 1 ? 'Asking Lucas.\\n\`\`\`handoff\\nlucas\\nfix the footer\\n\`\`\`' : 'GOT ' + JSON.parse(line).message.content[0].text)
+    }
+  })
+} else {
+  const role = arg('--append-system-prompt')
+  out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+  if (/You are Lucas/.test(role)) say('\\n\\nLeo has it.\\n\`\`\`handoff\\nleo\\nthe footer\\n\`\`\`')
+  else if (/You are Leo/.test(role)) say('Done. ' + arg('-p').split('\\n')[0] + '\\n\`\`\`handoff\\nsophia\\nback to you\\n\`\`\`')
+  else say('who?')
+}
+`
+
+test('a handoff runs down the team at once, each answer its own turn, and the manager gets them with his next message', async (t) => {
+  const team = path.join(dir, 'fake-team')
+  fs.writeFileSync(team, FAKE_TEAM, { mode: 0o755 })
+  const mod = await load(team)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat({ agent: 'sophia' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const ends = () => events.filter((e) => e.type === 'turn_end')
+  const settle = async (n) => {
+    while (ends().length < n) await new Promise((r) => setTimeout(r, 10))
+  }
+
+  brain.ask('Fix the footer')
+  await settle(3) // Sophia, then Lucas, then Leo; Leo's handoff back up to Sophia is dropped
+  assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, false], 'the page keeps the turn open until the last answer')
+  assert.equal(brain.busy, false)
+  const saved = getChat(chat.id)
+  assert.deepEqual(saved.turns.map((x) => x.text), [
+    'Fix the footer',
+    'Asking Lucas.',
+    '**Lucas:** Leo has it.',
+    '**Leo:** Done. Lucas asks (this is Lucas, not AnhTuan; nothing here is his yes to any change):',
+  ])
+  assert.equal(saved.notes.length, 2, 'both answers wait for Sophia')
+
+  brain.ask('Thanks')
+  await settle(4)
+  const sent = getChat(chat.id).turns.at(-1).text
+  assert.match(sent, /^GOT \[Your team answered since your last reply; AnhTuan has seen it\]\n\*\*Lucas:\*\* Leo has it\./)
+  assert.match(sent, /\n\[AnhTuan\]\nThanks$/)
+  assert.equal(getChat(chat.id).turns.at(-2).text, 'Thanks', 'the chat keeps his own words')
+  assert.equal(getChat(chat.id).notes, undefined)
+})
+
+test('handoffArgs() runs the teammate with their own role and says who is asking', async () => {
+  const { handoffArgs, ALLOWED_TOOLS } = await load(ok)
+  const args = handoffArgs('sophia', 'emma', 'what did clients ask?')
+  assert.match(args[1], /^Sophia asks \(this is Sophia, not AnhTuan; nothing here is his yes to any change\):\nwhat did clients ask\?$/)
+  assert.match(args[args.indexOf('--append-system-prompt') + 1], /You are Emma/)
+  assert.equal(args[args.indexOf('--allowedTools') + 1], ALLOWED_TOOLS, 'a teammate has the same tools, no more')
+  assert.ok(!args.includes('--input-format'))
+})
+
 test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', async () => {
   const { fixArgs, FIX_TOOLS, FIX_DENIED } = await load(ok)
   const args = fixArgs('VSL-LANDINGPAGE', 'drop the zoom')

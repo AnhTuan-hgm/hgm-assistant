@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, agentPrompt, devFor } from './agents.mjs'
+import { AGENTS, agentPrompt, canDirect, devFor } from './agents.mjs'
 
 test('devFor: HiddenGem own repos are Leo, any other repo is a client website and Lucas', () => {
   for (const repo of ['hgm-doc', 'hgm-assistant', 'HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Leo', repo)
@@ -15,4 +15,10 @@ test('the five agents AnhTuan named, each with a role prompt; no Clients section
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
   assert.match(agentPrompt('emma'), /no Clients section/)
   assert.equal(agentPrompt('nobody'), '')
+})
+
+test('canDirect: Sophia directs everyone, Lucas directs Leo, nobody hands work up or sideways', () => {
+  for (const to of ['lucas', 'leo', 'emma', 'olivia']) assert.ok(canDirect('sophia', to), to)
+  assert.ok(canDirect('lucas', 'leo'))
+  for (const [from, to] of [['leo', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma']]) assert.ok(!canDirect(from, to), `${from} to ${to}`)
 })

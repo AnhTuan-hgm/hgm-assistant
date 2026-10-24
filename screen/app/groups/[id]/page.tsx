@@ -52,7 +52,7 @@ export default function GroupPage() {
         )}
       </header>
       {agents ? (
-        <AgentOrbit group={group} chats={inGroup} />
+        <AgentOrbit group={group} chats={inGroup} loaded={loaded} />
       ) : team ? (
         <TeamOrbit group={group} chats={inGroup} />
       ) : (
