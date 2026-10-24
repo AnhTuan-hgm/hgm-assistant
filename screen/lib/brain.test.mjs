@@ -438,7 +438,11 @@ test('brainArgs() tells the brain how to hand over a Chat draft and that it neve
 test('an AI team chat adds its agent to the prompt and keeps the agent on the chat; an unknown one adds nothing', async (t) => {
   const mod = await load(ok)
   const sections = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-sections-')), 'sections.json')
-  fs.writeFileSync(sections, JSON.stringify([{ id: 'c', name: 'Clients', spaceIds: ['spaces/CLIENT1'] }]))
+  fs.writeFileSync(sections, JSON.stringify([
+    { id: 'c', name: 'Clients', spaceIds: ['spaces/CLIENT1'] },
+    { id: 't', name: 'Web Team', spaceIds: ['spaces/TEAM1'] },
+    { id: 'hidden', name: 'Hidden', spaceIds: ['spaces/GONE1'] },
+  ]))
   process.env.SECTIONS_FILE = sections
   t.after(() => delete process.env.SECTIONS_FILE)
   const prompt = (agent) => {
@@ -449,7 +453,9 @@ test('an AI team chat adds its agent to the prompt and keeps the agent on the ch
   assert.equal(prompt('nobody'), mod.SCREEN_PROMPT)
   assert.ok(prompt('lucas').startsWith(mod.SCREEN_PROMPT), 'the screen rules stay; the role comes after them')
   assert.match(prompt('lucas'), /You are Lucas/)
-  assert.match(prompt('emma'), /spaces\/CLIENT1/, 'Emma is told which Chat spaces are clients')
+  assert.match(prompt('emma'), /Client spaces \(his Clients section\): spaces\/CLIENT1\./, 'Emma is told which Chat spaces are clients')
+  assert.match(prompt('emma'), /Team spaces \(his other Chat sections\): spaces\/TEAM1\./, 'and which are the HiddenGem team')
+  assert.doesNotMatch(prompt('emma'), /GONE1/, 'never what he hid')
   assert.doesNotMatch(prompt('lucas'), /spaces\/CLIENT1/)
 
   const emma = mod.createBrain(null, 'emma')
