@@ -13,6 +13,11 @@ test('the five agents AnhTuan named, each with a role prompt; no Clients section
     ['Sophia', 'Lucas', 'Leo', 'Emma', 'Olivia'],
   )
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
+  for (const a of AGENTS) {
+    // The job description he reads on the page is what the agent is told.
+    for (const line of [...a.duties, ...a.never]) assert.ok(agentPrompt(a.id).includes(`- ${line}`), `${a.name}: ${line}`)
+    assert.ok(agentPrompt(a.id).includes(`You report to ${a.reportsTo}.`))
+  }
   assert.match(agentPrompt('emma'), /no Clients section/)
   assert.equal(agentPrompt('nobody'), '')
 })
