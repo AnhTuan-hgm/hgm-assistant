@@ -435,6 +435,33 @@ test('brainArgs() tells the brain how to hand over a Chat draft and that it neve
   assert.match(prompt, /never say it was sent/i)
 })
 
+test('an AI team chat adds its agent to the prompt and keeps the agent on the chat; an unknown one adds nothing', async (t) => {
+  const mod = await load(ok)
+  const sections = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-sections-')), 'sections.json')
+  fs.writeFileSync(sections, JSON.stringify([{ id: 'c', name: 'Clients', spaceIds: ['spaces/CLIENT1'] }]))
+  process.env.SECTIONS_FILE = sections
+  t.after(() => delete process.env.SECTIONS_FILE)
+  const prompt = (agent) => {
+    const args = mod.brainArgs('', agent)
+    return args[args.indexOf('--append-system-prompt') + 1]
+  }
+  assert.equal(prompt(''), mod.SCREEN_PROMPT)
+  assert.equal(prompt('nobody'), mod.SCREEN_PROMPT)
+  assert.ok(prompt('lucas').startsWith(mod.SCREEN_PROMPT), 'the screen rules stay; the role comes after them')
+  assert.match(prompt('lucas'), /You are Lucas/)
+  assert.match(prompt('emma'), /spaces\/CLIENT1/, 'Emma is told which Chat spaces are clients')
+  assert.doesNotMatch(prompt('lucas'), /spaces\/CLIENT1/)
+
+  const emma = mod.createBrain(null, 'emma')
+  assert.equal(mod.getBrain(emma.session).chat.agent, 'emma')
+  assert.equal(mod.getBrain(emma.session).chat.title, 'Emma')
+  mod.closeBrain(emma.session)
+  const plain = mod.createBrain(null, 'nobody')
+  assert.equal(mod.getBrain(plain.session).chat.agent, undefined)
+  assert.equal(mod.getBrain(plain.session).chat.title, '')
+  mod.closeBrain(plain.session)
+})
+
 test('patchLiveChats reaches a live brain, so its next save keeps a rename', async (t) => {
   const mod = await load(ok)
   const { getChat, saveChat } = await import('./chats.mjs')

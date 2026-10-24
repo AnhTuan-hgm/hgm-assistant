@@ -23,7 +23,7 @@ type Orbit = { me: { name: string; avatar: string | null } | null; people: Perso
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
-function Face({ src, name, className }: { src: string | null; name: string; className: string }) {
+export function Face({ src, name, className }: { src: string | null; name: string; className: string }) {
   return src ? (
     <img src={src} alt="" referrerPolicy="no-referrer" className={cx('rounded-full object-cover', className)} />
   ) : (
@@ -59,7 +59,7 @@ const onWide = (done: () => void) => {
   m.addEventListener('change', done)
   return () => m.removeEventListener('change', done)
 }
-const useWide = () =>
+export const useWide = () =>
   useSyncExternalStore(
     onWide,
     () => window.matchMedia(WIDE).matches,

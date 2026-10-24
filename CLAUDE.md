@@ -101,7 +101,7 @@ AnhTuan talks in through Wispr Flow dictation.
 `screen/` is the talking desk companion (Next.js, port 2222). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
-it to know the hub. The brain can also read the VSL repo checkout, the AI client
+it to know the hub. The brain can also read the VSL and hiddengem.media checkouts, the AI client
 sites folder (`~/Documents/Client Websites 🚀/🧠 Ai Websites 💎`; `.env*` files
 stay denied; `/fix` jobs may write there), images it
 downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
@@ -114,6 +114,14 @@ list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr cr
 merge or push to main), streamed into the chat (`screen/app/api/fix-run`). The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
 talk over it.
+
+A group whose name has the word "AI" shows AnhTuan's AI team instead of its chats
+(`screen/lib/agents.mjs`, 2026-10-24): Sophia (calendar, Asana), Lucas (client
+websites), Leo (hgm-doc, hgm-assistant, hiddengem.media, VSL), Emma (client
+Chat spaces in his Clients section, and portal requests in Asana project
+1211787699775340) and Olivia (ideas, direction). Each is a screen brain chat with
+its role added to the prompt; tools and the Write policy are the same for all.
+Emma hands website work to Lucas or Leo as a fix card, which runs only on his tap.
 
 The screen server also runs the daily loop by itself (`screen/lib/loop.mjs`,
 started from `screen/instrumentation.ts`): weekdays America/Toronto, `/morning`

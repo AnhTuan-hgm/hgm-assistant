@@ -158,14 +158,14 @@ export default function Page() {
       },
       onPause: setPaused,
     })
-    // `?chat=<id>` reopens a saved chat; no id starts a new one.
-    const open = (chat: string | null) =>
-      fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(chat ? { chat } : {}) })
+    // `?chat=<id>` reopens a saved chat; no id starts a new one, with `?agent=<id>` one of the AI team (lib/agents.mjs).
+    const open = (chat: string | null, agent: string | null = null) =>
+      fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(chat ? { chat } : agent ? { agent } : {}) })
     const wanted = new URLSearchParams(window.location.search).get('chat')
     // `?group=<id>` (a group's New chat): the new chat joins that group once its first reply is saved.
     let joinGroup = wanted ? null : new URLSearchParams(window.location.search).get('group')
     let joined = false // the first hello came: later ones are reconnects of this page's own stream
-    open(wanted)
+    open(wanted, new URLSearchParams(window.location.search).get('agent'))
       .then((r) => {
         if (r.status !== 404 || !wanted) return r
         // A chat that is gone, or a mistyped link: say so and start fresh at the plain address.

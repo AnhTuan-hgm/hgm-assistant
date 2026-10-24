@@ -4,10 +4,12 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { agentOf, agentPrompt } from './agents.mjs'
 import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, visibleText } from './proposal.mjs'
+import { listSections } from './sections.mjs'
 import { watchVideo } from './watch.mjs'
 
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
@@ -85,6 +87,9 @@ export const ADD_DIRS = [
   // The VSL repo, read only, so the screen can say what a fix would touch (AnhTuan, 2026-10-14). It holds no .env
   // files; a repo that does stays off this list, since the screen is reachable through the tunnel.
   path.join(os.homedir(), 'Documents/HiddenGem 💎/VSL - Landing Page/VSL-LANDINGPAGE'),
+  // hiddengem.media, read only, so Leo can say what a change there would touch (AnhTuan, 2026-10-24). It holds
+  // .env.local files; SECRET_READS keeps them out of reach, as for the AI sites below.
+  path.join(os.homedir(), 'Documents/HiddenGem 💎/hiddengem-media'),
   // The AI client sites, read only (AnhTuan, 2026-10-21). Most hold a .env.local; SECRET_READS below keeps those out of
   // reach, and the brain has no shell to cat them with.
   AI_SITES_DIR,
@@ -152,14 +157,19 @@ export const SCREEN_PROMPT = [
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
 ].join('\n')
 
-// A known chat adds --resume <claude session id>, so the brain remembers that conversation.
-export function brainArgs(resumeId = '') {
+/** His Clients section in the Chat view (lib/sections.mjs): the client spaces Emma reads. */
+const clientSpaces = () => listSections().find((s) => s.name.trim().toLowerCase() === 'clients')?.spaceIds ?? []
+
+// A known chat adds --resume <claude session id>, so the brain remembers that conversation. An AI team chat
+// (lib/agents.mjs) adds its agent's role, on every start, since a resumed session keeps no system prompt of its own.
+export function brainArgs(resumeId = '', agent = '') {
+  const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? clientSpaces() : []) : ''
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
-    '--append-system-prompt', SCREEN_PROMPT,
+    '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
@@ -208,7 +218,7 @@ export class Brain {
     const env = { ...process.env, VOICE: 'off' }
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
+    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
@@ -487,7 +497,7 @@ g.__hgmBrains ??= new Map()
  * shares it: a second brain would resume the same claude session and its saves would overwrite the first one's. The
  * turns are the live brain's, so a question still being answered is in them; the file has it only once the turn ends.
  */
-export function createBrain(chat = null) {
+export function createBrain(chat = null, agent = '') {
   if (chat) {
     for (const [id, brain] of g.__hgmBrains) {
       if (brain.chat?.id !== chat.id) continue
@@ -496,7 +506,9 @@ export function createBrain(chat = null) {
     }
   }
   const now = new Date().toISOString()
-  const record = chat ?? { id: newChatId(), title: '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [] }
+  // A new chat with an AI team agent is named after it and keeps the agent for every later start (brainArgs).
+  const a = agentOf(agent)
+  const record = chat ?? { id: newChatId(), title: a?.name ?? '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [], ...(a && { agent: a.id }) }
   const id = crypto.randomUUID()
   const brain = new Brain({ onIdle: () => closeBrain(id), chat: record })
   brain.holders = 1

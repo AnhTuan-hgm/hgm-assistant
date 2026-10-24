@@ -3,7 +3,8 @@
 import { useParams, useRouter } from 'next/navigation'
 import { Plus, Star01 } from '@untitledui/icons'
 import { ChatList } from '@/components/chat-list'
-import { GroupIcon, groupLabel, isTeam } from '@/components/group-icon'
+import { AgentOrbit } from '@/components/agent-orbit'
+import { GroupIcon, groupLabel, isAgents, isTeam } from '@/components/group-icon'
 import { GroupMenu } from '@/components/group-menu'
 import { TeamOrbit } from '@/components/team-orbit'
 import { cx } from '@/lib/cx'
@@ -11,7 +12,8 @@ import { chatsOf, useLibrary } from '@/lib/use-library'
 
 /**
  * One group's chats, newest first, like opening a Figma folder. Starts no brain: a row opens its chat. The TEAM group
- * shows the people orbit instead (components/team-orbit.tsx); its chats are reached from there and from Recents.
+ * shows the people orbit instead (components/team-orbit.tsx), and the AI group the AI team (components/agent-orbit.tsx);
+ * their chats are reached from there and from Recents.
  */
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>()
@@ -28,9 +30,10 @@ export default function GroupPage() {
   }
   const inGroup = group ? chatsOf(group, chats) : [] // the group's own order, as in the sidebar
   const team = group && isTeam(groupLabel(group.name))
+  const agents = group && isAgents(groupLabel(group.name)) // the AI team (components/agent-orbit.tsx)
 
   return (
-    <main className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !team && 'overflow-y-auto')}>
+    <main className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !team && !agents && 'overflow-y-auto')}>
       <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
         {group && (
           <>
@@ -48,7 +51,9 @@ export default function GroupPage() {
           </>
         )}
       </header>
-      {team ? (
+      {agents ? (
+        <AgentOrbit group={group} chats={inGroup} />
+      ) : team ? (
         <TeamOrbit group={group} chats={inGroup} />
       ) : (
         <div className="px-3 pb-10 md:px-7">
