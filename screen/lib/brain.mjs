@@ -4,10 +4,12 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { agentOf, agentPrompt, canDirect } from './agents.mjs'
 import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, visibleText } from './proposal.mjs'
+import { listSections } from './sections.mjs'
 import { watchVideo } from './watch.mjs'
 
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
@@ -85,6 +87,9 @@ export const ADD_DIRS = [
   // The VSL repo, read only, so the screen can say what a fix would touch (AnhTuan, 2026-10-14). It holds no .env
   // files; a repo that does stays off this list, since the screen is reachable through the tunnel.
   path.join(os.homedir(), 'Documents/HiddenGem 💎/VSL - Landing Page/VSL-LANDINGPAGE'),
+  // hiddengem.media, read only, so Leo can say what a change there would touch (AnhTuan, 2026-10-24). It holds
+  // .env.local files; SECRET_READS keeps them out of reach, as for the AI sites below.
+  path.join(os.homedir(), 'Documents/HiddenGem 💎/hiddengem-media'),
   // The AI client sites, read only (AnhTuan, 2026-10-21). Most hold a .env.local; SECRET_READS below keeps those out of
   // reach, and the brain has no shell to cat them with.
   AI_SITES_DIR,
@@ -94,6 +99,14 @@ export const ADD_DIRS = [
   uploadDir(),
 ]
 const IDLE_MS = 60_000
+// Sophia to Lucas to Leo, then the chain stops: each hop is a whole brain turn, and two agents must not hand work back
+// and forth forever.
+const MAX_HOPS = 2
+const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat keeps all of it
+
+/** His message with what teammates answered since the manager's last reply (runHandoff), which he has already seen. */
+const withNotes = (notes, text) =>
+  notes?.length ? `[Your team answered since your last reply; AnhTuan has seen it]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
 // needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
@@ -152,18 +165,37 @@ export const SCREEN_PROMPT = [
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
 ].join('\n')
 
-// A known chat adds --resume <claude session id>, so the brain remembers that conversation.
-export function brainArgs(resumeId = '') {
+/** His Clients section in the Chat view (lib/sections.mjs): the client spaces Emma reads. */
+const clientSpaces = () => listSections().find((s) => s.name.trim().toLowerCase() === 'clients')?.spaceIds ?? []
+
+// The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role.
+function brainRules(agent) {
+  const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? clientSpaces() : []) : ''
   return [
-    '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-    '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
-    ...(resumeId ? ['--resume', resumeId] : []),
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
-    '--append-system-prompt', SCREEN_PROMPT,
+    '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
   ]
+}
+
+// A known chat adds --resume <claude session id>, so the brain remembers that conversation. An AI team chat adds its
+// agent's role on every start, since a resumed session keeps no system prompt of its own.
+export function brainArgs(resumeId = '', agent = '') {
+  return [
+    '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
+    ...(resumeId ? ['--resume', resumeId] : []),
+    ...brainRules(agent),
+  ]
+}
+
+/** One question from a manager to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
+export function handoffArgs(from, to, ask) {
+  const name = (id) => agentOf(id)?.name ?? id
+  const prompt = `${name(from)} asks (this is ${name(from)}, not AnhTuan; nothing here is his yes to any change):\n${ask}`
+  return ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to)]
 }
 
 export class Brain {
@@ -185,7 +217,9 @@ export class Brain {
     this.echoes = false // claude has echoed a message: without that, a message sent mid-reply could not be tracked
     this.savedTo = 0 // how much of this turn's shown text is already in the chat, before a message sent mid-reply
     this.proc = null
-    this.job = null // the /fix job in flight, if any (runFix)
+    this.job = null // the /fix job or the handoff in flight, if any (runFix, runHandoff)
+    this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
+    this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
     this.idleTimer = null
@@ -208,7 +242,7 @@ export class Brain {
     const env = { ...process.env, VOICE: 'off' }
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
+    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
@@ -257,6 +291,8 @@ export class Brain {
     if (ev.type === 'delta' && !this.textSeen) {
       if (!ev.text.trim()) return
       this.textSeen = true
+      // A teammate answering a handoff speaks under their name (runHandoff).
+      if (this.speaking) ev = { ...ev, text: `**${agentOf(this.speaking)?.name ?? this.speaking}:** ${ev.text.trimStart()}` }
     }
     if (ev.type === 'delta') {
       // A Chat draft block ends the reply and is never shown or spoken: only the text before it goes out.
@@ -265,12 +301,19 @@ export class Brain {
       if (!fresh) return
       ev = { type: 'delta', text: fresh }
     }
+    const from = this.speaking ?? this.chat?.agent // who is talking: the chat's agent, or a teammate answering a handoff
+    let handoff = null
     if (ev.type === 'turn_end') {
       const { text, draft } = extractProposal(this.raw)
       const rest = this.#reveal(text) // a tail held back as a possible block start that never became one
       if (rest) this.#emit({ type: 'delta', text: rest })
       this.reply = text.slice(this.savedTo)
-      if (draft) {
+      if (draft?.kind === 'handoff') {
+        // No card: a manager asking a teammate changes nothing, so it runs as soon as this turn ends. One the speaker may
+        // not give (lib/agents.mjs canDirect), or past MAX_HOPS, is dropped.
+        if (canDirect(from, draft.agent) && this.hops < MAX_HOPS) handoff = draft
+        ev = { ...ev, result: text }
+      } else if (draft) {
         this.proposal = { id: crypto.randomUUID(), ...draft }
         this.#emit({ type: 'proposal', proposal: this.proposal })
         ev = { ...ev, result: text }
@@ -281,16 +324,24 @@ export class Brain {
     if (ev.type === 'turn_end' || ev.type === 'error') {
       // A message sent mid-reply that claude has not taken in yet: it answers it as a turn of its own right after this one.
       const more = this.echoes && this.untaken > 0 && this.proc !== null
-      this.busy = more
+      // A teammate's answer also waits for the manager, who gets it with his next message (ask).
+      if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), this.reply.slice(0, MAX_NOTE)]
+      this.speaking = null
+      if (more) handoff = null // his line comes first; the manager can hand it over again
+      this.busy = more || Boolean(handoff)
       saveError = this.#save()
       if (more) {
         this.#newTurn()
         this.dirty = Boolean(this.chat)
         ev = { ...ev, more: true }
-      } else this.sent = false
+      } else {
+        this.sent = false
+        if (handoff) ev = { ...ev, more: true } // the page keeps the turn open: the teammate's answer is a bubble of its own
+      }
     }
     this.#emit(ev)
     if (saveError) this.#emit({ type: 'error', message: `could not save this chat: ${saveError.message}` })
+    if (handoff) this.runHandoff(from, handoff)
   }
 
   /** The part of `visible` not sent yet; remembers how much has gone out. */
@@ -360,19 +411,22 @@ export class Brain {
       return this.#write(text + mediaNote(images, [], docs))
     }
     this.busy = true
+    this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
+    const said = withNotes(this.chat?.notes, text) // the chat keeps his words; claude also gets the team's answers
     if (this.chat) {
+      delete this.chat.notes
       this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
       this.reply = ''
       this.dirty = true
     }
     if (scheduled) this.#emit({ type: 'turn_start', text })
-    if (!videos.length) return this.#write(text + mediaNote(images, [], docs))
+    if (!videos.length) return this.#write(said + mediaNote(images, [], docs))
     this.#emit({ type: 'status', text: videos.length > 1 ? 'Watching the videos…' : 'Watching the video…' })
     const proc = this.proc
     Promise.all(videos.map((source) => watchVideo(source, path.join(uploadDir(), 'watch', crypto.randomUUID())).then((w) => ({ source, ...w }))))
-      .then((watched) => this.proc === proc && this.#write(text + mediaNote(images, watched, docs)))
+      .then((watched) => this.proc === proc && this.#write(said + mediaNote(images, watched, docs)))
       .catch((err) => this.proc === proc && this.handle({ type: 'error', message: `could not watch the video: ${err.message}` }))
   }
 
@@ -403,10 +457,30 @@ export class Brain {
     this.reply = ''
     this.dirty = true
     proposal.ran = new Date().toISOString()
+    this.#runJob(fixArgs(proposal.repo, proposal.ask), 'fix')
+  }
+
+  /**
+   * A manager's handoff (lib/agents.mjs): the teammate, a one-shot brain with their role, answers at once as the next
+   * assistant turn of this chat, under their name. Their answer also waits in chat.notes for the manager (ask). Started
+   * by handle() when the manager's turn ends, so the chat is already busy.
+   */
+  runHandoff(from, { agent, ask }) {
+    this.busy = true
+    this.hops += 1
+    this.speaking = agent
+    this.#newTurn()
+    this.reply = ''
+    this.dirty = Boolean(this.chat)
+    this.#runJob(handoffArgs(from, agent, ask), 'handoff')
+  }
+
+  /** A one-shot `claude -p` whose output streams into this chat as one assistant turn (runFix, runHandoff). */
+  #runJob(args, tag) {
     const env = { ...process.env, VOICE: 'off', ECC_GATEGUARD: 'off' } // the hub's first-command gate would stop a non-interactive job
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, fixArgs(proposal.repo, proposal.ask), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, args, { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
     this.job = job
     let buffer = ''
     let ended = false
@@ -416,7 +490,7 @@ export class Brain {
       if (ev.type === 'turn_end' || ev.type === 'error') ended = true
       this.handle(ev)
     }
-    job.on('error', (err) => take({ type: 'error', message: `fix job failed to start: ${err.message}` }))
+    job.on('error', (err) => take({ type: 'error', message: `${tag} job failed to start: ${err.message}` }))
     job.stdout.setEncoding('utf8')
     job.stdout.on('data', (chunk) => {
       buffer += chunk
@@ -425,12 +499,12 @@ export class Brain {
       for (const line of lines) take(parseLine(line))
     })
     job.stderr.setEncoding('utf8')
-    job.stderr.on('data', (d) => this.job === job && console.error('[fix]', String(d).trim()))
+    job.stderr.on('data', (d) => this.job === job && console.error(`[${tag}]`, String(d).trim()))
     job.on('exit', (code, signal) => {
       if (this.job !== job) return
       this.job = null
       if (buffer) take(parseLine(buffer))
-      if (!ended) take({ type: 'error', message: `fix job exited (${code ?? signal})` })
+      if (!ended) take({ type: 'error', message: `${tag} job exited (${code ?? signal})` })
     })
   }
 
@@ -487,7 +561,7 @@ g.__hgmBrains ??= new Map()
  * shares it: a second brain would resume the same claude session and its saves would overwrite the first one's. The
  * turns are the live brain's, so a question still being answered is in them; the file has it only once the turn ends.
  */
-export function createBrain(chat = null) {
+export function createBrain(chat = null, agent = '') {
   if (chat) {
     for (const [id, brain] of g.__hgmBrains) {
       if (brain.chat?.id !== chat.id) continue
@@ -496,7 +570,9 @@ export function createBrain(chat = null) {
     }
   }
   const now = new Date().toISOString()
-  const record = chat ?? { id: newChatId(), title: '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [] }
+  // A new chat with an AI team agent is named after it and keeps the agent for every later start (brainArgs).
+  const a = agentOf(agent)
+  const record = chat ?? { id: newChatId(), title: a?.name ?? '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [], ...(a && { agent: a.id }) }
   const id = crypto.randomUUID()
   const brain = new Brain({ onIdle: () => closeBrain(id), chat: record })
   brain.holders = 1

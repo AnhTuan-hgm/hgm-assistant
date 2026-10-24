@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Calendar, CheckCircle, ChevronRight, Clock, MessageChatCircle, Plus } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
 import { RenameDialog } from '@/components/dialogs'
-import { GroupIcon, groupLabel, isTeam } from '@/components/group-icon'
+import { GroupIcon, groupLabel, isAgents, isTeam } from '@/components/group-icon'
 import { GroupMenu } from '@/components/group-menu'
 import { dotsButton } from '@/components/menu-styles'
 import { MobileNavigationHeader } from '@/components/mobile-header'
@@ -218,7 +218,8 @@ export function ChatSidebar() {
     const href = `/groups/${g.id}`
     const label = groupLabel(g.name)
     // The TEAM group lists no chats here: its page is the orbit, which opens each person's chat (AnhTuan's Loom, 2026-10-23).
-    const team = isTeam(label)
+    // The AI group is the same with the AI team around him.
+    const team = isTeam(label) || isAgents(label)
     const open = !team && !closed.includes(g.id)
     // A plain click on the group's link goes through the router, so the sidebar stays and the second click of a
     // double-click lands here (a full load would swallow it). Group pages start no session, so that is safe. Clicks in
