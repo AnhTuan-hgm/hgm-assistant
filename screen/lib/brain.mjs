@@ -9,7 +9,7 @@ import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, visibleText } from './proposal.mjs'
-import { listSections } from './sections.mjs'
+import { HIDDEN, listSections } from './sections.mjs'
 import { watchVideo } from './watch.mjs'
 
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
@@ -165,12 +165,20 @@ export const SCREEN_PROMPT = [
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
 ].join('\n')
 
-/** His Clients section in the Chat view (lib/sections.mjs): the client spaces Emma reads. */
-const clientSpaces = () => listSections().find((s) => s.name.trim().toLowerCase() === 'clients')?.spaceIds ?? []
+/**
+ * The Chat spaces Emma reads, from his sections in the Chat view (lib/sections.mjs): his Clients section is clients, and
+ * every other section but Hidden is the HiddenGem team (AnhTuan, 2026-10-24: "Emma do communication with HiddenGem Media
+ * team as well, such as Dustin and Gillian").
+ */
+function chatSpaces() {
+  const isClients = (s) => s.name.trim().toLowerCase() === 'clients'
+  const sections = listSections().filter((s) => s.id !== HIDDEN)
+  return { clients: sections.filter(isClients).flatMap((s) => s.spaceIds), team: sections.filter((s) => !isClients(s)).flatMap((s) => s.spaceIds) }
+}
 
 // The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role.
 function brainRules(agent) {
-  const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? clientSpaces() : []) : ''
+  const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   return [
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,

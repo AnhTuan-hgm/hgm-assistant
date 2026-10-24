@@ -29,6 +29,26 @@ function Mark({ agent, className }: { agent: Agent; className: string }) {
   )
 }
 
+/** The agent's job description (lib/agents.mjs), folded: the same lines the agent is told. */
+function Job({ agent, className }: { agent: Agent; className?: string }) {
+  return (
+    <details className={cx('group text-sm text-secondary', className)}>
+      <summary className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
+        Job description
+      </summary>
+      <p className="mt-2 text-xs text-tertiary">Reports to {agent.reportsTo}</p>
+      <ul className="mt-1.5 list-disc space-y-1 pl-5">
+        {agent.duties.map((d) => (
+          <li key={d}>{d}</li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-tertiary">
+        Reads {agent.reads.join(', ')}. Never {agent.never.map((n) => n[0].toLowerCase() + n.slice(1)).join(' ')}
+      </p>
+    </details>
+  )
+}
+
 /** The agent's latest chat in this group (a new one joins at the top), else a new chat with them that joins it. */
 const chatUrl = (a: Agent, group: Group, chats: ChatItem[], fresh = false) => {
   const chat = fresh ? null : chats.find((c) => c.agent === a.id)
@@ -180,6 +200,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 New chat
               </button>
             </div>
+            <Job key={open.id} agent={open} className="border-b border-secondary px-4 py-2 md:px-6" />
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
           </>
         ) : (
@@ -202,6 +223,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                       <span className="mt-0.5 block text-sm text-secondary">{a.about}</span>
                     </span>
                   </a>
+                  {/* beside the link, not in it: a fold inside a link would open the chat instead */}
+                  <Job agent={a} className="pr-2 pb-2 pl-14" />
                 </li>
               ))}
             </ul>

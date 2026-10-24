@@ -119,10 +119,12 @@ A group whose name has the word "AI" shows AnhTuan's AI team instead of its chat
 (`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen.
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team (hgm-doc,
-hgm-assistant, hiddengem.media, VSL); Emma (client Chat spaces in his Clients
-section, portal requests in Asana project 1211787699775340) and Olivia (ideas,
-direction) report to Sophia. Each is a screen brain chat with its role added to
-the prompt; tools and the Write policy are the same for all. Sophia, and Lucas
+hgm-assistant, hiddengem.media, VSL); Emma (communications: client Chat spaces
+in his Clients section, portal requests in Asana project 1211787699775340, his
+DMs with the HiddenGem team and the team spaces, drafts his replies) and Olivia
+(ideas, direction) report to Sophia. Each agent's job description lives in
+`AGENTS` and is both what the page shows and what the agent is told; tools and
+the Write policy are the same for all. Sophia, and Lucas
 for Leo, hand work down with a `handoff` block: the teammate answers at once in
 the same chat as a one-shot brain, at most two hops per message of his, and the
 answer reaches the manager with his next message. A handoff is never his yes to
