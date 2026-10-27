@@ -460,7 +460,7 @@ test('an AI team chat adds its agent to the prompt and keeps the agent on the ch
 
   const emma = mod.createBrain(null, 'emma')
   assert.equal(mod.getBrain(emma.session).chat.agent, 'emma')
-  assert.equal(mod.getBrain(emma.session).chat.title, 'Emma')
+  assert.equal(mod.getBrain(emma.session).chat.title, '', 'named by its first message, like any chat')
   mod.closeBrain(emma.session)
   const plain = mod.createBrain(null, 'nobody')
   assert.equal(mod.getBrain(plain.session).chat.agent, undefined)
