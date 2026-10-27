@@ -584,6 +584,67 @@ test('a handoff runs down the team at once, each answer its own turn, and the ma
   assert.equal(getChat(chat.id).notes, undefined)
 })
 
+// Fake claude for a handoff that takes a moment: Sophia's chat hands the first message to Emma and echoes later ones;
+// Emma's job says part of her answer, waits, then the rest, so a line can be sent while she is answering.
+const FAKE_SLOW_HANDOFF = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const delta = (t) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+const result = (t) => out({ type: 'result', subtype: 'success', result: t, session_id: 'x' })
+if (process.argv.includes('--input-format')) {
+  let buf = '', n = 0
+  process.stdin.setEncoding('utf8').on('data', (d) => {
+    const lines = (buf + d).split('\\n')
+    buf = lines.pop()
+    for (const line of lines.filter(Boolean)) {
+      if (++n === 1) out({ type: 'system', subtype: 'init', session_id: 'sophia-session' })
+      const t = n === 1 ? 'Asking Emma.\\n\`\`\`handoff\\nemma\\ncheck clients\\n\`\`\`' : 'GOT ' + JSON.parse(line).message.content[0].text
+      delta(t)
+      result(t)
+    }
+  })
+} else {
+  out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+  delta('Two asks.')
+  setTimeout(() => {
+    delta(' Both with Kyle.')
+    result('Two asks. Both with Kyle.')
+  }, 400)
+}
+`
+
+test('a line sent while a teammate answers a handoff is held, then goes to the manager with their answer', async (t) => {
+  const slow = path.join(dir, 'fake-slow-handoff')
+  fs.writeFileSync(slow, FAKE_SLOW_HANDOFF, { mode: 0o755 })
+  const mod = await load(slow)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat({ agent: 'sophia' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const ends = () => events.filter((e) => e.type === 'turn_end')
+  const settle = async (check) => {
+    while (!check()) await new Promise((r) => setTimeout(r, 10))
+  }
+
+  brain.ask('Any client asks?')
+  await settle(() => events.some((e) => e.type === 'delta' && e.text.includes('Two asks.')))
+  assert.doesNotThrow(() => brain.ask('Also the web team needs this week'), 'not refused while Emma answers')
+  await settle(() => ends().length === 3) // Sophia hands off, Emma answers, Sophia answers his held line
+  assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, false], 'the page keeps the turn open until Sophia answers')
+  const turns = getChat(chat.id).turns.map((x) => `${x.role}: ${x.text}`)
+  assert.deepEqual(turns.slice(0, 5), [
+    'you: Any client asks?',
+    'assistant: Asking Emma.',
+    'assistant: **Emma:** Two asks.',
+    'you: Also the web team needs this week',
+    'assistant: **Emma:** Both with Kyle.',
+  ])
+  assert.match(turns[5], /^assistant: GOT \[Your team answered since your last reply; AnhTuan has seen it\]\n\*\*Emma:\*\* Two asks\./)
+  assert.match(turns[5], /\[AnhTuan\]\nAlso the web team needs this week$/)
+  assert.equal(brain.busy, false)
+})
+
 test('handoffArgs() runs the teammate with their own role and says who is asking', async () => {
   const { handoffArgs, ALLOWED_TOOLS } = await load(ok)
   const args = handoffArgs('sophia', 'emma', 'what did clients ask?')
