@@ -99,6 +99,20 @@ async function othersIn(space) {
 }
 
 /**
+ * Every space's last activity in one call, with no people looked up: enough to tell whether anything moved (lib/emma.mjs).
+ */
+export async function spaceActivity() {
+  const out = []
+  let page = ''
+  do {
+    const j = await google(`${CHAT}spaces?pageSize=1000${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`)
+    for (const s of j.spaces ?? []) out.push({ name: s.name, label: s.displayName ?? '', last: s.lastActiveTime ?? s.createTime ?? '' })
+    page = j.nextPageToken ?? ''
+  } while (page && out.length < 3000)
+  return out
+}
+
+/**
  * His spaces, direct messages and group chats, most recently active first, each with a name to show. `onlyDms` looks up
  * members for his direct messages only (the TEAM orbit): 27 calls instead of 153, about 4 s faster cold (2026-10-23).
  */

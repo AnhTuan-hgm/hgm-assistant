@@ -1,5 +1,6 @@
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
+import { watchEmma } from './emma.mjs'
 
 // The daily loop (docs/specs/daily-loop.md) run by the screen server itself, started from instrumentation.ts
 // (AnhTuan, 2026-10-16). Each slot is one brain turn in the Daily chat: one chat, made the first time a slot is due
@@ -74,7 +75,11 @@ export function startLoop() {
     } catch (err) {
       console.error('[loop]', err)
     }
+    // Emma watches Chat every day, all day (lib/emma.mjs); she throttles herself to one look every 5 minutes.
+    watchEmma()
+      .then((did) => did === 'reading' && console.log(`[emma] ${torontoMinute(new Date())} reading new messages`))
+      .catch((err) => console.error('[emma]', err.message))
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
-  console.log(`[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00`)
+  console.log(`[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; Emma checks Chat every 5 min`)
 }

@@ -1,0 +1,142 @@
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces } from './brain.mjs'
+import { spaceActivity } from './gchat.mjs'
+
+/**
+ * Emma at work all the time (AnhTuan, 2026-10-27: "Ema should work all the time", after a FLOHOM message sat in a client
+ * space and her to-do stayed empty). Every 5 minutes the screen server asks Chat, in one call, whether any client or team
+ * space moved; when one did, a one-shot Emma reads the spaces active in the last 3 days and lists what still needs
+ * someone. That list is her to-do on the AI page. She only reads and lists: a reply is a draft in her chat, sent by his tap.
+ */
+const file = () => process.env.EMMA_FILE ?? path.join(os.homedir(), '.hgm-screen', 'emma.json')
+const CHECK_MS = 5 * 60_000
+// ponytail: one Emma run per 15 minutes at most, however busy Chat is; a run is a whole brain turn of reading.
+const GAP_MS = 15 * 60_000
+const RECENT_MS = 3 * 24 * 3600_000
+const OWNERS = ['AnhTuan', 'Lucas', 'Leo', 'team']
+
+/** What she is asked to read, the client spaces apart from the team ones. */
+export function watchPrompt(spaces) {
+  const list = (kind) => spaces.filter((s) => s.kind === kind).map((s) => (s.label ? `${s.name} (${s.label})` : s.name)).join(', ') || 'none'
+  return [
+    'Check these Google Chat spaces for anything from the last 3 days that still needs AnhTuan or the HiddenGem team:',
+    'a question nobody answered, a request not done yet, someone waiting.',
+    `Client spaces: ${list('client')}.`,
+    `Team spaces and direct messages: ${list('team')}.`,
+    'Read each with mcp__google-chat__get_messages. Leave out what was answered, done, or only a thanks, and anything about CoHost or Myrinn (not his).',
+    'Answer with only a JSON array, the newest first, [] when nothing waits:',
+    '[{"space": "spaces/...", "where": "the client or space name", "from": "who wrote", "when": "the ISO time of their message", "what": "what they need, one sentence", "next": "the next step, one short sentence", "owner": "AnhTuan, Lucas, Leo or team"}]',
+  ].join(' ')
+}
+
+/** The items in Emma's answer: the first JSON array in it, cleaned; [] when there is none. */
+export function parseInbox(text) {
+  const start = text.indexOf('[')
+  const end = text.lastIndexOf(']')
+  if (start < 0 || end < start) return []
+  const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
+  try {
+    const list = JSON.parse(text.slice(start, end + 1))
+    if (!Array.isArray(list)) return []
+    return list
+      .filter((i) => i && str(i.what, 1))
+      .slice(0, 30)
+      .map((i) => ({
+        space: /^spaces\/[A-Za-z0-9_-]+$/.test(i.space) ? i.space : '',
+        where: str(i.where, 80),
+        from: str(i.from, 80),
+        when: Number.isNaN(Date.parse(i.when)) ? '' : i.when,
+        what: str(i.what, 400),
+        next: str(i.next, 300),
+        owner: OWNERS.includes(i.owner) ? i.owner : 'team',
+      }))
+  } catch {
+    return []
+  }
+}
+
+function readKept() {
+  try {
+    const kept = JSON.parse(fs.readFileSync(file(), 'utf8'))
+    return Array.isArray(kept?.items) ? kept : null
+  } catch {
+    return null
+  }
+}
+
+/** Temp file then rename, like groups.mjs. */
+function keep(kept) {
+  fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
+  const tmp = `${file()}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(kept), { mode: 0o600 })
+  fs.renameSync(tmp, file())
+}
+
+// One run at a time; survives Next dev hot reloads via globalThis.
+const g = globalThis
+g.__hgmEmma ??= { running: null, lastCheck: 0, error: '' }
+
+function read(spaces, seen) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, VOICE: 'off' }
+    delete env.CLAUDECODE
+    delete env.CLAUDE_CODE_ENTRYPOINT
+    const job = spawn(CLAUDE_BIN, askOnceArgs('emma', watchPrompt(spaces)), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    let out = ''
+    job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
+    job.stderr.setEncoding('utf8').on('data', (d) => console.error('[emma]', String(d).trim()))
+    const stop = setTimeout(() => job.kill(), 10 * 60_000) // a stuck run must not hold her forever
+    const done = (why) => {
+      clearTimeout(stop)
+      let result = null
+      try {
+        result = JSON.parse(out).result ?? null
+      } catch {}
+      // An answer that is not a list keeps the last list; an empty list is a real answer: nothing waits.
+      const items = result === null ? null : parseInbox(result)
+      if (items && (items.length || /\[\s*\]/.test(result))) {
+        keep({ checked: new Date().toISOString(), seen, items })
+        g.__hgmEmma.error = ''
+      } else g.__hgmEmma.error = why || 'Emma could not finish reading. Try Check now.'
+      resolve()
+    }
+    job.on('error', (err) => done(`Emma could not start: ${err.message}`))
+    job.on('exit', (code) => done(code ? `Emma stopped early (${code}).` : ''))
+  })
+}
+
+/**
+ * One look, called every loop tick (lib/loop.mjs) and by Check now (`force`). Throttled to every 5 minutes; reads only
+ * when a client or team space moved since her last read, and not within 15 minutes of it. Returns what it did.
+ */
+export async function watchEmma({ force = false, now = Date.now() } = {}) {
+  const state = g.__hgmEmma
+  if (state.running) return 'busy'
+  if (!force && now - state.lastCheck < CHECK_MS) return 'not yet'
+  state.lastCheck = now
+  const kept = readKept()
+  if (!force && kept && now - Date.parse(kept.checked) < GAP_MS) return 'too soon'
+  const { clients, team } = chatSpaces()
+  const kind = new Map([...team.map((id) => [id, 'team']), ...clients.map((id) => [id, 'client'])])
+  const active = (await spaceActivity())
+    .filter((s) => kind.has(s.name) && now - Date.parse(s.last) < RECENT_MS)
+    .map((s) => ({ ...s, kind: kind.get(s.name) }))
+  const seen = active.reduce((m, s) => (s.last > m ? s.last : m), '')
+  if (!force && kept && seen <= kept.seen) return 'nothing new'
+  if (!active.length) {
+    keep({ checked: new Date(now).toISOString(), seen, items: [] })
+    return 'nothing active'
+  }
+  state.error = ''
+  state.running = read(active, seen).finally(() => (state.running = null))
+  return 'reading'
+}
+
+/** Her to-do for the page: the kept list, when she last read, and whether she is reading now. */
+export function emmaInbox() {
+  const kept = readKept()
+  return { items: kept?.items ?? [], checked: kept?.checked ?? null, working: Boolean(g.__hgmEmma.running), error: g.__hgmEmma.error }
+}
