@@ -199,6 +199,9 @@ export function brainArgs(resumeId = '', agent = '') {
   ]
 }
 
+/** One question to an agent that answers once, as one JSON result (lib/ideas.mjs): a one-shot brain with their role. */
+export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...brainRules(agent)]
+
 /** One question from a manager to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
   const name = (id) => agentOf(id)?.name ?? id
