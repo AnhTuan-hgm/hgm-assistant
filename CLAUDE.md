@@ -130,7 +130,12 @@ the Write policy are the same for all. Sophia, and Lucas
 for Leo, hand work down with a `handoff` block: the teammate answers at once in
 the same chat as a one-shot brain, at most two hops per message of his, and the
 answer reaches the manager with his next message. A handoff is never his yes to
-a change. Code changes still go through a fix card he taps.
+a change. Code changes still go through a fix card he taps. Picking an agent
+shows their to-do and past chats under the orbit: Sophia his late and due-today
+Asana tasks, Lucas and Leo his web tasks in Asana split by `taskOwner`, Emma
+the people waiting on him in Chat, Olivia her ideas to improve the portal
+(`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
+`~/.hgm-screen/ideas.json`, New ideas writes them again).
 
 The screen server also runs the daily loop by itself (`screen/lib/loop.mjs`,
 started from `screen/instrumentation.ts`): weekdays America/Toronto, `/morning`

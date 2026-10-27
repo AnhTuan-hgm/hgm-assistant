@@ -28,6 +28,20 @@ export const canDirect = (from, to) => Boolean(MANAGES[from]?.includes(to))
 export const LEO_REPOS = ['hgm-doc', 'hgm-assistant', 'HiddenGem-Media', 'VSL-LANDINGPAGE']
 export const devFor = (repo) => (LEO_REPOS.some((r) => r.toLowerCase() === String(repo).toLowerCase()) ? 'Leo' : 'Lucas')
 
+/**
+ * Which developer takes one of his Asana tasks, for Lucas's and Leo's to-do on the AI page (AnhTuan, 2026-10-27: "Lucas
+ * and Leo should do my work ... mainly it is just web-focused"): Leo for HiddenGem's own work, Lucas for other web work,
+ * null for a task that is not web work (Sophia's list still has it).
+ */
+// ponytail: word lists on the task's name and projects, not a reader; a task they miss lands with Lucas or nobody.
+const LEO_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|screen|hub|hiddengem\.media|vsl|go\.hiddengem|deck|proposal|design system|career|job posting)\b/i
+const WEB_WORK = /\b(web|webteam|site|sites|website|websites|page|pages|landing|domain|dns|seo|analytics|form|forms|deploy|bug|api|dashboard|design|sanity|netlify|admin|checkout|booking|footer|header|menu|mobile)\b/i
+export function taskOwner(task) {
+  const text = `${task.name} ${(task.projects ?? []).join(' ')}`
+  if (LEO_WORK.test(text)) return 'leo'
+  return WEB_WORK.test(text) ? 'lucas' : null
+}
+
 const DEVS = `Lucas builds and looks after the client websites; Leo looks after HiddenGem's own code: ${LEO_REPOS.join(', ')}.`
 
 /** How a manager hands work down: one block at the end of a reply, like the screen's other blocks. */
@@ -75,6 +89,7 @@ export const AGENTS = [
       "Reads the site's code before answering, says plainly what a change would touch, and proposes it as a fix card.",
       'Checks a live site or its Netlify deploy when something looks broken.',
       "Leads Leo: passes him HiddenGem's own code (the portal, this screen, hiddengem.media).",
+      "Works through AnhTuan's web tasks in Asana for the client websites: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['the client site repos', 'live sites (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
     never: ['Merges or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
@@ -91,6 +106,7 @@ export const AGENTS = [
       'Reads the code before answering, says plainly what a change would touch, and proposes it as a fix card.',
       'Checks a live page or its Netlify deploy when something looks broken.',
       'Sends client website work to Lucas.',
+      "Works through AnhTuan's Asana tasks for the portal, this screen, hiddengem.media and the decks: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['the HiddenGem repos', 'live pages (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
     never: ['Merges or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
@@ -127,16 +143,17 @@ export const AGENTS = [
   {
     id: 'olivia',
     name: 'Olivia',
-    role: 'Ideas',
+    role: 'Ideas · the portal',
     reportsTo: 'Sophia',
-    about: 'Ideas, creative direction and what to do next.',
+    about: 'Ideas to improve the portal, and creative direction.',
     duties: [
-      'Gives ideas and creative direction for HiddenGem, its clients, the portal and his own work.',
+      'Keeps a list of ideas to improve the client portal (hgmportal.com): what clients struggle with, what is missing, and what new it could do. She builds it from the portal\'s code, the requests clients send through it and his open work.',
+      'Gives ideas and creative direction for HiddenGem, its clients and his own work.',
       'Gives a clear point of view: two or three strong options, the one she would pick and why, and the first step.',
       'Says so when an idea is weak.',
       'Says whether Lucas or Leo would build an idea.',
     ],
-    reads: ['the hub registry and client memory', 'live sites for reference (read only)', 'Google Docs and Drive files he links'],
+    reads: ['the portal code (hgm-doc)', 'the portal requests in Asana', 'the hub registry and client memory', 'live sites for reference (read only)', 'Google Docs and Drive files he links'],
     never: ['Changes anything herself.'],
     extra: () => '',
   },
