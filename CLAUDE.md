@@ -129,11 +129,20 @@ DMs with the HiddenGem team and the team spaces, drafts his replies) and Olivia
 the Write policy are the same for all. Sophia, and Lucas
 for Leo, hand work down with a `handoff` block: the teammate answers at once in
 the same chat as a one-shot brain, at most two hops per message of his, and the
-answer reaches the manager with his next message. A handoff is never his yes to
-a change. Code changes still go through a fix card he taps. Picking an agent
+answer reaches the manager with his next message; a line he sends while the
+teammate answers is held and goes to the manager with that answer. A handoff is never his yes to
+a change. Code changes still go through a fix card he taps. Every job a
+teammate finishes is reported to Sophia (`screen/lib/reports.mjs`, kept in
+`~/.hgm-screen/reports.json`): a turn in their own chat, a fix job, Emma's check
+when her list changes, Olivia's new ideas; she gets the unread ones with his
+next message to her, and the AI page lists them under her. Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, Lucas and Leo his web tasks in Asana split by `taskOwner`, Emma
-the people waiting on him in Chat, Olivia her ideas to improve the portal
+what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
+the loop timer asks Chat every 5 minutes whether a watched space moved and, at
+most every 15, runs a one-shot Emma that reads the last 3 days and keeps the
+list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
+TEAM people waiting on him, Olivia her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
 `~/.hgm-screen/ideas.json`, New ideas writes them again).
 

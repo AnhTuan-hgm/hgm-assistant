@@ -9,6 +9,7 @@ import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, visibleText } from './proposal.mjs'
+import { report, reportLine, takeReports } from './reports.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { watchVideo } from './watch.mjs'
 
@@ -104,9 +105,9 @@ const IDLE_MS = 60_000
 const MAX_HOPS = 2
 const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat keeps all of it
 
-/** His message with what teammates answered since the manager's last reply (runHandoff), which he has already seen. */
+/** His message with what the team answered or reported since the manager's last reply (runHandoff, lib/reports.mjs). */
 const withNotes = (notes, text) =>
-  notes?.length ? `[Your team answered since your last reply; AnhTuan has seen it]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
+  notes?.length ? `[Reports from your team since your last reply]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
 // needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
@@ -170,7 +171,7 @@ export const SCREEN_PROMPT = [
  * every other section but Hidden is the HiddenGem team (AnhTuan, 2026-10-24: "Emma do communication with HiddenGem Media
  * team as well, such as Dustin and Gillian").
  */
-function chatSpaces() {
+export function chatSpaces() {
   const isClients = (s) => s.name.trim().toLowerCase() === 'clients'
   const sections = listSections().filter((s) => s.id !== HIDDEN)
   return { clients: sections.filter(isClients).flatMap((s) => s.spaceIds), team: sections.filter((s) => !isClients(s)).flatMap((s) => s.spaceIds) }
@@ -231,6 +232,7 @@ export class Brain {
     this.job = null // the /fix job or the handoff in flight, if any (runFix, runHandoff)
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
+    this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
     this.idleTimer = null
@@ -314,8 +316,11 @@ export class Brain {
     }
     const from = this.speaking ?? this.chat?.agent // who is talking: the chat's agent, or a teammate answering a handoff
     let handoff = null
+    let answer = '' // the whole turn's text, his lines sent mid-way left out
+    let held = null // his lines held during a handoff, delivered once the last one is done
     if (ev.type === 'turn_end') {
       const { text, draft } = extractProposal(this.raw)
+      answer = text
       const rest = this.#reveal(text) // a tail held back as a possible block start that never became one
       if (rest) this.#emit({ type: 'delta', text: rest })
       this.reply = text.slice(this.savedTo)
@@ -336,10 +341,18 @@ export class Brain {
       // A message sent mid-reply that claude has not taken in yet: it answers it as a turn of its own right after this one.
       const more = this.echoes && this.untaken > 0 && this.proc !== null
       // A teammate's answer also waits for the manager, who gets it with his next message (ask).
-      if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), this.reply.slice(0, MAX_NOTE)]
+      if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), answer.slice(0, MAX_NOTE)]
+      // Anyone on the team but Sophia reports a finished job to her (lib/reports.mjs): a turn in their own chat, a fix job's too.
+      const agent = this.chat?.agent
+      if (ev.type === 'turn_end' && agent && agent !== 'sophia' && answer.trim()) {
+        const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
+        report({ agent: this.speaking ?? agent, asked, said: answer, chat: this.chat.id })
+      }
       this.speaking = null
       if (more) handoff = null // his line comes first; the manager can hand it over again
-      this.busy = more || Boolean(handoff)
+      // What he wrote while the team answered goes to the manager once the last handoff is done (#deliver).
+      if (!more && !handoff && this.held.length) held = this.held.splice(0)
+      this.busy = more || Boolean(handoff) || Boolean(held)
       saveError = this.#save()
       if (more) {
         this.#newTurn()
@@ -347,12 +360,34 @@ export class Brain {
         ev = { ...ev, more: true }
       } else {
         this.sent = false
-        if (handoff) ev = { ...ev, more: true } // the page keeps the turn open: the teammate's answer is a bubble of its own
+        // The page keeps the turn open: the teammate's answer, or the manager's to his held lines, is a bubble of its own.
+        if (handoff || held) ev = { ...ev, more: true }
       }
     }
     this.#emit(ev)
     if (saveError) this.#emit({ type: 'error', message: `could not save this chat: ${saveError.message}` })
     if (handoff) this.runHandoff(from, handoff)
+    else if (held) this.#deliver(held)
+  }
+
+  /** His lines held during a handoff (ask), now the manager's next turn, with what the team answered (withNotes). */
+  #deliver(lines) {
+    if (!this.proc) this.start()
+    this.hops = 0
+    this.#newTurn()
+    this.reply = ''
+    const notes = this.#news()
+    if (this.chat) {
+      delete this.chat.notes
+      this.dirty = true
+    }
+    this.#write(withNotes(notes, lines.join('\n\n')))
+  }
+
+  /** What the team answered here since the manager's last turn, and for Sophia every report she has not had yet. */
+  #news() {
+    const notes = this.chat?.notes ?? []
+    return this.chat?.agent === 'sophia' ? [...notes, ...takeReports().map(reportLine)] : notes
   }
 
   /** The part of `visible` not sent yet; remembers how much has gone out. */
@@ -409,7 +444,11 @@ export class Brain {
     const docs = media.filter((id) => kindOf(id) === 'doc').map((id) => uploadPath(id)).map((file) => ({ file, text: fs.existsSync(`${file}.txt`) ? `${file}.txt` : null }))
     const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
     if (this.busy) {
-      if (scheduled || !this.sent || !this.echoes || videos.length) throw new Error('busy')
+      // While a teammate answers a handoff (runHandoff) the manager's own turn is over: his line is held and reaches the
+      // manager with their answer once it is done (handle, #deliver), instead of being refused (AnhTuan's Loom,
+      // 2026-10-27: "it's not allow me to add more context"). On the page it sits where he sent it, as mid-reply.
+      const handing = Boolean(this.speaking)
+      if (scheduled || videos.length || (!handing && (!this.sent || !this.echoes))) throw new Error('busy')
       // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
       const said = this.raw.slice(this.savedTo, this.shown)
       if (this.chat) {
@@ -419,12 +458,13 @@ export class Brain {
       }
       this.savedTo = this.shown
       this.textSeen = false // the text after his line starts without a leading break
+      if (handing) return void this.held.push(text + mediaNote(images, [], docs))
       return this.#write(text + mediaNote(images, [], docs))
     }
     this.busy = true
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
-    const said = withNotes(this.chat?.notes, text) // the chat keeps his words; claude also gets the team's answers
+    const said = withNotes(this.#news(), text) // the chat keeps his words; claude also gets the team's answers and reports
     if (this.chat) {
       delete this.chat.notes
       this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
@@ -544,6 +584,7 @@ export class Brain {
     if (this.idleTimer) clearTimeout(this.idleTimer)
     this.idleTimer = null
     this.busy = false
+    this.held = []
     const job = this.job
     if (job) {
       this.job = null

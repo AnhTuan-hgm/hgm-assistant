@@ -56,9 +56,11 @@ const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 /** One line of an agent's to-do: tapping it asks that agent about it in their chat. */
 type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
-type TodoList = { items: Todo[]; writing?: boolean; note?: string }
+type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[] }
+type Report = { id: string; at: string; agent: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
+type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
 type Waiting = { space: string; name: string; waiting: { text: string; time: string }[] }
 
 const day = (due: string) => new Date(due.length === 10 ? `${due}T12:00` : due).toLocaleDateString([], { month: 'short', day: 'numeric' })
@@ -80,11 +82,15 @@ async function asanaTasks() {
 /**
  * What an agent has on their list, from the data their job reads (AnhTuan's Looms, 2026-10-27): Sophia his late and
  * due-today Asana tasks; Lucas and Leo his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
- * do my work"); Emma the people waiting on him in Chat (the TEAM orbit's read); Olivia her ideas for the portal
+ * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
+ * the time) and the TEAM people waiting on him; Olivia her ideas for the portal
  * (lib/ideas.mjs, `fresh` for new ones). Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   if (id === 'sophia' || id === 'lucas' || id === 'leo') {
+    // Sophia also has the team's reports (lib/reports.mjs): every job they finish ends up with her.
+    const reports: Report[] =
+      id === 'sophia' ? await fetch('/api/agents/reports').then((r) => (r.ok ? r.json() : { reports: [] })).then((j) => j.reports) : []
     const tasks = (await asanaTasks()).filter(({ t, sub }) =>
       id === 'sophia' ? sub.startsWith('Late') || sub === 'Due today' : taskOwner(t) === id,
     )
@@ -99,21 +105,46 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
             ? `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`
             : `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`,
       })),
+      reports: reports.map((r) => {
+        const name = AGENTS.find((a) => a.id === r.agent)?.name ?? r.agent
+        return {
+          key: r.id,
+          title: `${name} · ${ago(r.at)}`,
+          sub: r.asked ? `On "${r.asked}": ${r.said}` : r.said,
+          ask: `About ${name}'s report from ${r.at}${r.asked ? ` on "${r.asked}"` : ''}: ${r.said.slice(0, 600)} What does it mean for me, and what is next?`,
+        }
+      }),
     }
   }
   if (id === 'emma') {
-    const r = await fetch('/api/gchat/team')
-    const j = await r.json()
-    if (!r.ok) throw new Error(j.error ?? 'Could not load Google Chat.')
+    // What she found in the client and team spaces (lib/emma.mjs), then the TEAM people waiting she has not listed.
+    const [inbox, team] = await Promise.all([
+      fetch(`/api/agents/emma${fresh ? '?fresh=1' : ''}`).then((r) => r.json()),
+      fetch('/api/gchat/team').then((r) => (r.ok ? r.json() : { people: [] })),
+    ])
+    const listed = new Set((inbox.items as InboxItem[]).map((i) => i.space))
     return {
-      items: (j.people as Waiting[])
-        .filter((p) => p.waiting.length)
-        .map((p) => ({
-          key: p.space,
-          title: p.name,
-          sub: p.waiting.at(-1)?.text ?? '',
-          ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
+      writing: inbox.working,
+      note: inbox.working
+        ? 'Emma is reading new messages. This takes a few minutes.'
+        : inbox.error || (inbox.checked ? `Emma checked ${ago(inbox.checked)}. She looks again when a client or team space moves.` : 'Emma has not read Chat yet.'),
+      items: [
+        ...(inbox.items as InboxItem[]).map((i, n) => ({
+          key: `${i.space}-${n}`,
+          title: [i.from, i.where].filter(Boolean).join(' · ') || 'Someone',
+          sub: `${i.what}${i.next ? ` Next: ${i.next}` : ''}${i.owner !== 'AnhTuan' ? ` (${i.owner})` : ''}`,
+          late: i.owner === 'AnhTuan',
+          ask: `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`,
         })),
+        ...(team.people as Waiting[])
+          .filter((p) => p.waiting.length && !listed.has(p.space))
+          .map((p) => ({
+            key: p.space,
+            title: p.name,
+            sub: p.waiting.at(-1)?.text ?? '',
+            ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
+          })),
+      ],
     }
   }
   const r = await fetch(`/api/agents/ideas${fresh ? '?fresh=1' : ''}`)
@@ -160,7 +191,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   // The picked agent's to-do, read again each time they are picked; an answer for an earlier pick is dropped. While
-  // Olivia writes, it is asked for again every 10 s, and the ideas she had stay in view meanwhile.
+  // Olivia writes or Emma reads, it is asked for again every 10 s, and the list they had stays in view meanwhile.
   const todoSeq = useRef(0)
   const loadTodo = (id: string, fresh = false) => {
     const seq = ++todoSeq.current
@@ -287,14 +318,14 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                     {open.id === 'olivia' ? 'Ideas for the portal' : 'To-do'}{' '}
                     <span className="font-normal text-tertiary">· {items.list.items.length}</span>
                   </h2>
-                  {open.id === 'olivia' && (
+                  {(open.id === 'olivia' || open.id === 'emma') && (
                     <button
                       type="button"
                       disabled={items.list.writing}
-                      onClick={() => loadTodo('olivia', true)}
+                      onClick={() => loadTodo(open.id, true)}
                       className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
                     >
-                      New ideas
+                      {open.id === 'olivia' ? 'New ideas' : 'Check now'}
                     </button>
                   )}
                 </div>
@@ -317,6 +348,28 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                       >
                         <span className="text-sm font-medium text-primary">{t.title}</span>
                         <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!!items?.list?.reports?.length && (
+              <div>
+                <h2 className="text-sm font-semibold text-primary">
+                  Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
+                </h2>
+                <ul className="mt-2 flex flex-col gap-0.5">
+                  {items.list.reports.map((t) => (
+                    <li key={t.key}>
+                      <button
+                        type="button"
+                        onClick={() => ask(open, t)}
+                        title={`Ask ${open.name} about this`}
+                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                      >
+                        <span className="text-sm font-medium text-primary">{t.title}</span>
+                        <span className="line-clamp-2 text-xs text-tertiary">{t.sub}</span>
                       </button>
                     </li>
                   ))}
