@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Calendar, Code02, CodeBrowser, Lightbulb02, MessageSmileCircle, PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
-import type { ChatItem, Group } from '@/lib/use-library'
+import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 type Agent = (typeof AGENTS)[number]
 
@@ -49,27 +49,71 @@ function Job({ agent, className }: { agent: Agent; className?: string }) {
   )
 }
 
-/** The agent's latest chat in this group (a new one joins at the top), else a new chat with them that joins it. */
-const chatUrl = (a: Agent, group: Group, chats: ChatItem[], fresh = false) => {
-  const chat = fresh ? null : chats.find((c) => c.agent === a.id)
-  return chat ? `/?chat=${chat.id}` : `/?group=${group.id}&agent=${a.id}`
+/** An agent's chats in this group, newest joined first (a new chat joins at the top). */
+const chatsOf = (a: Agent, chats: ChatItem[]) => chats.filter((c) => c.agent === a.id)
+const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
+
+/** One line of an agent's to-do: tapping it asks that agent about it in their chat. */
+type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string }
+type AsanaTask = { gid: string; name: string; due: string; url: string }
+type Waiting = { space: string; name: string; waiting: { text: string; time: string }[] }
+
+const day = (due: string) => new Date(due.length === 10 ? `${due}T12:00` : due).toLocaleDateString([], { month: 'short', day: 'numeric' })
+
+/**
+ * What an agent has on their list, from the data their job reads (AnhTuan's Loom, 2026-10-27: "I can see the to-do list
+ * of Sophia"): Sophia his late and due-today Asana tasks (app/api/asana/tasks), Emma the people waiting on him in Chat
+ * (the TEAM orbit's read, app/api/gchat/team). The others have no list of their own yet: null.
+ */
+async function todoFor(id: string): Promise<Todo[] | null> {
+  if (id === 'sophia') {
+    const r = await fetch('/api/asana/tasks')
+    const j = await r.json()
+    if (!r.ok) throw new Error(j.error ?? 'Could not load Asana.')
+    const task = (late: boolean) => (t: AsanaTask) => ({
+      key: t.gid,
+      title: t.name,
+      sub: late ? `Late, due ${day(t.due)}` : 'Due today',
+      late,
+      ask: `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`,
+    })
+    return [...j.groups.overdue.map(task(true)), ...j.groups.today.map(task(false))]
+  }
+  if (id === 'emma') {
+    const r = await fetch('/api/gchat/team')
+    const j = await r.json()
+    if (!r.ok) throw new Error(j.error ?? 'Could not load Google Chat.')
+    return (j.people as Waiting[])
+      .filter((p) => p.waiting.length)
+      .map((p) => ({
+        key: p.space,
+        title: p.name,
+        sub: p.waiting.at(-1)?.text ?? '',
+        ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
+      }))
+  }
+  return null
 }
 
 /**
- * AnhTuan's AI team around him (Loom "Team Roles and Workflow Setup", 2026-10-24), laid out like the TEAM orbit: Sophia,
- * Lucas, Leo, Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). On a wide screen the picked agent's
- * chat sits on the right; a phone opens it as its own page.
+ * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
+ * Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
+ * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
+ * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
  */
 export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
   const [pick, setPick] = useState<string | null>(null)
-  // Set only when an agent or New chat is pressed, so a chats refresh (a new chat joining the group) cannot reload it.
-  const [frame, setFrame] = useState({ src: '', n: 0 })
+  // Set only when an agent, a past chat or a to-do is pressed, so a chats refresh cannot reload it. `chat` is the chat
+  // it shows, known once its first reply is saved for a new one.
+  const [frame, setFrame] = useState({ src: '', n: 0, chat: '' })
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [busy, setBusy] = useState(false)
   const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
+  const [todo, setTodo] = useState<{ id: string; items: Todo[] | null; error: string } | null>(null)
   const wide = useWide()
   const open = AGENTS.find((a) => a.id === pick) ?? null
+  const history = open ? chatsOf(open, chats) : []
 
   // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down.
   useEffect(() => {
@@ -79,12 +123,40 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       .catch(() => {})
   }, [])
 
-  const choose = (a: Agent, fresh = false) => {
-    setPick(a.id)
+  // The picked agent's to-do, read again each time they are picked; an answer for an earlier pick is dropped.
+  const todoSeq = useRef(0)
+  const loadTodo = (id: string) => {
+    const seq = ++todoSeq.current
+    setTodo({ id, items: null, error: '' })
+    todoFor(id)
+      .then((items) => seq === todoSeq.current && setTodo({ id, items, error: '' }))
+      .catch((err: Error) => seq === todoSeq.current && setTodo({ id, items: null, error: err.message }))
+  }
+
+  const show = (src: string, chat = '') => {
     setBusy(false)
     setVoice({ status: 'idle', paused: false, canPlay: false })
-    setFrame((f) => ({ src: chatUrl(a, group, chats, fresh), n: f.n + 1 }))
+    setFrame((f) => ({ src, n: f.n + 1, chat }))
   }
+  /** Their latest chat, or a new one with `fresh`. */
+  const choose = (a: Agent, fresh = false) => {
+    if (pick !== a.id) loadTodo(a.id)
+    setPick(a.id)
+    const last = fresh ? null : chatsOf(a, chats)[0]
+    show(last ? `/?chat=${last.id}` : newChat(a, group), last?.id ?? '')
+  }
+  // A phone has no room beside the orbit: the chat opens as its own page.
+  const go = (a: Agent) => {
+    if (wide) return choose(a)
+    const last = chatsOf(a, chats)[0]
+    window.location.assign(last ? `/?chat=${last.id}` : newChat(a, group))
+  }
+  /** Ask the open agent about a to-do, in the chat on the right (the chat page sends `ask` once it is open). */
+  const ask = (a: Agent, t: Todo) => {
+    const at = frame.chat || chatsOf(a, chats)[0]?.id
+    show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '')
+  }
+
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
   // his own photo still shows the whole team.
   const greeted = useRef(false)
@@ -94,13 +166,6 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     choose(AGENTS[0])
   }) // every render until it has run once: loaded and wide can each come late
 
-  // Agents are links, so a phone (or a middle click) opens the chat as its own page; a wide screen keeps it beside the orbit.
-  const onPick = (a: Agent) => (e: MouseEvent) => {
-    if (!wide || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
-    e.preventDefault()
-    choose(a)
-  }
-
   // The chat page in the frame talks to its parent as if it were the tab row (lib/frame.ts), as in the TEAM orbit.
   useEffect(() => {
     const listen = (e: MessageEvent<ToRow>) => {
@@ -108,6 +173,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       const m = e.data
       if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
       else if (m?.type === 'hgm-busy') setBusy(m.busy)
+      else if (m?.type === 'hgm-reply') setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat })) // a new chat is saved
       else if (m?.type === 'hgm-open' || m?.type === 'hgm-home') {
         if (inTab()) toRow(m)
         else window.location.href = m.url
@@ -118,12 +184,17 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   const speaking = voice.status === 'speaking' && !voice.paused
+  const side = open && wide // the orbit is small, with the agent's work under it and their chat beside it
+  const items = todo?.id === pick ? todo : null
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-      <section aria-label="AI team" className="shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:pb-10">
+      <section
+        aria-label="AI team"
+        className={cx('shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
+      >
         {/* my-8: a seat is centred on its circle's spot, and its name and role hang below it, so the top one reaches past the box */}
-        <div className={cx('relative mx-auto my-8 aspect-square w-full transition-[max-width] duration-300', open && wide ? 'max-w-100' : 'max-w-140')}>
+        <div className={cx('relative mx-auto my-8 aspect-square w-full shrink-0 transition-[max-width] duration-300', side ? 'max-w-72' : 'max-w-140')}>
           <button
             type="button"
             onClick={() => setPick(null)}
@@ -133,42 +204,99 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             <Face
               src={me?.avatar ?? null}
               name={me?.name ?? 'AnhTuan'}
-              className={cx('size-20 text-2xl ring-4 sm:size-24', pick ? 'ring-transparent' : 'ring-brand')}
+              className={cx('text-2xl ring-4', side ? 'size-14' : 'size-20 sm:size-24', pick ? 'ring-transparent' : 'ring-brand')}
             />
             <span className="text-sm font-semibold text-primary">You</span>
           </button>
           {AGENTS.map((a, i) => {
             const angle = (i / AGENTS.length) * 2 * Math.PI - Math.PI / 2
             return (
-              <a
+              <button
                 key={a.id}
-                href={chatUrl(a, group, chats)}
-                onClick={onPick(a)}
-                aria-current={pick === a.id ? 'true' : undefined}
+                type="button"
+                onClick={() => go(a)}
+                aria-pressed={pick === a.id}
                 aria-label={`${a.name}, ${a.role}`}
                 style={{ left: `${50 + 40 * Math.cos(angle)}%`, top: `${50 + 40 * Math.sin(angle)}%` }}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+                className="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
               >
                 <Mark
                   agent={a}
-                  className={cx('size-14 ring-3 transition-all duration-200 ease-out sm:size-18', pick === a.id ? 'ring-brand' : 'ring-transparent')}
+                  className={cx(
+                    'ring-3 transition-all duration-200 ease-out',
+                    side ? 'size-11' : 'size-14 sm:size-18',
+                    pick === a.id ? 'ring-brand' : 'ring-transparent',
+                  )}
                 />
                 <span className="text-sm font-semibold text-primary">{a.name}</span>
-                {/* a phone's orbit is too narrow for the roles; the list under it has them */}
-                <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>
-              </a>
+                {/* a phone's orbit, or the small one, has no room for the roles; the lists have them */}
+                {!side && <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>}
+              </button>
             )
           })}
         </div>
+        {side && (
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
+            {items && items.items !== null && (
+              <div>
+                <h2 className="text-sm font-semibold text-primary">
+                  To-do <span className="font-normal text-tertiary">· {items.items.length}</span>
+                </h2>
+                {items.items.length === 0 && <p className="mt-2 text-sm text-tertiary">Nothing on {open.name}&apos;s list right now.</p>}
+                <ul className="mt-2 flex flex-col gap-0.5">
+                  {items.items.map((t) => (
+                    <li key={t.key}>
+                      <button
+                        type="button"
+                        onClick={() => ask(open, t)}
+                        title={`Ask ${open.name} about this`}
+                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                      >
+                        <span className="text-sm font-medium text-primary">{t.title}</span>
+                        <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {items && !items.items && !items.error && ['sophia', 'emma'].includes(open.id) && <p className="text-sm text-tertiary">Loading the to-do…</p>}
+            {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
+            <div>
+              <h2 className="text-sm font-semibold text-primary">
+                History <span className="font-normal text-tertiary">· {history.length}</span>
+              </h2>
+              {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
+              <ul className="mt-2 flex flex-col gap-0.5">
+                {history.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => show(`/?chat=${c.id}`, c.id)}
+                      aria-current={frame.chat === c.id ? 'true' : undefined}
+                      className={cx(
+                        'flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                        frame.chat === c.id && 'bg-primary_hover',
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
+                      <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
       </section>
       <aside
-        aria-label={open && wide ? `${open.name}'s chat` : 'The team'}
+        aria-label={side ? `${open.name}'s chat` : 'The team'}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
-          open && wide ? 'min-h-0 flex-1 lg:w-1/2' : 'lg:w-110',
+          side ? 'min-h-0 flex-1 lg:w-1/2' : 'lg:w-110',
         )}
       >
-        {open && wide ? (
+        {side ? (
           <>
             <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -209,10 +337,10 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             <ul className="mt-3 flex flex-col gap-1">
               {AGENTS.map((a) => (
                 <li key={a.id}>
-                  <a
-                    href={chatUrl(a, group, chats)}
-                    onClick={onPick(a)}
-                    className="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                  <button
+                    type="button"
+                    onClick={() => go(a)}
+                    className="flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
                   >
                     <Mark agent={a} className="size-9 shrink-0" />
                     <span className="min-w-0 flex-1">
@@ -222,8 +350,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                       </span>
                       <span className="mt-0.5 block text-sm text-secondary">{a.about}</span>
                     </span>
-                  </a>
-                  {/* beside the link, not in it: a fold inside a link would open the chat instead */}
+                  </button>
                   <Job agent={a} className="pr-2 pb-2 pl-14" />
                 </li>
               ))}

@@ -578,9 +578,10 @@ export function createBrain(chat = null, agent = '') {
     }
   }
   const now = new Date().toISOString()
-  // A new chat with an AI team agent is named after it and keeps the agent for every later start (brainArgs).
+  // A new chat with an AI team agent keeps the agent for every later start (brainArgs). It is named by its first message
+  // like any chat, so the agent's History on the AI page tells its chats apart (AnhTuan's Loom, 2026-10-27).
   const a = agentOf(agent)
-  const record = chat ?? { id: newChatId(), title: a?.name ?? '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [], ...(a && { agent: a.id }) }
+  const record = chat ?? { id: newChatId(), title: '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [], ...(a && { agent: a.id }) }
   const id = crypto.randomUUID()
   const brain = new Brain({ onIdle: () => closeBrain(id), chat: record })
   brain.holders = 1
