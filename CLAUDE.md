@@ -132,7 +132,11 @@ teammate answers is held and goes to the manager with that answer. A handoff is 
 a change. Code changes still go through a fix card he taps. Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, Lucas and Leo his web tasks in Asana split by `taskOwner`, Emma
-the people waiting on him in Chat, Olivia her ideas to improve the portal
+what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
+the loop timer asks Chat every 5 minutes whether a watched space moved and, at
+most every 15, runs a one-shot Emma that reads the last 3 days and keeps the
+list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
+TEAM people waiting on him, Olivia her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
 `~/.hgm-screen/ideas.json`, New ideas writes them again).
 

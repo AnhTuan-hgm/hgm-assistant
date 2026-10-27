@@ -59,6 +59,7 @@ type Todo = { key: string; title: string; sub: string; late?: boolean; ask: stri
 type TodoList = { items: Todo[]; writing?: boolean; note?: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
+type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
 type Waiting = { space: string; name: string; waiting: { text: string; time: string }[] }
 
 const day = (due: string) => new Date(due.length === 10 ? `${due}T12:00` : due).toLocaleDateString([], { month: 'short', day: 'numeric' })
@@ -80,7 +81,8 @@ async function asanaTasks() {
 /**
  * What an agent has on their list, from the data their job reads (AnhTuan's Looms, 2026-10-27): Sophia his late and
  * due-today Asana tasks; Lucas and Leo his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
- * do my work"); Emma the people waiting on him in Chat (the TEAM orbit's read); Olivia her ideas for the portal
+ * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
+ * the time) and the TEAM people waiting on him; Olivia her ideas for the portal
  * (lib/ideas.mjs, `fresh` for new ones). Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
@@ -102,18 +104,34 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
     }
   }
   if (id === 'emma') {
-    const r = await fetch('/api/gchat/team')
-    const j = await r.json()
-    if (!r.ok) throw new Error(j.error ?? 'Could not load Google Chat.')
+    // What she found in the client and team spaces (lib/emma.mjs), then the TEAM people waiting she has not listed.
+    const [inbox, team] = await Promise.all([
+      fetch(`/api/agents/emma${fresh ? '?fresh=1' : ''}`).then((r) => r.json()),
+      fetch('/api/gchat/team').then((r) => (r.ok ? r.json() : { people: [] })),
+    ])
+    const listed = new Set((inbox.items as InboxItem[]).map((i) => i.space))
     return {
-      items: (j.people as Waiting[])
-        .filter((p) => p.waiting.length)
-        .map((p) => ({
-          key: p.space,
-          title: p.name,
-          sub: p.waiting.at(-1)?.text ?? '',
-          ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
+      writing: inbox.working,
+      note: inbox.working
+        ? 'Emma is reading new messages. This takes a few minutes.'
+        : inbox.error || (inbox.checked ? `Emma checked ${ago(inbox.checked)}. She looks again when a client or team space moves.` : 'Emma has not read Chat yet.'),
+      items: [
+        ...(inbox.items as InboxItem[]).map((i, n) => ({
+          key: `${i.space}-${n}`,
+          title: [i.from, i.where].filter(Boolean).join(' · ') || 'Someone',
+          sub: `${i.what}${i.next ? ` Next: ${i.next}` : ''}${i.owner !== 'AnhTuan' ? ` (${i.owner})` : ''}`,
+          late: i.owner === 'AnhTuan',
+          ask: `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`,
         })),
+        ...(team.people as Waiting[])
+          .filter((p) => p.waiting.length && !listed.has(p.space))
+          .map((p) => ({
+            key: p.space,
+            title: p.name,
+            sub: p.waiting.at(-1)?.text ?? '',
+            ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
+          })),
+      ],
     }
   }
   const r = await fetch(`/api/agents/ideas${fresh ? '?fresh=1' : ''}`)
@@ -160,7 +178,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   // The picked agent's to-do, read again each time they are picked; an answer for an earlier pick is dropped. While
-  // Olivia writes, it is asked for again every 10 s, and the ideas she had stay in view meanwhile.
+  // Olivia writes or Emma reads, it is asked for again every 10 s, and the list they had stays in view meanwhile.
   const todoSeq = useRef(0)
   const loadTodo = (id: string, fresh = false) => {
     const seq = ++todoSeq.current
@@ -287,14 +305,14 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                     {open.id === 'olivia' ? 'Ideas for the portal' : 'To-do'}{' '}
                     <span className="font-normal text-tertiary">· {items.list.items.length}</span>
                   </h2>
-                  {open.id === 'olivia' && (
+                  {(open.id === 'olivia' || open.id === 'emma') && (
                     <button
                       type="button"
                       disabled={items.list.writing}
-                      onClick={() => loadTodo('olivia', true)}
+                      onClick={() => loadTodo(open.id, true)}
                       className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
                     >
-                      New ideas
+                      {open.id === 'olivia' ? 'New ideas' : 'Check now'}
                     </button>
                   )}
                 </div>

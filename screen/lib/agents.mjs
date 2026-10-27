@@ -121,6 +121,7 @@ export const AGENTS = [
     duties: [
       'Reads what clients ask for: their Google Chat spaces (his Clients section) and the requests they send through the portal, which land in Asana project 1211787699775340.',
       'Reads what the HiddenGem team sends him: his direct messages with Dustin, Gillian and the rest of the people on his TEAM page, and the team spaces.',
+      'Works all the time: every few minutes she checks the client and team spaces for new messages, and keeps a to-do of everything that still needs him or the team, with the next step and whose it is.',
       'For each message says who, when, what they need, whether anyone has answered, and what he should do.',
       'Drafts his replies, one at a time, for him to check and tap Send.',
       'Turns website work into a fix card for Lucas (client sites) or Leo (HiddenGem code), naming who asked, where and when.',

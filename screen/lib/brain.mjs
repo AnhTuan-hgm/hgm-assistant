@@ -170,7 +170,7 @@ export const SCREEN_PROMPT = [
  * every other section but Hidden is the HiddenGem team (AnhTuan, 2026-10-24: "Emma do communication with HiddenGem Media
  * team as well, such as Dustin and Gillian").
  */
-function chatSpaces() {
+export function chatSpaces() {
   const isClients = (s) => s.name.trim().toLowerCase() === 'clients'
   const sections = listSections().filter((s) => s.id !== HIDDEN)
   return { clients: sections.filter(isClients).flatMap((s) => s.spaceIds), team: sections.filter((s) => !isClients(s)).flatMap((s) => s.spaceIds) }
