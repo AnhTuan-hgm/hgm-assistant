@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { AI_SITES_DIR, CLAUDE_BIN, HUB_ROOT, askOnceArgs } from './brain.mjs'
+import { report } from './reports.mjs'
 
 /**
  * Olivia's to-do on the AI page: ideas to improve the client portal (AnhTuan, 2026-10-27: "Olivia should give me an idea
@@ -75,7 +76,10 @@ function write() {
       try {
         ideas = parseIdeas(JSON.parse(out).result ?? '')
       } catch {}
-      if (ideas.length) keep(ideas)
+      if (ideas.length) {
+        keep(ideas)
+        report({ agent: 'olivia', asked: 'Her ideas for the portal', said: ideas.map((i) => `${i.title}: ${i.why}`).join(' | ') })
+      }
       g.__hgmIdeas.error = ideas.length ? '' : why || 'Olivia gave no ideas this time. Try New ideas.'
       resolve()
     }

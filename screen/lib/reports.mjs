@@ -1,0 +1,55 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { agentOf } from './agents.mjs'
+
+/**
+ * The AI team reports to Sophia (AnhTuan, 2026-10-27: "anyone in AI team, after finishing the job, will need to report to
+ * Sophia"). A teammate's finished turn in their own chat (a fix job's too), Emma's Chat check when her list changes and
+ * Olivia's new ideas each leave a report here. Sophia gets the ones she has not had with his next message to her
+ * (brain.mjs ask), and the AI page lists the latest under her. Handoff answers in her own chat reach her already.
+ */
+const file = () => process.env.REPORTS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'reports.json')
+const KEEP = 50
+const SAID = 1500
+
+function readAll() {
+  try {
+    const list = JSON.parse(fs.readFileSync(file(), 'utf8'))
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+/** Temp file then rename, like groups.mjs. */
+function save(list) {
+  fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
+  const tmp = `${file()}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(list), { mode: 0o600 })
+  fs.renameSync(tmp, file())
+}
+
+/** A teammate finished a job: `asked` is what started it, `said` what came of it. Newest first, the last 50 kept. */
+export function report({ agent, asked = '', said = '', chat = '' }) {
+  if (!said.trim()) return
+  const entry = { id: crypto.randomUUID(), at: new Date().toISOString(), agent, chat, asked: asked.trim().slice(0, 300), said: said.trim().slice(0, SAID), read: false }
+  save([entry, ...readAll()].slice(0, KEEP))
+}
+
+/** The reports Sophia has not had yet, oldest first; they are hers now. */
+export function takeReports() {
+  const list = readAll()
+  const fresh = list.filter((r) => !r.read)
+  if (fresh.length) save(list.map((r) => ({ ...r, read: true })))
+  return fresh.reverse()
+}
+
+/** The latest reports, newest first, for the AI page. */
+export const recentReports = (n = 10) => readAll().slice(0, n)
+
+const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+
+/** One report as Sophia reads it. */
+export const reportLine = (r) =>
+  `${agentOf(r.agent)?.name ?? r.agent} (${toronto.format(new Date(r.at))})${r.asked ? `, on "${r.asked}"` : ''}: ${r.said}`

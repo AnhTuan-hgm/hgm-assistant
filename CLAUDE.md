@@ -129,7 +129,11 @@ for Leo, hand work down with a `handoff` block: the teammate answers at once in
 the same chat as a one-shot brain, at most two hops per message of his, and the
 answer reaches the manager with his next message; a line he sends while the
 teammate answers is held and goes to the manager with that answer. A handoff is never his yes to
-a change. Code changes still go through a fix card he taps. Picking an agent
+a change. Code changes still go through a fix card he taps. Every job a
+teammate finishes is reported to Sophia (`screen/lib/reports.mjs`, kept in
+`~/.hgm-screen/reports.json`): a turn in their own chat, a fix job, Emma's check
+when her list changes, Olivia's new ideas; she gets the unread ones with his
+next message to her, and the AI page lists them under her. Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, Lucas and Leo his web tasks in Asana split by `taskOwner`, Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:

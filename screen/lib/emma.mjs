@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
+import { report } from './reports.mjs'
 
 /**
  * Emma at work all the time (AnhTuan, 2026-10-27: "Ema should work all the time", after a FLOHOM message sat in a client
@@ -98,7 +99,17 @@ function read(spaces, seen) {
       // An answer that is not a list keeps the last list; an empty list is a real answer: nothing waits.
       const items = result === null ? null : parseInbox(result)
       if (items && (items.length || /\[\s*\]/.test(result))) {
+        const before = JSON.stringify((readKept()?.items ?? []).map((i) => [i.space, i.what]))
         keep({ checked: new Date().toISOString(), seen, items })
+        // Her list changed: that is a finished job, reported to Sophia (lib/reports.mjs).
+        if (JSON.stringify(items.map((i) => [i.space, i.what])) !== before)
+          report({
+            agent: 'emma',
+            asked: 'Her check of client and team Chat',
+            said: items.length
+              ? `${items.length} still need someone. ${items.map((i) => `${i.from} (${i.where}): ${i.what} Next: ${i.next} [${i.owner}]`).join(' | ')}`
+              : 'Nothing waits in client or team Chat now.',
+          })
         g.__hgmEmma.error = ''
       } else g.__hgmEmma.error = why || 'Emma could not finish reading. Try Check now.'
       resolve()
