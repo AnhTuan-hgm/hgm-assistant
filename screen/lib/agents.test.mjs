@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, agentPrompt, canDirect, devFor } from './agents.mjs'
+import { AGENTS, agentPrompt, canDirect, devFor, taskOwner } from './agents.mjs'
 
 test('devFor: HiddenGem own repos are Leo, any other repo is a client website and Lucas', () => {
   for (const repo of ['hgm-doc', 'hgm-assistant', 'HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Leo', repo)
@@ -26,4 +26,12 @@ test('canDirect: Sophia directs everyone, Lucas directs Leo, nobody hands work u
   for (const to of ['lucas', 'leo', 'emma', 'olivia']) assert.ok(canDirect('sophia', to), to)
   assert.ok(canDirect('lucas', 'leo'))
   for (const [from, to] of [['leo', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma']]) assert.ok(!canDirect(from, to), `${from} to ${to}`)
+})
+
+test('taskOwner: HiddenGem work is Leo, other web work Lucas, the rest nobody', () => {
+  assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'leo')
+  assert.equal(taskOwner({ name: 'Deck: The Preserve custom proposal', projects: [] }), 'leo')
+  assert.equal(taskOwner({ name: 'Holiday homes page - RedSky API', projects: ['WebTeam | Stay on 30a - Management'] }), 'lucas')
+  assert.equal(taskOwner({ name: 'Roll out Admin Dashboard for all AI Website', projects: [] }), 'lucas')
+  assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
 })
