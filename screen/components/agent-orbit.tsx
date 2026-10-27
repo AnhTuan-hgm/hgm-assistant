@@ -56,7 +56,8 @@ const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 /** One line of an agent's to-do: tapping it asks that agent about it in their chat. */
 type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
-type TodoList = { items: Todo[]; writing?: boolean; note?: string }
+type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[] }
+type Report = { id: string; at: string; agent: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
 type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
@@ -87,6 +88,9 @@ async function asanaTasks() {
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   if (id === 'sophia' || id === 'lucas' || id === 'leo') {
+    // Sophia also has the team's reports (lib/reports.mjs): every job they finish ends up with her.
+    const reports: Report[] =
+      id === 'sophia' ? await fetch('/api/agents/reports').then((r) => (r.ok ? r.json() : { reports: [] })).then((j) => j.reports) : []
     const tasks = (await asanaTasks()).filter(({ t, sub }) =>
       id === 'sophia' ? sub.startsWith('Late') || sub === 'Due today' : taskOwner(t) === id,
     )
@@ -101,6 +105,15 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
             ? `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`
             : `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`,
       })),
+      reports: reports.map((r) => {
+        const name = AGENTS.find((a) => a.id === r.agent)?.name ?? r.agent
+        return {
+          key: r.id,
+          title: `${name} · ${ago(r.at)}`,
+          sub: r.asked ? `On "${r.asked}": ${r.said}` : r.said,
+          ask: `About ${name}'s report from ${r.at}${r.asked ? ` on "${r.asked}"` : ''}: ${r.said.slice(0, 600)} What does it mean for me, and what is next?`,
+        }
+      }),
     }
   }
   if (id === 'emma') {
@@ -335,6 +348,28 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                       >
                         <span className="text-sm font-medium text-primary">{t.title}</span>
                         <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!!items?.list?.reports?.length && (
+              <div>
+                <h2 className="text-sm font-semibold text-primary">
+                  Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
+                </h2>
+                <ul className="mt-2 flex flex-col gap-0.5">
+                  {items.list.reports.map((t) => (
+                    <li key={t.key}>
+                      <button
+                        type="button"
+                        onClick={() => ask(open, t)}
+                        title={`Ask ${open.name} about this`}
+                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                      >
+                        <span className="text-sm font-medium text-primary">{t.title}</span>
+                        <span className="line-clamp-2 text-xs text-tertiary">{t.sub}</span>
                       </button>
                     </li>
                   ))}

@@ -145,6 +145,7 @@ out({ type: 'result', subtype: 'success', result: 'PR #9 open', session_id: 'job
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
+  process.env.REPORTS_FILE = path.join(dir, 'reports.json') // reports.mjs reads it per call; never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -578,7 +579,7 @@ test('a handoff runs down the team at once, each answer its own turn, and the ma
   brain.ask('Thanks')
   await settle(4)
   const sent = getChat(chat.id).turns.at(-1).text
-  assert.match(sent, /^GOT \[Your team answered since your last reply; AnhTuan has seen it\]\n\*\*Lucas:\*\* Leo has it\./)
+  assert.match(sent, /^GOT \[Reports from your team since your last reply\]\n\*\*Lucas:\*\* Leo has it\./)
   assert.match(sent, /\n\[AnhTuan\]\nThanks$/)
   assert.equal(getChat(chat.id).turns.at(-2).text, 'Thanks', 'the chat keeps his own words')
   assert.equal(getChat(chat.id).notes, undefined)
@@ -640,9 +641,31 @@ test('a line sent while a teammate answers a handoff is held, then goes to the m
     'you: Also the web team needs this week',
     'assistant: **Emma:** Both with Kyle.',
   ])
-  assert.match(turns[5], /^assistant: GOT \[Your team answered since your last reply; AnhTuan has seen it\]\n\*\*Emma:\*\* Two asks\./)
+  assert.match(turns[5], /^assistant: GOT \[Reports from your team since your last reply\]\n\*\*Emma:\*\* Two asks\./)
   assert.match(turns[5], /\[AnhTuan\]\nAlso the web team needs this week$/)
   assert.equal(brain.busy, false)
+})
+
+test('a teammate finishing a job in their own chat reports to Sophia, who gets it with his next message', async (t) => {
+  const mod = await load(echo)
+  const { getChat } = await import('./chats.mjs')
+  const lucas = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'lucas' }) })
+  t.after(() => lucas.close())
+  const done = until(lucas, 'turn_end')
+  lucas.ask('Fix the footer on 30a')
+  await done
+  const chat = freshChat({ agent: 'sophia' })
+  const sophia = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => sophia.close())
+  const heard = until(sophia, 'turn_end')
+  sophia.ask('Morning')
+  await heard
+  const sent = getChat(chat.id).turns.at(-1).text // the echo: what Sophia was given
+  assert.match(sent, /^\[Reports from your team since your last reply\]\nLucas \(.+\), on "Fix the footer on 30a": Fix the footer on 30a\n\n\[AnhTuan\]\nMorning$/)
+  const again = until(sophia, 'turn_end')
+  sophia.ask('And now?')
+  await again
+  assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'a report reaches her once')
 })
 
 test('handoffArgs() runs the teammate with their own role and says who is asking', async () => {

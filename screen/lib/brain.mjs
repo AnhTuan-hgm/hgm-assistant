@@ -9,6 +9,7 @@ import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, visibleText } from './proposal.mjs'
+import { report, reportLine, takeReports } from './reports.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { watchVideo } from './watch.mjs'
 
@@ -104,9 +105,9 @@ const IDLE_MS = 60_000
 const MAX_HOPS = 2
 const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat keeps all of it
 
-/** His message with what teammates answered since the manager's last reply (runHandoff), which he has already seen. */
+/** His message with what the team answered or reported since the manager's last reply (runHandoff, lib/reports.mjs). */
 const withNotes = (notes, text) =>
-  notes?.length ? `[Your team answered since your last reply; AnhTuan has seen it]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
+  notes?.length ? `[Reports from your team since your last reply]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
 // needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
@@ -341,6 +342,12 @@ export class Brain {
       const more = this.echoes && this.untaken > 0 && this.proc !== null
       // A teammate's answer also waits for the manager, who gets it with his next message (ask).
       if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), answer.slice(0, MAX_NOTE)]
+      // Anyone on the team but Sophia reports a finished job to her (lib/reports.mjs): a turn in their own chat, a fix job's too.
+      const agent = this.chat?.agent
+      if (ev.type === 'turn_end' && agent && agent !== 'sophia' && answer.trim()) {
+        const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
+        report({ agent: this.speaking ?? agent, asked, said: answer, chat: this.chat.id })
+      }
       this.speaking = null
       if (more) handoff = null // his line comes first; the manager can hand it over again
       // What he wrote while the team answered goes to the manager once the last handoff is done (#deliver).
@@ -369,12 +376,18 @@ export class Brain {
     this.hops = 0
     this.#newTurn()
     this.reply = ''
-    const notes = this.chat?.notes
+    const notes = this.#news()
     if (this.chat) {
       delete this.chat.notes
       this.dirty = true
     }
     this.#write(withNotes(notes, lines.join('\n\n')))
+  }
+
+  /** What the team answered here since the manager's last turn, and for Sophia every report she has not had yet. */
+  #news() {
+    const notes = this.chat?.notes ?? []
+    return this.chat?.agent === 'sophia' ? [...notes, ...takeReports().map(reportLine)] : notes
   }
 
   /** The part of `visible` not sent yet; remembers how much has gone out. */
@@ -451,7 +464,7 @@ export class Brain {
     this.busy = true
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
-    const said = withNotes(this.chat?.notes, text) // the chat keeps his words; claude also gets the team's answers
+    const said = withNotes(this.#news(), text) // the chat keeps his words; claude also gets the team's answers and reports
     if (this.chat) {
       delete this.chat.notes
       this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
