@@ -544,8 +544,9 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   await done
   assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
   assert.equal(chat.claudeSessionId, 'chat-session')
-  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
-  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
+  // the job speaks under its developer's name (VSL is Leo's), so it does not read as the chat's own agent
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Leo:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Leo:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
   assert.equal(brain.busy, false)
 })
 

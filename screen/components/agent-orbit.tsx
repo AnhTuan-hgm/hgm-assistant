@@ -392,19 +392,22 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     } catch {}
     setTold(r.at)
   }
-  /** Sophia's chat asks her to pull the agent in: they answer there, in their own voice (lib/brain.mjs runHandoff). */
+  /**
+   * The agent tells him themselves, in the chat where they did the job and in their own voice. Not through Sophia's chat:
+   * a code change running there took the ask as one of his lines, and her chat filled with other people's work
+   * (AnhTuan's Loom, 2026-10-28: "this is ... from Lucas, not from Sophia").
+   */
   const hear = (r: Report) => {
     done(r)
-    const name = nameOf(r.agent)
-    const text = `${name} finished "${r.asked || 'a job'}" (${ago(r.at)}). Pull ${name} in: hand it over so ${name} tells me directly, in a few lines, what was done, what changed and what is needed from me. ${name}'s report: ${r.said.slice(0, 800)}`
-    const sophia = AGENTS[0]
-    const at = (pick === sophia.id && frame.chat) || kept.current[sophia.id] || chatsOf(sophia, chats)[0]?.id
-    const src = `${at ? `/?chat=${at}` : newChat(sophia, group)}&ask=${encodeURIComponent(text)}`
+    const a = AGENTS.find((x) => x.id === r.agent)
+    if (!a) return
+    const text = `Tell me yourself, in a few lines: what you did on "${short(r.asked)}", what changed, and what you need from me.`
+    const src = `/?chat=${r.chat}&ask=${encodeURIComponent(text)}`
     if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
-    if (pick !== sophia.id) loadTodo(sophia.id)
-    setPick(sophia.id)
-    markSeen(sophia.id)
-    show(src, at ?? '', sophia.id)
+    if (pick !== a.id) loadTodo(a.id)
+    setPick(a.id)
+    markSeen(a.id)
+    show(src, r.chat, a.id)
   }
   // She says it too, in her voice, once, when this tab is the one in front (the tab row's hgm-active).
   const [front, setFront] = useState(() => !inTab())
