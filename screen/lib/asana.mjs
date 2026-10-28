@@ -94,6 +94,26 @@ export async function myTasks() {
   return tasks
 }
 
+/** His tasks completed since `since` (ISO) in every workspace, with when, for his work summary (lib/summary.mjs). */
+export async function doneSince(since) {
+  const me = (await asana('/users/me?opt_fields=name,workspaces.name')).data
+  const done = []
+  for (const w of me.workspaces ?? []) {
+    let offset = ''
+    let seen = 0
+    do {
+      const q = `assignee=me&workspace=${w.gid}&completed_since=${encodeURIComponent(since)}&limit=100&opt_fields=name,completed,completed_at,projects.name,permalink_url${offset ? `&offset=${encodeURIComponent(offset)}` : ''}`
+      const j = await asana(`/tasks?${q}`)
+      seen += (j.data ?? []).length
+      for (const t of j.data ?? []) {
+        if (t.completed && t.completed_at >= since) done.push({ name: t.name || 'Untitled task', at: t.completed_at, projects: (t.projects ?? []).map((p) => p.name), url: t.permalink_url })
+      }
+      offset = j.next_page?.offset ?? ''
+    } while (offset && seen < 2000)
+  }
+  return done
+}
+
 /** One task in full: notes, who, where, and its comments, oldest first. */
 export async function taskDetail(gid) {
   if (typeof gid !== 'string' || !/^\d{1,30}$/.test(gid)) throw new Error(`not an Asana task id: ${gid}`)

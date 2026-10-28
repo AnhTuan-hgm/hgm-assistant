@@ -1,0 +1,159 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Check, ChevronRight, Copy01, RefreshCw01 } from '@untitledui/icons'
+import { Mark } from '@/components/agent-orbit'
+import { AGENTS } from '@/lib/agents.mjs'
+import { cx } from '@/lib/cx'
+import { ago } from '@/lib/use-library'
+
+type Row = { who: string; what: string; status: string; link: string }
+type Summary = { today: Row[]; yesterday: Row[]; at: string | null; note: string; working: boolean; error: string }
+
+const asText = (s: Summary) =>
+  (
+    [
+      ['Today', s.today],
+      ['Yesterday', s.yesterday],
+    ] as const
+  )
+    .map(([day, rows]) => `${day}\n${rows.map((r) => `- ${r.who}: ${r.what} (${r.status})${r.link ? ` ${r.link}` : ''}`).join('\n') || '- Nothing recorded'}`)
+    .join('\n\n')
+
+/**
+ * His work summary under My to-do (lib/summary.mjs; AnhTuan's Loom, 2026-10-28: "under my to-do ... a type of summary
+ * ... when I click on it it will show a table display"): closed until he opens it, then a table per day of who did what
+ * and where it stands, with Copy for telling the team himself. Nothing is sent from here.
+ */
+export function DaySummary() {
+  const [open, setOpen] = useState(false)
+  const [sum, setSum] = useState<Summary | null>(null)
+  const [fresh, setFresh] = useState(0) // his Refresh taps
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    let gone = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const load = (force: boolean) =>
+      fetch(`/api/todo/summary${force ? '?fresh=1' : ''}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`The summary did not load (${r.status}).`))))
+        .then((s: Summary) => {
+          if (gone) return
+          setSum(s)
+          if (s.working) timer = setTimeout(() => load(false), 4000) // Sophia is writing it: ask again
+        })
+        .catch((e: Error) => !gone && setSum((cur) => ({ today: [], yesterday: [], at: null, note: '', ...cur, working: false, error: e.message })))
+    load(fresh > 0)
+    return () => {
+      gone = true
+      clearTimeout(timer)
+    }
+  }, [open, fresh])
+
+  const day = (title: string, rows: Row[]) => (
+    <div key={title} className="mt-3">
+      <h3 className="px-3 pb-1 text-xs font-semibold text-tertiary">
+        {title} <span className="font-normal">· {rows.length}</span>
+      </h3>
+      {rows.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-120 table-fixed text-left text-sm">
+            <thead className="text-xs text-tertiary">
+              <tr>
+                <th className="w-32 px-3 py-1.5 font-medium">Who</th>
+                <th className="px-3 py-1.5 font-medium">What</th>
+                <th className="w-40 px-3 py-1.5 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const a = AGENTS.find((x) => x.name === r.who)
+                const tone = /^done/i.test(r.status) ? 'text-fg-success-primary' : /^blocked/i.test(r.status) ? 'text-error-primary' : 'text-fg-warning-primary'
+                return (
+                  <tr key={i} className="border-t border-secondary align-top">
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <span className="flex items-center gap-2">
+                        {a && <Mark agent={a} className="size-6 shrink-0" />}
+                        <span className="font-medium text-primary">{r.who}</span>
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-secondary">
+                      {r.what}
+                      {r.link && (
+                        <>
+                          {' '}
+                          <a href={r.link} target="_blank" rel="noreferrer" className="text-brand-secondary underline underline-offset-2 hover:text-brand-secondary_hover">
+                            Open
+                          </a>
+                        </>
+                      )}
+                    </td>
+                    <td className={cx('px-3 py-2 font-medium', tone)}>{r.status}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="px-3 text-sm text-tertiary">Nothing recorded.</p>
+      )}
+    </div>
+  )
+
+  const button =
+    'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40'
+  return (
+    <section aria-label="Summary" className="mt-6 border-t border-secondary pt-3">
+      <div className="flex flex-wrap items-center gap-2 px-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="-ml-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-md font-semibold text-primary outline-focus-ring focus-visible:outline-2"
+        >
+          <ChevronRight aria-hidden="true" className={cx('size-4 text-tertiary transition-transform', open && 'rotate-90')} />
+          Summary
+          <span className="text-sm font-normal text-tertiary">· yesterday and today</span>
+        </button>
+        {open && sum && (
+          <span className="ml-auto flex items-center gap-1">
+            <span className="text-xs text-tertiary">{sum.working ? 'Sophia is writing it…' : sum.at ? `By Sophia, ${ago(sum.at)}` : ''}</span>
+            <button type="button" disabled={sum.working} onClick={() => setFresh((n) => n + 1)} className={button}>
+              <RefreshCw01 aria-hidden="true" className="size-4" />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                navigator.clipboard.writeText(asText(sum)).then(() => {
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 1500)
+                })
+              }
+              className={button}
+            >
+              {copied ? <Check aria-hidden="true" className="size-4" /> : <Copy01 aria-hidden="true" className="size-4" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </span>
+        )}
+      </div>
+      {open && (
+        <div className="pb-4">
+          {!sum && <p className="px-3 pt-2 text-sm text-tertiary">Loading…</p>}
+          {sum?.error && <p className="px-3 pt-2 text-sm text-error-primary">{sum.error}</p>}
+          {sum?.note && <p className="px-3 pt-2 text-xs text-tertiary">{sum.note}</p>}
+          {sum && !sum.at && sum.working && <p className="px-3 pt-2 text-sm text-tertiary">Sophia is going through yesterday and today…</p>}
+          {sum?.at && (
+            <>
+              {day('Today', sum.today)}
+              {day('Yesterday', sum.yesterday)}
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
