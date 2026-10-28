@@ -110,7 +110,35 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
 })
 `
 
-let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, echo, midFold, midQueue
+// Fake claude for a /fix job (--permission-mode acceptEdits). The chat's own brain idles. The job takes its /fix as its
+// first stream-json message, echoes each message it takes in (--replay-user-messages), and exits when its stdin closes.
+// With a delay it finishes its turn later, and a line sent meanwhile is taken into the same turn.
+const fakeFix = (delay) => `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const delta = (t) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+const taken = (t) => out({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: t }] }, isReplay: true })
+if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval(() => {}, 1000) } else {
+  let buf = '', n = 0
+  const finish = () => out({ type: 'result', subtype: 'success', result: 'PR #9 open', session_id: 'job-session' })
+  process.stdin.setEncoding('utf8').on('data', (d) => {
+    const lines = (buf + d).split('\\n')
+    buf = lines.pop()
+    for (const line of lines.filter(Boolean)) {
+      const text = JSON.parse(line).message.content[0].text
+      taken(text)
+      if (++n === 1) {
+        out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+        delta('PR #9 open: ' + text)
+        if (${delay}) setTimeout(finish, ${delay})
+        else finish()
+      } else delta(' Got: ' + text + '.')
+    }
+  })
+  process.stdin.on('end', () => process.exit(0))
+}
+`
+
+let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, fixTalk, echo, midFold, midQueue
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
@@ -133,15 +161,9 @@ before(() => {
   fs.writeFileSync(midQueue, fakeMidReply('queue'), { mode: 0o755 })
   // Fake claude for a /fix job: no stdin, the prompt is an argument; prints its own session, text and a result, then exits.
   fixJob = path.join(dir, 'fake-fix-job')
-  fs.writeFileSync(fixJob, `#!/usr/bin/env node
-const out = (o) => console.log(JSON.stringify(o))
-// As the chat's own brain (-p with --input-format) it idles; as the job (-p <prompt>) it runs once and exits.
-if (process.argv.includes('--input-format')) { process.stdin.resume(); setInterval(() => {}, 1000) } else {
-out({ type: 'system', subtype: 'init', session_id: 'job-session' })
-out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'PR #9 open: ' + process.argv[process.argv.indexOf('-p') + 1] } } })
-out({ type: 'result', subtype: 'success', result: 'PR #9 open', session_id: 'job-session' })
-}
-`, { mode: 0o755 })
+  fs.writeFileSync(fixJob, fakeFix(0), { mode: 0o755 })
+  fixTalk = path.join(dir, 'fake-fix-talk')
+  fs.writeFileSync(fixTalk, fakeFix(400), { mode: 0o755 })
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
@@ -695,10 +717,33 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
   assert.ok(!args.includes('--input-format'))
 })
 
+test('a line sent while a /fix job works reaches the job, and the job ends when its turn does', async (t) => {
+  const mod = await load(fixTalk)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat({ agent: 'leo' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const settle = async (check) => {
+    while (!check()) await new Promise((r) => setTimeout(r, 10))
+  }
+  brain.runFix({ id: 'f1', kind: 'fix', repo: 'hgm-doc', ask: 'commit the CRM board' })
+  await settle(() => events.some((e) => e.type === 'delta' && e.text.includes('PR #9 open')))
+  assert.doesNotThrow(() => brain.ask('Tell me again what you need?'), 'not refused while the job works')
+  await settle(() => events.some((e) => e.type === 'turn_end'))
+  const turns = getChat(chat.id).turns.map((x) => `${x.role}: ${x.text}`)
+  assert.deepEqual(turns, ['assistant: PR #9 open: /fix hgm-doc commit the CRM board', 'you: Tell me again what you need?', 'assistant:  Got: Tell me again what you need?.'])
+  await settle(() => brain.job === null) // its stdin closed, so it exited
+  assert.equal(brain.busy, false)
+})
+
 test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', async () => {
   const { fixArgs, FIX_TOOLS, FIX_DENIED } = await load(ok)
-  const args = fixArgs('VSL-LANDINGPAGE', 'drop the zoom')
-  assert.equal(args[1], '/fix VSL-LANDINGPAGE drop the zoom')
+  const { fixPrompt } = await load(ok)
+  const args = fixArgs()
+  assert.equal(fixPrompt('VSL-LANDINGPAGE', 'drop the zoom'), '/fix VSL-LANDINGPAGE drop the zoom')
+  assert.ok(args.includes('--input-format') && args.includes('--replay-user-messages'), 'it listens: his lines reach it while it works')
   assert.deepEqual(args.slice(args.indexOf('--permission-mode'), args.indexOf('--permission-mode') + 4), ['--permission-mode', 'acceptEdits', '--permission-prompts', 'none'])
   assert.ok(!FIX_TOOLS.split(',').includes('Bash'), 'no bare Bash')
   assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
