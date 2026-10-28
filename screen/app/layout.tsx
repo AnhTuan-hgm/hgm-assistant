@@ -19,6 +19,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-primary text-primary" suppressHydrationWarning>
         {/* The installed app's manifest, sent with the Cloudflare Access cookie (app/app.webmanifest). React puts it in <head>. */}
         <link rel="manifest" href="/app.webmanifest" crossOrigin="use-credentials" />
+        {/* A page inside a frame (a tab of the app's tab row, an agent's chat panel) has no sidebar: the fixed tabs AI team,
+            Web team, My to-do and Summary stand in for it (AnhTuan's Loom, 2026-10-28: "no sidebar needed"). Set before the
+            first paint, so it never flashes; a phone, with no tab row, keeps the sidebar. */}
+        <script dangerouslySetInnerHTML={{ __html: "if(window.parent!==window)document.documentElement.classList.add('in-tab')" }} />
         {/* Inside a tab of /tabs, links to chats open tabs instead of navigating (components/frame-bridge.tsx). */}
         <FrameBridge />
         {/* Every page shares the sidebar; a page renders only its <main>. The tab row (/tabs) hides it. */}
