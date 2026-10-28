@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { cx } from '@/lib/cx'
+import { findMentions } from '@/lib/mentions.mjs'
 
 export type Sent = { name: string; text: string; createTime: string; dryRun?: boolean }
 export type Proposal = { id: string; space: string; text: string; sent?: Sent; cancelled?: string }
 
-type Recipient = { label: string; sendable: boolean; sent: Sent | null }
+type Recipient = { label: string; sendable: boolean; members?: { id: string; name: string }[]; sent: Sent | null }
 
 const button =
   'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
@@ -72,6 +73,8 @@ export function DraftCard({ session, chat, proposal, onRefresh }: { session: str
   }
 
   const at = sent && new Date(sent.createTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  // who Send will tag: each "@First Last" naming one member of the space (lib/mentions.mjs); other names go as plain text
+  const tags = [...new Map(findMentions(text, recipient?.members ?? []).map((m) => [m.id, m.name])).values()]
 
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
@@ -88,6 +91,11 @@ export function DraftCard({ session, chat, proposal, onRefresh }: { session: str
           aria-label="Message to send"
           className="mt-2 w-full resize-y rounded-lg bg-primary px-3.5 py-2.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand disabled:opacity-60"
         />
+      )}
+      {!sent && tags.length > 0 && (
+        <p className="mt-1.5 text-sm text-tertiary">
+          Tags <span className="font-semibold text-brand-secondary">{tags.map((name) => `@${name}`).join(', ')}</span>
+        </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {sent ? (

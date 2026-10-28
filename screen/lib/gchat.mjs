@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { withMentions } from './mentions.mjs'
 import { MAX_TEXT } from './proposal.mjs'
 
 /**
@@ -95,6 +96,27 @@ async function othersIn(space) {
     .map((m) => ({ name: m.displayName || m.email, avatar: m.avatarUrl ?? null }))
     .filter((p) => p.name)
   others.set(space, { value, until: Date.now() + LABEL_TTL_MS })
+  return value
+}
+
+const people = new Map() // space -> { value, until }: who a draft can tag (lib/mentions.mjs)
+
+/** A space's people, each `{ id: 'users/…', name }`. A member without a name in the Chat API is looked up in People. */
+export async function membersOf(space) {
+  if (typeof space !== 'string' || !SPACE.test(space)) throw new Error(`not a Chat space id: ${space}`)
+  const hit = people.get(space)
+  if (hit && Date.now() < hit.until) return hit.value
+  const { memberships = [] } = await google(`${CHAT}${space}/members?pageSize=1000`)
+  const named = await Promise.all(
+    memberships.map(async ({ member: m }) => {
+      if (m?.type !== 'HUMAN' || !m.name) return []
+      const p = m.displayName ? null : await google(`${PEOPLE}${m.name.replace('users/', 'people/')}?personFields=names`).catch(() => null)
+      const name = m.displayName || p?.names?.[0]?.displayName
+      return name ? [{ id: m.name, name }] : []
+    }),
+  )
+  const value = named.flat()
+  people.set(space, { value, until: Date.now() + LABEL_TTL_MS })
   return value
 }
 
@@ -226,15 +248,19 @@ export async function postMessage(space, text, requestId, attachment = []) {
 
 const inflight = new Map() // proposal id -> pending send
 
-/** Send a draft once: concurrent taps share one request, a sent draft returns what was sent. Marks the proposal. */
+/**
+ * Send a draft once: concurrent taps share one request, a sent draft returns what was sent. Marks the proposal. Each
+ * "@First Last" that names one member of the space goes out as a mention; the sent text kept is the one he saw.
+ */
 export async function sendDraft(proposal, text, post = postMessage) {
   if (proposal.sent) return proposal.sent
   if (inflight.has(proposal.id)) return inflight.get(proposal.id)
   const clean = String(text ?? '').trim()
   if (!clean) throw new Error('the message is empty')
   if (clean.length > MAX_TEXT) throw new Error(`the message is too long (over ${MAX_TEXT} characters)`)
-  const pending = post(proposal.space, clean, proposal.id)
-    .then((sent) => (proposal.sent = sent))
+  const pending = (clean.includes('@') ? membersOf(proposal.space) : Promise.resolve([]))
+    .then((members) => post(proposal.space, withMentions(clean, members), proposal.id))
+    .then((sent) => (proposal.sent = { ...sent, text: clean }))
     .finally(() => inflight.delete(proposal.id))
   inflight.set(proposal.id, pending)
   return pending

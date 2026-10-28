@@ -23,6 +23,8 @@ function stub(t) {
     if (u.hostname === 'oauth.test') return json({ access_token: 't', expires_in: 3600 })
     const routes = {
       '/v1/spaces/NAMED': { spaceType: 'SPACE', displayName: 'Web Team' },
+      '/v1/spaces/NAMED/members': { memberships: [member(1, 'Dustin Baker'), member(3, ''), { member: { name: 'users/9', type: 'BOT', displayName: 'Bot' } }] },
+      '/v1/people/3': { names: [{ displayName: 'Leshan Peterson' }] },
       '/v1/spaces/DM': { spaceType: 'DIRECT_MESSAGE' },
       '/v1/spaces/DM/members': { memberships: [member(1, 'Dustin Baker'), member(2, 'AnhTuan Bui')] },
       '/v1/spaces/ALONE': { spaceType: 'DIRECT_MESSAGE' },
@@ -96,6 +98,14 @@ test('sendDraft posts once for concurrent taps and returns the stored result aft
   assert.equal(proposal.sent.text, 'Hi there')
   assert.deepEqual(await sendDraft(proposal, 'changed'), a)
   assert.equal(posts(calls).length, 1)
+})
+
+test('sendDraft tags each "@First Last" naming one member (People fills a missing name), keeps the rest plain and the text he saw', async (t) => {
+  const calls = stub(t)
+  const proposal = { id: 'p5', space: 'spaces/NAMED', text: '' }
+  await sendDraft(proposal, 'Hi @Dustin Baker and @leshan peterson, cc @Bot @Nobody')
+  assert.equal(JSON.parse(posts(calls)[0].body).text, 'Hi <users/1> and <users/3>, cc @Bot @Nobody')
+  assert.equal(proposal.sent.text, 'Hi @Dustin Baker and @leshan peterson, cc @Bot @Nobody')
 })
 
 test('sendDraft refuses an empty or oversized message', async (t) => {

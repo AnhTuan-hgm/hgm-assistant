@@ -57,7 +57,9 @@ from Google, not from the brain (`lib/gchat.mjs` `describeSpace`); a space whose
 other members can't be found keeps Send off. The text is editable. Only a tap on
 Send posts it, through the Chat REST API with the sign-in the local google-chat
 server saved, `messages.create` only, with the draft id as `requestId`, so a
-double tap posts once. The brain has no send tool, and the google-chat server
+double tap posts once. Each "@First Last" that is the full name of exactly one
+member of the space goes out as a real mention (`<users/ID>`, `lib/mentions.mjs`);
+the card lists who it will tag, and other names stay plain text. The brain has no send tool, and the google-chat server
 runs with `send_message` and `create_reaction` disabled. `GCHAT_DRY_RUN=1` in
 the environment fakes the post.
 
