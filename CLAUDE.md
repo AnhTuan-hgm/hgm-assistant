@@ -37,6 +37,15 @@ Read everything. Write only drafts:
   --squash`) only when AnhTuan says "push live" for that change, then pull and
   check it is live; never push to main directly. A project's own `CLAUDE.md`
   governs work inside that project.
+- Fix cards in the screen: a code change starts only when AnhTuan taps Run
+  (`screen/app/api/fix-run`), with one standing yes (his yes to Olivia,
+  2026-10-28): a fix card that ends Leo's or Lucas's own Work turn on one of
+  his Asana tasks (`screen/lib/work.mjs` `standingYes`) runs by itself through
+  the same path, while that agent has fewer than 2 open PRs from such runs
+  (tracked in `~/.hgm-screen/work.json`). Above that, while the team is
+  paused, for a card about a client site's booking or money flow, and for a
+  card from any other chat, the card waits for his tap. Merge and Send stay
+  his.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change
@@ -178,7 +187,8 @@ every 5 minutes from 09:05 to 16:55 on weekdays, an idle Leo or Lucas takes the 
 of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next Chat
 item she listed that is not only for the team, one turn at a time in their own chat
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
-past the Write policy; an item comes up again a week after it was tried
+past the Write policy; Leo's and Lucas's fix cards there run on his standing yes
+(Write policy, Fix cards); an item comes up again a week after it was tried
 (`~/.hgm-screen/work.json`), and each finished turn reports to Sophia. Lucas's and
 Leo's to-do on the AI page also lists what was handed to them from any chat (code
 changes for their repos, Emma's items for them), marked New since he last opened
