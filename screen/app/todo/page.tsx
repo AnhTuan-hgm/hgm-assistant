@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
+import { Check, CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
@@ -148,6 +148,38 @@ export default function TodoPage() {
   useEffect(() => () => audio.current?.pause(), [])
 
   const agent = open ? AGENTS.find((a) => a.id === open.item.agent) : null
+  /**
+   * His tick or cross on a line, or on one of Sophia's steps (all its lines): puts it away on every list, and Emma is told
+   * (lib/dismissed.mjs; AnhTuan's Loom, 2026-10-28: "control of the to-do list ... check button ... delete icon").
+   */
+  const putAway = async (keys: string[], text: string) => {
+    const r = await Promise.all(
+      keys.map((key) => fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, text }) })),
+    ).catch(() => null)
+    if (!r || r.some((x) => !x.ok)) return setError('Could not take it off the list. Try again.')
+    setItems((cur) => cur?.filter((i) => !keys.includes(i.key)) ?? cur)
+  }
+  const tools = (keys: string[], text: string) => (
+    <span className="flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+      {(
+        [
+          ['Done', Check, 'hover:text-fg-success-primary'],
+          ['Remove', XClose, 'hover:text-error-primary'],
+        ] as const
+      ).map(([label, Icon, hover]) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => putAway(keys, text)}
+          aria-label={`${label}: ${text.slice(0, 80)}`}
+          title={label === 'Done' ? 'Done' : 'Remove from the list'}
+          className={cx('flex size-8 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 focus-visible:outline-2', hover)}
+        >
+          <Icon aria-hidden="true" className="size-4" />
+        </button>
+      ))}
+    </span>
+  )
   const row = (i: Item) => {
     const a = AGENTS.find((x) => x.id === i.agent)
     const body = (
@@ -162,7 +194,7 @@ export default function TodoPage() {
     return (
       <li
         key={i.key}
-        className={cx('flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}
+        className={cx('group flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}
       >
         {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
         {wide ? (
@@ -174,6 +206,7 @@ export default function TodoPage() {
             {body}
           </a>
         )}
+        {tools([i.key], i.text)}
         <button
           type="button"
           onClick={() => read(i.key, i.text, i.agent)}
@@ -267,7 +300,7 @@ export default function TodoPage() {
                     {n === 3 && <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-tertiary">After that</h2>}
                     <div
                       className={cx(
-                        'flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover',
+                        'group flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover',
                         open && g.keys.includes(open.item.key) && 'bg-primary_hover',
                       )}
                     >
@@ -289,6 +322,7 @@ export default function TodoPage() {
                           {body}
                         </a>
                       )}
+                      {tools(g.keys, `${g.title}: ${g.why}`)}
                       <button
                         type="button"
                         onClick={() => read(key, `${g.title}. ${g.why}`, 'sophia')}

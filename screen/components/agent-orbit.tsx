@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
+import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
-import { AGENTS, emmaAsk, taskAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
@@ -66,7 +66,8 @@ const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 /** One line of an agent's to-do: tapping it asks that agent about it in their chat. */
 // `open`: a chat to show instead of asking (the work already done on it), `mine` when it is the agent's own chat; `at`
 // for the New badge.
-type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string; open?: string; mine?: boolean; at?: string }
+// `gid`: an Asana task's, so his tick on it also ticks it done in Asana. `key` is lib/dismissed.mjs's.
+type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string; open?: string; mine?: boolean; at?: string; gid?: string }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
 type Jobs = {
@@ -105,6 +106,14 @@ async function asanaTasks() {
  * (lib/ideas.mjs, `fresh` for new ones). Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
+  const list = await todoOf(id, fresh)
+  // lines he ticked or removed stay away (lib/dismissed.mjs); the server already leaves them out of Emma's own list
+  const gone = new Set<string>(await fetch('/api/todo/dismiss').then((r) => (r.ok ? r.json() : { keys: [] })).then((j) => j.keys).catch(() => []))
+  const keep = (l?: Todo[]) => l?.filter((t) => !gone.has(t.key))
+  return { ...list, items: keep(list.items) ?? [], handed: keep(list.handed), reports: keep(list.reports) }
+}
+
+async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
   if (id === 'sophia' || id === 'lucas' || id === 'leo') {
     // Sophia also has the team's reports (lib/reports.mjs): every job they finish ends up with her.
     const reports: Report[] =
@@ -119,7 +128,8 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
       items: tasks.map(({ t, late, sub }) => {
         const worked = jobs?.worked[t.gid]
         return {
-          key: t.gid,
+          key: `asana:${t.gid}`,
+          gid: t.gid,
           title: t.name,
           sub: worked ? `${sub} · ${name} worked on it ${ago(worked)}` : sub,
           late,
@@ -143,7 +153,7 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
       reports: reports.map((r) => {
         const name = AGENTS.find((a) => a.id === r.agent)?.name ?? r.agent
         return {
-          key: r.id,
+          key: `report:${r.id}`,
           title: `${name} · ${ago(r.at)}`,
           sub: r.asked ? `On "${r.asked}": ${r.said}` : r.said,
           ask: `About ${name}'s report from ${r.at}${r.asked ? ` on "${r.asked}"` : ''}: ${r.said.slice(0, 600)} What does it mean for me, and what is next?`,
@@ -164,8 +174,8 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
         ? 'Emma is reading new messages. This takes a few minutes.'
         : inbox.error || (inbox.checked ? `Emma checked ${ago(inbox.checked)}. She looks again when a client or team space moves.` : 'Emma has not read Chat yet.'),
       items: [
-        ...(inbox.items as InboxItem[]).map((i, n) => ({
-          key: `${i.space}-${n}`,
+        ...(inbox.items as InboxItem[]).map((i) => ({
+          key: emmaKey(i),
           title: [i.from, i.where].filter(Boolean).join(' · ') || 'Someone',
           sub: `${i.what}${i.next ? ` Next: ${i.next}` : ''}${i.owner !== 'AnhTuan' ? ` (${i.owner})` : ''}`,
           late: i.owner === 'AnhTuan',
@@ -174,7 +184,7 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
         ...(team.people as Waiting[])
           .filter((p) => p.waiting.length && !listed.has(p.space))
           .map((p) => ({
-            key: p.space,
+            key: `team:${p.space}`,
             title: p.name,
             sub: p.waiting.at(-1)?.text ?? '',
             ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
@@ -189,7 +199,7 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
     writing: j.writing,
     note: j.writing ? 'Olivia is writing new ideas. This takes a minute or two.' : j.error || (j.at ? `Written ${ago(j.at)}` : ''),
     items: j.ideas.map((i) => ({
-      key: i.title,
+      key: `idea:${i.title}`,
       title: i.title,
       sub: i.why,
       ask: `Tell me more about your portal idea "${i.title}" (${i.why}): how would it work for clients, what would it take, and who would build it?`,
@@ -378,6 +388,48 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '', a.id)
   }
 
+  /**
+   * His tick or cross on a line (AnhTuan's Loom, 2026-10-28: "control of the to-do list ... the check button ... the delete
+   * icon to remove a task from Emma, for anyone"): either puts it away on every list (lib/dismissed.mjs), and Emma is
+   * told; a tick on an Asana task also ticks it done in Asana, his tap being the yes, as in the Asana view.
+   */
+  const putAway = async (t: Todo, done: boolean) => {
+    try {
+      if (done && t.gid) {
+        const r = await fetch('/api/asana/task', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gid: t.gid, completed: true }) })
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Asana did not take that. Try again.')
+      }
+      const r = await fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: t.key, text: `${t.title}: ${t.sub}` }) })
+      if (!r.ok) throw new Error('Could not put it away. Try again.')
+      const drop = (l?: Todo[]) => l?.filter((x) => x.key !== t.key)
+      setTodo((cur) => (cur?.list ? { ...cur, list: { ...cur.list, items: drop(cur.list.items) ?? [], handed: drop(cur.list.handed), reports: drop(cur.list.reports) } } : cur))
+    } catch (err) {
+      setTodo((cur) => (cur ? { ...cur, error: (err as Error).message } : cur))
+    }
+  }
+  const tools = (t: Todo) => (
+    <span className="absolute top-1.5 right-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+      <button
+        type="button"
+        onClick={() => putAway(t, true)}
+        aria-label={t.gid ? `Done: tick "${t.title}" in Asana` : `Done: ${t.title}`}
+        title={t.gid ? 'Done (also ticks it in Asana)' : 'Done'}
+        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-fg-success-primary focus-visible:outline-2"
+      >
+        <Check aria-hidden="true" className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => putAway(t, false)}
+        aria-label={`Remove: ${t.title}`}
+        title="Remove from the list"
+        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
+      >
+        <XClose aria-hidden="true" className="size-4" />
+      </button>
+    </span>
+  )
+
   // Sophia tells him when someone finished a job in their own chat while he was not watching it, one at a time, oldest
   // first, and offers to pull them in (AnhTuan's Loom, 2026-10-28: "Lucas finished the job ... do you want to hear from
   // him ... and we pull Lucas in"). A handoff answer in her own chat makes no report, so hearing one cannot start another.
@@ -392,19 +444,22 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     } catch {}
     setTold(r.at)
   }
-  /** Sophia's chat asks her to pull the agent in: they answer there, in their own voice (lib/brain.mjs runHandoff). */
+  /**
+   * The agent tells him themselves, in the chat where they did the job and in their own voice. Not through Sophia's chat:
+   * a code change running there took the ask as one of his lines, and her chat filled with other people's work
+   * (AnhTuan's Loom, 2026-10-28: "this is ... from Lucas, not from Sophia").
+   */
   const hear = (r: Report) => {
     done(r)
-    const name = nameOf(r.agent)
-    const text = `${name} finished "${r.asked || 'a job'}" (${ago(r.at)}). Pull ${name} in: hand it over so ${name} tells me directly, in a few lines, what was done, what changed and what is needed from me. ${name}'s report: ${r.said.slice(0, 800)}`
-    const sophia = AGENTS[0]
-    const at = (pick === sophia.id && frame.chat) || kept.current[sophia.id] || chatsOf(sophia, chats)[0]?.id
-    const src = `${at ? `/?chat=${at}` : newChat(sophia, group)}&ask=${encodeURIComponent(text)}`
+    const a = AGENTS.find((x) => x.id === r.agent)
+    if (!a) return
+    const text = `Tell me yourself, in a few lines: what you did on "${short(r.asked)}", what changed, and what you need from me.`
+    const src = `/?chat=${r.chat}&ask=${encodeURIComponent(text)}`
     if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
-    if (pick !== sophia.id) loadTodo(sophia.id)
-    setPick(sophia.id)
-    markSeen(sophia.id)
-    show(src, at ?? '', sophia.id)
+    if (pick !== a.id) loadTodo(a.id)
+    setPick(a.id)
+    markSeen(a.id)
+    show(src, r.chat, a.id)
   }
   // She says it too, in her voice, once, when this tab is the one in front (the tab row's hgm-active).
   const [front, setFront] = useState(() => !inTab())
@@ -631,12 +686,12 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5">
                   {items.list.handed.map((t) => (
-                    <li key={t.key}>
+                    <li key={t.key} className="group relative">
                       <button
                         type="button"
                         onClick={() => ask(open, t)}
                         title={t.open ? 'Open the chat it is in' : `Ask ${open.name} to work it`}
-                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                        className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
                       >
                         <span className="flex items-center gap-2 text-sm font-medium text-primary">
                           {t.at && t.at > (since[open.id] ?? '') && (
@@ -646,6 +701,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                         </span>
                         <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
                       </button>
+                      {tools(t)}
                     </li>
                   ))}
                 </ul>
@@ -679,16 +735,17 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 )}
                 <ul className="mt-2 flex flex-col gap-0.5">
                   {items.list.items.map((t) => (
-                    <li key={t.key}>
+                    <li key={t.key} className="group relative">
                       <button
                         type="button"
                         onClick={() => ask(open, t)}
                         title={`Ask ${open.name} about this`}
-                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                        className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
                       >
                         <span className="text-sm font-medium text-primary">{t.title}</span>
                         <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
                       </button>
+                      {tools(t)}
                     </li>
                   ))}
                 </ul>
@@ -701,16 +758,17 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5">
                   {items.list.reports.map((t) => (
-                    <li key={t.key}>
+                    <li key={t.key} className="group relative">
                       <button
                         type="button"
                         onClick={() => ask(open, t)}
                         title={`Ask ${open.name} about this`}
-                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                        className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
                       >
                         <span className="text-sm font-medium text-primary">{t.title}</span>
                         <span className="line-clamp-2 text-xs text-tertiary">{t.sub}</span>
                       </button>
+                      {tools(t)}
                     </li>
                   ))}
                 </ul>

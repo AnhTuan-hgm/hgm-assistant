@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { REFRESH_ASK, agentOf, agentPrompt, canDirect } from './agents.mjs'
+import { REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
 import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
@@ -238,6 +238,7 @@ export class Brain {
     this.job = null // the /fix job or the handoff in flight, if any (runFix, runHandoff)
     this.jobIn = null // the /fix job's stdin while it listens for his lines (runFix)
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
+    this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
     this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
@@ -312,8 +313,10 @@ export class Brain {
     if (ev.type === 'delta' && !this.textSeen) {
       if (!ev.text.trim()) return
       this.textSeen = true
-      // A teammate answering a handoff speaks under their name (runHandoff).
-      if (this.speaking) ev = { ...ev, text: `**${agentOf(this.speaking)?.name ?? this.speaking}:** ${ev.text.trimStart()}` }
+      // A teammate answering a handoff speaks under their name (runHandoff), and a code change job under its developer's
+      // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28).
+      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : this.fixBy !== agentOf(this.chat?.agent)?.name ? this.fixBy : null
+      if (by) ev = { ...ev, text: `**${by}:** ${ev.text.trimStart()}` }
     }
     if (ev.type === 'delta') {
       // A Chat draft block ends the reply and is never shown or spoken: only the text before it goes out.
@@ -540,6 +543,7 @@ export class Brain {
     this.reply = ''
     this.dirty = true
     proposal.ran = new Date().toISOString()
+    this.fixBy = devFor(proposal.repo)
     this.#runJob(fixArgs(), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
 
@@ -596,6 +600,7 @@ export class Brain {
       if (this.job !== job) return
       this.job = null
       this.jobIn = null
+      this.fixBy = null
       if (buffer) take(parseLine(buffer))
       if (!ended) take({ type: 'error', message: `${tag} job exited (${code ?? signal})` })
     })
