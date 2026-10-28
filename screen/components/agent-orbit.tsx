@@ -21,23 +21,22 @@ const LOOK: Record<string, string> = {
 }
 
 /** Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads. */
-export function Mark({ agent, className }: { agent: Agent; className: string }) {
+export function Mark({ agent, className, listening }: { agent: Agent; className: string; listening?: boolean }) {
   return (
-    <span aria-hidden="true" style={{ background: LOOK[agent.id] }} className={cx('flex rounded-full', className)}>
+    <span
+      aria-hidden="true"
+      data-state={listening ? 'listening' : undefined} // breathes like the chat page's avatar (globals.css hgm-avatar)
+      style={{ background: LOOK[agent.id] }}
+      className={cx('flex rounded-full', className)}
+    >
       <img src={`/agents/${agent.id}.webp`} alt="" className="size-full rounded-full object-cover" />
     </span>
   )
 }
 
-/** A line between two places on the chart, with a dot where it meets each (AnhTuan's Loom: "like a dot"). */
+/** A line between two places on the chart, no dots at its ends (AnhTuan's Loom, 2026-10-28: "I don't like the dot"). */
 function Link({ className }: { className: string }) {
-  const dot = 'absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/40'
-  return (
-    <span aria-hidden="true" className={cx('relative w-px shrink-0 bg-white/20', className)}>
-      <span className={cx(dot, '-top-[3px]')} />
-      <span className={cx(dot, '-bottom-[3px]')} />
-    </span>
-  )
+  return <span aria-hidden="true" className={cx('w-px shrink-0 bg-white/20', className)} />
 }
 
 /** The agent's job description (lib/agents.mjs), folded: the same lines the agent is told. */
@@ -295,6 +294,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const frameAgent = useRef('')
   const show = (src: string, chat: string, agent: string) => {
     frameAgent.current = agent
+    ready.current = false
+    listenNext.current = false
     setBusy(false)
     setVoice({ status: 'idle', paused: false, canPlay: false })
     setFrame((f) => ({ src, n: f.n + 1, chat }))
@@ -306,7 +307,16 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     markSeen(a.id)
     const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
     if (fresh) delete kept.current[a.id]
+    if (last && pick === a.id && frame.chat === last) return // already open: a double-click's first click keeps it
     show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
+  }
+  // A double-click on an agent talks to them: their chat listens as if he tapped its mic, and a click on them sends
+  // (AnhTuan's Loom, 2026-10-28). A chat still loading listens once its session is open (hgm-chat).
+  const ready = useRef(false)
+  const listenNext = useRef(false)
+  const listen = (on: boolean) => {
+    if (on && !ready.current) return void (listenNext.current = true)
+    frameRef.current?.contentWindow?.postMessage({ type: 'hgm-listen', on } satisfies ToTab, window.location.origin)
   }
   // A phone has no room beside the orbit: the chat opens as its own page.
   const go = (a: Agent) => {
@@ -383,6 +393,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
       else if (m?.type === 'hgm-busy') setBusy(m.busy)
       else if (m?.type === 'hgm-reply' || m?.type === 'hgm-chat') {
+        ready.current = true
+        if (listenNext.current) {
+          listenNext.current = false
+          frameRef.current.contentWindow?.postMessage({ type: 'hgm-listen', on: true } satisfies ToTab, window.location.origin)
+        }
         const agent = frameAgent.current
         if (agent) kept.current[agent] = m.chat
         setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat }))
@@ -420,18 +435,29 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   const seat = (a: Agent) => {
     const dot = dotFor(a.id)
+    const hearing = Boolean(side) && pick === a.id && voice.status === 'listening' // their chat's mic is open
     return (
       <button
         type="button"
-        onClick={() => go(a)}
+        // click: open their chat; double-click: talk to them; a click while they listen sends it
+        onClick={(e) => (hearing ? listen(false) : e.detail === 2 && wide ? listen(true) : go(a))}
         aria-pressed={pick === a.id}
-        aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+        aria-label={`${a.name}, ${a.role}${hearing ? ', listening: press to send' : ''}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+        title={hearing ? `${a.name} is listening. Click to send.` : `Click to open ${a.name}'s chat, double-click to talk`}
         className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
       >
         <span className="relative">
+          {/* a heartbeat around them while they listen (AnhTuan's Loom, 2026-10-28: "indicator of Sophia listening") */}
+          {hearing && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand-solid/60 motion-safe:animate-ping" />}
           <Mark
             agent={a}
-            className={cx('ring-3 transition-all duration-200 ease-out', side ? 'size-10' : 'size-14 sm:size-16', pick === a.id ? 'ring-brand' : 'ring-transparent')}
+            className={cx(
+              'relative ring-3 transition-all duration-200 ease-out',
+              side ? 'size-10' : 'size-14 sm:size-16',
+              pick === a.id ? 'ring-brand' : 'ring-transparent',
+              hearing && 'hgm-avatar',
+            )}
+            listening={hearing}
           />
           {dot && (
             <span
