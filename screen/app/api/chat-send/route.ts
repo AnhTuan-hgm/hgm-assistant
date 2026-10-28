@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { brainForChat, getBrain } from '@/lib/brain.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
-import { describeSpace, sendDraft } from '@/lib/gchat.mjs'
+import { describeSpace, membersOf, sendDraft } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
 
@@ -21,7 +21,7 @@ function lookup(session: string | null, chatId: string | null, id: string | null
   return { chat, proposal }
 }
 
-/** Who the draft goes to, checked with Google, and whether it was already sent. */
+/** Who the draft goes to, checked with Google, who in that space it can tag, and whether it was already sent. */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
@@ -29,7 +29,9 @@ export async function GET(req: Request) {
   const found = lookup(q.get('session'), q.get('chat'), q.get('proposal'))
   if (found.error) return found.error
   try {
-    return NextResponse.json({ ...(await describeSpace(found.proposal.space)), sent: found.proposal.sent ?? null })
+    // no members only means the preview marks no tags; Send stays on
+    const members = await membersOf(found.proposal.space).catch(() => [])
+    return NextResponse.json({ ...(await describeSpace(found.proposal.space)), members, sent: found.proposal.sent ?? null })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })
   }
