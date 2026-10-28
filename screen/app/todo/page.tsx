@@ -1,22 +1,57 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { CheckDone01 } from '@untitledui/icons'
+import { useEffect, useRef, useState } from 'react'
+import { CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
+import { Mark } from '@/components/agent-orbit'
 import { groupLabel, isAgents } from '@/components/group-icon'
+import { useWide } from '@/components/team-orbit'
+import { AGENTS } from '@/lib/agents.mjs'
+import { cx } from '@/lib/cx'
+import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
 
-type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string }
+type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string }
+
+/** The line, with the part he acts on highlighted (lib/todo.mjs `focus`, the end of the line). */
+function Line({ i }: { i: Item }) {
+  const at = i.focus ? i.text.lastIndexOf(i.focus) : -1
+  return (
+    <span className="block text-sm text-tertiary">
+      {at < 0 ? i.text : i.text.slice(0, at)}
+      {at >= 0 && (
+        <mark className="rounded bg-[#f5b83d]/15 px-1 py-0.5 font-medium text-primary box-decoration-clone">{i.focus}</mark>
+      )}
+    </span>
+  )
+}
+
+// The panel's two tabs when no line is open (AnhTuan's Loom, 2026-10-28): his day in Google Calendar, and his Asana
+// work for today with its filters. Each is the screen's own page in a frame, which shows only its content (lib/frame.ts).
+const TABS = [
+  { id: 'calendar', label: 'Calendar', src: '/calendar?mode=day' },
+  { id: 'asana', label: 'Asana', src: '/asana?view=today' },
+] as const
 
 /**
  * His to-do from the AI team, one column (AnhTuan's Loom, 2026-10-28: "I should have my own to-do list"): what each
- * agent's last reply needs from him, cards waiting for his Run or Send, and Emma's messages for him (lib/todo.mjs).
- * A line opens that agent's chat; Emma's open the AI team page, where her to-do has them.
+ * agent's last reply needs from him, cards waiting for his Run or Send, and Emma's messages for him (lib/todo.mjs). Each
+ * line has the agent's face, the part to act on highlighted, and a Play that reads it in their voice. On a wide screen
+ * the right side shows today's Calendar and Asana, and a line slides that agent's chat in there instead of leaving the
+ * page (Looms of 2026-10-28: "it should just open a window right here, a slide"); Emma's ask her about it, as on the AI
+ * page. A phone opens the chat as its own page.
  */
 export default function TodoPage() {
   const [items, setItems] = useState<Item[] | null>(null)
   const [error, setError] = useState('')
-  const { groups } = useLibrary()
+  const { groups, chats } = useLibrary()
   const ai = groups.find((g) => isAgents(groupLabel(g.name)))
+  const wide = useWide()
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('calendar')
+  const [open, setOpen] = useState<{ item: Item; src: string; n: number } | null>(null)
+  const chatFrame = useRef<HTMLIFrameElement>(null)
+  const frames = useRef<(HTMLIFrameElement | null)[]>([])
+  const [busy, setBusy] = useState(false)
+  const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
   useEffect(() => {
     const load = () =>
       fetch('/api/todo')
@@ -26,33 +61,200 @@ export default function TodoPage() {
     const t = setInterval(load, 30_000)
     return () => clearInterval(t)
   }, [])
+
+  // The chat each agent last had open in the panel, as its page reports it (hgm-chat): a new one is not in the library
+  // until its first reply is saved.
+  const kept = useRef<Record<string, string>>({})
+  const href = (i: Item, at = chats.find((c) => c.agent === i.agent)?.id) => {
+    if (!i.ask) return i.chat ? `/?chat=${i.chat}` : ai ? `/groups/${ai.id}` : '/'
+    return `${at ? `/?chat=${at}&` : `/?${ai ? `group=${ai.id}&` : ''}agent=${i.agent}&`}ask=${encodeURIComponent(i.ask)}`
+  }
+  const show = (i: Item) => {
+    if (open?.item.key === i.key) return // pressed again: Emma's ask is not sent twice
+    setBusy(false)
+    setVoice({ status: 'idle', paused: false, canPlay: false })
+    setOpen((o) => ({ item: i, src: href(i, kept.current[i.agent] || undefined), n: (o?.n ?? 0) + 1 }))
+  }
+
+  // The frames talk to this page as if it were the tab row (lib/frame.ts), as on the AI page.
+  const openAgent = useRef('')
+  useEffect(() => {
+    openAgent.current = open?.item.agent ?? ''
+  }, [open])
+  useEffect(() => {
+    const listen = (e: MessageEvent<ToRow>) => {
+      if (e.origin !== window.location.origin) return
+      const fromChat = !!chatFrame.current && e.source === chatFrame.current.contentWindow
+      if (!fromChat && !frames.current.some((f) => f?.contentWindow === e.source)) return
+      const m = e.data
+      if (m?.type === 'hgm-open' || m?.type === 'hgm-home') {
+        if (inTab()) toRow(m)
+        else window.location.href = m.url
+      } else if (!fromChat) return
+      else if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
+      else if (m?.type === 'hgm-busy') setBusy(m.busy)
+      else if ((m?.type === 'hgm-chat' || m?.type === 'hgm-reply') && openAgent.current) kept.current[openAgent.current] = m.chat
+    }
+    window.addEventListener('message', listen)
+    return () => window.removeEventListener('message', listen)
+  }, [])
+
+  // One line read aloud in its agent's voice (app/api/tts); pressing it again, or another line, stops it.
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const readSeq = useRef(0)
+  const [reading, setReading] = useState('')
+  const read = async (i: Item) => {
+    const seq = ++readSeq.current
+    audio.current?.pause()
+    if (reading === i.key) return setReading('')
+    setReading(i.key)
+    const done = () => seq === readSeq.current && setReading('')
+    try {
+      const r = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: i.text.slice(0, 1000), agent: i.agent }),
+      })
+      if (!r.ok) throw new Error(await r.text())
+      const url = URL.createObjectURL(await r.blob())
+      if (seq !== readSeq.current) return URL.revokeObjectURL(url)
+      const a = new Audio(url)
+      audio.current = a
+      a.onended = () => (URL.revokeObjectURL(url), done())
+      await a.play()
+    } catch {
+      done()
+    }
+  }
+  useEffect(() => () => audio.current?.pause(), [])
+
+  const agent = open ? AGENTS.find((a) => a.id === open.item.agent) : null
+  const speaking = voice.status === 'speaking' && !voice.paused
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-      <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
-        <CheckDone01 aria-hidden="true" className="size-6 text-fg-quaternary" />
-        <h1 className="text-display-xs font-semibold text-primary">My to-do</h1>
-        {items && <span className="text-md text-tertiary">{items.length}</span>}
-      </header>
-      <div className="max-w-3xl px-3 pb-10 md:px-7">
-        {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
-        {!items && !error && <p className="px-3 text-sm text-tertiary">Loading…</p>}
-        {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
-        <ul className="flex flex-col gap-0.5">
-          {items?.map((i) => (
-            <li key={i.key}>
-              <a
-                href={i.chat ? `/?chat=${i.chat}` : ai ? `/groups/${ai.id}` : '/'}
-                data-own-tab
-                className="flex items-baseline gap-3 rounded-lg px-3 py-2.5 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
-              >
-                <span className="w-14 shrink-0 text-sm font-semibold text-primary">{i.name}</span>
-                <span className="min-w-0 flex-1 text-sm text-secondary">{i.text}</span>
-                {i.at && <span className="shrink-0 text-xs text-tertiary">{ago(i.at)}</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </main>
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+        <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
+          <CheckDone01 aria-hidden="true" className="size-6 text-fg-quaternary" />
+          <h1 className="text-display-xs font-semibold text-primary">My to-do</h1>
+          {items && <span className="text-md text-tertiary">{items.length}</span>}
+        </header>
+        <div className="max-w-3xl px-3 pb-10 md:px-7">
+          {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
+          {!items && !error && <p className="px-3 text-sm text-tertiary">Loading…</p>}
+          {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
+          <ul className="flex flex-col gap-0.5">
+            {items?.map((i) => {
+              const a = AGENTS.find((x) => x.id === i.agent)
+              const body = (
+                <>
+                  <span className="flex items-baseline gap-2">
+                    <span className="text-sm font-semibold text-primary">{i.name}</span>
+                    {i.at && <span className="text-xs text-tertiary">{ago(i.at)}</span>}
+                  </span>
+                  <Line i={i} />
+                </>
+              )
+              const row = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
+              return (
+                <li
+                  key={i.key}
+                  className={cx('flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}
+                >
+                  {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
+                  {wide ? (
+                    <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={row}>
+                      {body}
+                    </button>
+                  ) : (
+                    <a href={href(i)} data-own-tab className={row}>
+                      {body}
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => read(i)}
+                    aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
+                    className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+                  >
+                    {reading === i.key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </main>
+      {wide && (
+        <aside aria-label={open ? `${open.item.name}'s chat` : 'Today'} className="flex min-h-0 w-1/2 shrink-0 flex-col border-l border-secondary">
+          {open && (
+            <div key={open.n} className="hgm-slide-in flex min-h-0 flex-1 flex-col">
+              <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
+                {agent && <Mark agent={agent} className="size-8 shrink-0" />}
+                <p className="min-w-0 flex-1 truncate text-md font-semibold text-primary">
+                  {open.item.name} {agent && <span className="font-normal text-tertiary">· {agent.role}</span>}
+                </p>
+                {busy && (
+                  <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
+                    <span aria-hidden="true" className="size-2 rounded-full bg-claude motion-safe:animate-pulse" />
+                    Thinking…
+                  </span>
+                )}
+                <button
+                  type="button"
+                  disabled={voice.status !== 'speaking' && (voice.status !== 'idle' || !voice.canPlay)}
+                  onClick={() => chatFrame.current?.contentWindow?.postMessage({ type: 'hgm-play' } satisfies ToTab, window.location.origin)}
+                  className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
+                >
+                  {speaking ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
+                  {speaking ? 'Pause' : 'Play'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(null)}
+                  aria-label="Close the chat"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+                >
+                  <XClose aria-hidden="true" className="size-5" />
+                </button>
+              </div>
+              <iframe ref={chatFrame} name={ORBIT_FRAME} src={open.src} title={`Chat with ${open.item.name}`} className="min-h-0 w-full flex-1 bg-primary" />
+            </div>
+          )}
+          {/* kept loaded under an open chat, so closing it is instant and Asana keeps its place */}
+          <div className={cx('min-h-0 flex-1 flex-col', open ? 'hidden' : 'flex')}>
+            <div role="tablist" aria-label="Today" className="flex gap-1 border-b border-secondary px-4 py-2 md:px-6">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onClick={() => setTab(t.id)}
+                  className={cx(
+                    'cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold outline-focus-ring focus-visible:outline-2',
+                    tab === t.id ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {TABS.map((t, n) => (
+              <iframe
+                key={t.id}
+                ref={(f) => {
+                  frames.current[n] = f
+                }}
+                name={ORBIT_FRAME}
+                src={t.src}
+                title={t.label}
+                role="tabpanel"
+                className={cx('min-h-0 w-full flex-1 bg-primary', tab !== t.id && 'hidden')}
+              />
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
   )
 }
