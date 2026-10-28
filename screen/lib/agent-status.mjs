@@ -9,8 +9,8 @@ import { emmaInbox } from './emma.mjs'
  * messages Emma found that are his to answer, `latest` when the agent last finished a reply, `busy` whether one is at
  * work now. The page turns these into red, yellow, green and blue.
  */
-// ponytail: a card he cancelled is not saved as cancelled, so one counts only on a chat's last reply (nothing he wrote
-// after it) and for 3 days; a saved "dismissed" mark would make it exact.
+// A card counts while it is on a chat's last reply (nothing he wrote after it), for 3 days, and until he runs, sends, pushes
+// or cancels it (app/api/card-cancel).
 const RECENT_MS = 3 * 24 * 3600_000
 
 export function agentStatus(now = Date.now()) {
@@ -23,7 +23,7 @@ export function agentStatus(now = Date.now()) {
     if (last?.role !== 'assistant') continue
     if (chat.updatedAt > s.latest) s.latest = chat.updatedAt
     const p = last.proposal
-    if (p && !p.ran && !p.sent && !p.pushed && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
+    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
   }
   for (const id of busyAgents()) if (status[id]) status[id].busy = true
   const inbox = emmaInbox()

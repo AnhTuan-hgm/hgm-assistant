@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { devFor } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 
-export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; ran?: string }
+export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; ran?: string; cancelled?: string }
 
 const button =
   'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
@@ -17,8 +17,18 @@ const button =
 // `chat` in place of `session`: the card on My to-do, where no page has its chat open (app/todo/page.tsx).
 export function FixCard({ session, chat, proposal, onRefresh }: { session: string; chat?: string; proposal: FixProposal; onRefresh?: () => void }) {
   const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
-  const [phase, setPhase] = useState<'ready' | 'starting' | 'cancelled'>('ready')
+  const [phase, setPhase] = useState<'ready' | 'starting' | 'cancelled'>(proposal.cancelled ? 'cancelled' : 'ready')
   const [error, setError] = useState('')
+
+  // his Cancel stays: the card is put away on the server too, and its agent is told (app/api/card-cancel)
+  const cancel = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur()
+    setPhase('cancelled')
+    const failed = () => setError('Cancelled here, but the screen did not keep it. Try again.')
+    fetch('/api/card-cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(session ? { session } : { chat }), proposal: proposal.id }) })
+      .then((r) => !r.ok && failed())
+      .catch(failed)
+  }
 
   const run = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur() // holding Space to talk must not press it again
@@ -63,10 +73,7 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
             </button>
             <button
               type="button"
-              onClick={(e) => {
-                e.currentTarget.blur()
-                setPhase('cancelled')
-              }}
+              onClick={cancel}
               disabled={phase === 'starting'}
               className={cx(button, 'text-secondary hover:bg-primary_hover')}
             >

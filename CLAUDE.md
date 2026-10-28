@@ -52,7 +52,9 @@ Read everything. Write only drafts:
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`), or when he types his own message in the screen's
-  Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16). An emoji he
+  Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16), or when he
+  taps Send on his daily update on the Summary page, which goes to Client Websites
+  only, as the box shows it (`screen/app/api/daily-update`, 2026-10-28). An emoji he
   taps under a message there goes on it as his reaction
   (`screen/app/api/gchat/react`, 2026-10-23). The brain can use none of these.
   Files he attaches there go with his message. Its Meet button
