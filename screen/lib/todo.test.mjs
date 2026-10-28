@@ -26,4 +26,9 @@ test('his to-do: an agent last reply needs and open card, Emma items for him; no
   fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ from: 'Guest Relations', where: 'FLOHOM', what: 'Cannot sign in.', next: 'Reply.', owner: 'AnhTuan' }, { what: 'x', owner: 'team' }] }))
   const texts = myTodo().map((i) => `${i.name}: ${i.text}`)
   assert.deepEqual(texts.sort(), ['Emma: Guest Relations (FLOHOM): Cannot sign in. Next: Reply.', 'Leo: Pick a direction', 'Leo: Tap Run on the code change for hgm-doc'])
+  // the part he acts on is the end of each line, for the page to highlight; Emma's carry what tapping asks her
+  for (const i of myTodo()) assert.ok(i.text.endsWith(i.focus), i.key)
+  const emma = myTodo().find((i) => i.agent === 'emma')
+  assert.equal(emma.focus, 'Reply.')
+  assert.match(emma.ask, /^About Guest Relations in FLOHOM .*do the next step: Reply\./)
 })

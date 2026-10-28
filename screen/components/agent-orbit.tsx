@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
-import { AGENTS, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, emmaAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
-type Agent = (typeof AGENTS)[number]
+export type Agent = (typeof AGENTS)[number]
 
 /** Each agent's colour, one of Figma's folder colours (group-icon.tsx); their avatar is drawn on the same one. */
 const LOOK: Record<string, string> = {
@@ -21,7 +21,7 @@ const LOOK: Record<string, string> = {
 }
 
 /** Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads. */
-function Mark({ agent, className }: { agent: Agent; className: string }) {
+export function Mark({ agent, className }: { agent: Agent; className: string }) {
   return (
     <span aria-hidden="true" style={{ background: LOOK[agent.id] }} className={cx('flex rounded-full', className)}>
       <img src={`/agents/${agent.id}.webp`} alt="" className="size-full rounded-full object-cover" />
@@ -145,7 +145,7 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
           title: [i.from, i.where].filter(Boolean).join(' · ') || 'Someone',
           sub: `${i.what}${i.next ? ` Next: ${i.next}` : ''}${i.owner !== 'AnhTuan' ? ` (${i.owner})` : ''}`,
           late: i.owner === 'AnhTuan',
-          ask: `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`,
+          ask: emmaAsk(i),
         })),
         ...(team.people as Waiting[])
           .filter((p) => p.waiting.length && !listed.has(p.space))

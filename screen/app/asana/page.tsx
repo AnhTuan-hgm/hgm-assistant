@@ -16,6 +16,13 @@ const SECTIONS: [keyof Groups, string][] = [
   ['upcoming', 'Upcoming'],
   ['none', 'No date'],
 ]
+// Which sections show (AnhTuan's Loom, 2026-10-28: "today work, or filters"); his to-do's side panel opens on Today.
+const FILTERS: [string, string, (keyof Groups)[]][] = [
+  ['all', 'All', ['overdue', 'today', 'upcoming', 'none']],
+  ['today', 'Today', ['overdue', 'today']],
+  ['upcoming', 'Upcoming', ['upcoming']],
+  ['none', 'No date', ['none']],
+]
 const dueLabel = (t: { due: string | null; timed: boolean }) =>
   !t.due
     ? ''
@@ -65,7 +72,10 @@ export default function AsanaPage() {
 
 function AsanaView() {
   const router = useRouter()
-  const current = useSearchParams().get('task')
+  const params = useSearchParams()
+  const current = params.get('task')
+  const [view, setView] = useState(() => (FILTERS.some(([k]) => k === params.get('view')) ? params.get('view')! : 'all'))
+  const shown = FILTERS.find(([k]) => k === view)![2]
   const [groups, setGroups] = useState<Groups | null>(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState(() => new Map<string, boolean>()) // ticks made here, over what Asana last said
@@ -144,11 +154,28 @@ function AsanaView() {
           </label>
           <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="New task due date" className={cx(input, 'h-9 w-36')} />
         </form>
+        <div role="group" aria-label="Show" className="mx-3 mb-2 flex flex-wrap gap-1.5">
+          {FILTERS.map(([key, label, keys]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => setView(key)}
+              className={cx(
+                'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ring-primary outline-focus-ring ring-inset focus-visible:outline-2',
+                view === key ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
+              )}
+            >
+              {label}
+              {groups && <span className="ml-1 font-normal">{keys.reduce((n, k) => n + groups[k].length, 0)}</span>}
+            </button>
+          ))}
+        </div>
         {error && <p className="px-4 py-2 text-sm text-error-primary">{error}</p>}
         {!groups && !error && <p className="px-4 py-2 text-sm text-tertiary">Loading…</p>}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           {groups &&
-            SECTIONS.map(([key, title]) =>
+            SECTIONS.filter(([key]) => shown.includes(key)).map(([key, title]) =>
               groups[key].length ? (
                 <section key={key} className="mb-3">
                   <h2 className={cx('px-3 pt-2 pb-1 text-xs font-semibold', key === 'overdue' ? 'text-error-primary' : 'text-quaternary')}>
@@ -185,6 +212,7 @@ function AsanaView() {
               ) : null,
             )}
           {groups && count === 0 && <p className="px-3 py-2 text-sm text-tertiary">Nothing open. Nice.</p>}
+          {groups && count > 0 && shown.every((k) => !groups[k].length) && <p className="px-3 py-2 text-sm text-tertiary">Nothing here.</p>}
         </div>
       </nav>
       {current ? (

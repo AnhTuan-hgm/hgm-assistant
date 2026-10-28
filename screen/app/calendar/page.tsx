@@ -8,13 +8,15 @@ export const dynamic = 'force-dynamic' // the owner's address comes from the env
  * shows a private calendar to a browser signed in to that Google account. View only: changes happen in Google
  * Calendar, or by asking the screen, which can create events.
  */
-export default function CalendarPage() {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const owner = process.env.SCREEN_OWNER_EMAIL ?? ''
+  // `?mode=day`: today only, for his to-do's side panel (app/todo), where a week has no room.
+  const { mode } = await searchParams
   const embed = new URL('https://calendar.google.com/calendar/embed')
   embed.search = new URLSearchParams({
     src: owner,
     ctz: 'America/Toronto',
-    mode: 'WEEK',
+    mode: mode === 'day' ? 'DAY' : 'WEEK',
     showTitle: '0',
     showPrint: '0',
     showCalendars: '0',
@@ -23,7 +25,7 @@ export default function CalendarPage() {
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 px-6 pt-6 pb-4 md:px-10">
-        <h1 className="text-display-xs font-semibold text-primary">Calendar</h1>
+        <h1 className="orbit-hide text-display-xs font-semibold text-primary">Calendar</h1>
         <a
           href="https://calendar.google.com/calendar/r"
           target="_blank"
