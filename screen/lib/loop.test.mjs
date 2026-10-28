@@ -12,6 +12,9 @@ before(async () => {
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
+  process.env.PAUSE_FILE = path.join(dir, 'pause.json') // never the real ~/.hgm-screen files
+  process.env.WORK_FILE = path.join(dir, 'work.json')
+  process.env.EMMA_FILE = path.join(dir, 'emma.json')
   // Echoes each message back and resumes any session but "gone", which it cannot reopen (dies before ready).
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
   fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node
@@ -67,6 +70,33 @@ test('tick: one run per due minute, skipped when the brain is mid-turn', () => {
   brain.busy = false
   assert.equal(loop.tick(new Date('2026-10-16T13:30:40Z'), state, () => brain), null) // skipped means skipped, not retried
   assert.deepEqual(asked, [['/morning', { scheduled: true }]])
+})
+
+test('a paused team (lib/pause.mjs) skips /midday, its own work and Emma\'s checks until the hour is over or Resume', async (t) => {
+  t.after(() => fs.rmSync(process.env.PAUSE_FILE, { force: true }))
+  const pause = await import('./pause.mjs')
+  const { startWork } = await import('./work.mjs')
+  const { watchEmma } = await import('./emma.mjs')
+  const asked = []
+  const brain = { busy: false, ask: (text) => asked.push(text) }
+  const state = { last: 0 }
+  const at = (iso) => loop.tick(new Date(iso), state, () => brain)
+  const nobody = () => assert.fail('no agent is asked while the team is paused')
+
+  pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-10-16T12:45:00Z')) // 08:45 to 09:45 Toronto
+  assert.equal(pause.pausedUntil(Date.parse('2026-10-16T13:00:00Z')), '2026-10-16T13:45:00.000Z')
+  assert.equal(at('2026-10-16T13:00:00Z'), '/morning started') // only /midday waits
+  assert.equal(at('2026-10-16T13:30:00Z'), '/midday skipped: the team is paused')
+  assert.deepEqual(await startWork({ brainFor: nobody, tasks: [], inbox: [], now: Date.parse('2026-10-16T13:30:00Z') }), ['paused'])
+  assert.equal(await watchEmma({ now: Date.parse('2026-10-16T13:30:00Z') }), 'paused')
+
+  assert.equal(at('2026-10-16T14:00:00Z'), '/midday started') // 10:00, the hour is over
+  pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-10-16T14:10:00Z'))
+  assert.equal(at('2026-10-16T14:30:00Z'), '/midday skipped: the team is paused')
+  pause.pauseTeam(0, Date.parse('2026-10-16T14:40:00Z')) // Resume
+  assert.equal(pause.pausedUntil(Date.parse('2026-10-16T14:40:00Z')), '')
+  assert.equal(at('2026-10-16T15:00:00Z'), '/midday started')
+  assert.deepEqual(asked, ['/morning', '/midday', '/midday'])
 })
 
 const until = (brain, type) => new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === type && resolve(ev)))

@@ -184,6 +184,12 @@ Leo's to-do on the AI page also lists what was handed to them from any chat (cod
 changes for their repos, Emma's items for them), marked New since he last opened
 them, and an Asana task they worked on opens that work instead of asking again.
 
+Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
+Emma's own Chat checks and the `/midday` runs for an hour, counting down, and no
+agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,
+`/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
+so a restart keeps it; Resume ends it early.
+
 ## Project facts for agents
 
 This repo has no UI apart from `screen/` (see Screen above). When a `ui-*`
