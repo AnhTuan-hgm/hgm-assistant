@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
+import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
+import { FixCard, type FixProposal } from '@/components/fix-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
@@ -10,7 +12,8 @@ import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
 
-type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string }
+// `proposal`: a card waiting for his Run or Send, shown under its line (lib/todo.mjs)
+type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal }
 // Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first.
 type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
 
@@ -180,6 +183,21 @@ export default function TodoPage() {
       ))}
     </span>
   )
+  // The card itself under its line, so Run or Send is one tap here instead of lost up a chat (AnhTuan's Loom, 2026-10-28:
+  // "if the card keeps missing in the chat ... should we have a card right under my to-do list").
+  const cards = (list: Item[]) =>
+    list.map(
+      (i) =>
+        i.proposal && (
+          <div key={`${i.key}-card`} className="pr-3 pb-3 pl-14">
+            {'kind' in i.proposal && i.proposal.kind === 'fix' ? (
+              <FixCard session="" chat={i.chat} proposal={i.proposal} />
+            ) : (
+              <DraftCard session="" chat={i.chat} proposal={i.proposal as ChatProposal} />
+            )}
+          </div>
+        ),
+    )
   const row = (i: Item) => {
     const a = AGENTS.find((x) => x.id === i.agent)
     const body = (
@@ -192,29 +210,29 @@ export default function TodoPage() {
       </>
     )
     return (
-      <li
-        key={i.key}
-        className={cx('group flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}
-      >
-        {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
-        {wide ? (
-          <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={ROW}>
-            {body}
+      <li key={i.key}>
+        <div className={cx('group flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}>
+          {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
+          {wide ? (
+            <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={ROW}>
+              {body}
+            </button>
+          ) : (
+            <a href={href(i)} data-own-tab className={ROW}>
+              {body}
+            </a>
+          )}
+          {tools([i.key], i.text)}
+          <button
+            type="button"
+            onClick={() => read(i.key, i.text, i.agent)}
+            aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+          >
+            {reading === i.key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
           </button>
-        ) : (
-          <a href={href(i)} data-own-tab className={ROW}>
-            {body}
-          </a>
-        )}
-        {tools([i.key], i.text)}
-        <button
-          type="button"
-          onClick={() => read(i.key, i.text, i.agent)}
-          aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
-        >
-          {reading === i.key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
-        </button>
+        </div>
+        {cards([i])}
       </li>
     )
   }
@@ -332,6 +350,7 @@ export default function TodoPage() {
                         {reading === key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
                       </button>
                     </div>
+                    {cards(g.items)}
                   </li>
                 )
               })}

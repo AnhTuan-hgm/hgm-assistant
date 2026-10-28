@@ -16,7 +16,8 @@ const button =
  * text is editable; only a tap on Send posts it, exactly as shown. Never spoken.
  */
 // onRefresh: ask the chat whether the draft is still needed and still right (app/page.tsx), while it waits for Send.
-export function DraftCard({ session, proposal, onRefresh }: { session: string; proposal: Proposal; onRefresh?: () => void }) {
+// `chat` in place of `session`: the card on My to-do, where no page has its chat open (app/todo/page.tsx).
+export function DraftCard({ session, chat, proposal, onRefresh }: { session: string; chat?: string; proposal: Proposal; onRefresh?: () => void }) {
   const [text, setText] = useState(proposal.sent?.text ?? proposal.text)
   const [recipient, setRecipient] = useState<Recipient | null>(null)
   const [sent, setSent] = useState<Sent | null>(proposal.sent ?? null)
@@ -24,9 +25,10 @@ export function DraftCard({ session, proposal, onRefresh }: { session: string; p
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!session) return
+    if (!session && !chat) return
     let gone = false
-    fetch(`/api/chat-send?session=${encodeURIComponent(session)}&proposal=${encodeURIComponent(proposal.id)}`)
+    const who = session ? `session=${encodeURIComponent(session)}` : `chat=${encodeURIComponent(chat ?? '')}`
+    fetch(`/api/chat-send?${who}&proposal=${encodeURIComponent(proposal.id)}`)
       .then(async (r) => {
         const j = await r.json()
         if (gone) return
@@ -38,7 +40,7 @@ export function DraftCard({ session, proposal, onRefresh }: { session: string; p
     return () => {
       gone = true
     }
-  }, [session, proposal.id])
+  }, [session, chat, proposal.id])
 
   const send = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur() // holding Space to talk must not press it again
@@ -48,7 +50,7 @@ export function DraftCard({ session, proposal, onRefresh }: { session: string; p
       const r = await fetch('/api/chat-send', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ session, proposal: proposal.id, text }),
+        body: JSON.stringify(session ? { session, proposal: proposal.id, text } : { chat, proposal: proposal.id, text }),
       })
       const j = await r.json()
       if (r.ok) setSent(j.sent)
