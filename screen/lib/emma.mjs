@@ -6,6 +6,7 @@ import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
 import { emmaKey } from './agents.mjs'
 import { dismissedKeys, handled } from './dismissed.mjs'
+import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
 
 /**
@@ -126,11 +127,13 @@ function read(spaces, seen) {
 
 /**
  * One look, called every loop tick (lib/loop.mjs) and by Check now (`force`). Throttled to every 5 minutes; reads only
- * when a client or team space moved since her last read, and not within 5 minutes of it. Returns what it did.
+ * when a client or team space moved since her last read, and not within 5 minutes of it, and not on her own while the
+ * team is paused (lib/pause.mjs): his Check now still reads. Returns what it did.
  */
 export async function watchEmma({ force = false, now = Date.now() } = {}) {
   const state = g.__hgmEmma
   if (state.running) return 'busy'
+  if (!force && pausedUntil(now)) return 'paused'
   if (!force && now - state.lastCheck < CHECK_MS) return 'not yet'
   state.lastCheck = now
   const kept = readKept()

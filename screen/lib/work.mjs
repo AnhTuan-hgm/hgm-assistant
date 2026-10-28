@@ -8,6 +8,7 @@ import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
+import { pausedUntil } from './pause.mjs'
 
 /**
  * The team works its own to-do without being asked (AnhTuan's Loom, 2026-10-28: "Leo has a to-do list, but he didn't
@@ -108,8 +109,12 @@ export function workBrain(agent, state) {
   return brain
 }
 
-/** One work slot: each agent with something to do and an idle Work chat starts one turn on it. Lines for the log. */
+/**
+ * One work slot: each agent with something to do and an idle Work chat starts one turn on it, unless the team is paused
+ * (lib/pause.mjs). Lines for the log.
+ */
 export async function startWork({ brainFor = workBrain, tasks = null, inbox = null, now = Date.now() } = {}) {
+  if (pausedUntil(now)) return ['paused']
   const state = read()
   state.tried ??= {}
   const lines = []

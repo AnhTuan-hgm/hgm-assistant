@@ -1,6 +1,7 @@
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { watchEmma } from './emma.mjs'
+import { pausedUntil } from './pause.mjs'
 import { startWork } from './work.mjs'
 
 // The daily loop (docs/specs/daily-loop.md) run by the screen server itself, started from instrumentation.ts
@@ -58,13 +59,15 @@ export function dailyBrain() {
 
 /**
  * One tick: start the slot due this minute, once per minute, unless the Daily brain is mid-turn (then that run is
- * skipped, not queued). Returns a line for the log, or null when nothing was due.
+ * skipped, not queued) or, for /midday, the team is paused (lib/pause.mjs). Returns a line for the log, or null when
+ * nothing was due.
  */
 export function tick(now = new Date(), state = g.__hgmLoop, brainFor = dailyBrain) {
   const slot = slotAt(now)
   const minute = Math.floor(now.getTime() / 60_000)
   if (!slot || state.last === minute) return null
   state.last = minute
+  if (slot === '/midday' && pausedUntil(now.getTime())) return `${slot} skipped: the team is paused`
   const brain = brainFor()
   if (brain.busy) return `${slot} skipped: a turn is in progress`
   brain.ask(slot, { scheduled: true })
