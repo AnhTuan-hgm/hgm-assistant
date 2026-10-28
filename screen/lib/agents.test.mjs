@@ -44,6 +44,13 @@ test('voiceFor: each agent has a voice of their own, a chat with no agent has no
   assert.equal(voiceFor('nobody'), null)
 })
 
+test('every agent takes a reversible default and lists it under Assumptions, asking only about money, promises, access or booking', () => {
+  for (const a of AGENTS) {
+    assert.match(agentPrompt(a.id), /reversible default.*under \*\*Assumptions:\*\*.*Assumptions in the PR body/)
+    assert.match(agentPrompt(a.id), /Ask him first only about money, what a client is promised, access .*booking/)
+  }
+})
+
 test("every agent is told to leave a client site's booking and money flow alone and stop on it", () => {
   for (const a of AGENTS) assert.match(agentPrompt(a.id), /Never change the booking or money flow of a client website.*he takes it to Leshan/)
 })

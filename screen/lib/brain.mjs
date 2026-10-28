@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
+import { answerBook, keepAnswer, yourTurns } from './answers.mjs'
 import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
@@ -200,9 +201,10 @@ export function chatSpaces() {
   return { clients: sections.filter(isClients).flatMap((s) => s.spaceIds), team: sections.filter((s) => !isClients(s)).flatMap((s) => s.spaceIds) }
 }
 
-// The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role.
+// The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role,
+// and his answer book (lib/answers.mjs) as it is when the brain starts.
 function brainRules(agent) {
-  const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
+  const role = agentOf(agent) ? [agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}), answerBook()].filter(Boolean).join('\n\n') : ''
   return [
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
@@ -525,6 +527,16 @@ export class Brain {
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => r.agent === 'leo' || r.agent === 'lucas').slice(0, 8).map(reportLine) : []
     const said = withNotes([...this.#news(), ...work], text)
+    // His reply to an agent's **Your turn:** lines goes in his answer book (lib/answers.mjs), so no agent asks it again.
+    // ponytail: any line he sends next counts as the answer, a to-do he taps on the AI page too; he deletes a wrong one.
+    const last = this.chat?.turns.at(-1)
+    if (this.chat?.agent && last?.role === 'assistant' && !scheduled && text !== REFRESH_ASK) {
+      try {
+        keepAnswer({ agent: this.chat.agent, asked: yourTurns(last.text), answer: text })
+      } catch (err) {
+        console.error('[brain] could not keep the answer', err)
+      }
+    }
     if (this.chat) {
       delete this.chat.notes
       this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })

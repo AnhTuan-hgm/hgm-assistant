@@ -8,7 +8,7 @@ import { FixCard, type FixProposal } from '@/components/fix-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
-import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
+import { AGENTS, REFRESH_ASK, YOUR_TURN } from '@/lib/agents.mjs'
 import { quietPhase } from '@/lib/quiet.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
@@ -94,10 +94,9 @@ function Rich({ text }: { text: string }) {
 
 // A reply laid out like a document, so he sees the key point first and can scan the rest (AnhTuan's Loom, 2026-10-28:
 // "think smart the format like Google Doc ... the key point and the second key point, so easy for me to scan"): headings,
-// bullets and numbers with a hanging indent, a gap where a paragraph ends. A line that starts "Your turn:" is something
-// only he can do, so it stands out (AnhTuan's Loom, 2026-10-28: "if anything you need me to take action, please
-// highlight it").
-const YOUR_TURN = /^\s*(?:[-*]\s+)?(?:\*\*)?your turn:(?:\*\*)?\s*/i
+// bullets and numbers with a hanging indent, a gap where a paragraph ends. A line that starts "Your turn:" (lib/agents.mjs
+// YOUR_TURN) is something only he can do, so it stands out (AnhTuan's Loom, 2026-10-28: "if anything you need me to take
+// action, please highlight it").
 const FENCE = /^\s*```/
 const HEADING = /^\s*(#{1,6})\s+(.+)$/
 const ITEM = /^(\s*)(?:([-*•])|(\d+)[.)])\s+(.*)$/
