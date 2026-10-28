@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stripListMarkers, stripInline, splitLong } from './strip.mjs'
+import { stripListMarkers, stripInline, splitLong, splitFences } from './strip.mjs'
 
 test('list markers: bullets at line starts are removed', () => {
   assert.equal(stripListMarkers('- one\n* two\n+ three'), 'one\ntwo\nthree')
@@ -89,4 +89,12 @@ test('splitLong: the limit is a parameter', () => {
 test('splitLong: a piece carries no whitespace from the cut, and blank input gives no pieces', () => {
   assert.deepEqual(splitLong('aaa  bbb', 5), ['aaa', 'bbb'])
   assert.deepEqual(splitLong(' \n '), [])
+})
+
+test('splitFences: a whole fence is "code omitted.", an open one waits with what follows it', () => {
+  assert.deepEqual(splitFences('Run this:\n```sql\nselect a. b from t;\n```\nThen tell me.'), {
+    ready: 'Run this:\n code omitted. \nThen tell me.',
+    held: '',
+  })
+  assert.deepEqual(splitFences('Run this:\n```sql\nselect a. b'), { ready: 'Run this:\n', held: '```sql\nselect a. b' })
 })
