@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Calendar, CheckCircle, CheckDone01, ChevronRight, Clock, MessageChatCircle, Plus, Stars02, Users01 } from '@untitledui/icons'
+import { Calendar, CheckCircle, CheckDone01, ChevronRight, ClipboardCheck, Clock, MessageChatCircle, Plus, Stars02, Users01 } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
 import { RenameDialog } from '@/components/dialogs'
 import { GroupIcon, groupLabel, isAgents, isTeam } from '@/components/group-icon'
@@ -391,6 +391,11 @@ export function ChatSidebar() {
             My to-do
             {todoCount > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{todoCount}</span>}
           </span>
+        </NavItemBase>
+        {/* What was done yesterday and today, its own page under My to-do (AnhTuan's Loom, 2026-10-28: "another tab
+            underneath this ... summary ... the same font like the other one"). */}
+        <NavItemBase href="/summary" icon={ClipboardCheck} current={path === '/summary'} ownTab>
+          Summary
         </NavItemBase>
         {starred.length > 0 && (
           <>
