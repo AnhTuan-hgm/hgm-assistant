@@ -22,16 +22,19 @@ function read() {
   }
 }
 
-/** Put a line away; old ones are dropped on the way. */
-export function dismiss(key, text = '', now = Date.now()) {
+/** Put a line away, `done` when he ticked it rather than removed it; old ones are dropped on the way. */
+export function dismiss(key, text = '', now = Date.now(), done = false) {
   if (typeof key !== 'string' || !key || key.length > 400) throw new Error('a key of 1 to 400 characters')
   const kept = Object.fromEntries(Object.entries(read()).filter(([, v]) => now - Date.parse(v.at) < KEEP_MS))
-  kept[key] = { at: new Date(now).toISOString(), text: String(text).slice(0, 300) }
+  kept[key] = { at: new Date(now).toISOString(), text: String(text).slice(0, 300), ...(done && { done: true }) }
   fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
   const tmp = `${file()}.${process.pid}.tmp`
   fs.writeFileSync(tmp, JSON.stringify(kept, null, 2), { mode: 0o600 })
   fs.renameSync(tmp, file())
 }
+
+/** The lines he ticked done, with when, for his work summary (lib/summary.mjs). */
+export const doneLines = () => Object.values(read()).filter((v) => v.done)
 
 /** The keys of the lines he put away. */
 export const dismissedKeys = () => new Set(Object.keys(read()))

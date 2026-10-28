@@ -421,7 +421,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         const r = await fetch('/api/asana/task', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gid: t.gid, completed: true }) })
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Asana did not take that. Try again.')
       }
-      const r = await fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: t.key, text: `${t.title}: ${t.sub}` }) })
+      const r = await fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: t.key, text: `${t.title}: ${t.sub}`, done }) })
       if (!r.ok) throw new Error('Could not put it away. Try again.')
       const drop = (l?: Todo[]) => l?.filter((x) => x.key !== t.key)
       setTodo((cur) => (cur?.list ? { ...cur, list: { ...cur.list, items: drop(cur.list.items) ?? [], handed: drop(cur.list.handed), reports: drop(cur.list.reports) } } : cur))

@@ -12,14 +12,14 @@ export async function GET(req: Request) {
   return NextResponse.json({ keys: [...dismissedKeys()] })
 }
 
-/** `{ key, text }` (JSON only): his tap on a line's tick or cross puts it away on every list. */
+/** `{ key, text, done }` (JSON only): his tap on a line's tick (`done`) or cross puts it away on every list. */
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   if (!req.headers.get('content-type')?.startsWith('application/json')) return NextResponse.json({ error: 'json only' }, { status: 415 })
-  const b = (await req.json().catch(() => null)) as { key?: unknown; text?: unknown } | null
+  const b = (await req.json().catch(() => null)) as { key?: unknown; text?: unknown; done?: unknown } | null
   try {
-    dismiss(b?.key, typeof b?.text === 'string' ? b.text : '')
+    dismiss(b?.key, typeof b?.text === 'string' ? b.text : '', Date.now(), b?.done === true)
     return NextResponse.json({ ok: true })
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 400 })
