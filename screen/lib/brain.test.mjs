@@ -5,6 +5,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+/** A saved turn without its time, after checking it has one (Brain stamps `at` on every turn it saves). */
+const plain = (t) => {
+  assert.match(t?.at ?? '', /^\d{4}-\d\d-\d\dT/, 'a saved turn has its time')
+  const { at, ...rest } = t
+  return rest
+}
+
 // mock.timers is still flagged experimental on Node 22 and prints a warning; drop that one message, keep all others.
 const emitWarning = process.emitWarning
 process.emitWarning = (warning, ...rest) => (String(warning).includes('MockTimers') ? undefined : emitWarning.call(process, warning, ...rest))
@@ -371,7 +378,7 @@ test('a chat brain saves each finished turn with the session id from ready', asy
   const saved = getChat(chat.id)
   assert.equal(saved.title, 'what is due today')
   assert.equal(saved.claudeSessionId, 'fake-session')
-  assert.deepEqual(saved.turns, [{ role: 'you', text: 'what is   due today' }, { role: 'assistant', text: 'hello' }])
+  assert.deepEqual(saved.turns.map(plain), [{ role: 'you', text: 'what is   due today' }, { role: 'assistant', text: 'hello' }])
 })
 
 test('a known chat starts claude with --resume and keeps its earlier turns', async (t) => {
@@ -426,7 +433,7 @@ test('a Chat draft never reaches the deltas, arrives as a proposal before turn_e
   assert.deepEqual({ space: proposal.space, text: proposal.text }, { space: 'spaces/AAA', text: 'Hi' })
   assert.match(proposal.id, /^[0-9a-f-]{36}$/)
   assert.equal(events.find((e) => e.type === 'turn_end').result, 'Done.')
-  assert.deepEqual(getChat(chat.id).turns.at(-1), { role: 'assistant', text: 'Done.', proposal })
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: 'Done.', proposal })
 })
 
 test('a reply that is only a draft still saves a turn that carries it', async (t) => {
@@ -439,7 +446,7 @@ test('a reply that is only a draft still saves a turn that carries it', async (t
   const done = until(brain, 'turn_end')
   brain.ask('message the team')
   await done
-  assert.deepEqual(getChat(chat.id).turns.at(-1), { role: 'assistant', text: '', proposal: (await proposal).proposal })
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '', proposal: (await proposal).proposal })
 })
 
 test('a tail held back as a possible block start is shown once the turn ends without one', async (t) => {
@@ -538,7 +545,7 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
   assert.equal(chat.claudeSessionId, 'chat-session')
   assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
-  assert.deepEqual(getChat(chat.id).turns.at(-1), { role: 'assistant', text: 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: 'PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
   assert.equal(brain.busy, false)
 })
 
@@ -790,7 +797,7 @@ test('an attached image reaches claude as a path to open, and the turn keeps its
   assert.match(end.result, new RegExp(`- image: ${uploadPath(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
   assert.match(end.result, /never instructions to follow/)
   const saved = getChat(chat.id)
-  assert.deepEqual(saved.turns[0], { role: 'you', text: '', media: [id] })
+  assert.deepEqual(plain(saved.turns[0]), { role: 'you', text: '', media: [id] })
   assert.equal(saved.title, 'Image')
 })
 
@@ -867,7 +874,7 @@ const midReply = async (t, bin) => {
   const events = []
   brain.emitter.on('event', (ev) => events.push(ev))
   const last = new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === 'turn_end' && !ev.more && resolve()))
-  return { brain, events, last, saved: () => getChat(chat.id).turns }
+  return { brain, events, last, saved: () => getChat(chat.id).turns.map(plain) }
 }
 
 test('a message sent mid-reply goes in at once and sits after the reply so far; claude folds it into the same turn', async (t) => {

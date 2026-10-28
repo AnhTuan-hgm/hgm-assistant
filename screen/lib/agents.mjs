@@ -190,7 +190,7 @@ export const voiceFor = (id) => agentOf(id)?.voice ?? null
  * Lucas's latest reports with it.
  */
 export const REFRESH_ASK =
-  'Refresh: is your last reply still right? Read the latest messages in the spaces and DMs it is about, mine included, since I may have answered or sent something already, and check what Leo and Lucas have done since (their latest reports are above). Tell me only what changed: what is done now, what is still open, and redo any draft that is now wrong; drop the ones I no longer need.'
+  'Refresh: is your last reply still right? Read the latest messages in the spaces and DMs it is about, mine included, since I may have answered or sent something already, and check what Leo and Lucas have done since (their latest reports are above). For a code change card, check it is still needed and still right against the code and PRs as they are now. Tell me only what changed: what is done now, what is still open, and redo any draft or card that is now wrong; drop the ones I no longer need.'
 
 /** What one of his Asana web tasks asks Lucas or Leo, from their to-do on the AI page and on their own (lib/work.mjs). */
 export const taskAsk = (t) =>

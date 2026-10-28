@@ -16,7 +16,14 @@ import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal
-type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[] }
+type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string }
+
+/** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
+const said = (iso: string) => {
+  const d = new Date(iso)
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+}
 
 const LABEL: Record<Status, string> = {
   idle: 'Tap the photo or hold space',
@@ -243,7 +250,7 @@ export default function Page() {
               const reply = ev.reply
               if (first && reply) {
                 muted.current = true
-                setTurns((t) => [...t, { role: 'assistant', text: reply }])
+                setTurns((t) => [...t, { role: 'assistant', text: reply, at: new Date().toISOString() }])
               }
               setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
             } else if (turnOpen.current) {
@@ -266,7 +273,7 @@ export default function Page() {
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
-              return [...t, { role: 'assistant', text: ev.text! }]
+              return [...t, { role: 'assistant', text: ev.text!, at: new Date().toISOString() }]
             })
             if (!muted.current && rowFront.current && owner.current) speaker.current?.push(ev.text)
           } else if (ev.type === 'proposal' && ev.proposal) {
@@ -277,12 +284,12 @@ export default function Page() {
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
-              return [...t, { role: 'assistant', text: '', proposal }]
+              return [...t, { role: 'assistant', text: '', proposal, at: new Date().toISOString() }]
             })
           } else if (ev.type === 'turn_start' && ev.text) {
             // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
             setBanner('')
-            setTurns((t) => [...t, { role: 'you', text: ev.text! }])
+            setTurns((t) => [...t, { role: 'you', text: ev.text!, at: new Date().toISOString() }])
             setOpen(turnOpen, true)
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
           } else if (ev.type === 'turn_end' && ev.more) {
@@ -353,7 +360,7 @@ export default function Page() {
       speaker.current?.stop()
       if (speaker.current) speaker.current.agent = chatAgent.current // the answer to his line is this chat's agent
       setBanner('')
-      const mine: Turn = { role: 'you', text: clean, ...(media.length ? { media } : {}) }
+      const mine: Turn = { role: 'you', text: clean, at: new Date().toISOString(), ...(media.length ? { media } : {}) }
       setTurns((t) => [...t, mine])
       claim.current() // he is using this page: its reply is the one spoken
       setStatus('thinking')
@@ -634,6 +641,7 @@ export default function Page() {
                 </button>
                 {/* The last reply can go stale: he may have answered those people himself, or Leo or Lucas finished
                     the job (AnhTuan's Loom, 2026-10-28). Refresh asks the agent to check and say what changed. */}
+                {t.at && <span className="flex h-7 items-center px-1 text-xs text-quaternary">{said(t.at)}</span>}
                 {i === lastIndex && (
                   <button
                     type="button"
@@ -648,8 +656,15 @@ export default function Page() {
                 )}
               </div>
             )}
+            {t.role === 'you' && t.at && <span className="mt-0.5 block text-xs text-quaternary">{said(t.at)}</span>}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
-            {t.proposal && ('repo' in t.proposal ? <FixCard session={session} proposal={t.proposal} /> : <DraftCard session={session} proposal={t.proposal} />)}
+            {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28) */}
+            {t.proposal &&
+              ('repo' in t.proposal ? (
+                <FixCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
+              ) : (
+                <DraftCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
+              ))}
           </div>
         ))}
         {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
