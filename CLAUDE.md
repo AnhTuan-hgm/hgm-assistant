@@ -181,8 +181,9 @@ run is skipped, not queued, while a Daily turn is in progress. `LOOP=off` in the
 turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
-The team also works its own to-do unasked (`screen/lib/work.mjs`, 2026-10-28):
-every 5 minutes from 09:05 to 16:55 on weekdays, an idle Leo or Lucas takes the next
+The team also works its own to-do unasked, around the clock (`screen/lib/work.mjs`,
+2026-10-28): every 5 minutes 09:00 to 17:00 on weekdays and every 15 minutes otherwise
+(the daily loop keeps its daytime schedule), an idle Leo or Lucas takes the next
 of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next Chat
 item she listed that is not only for the team, one turn at a time in their own chat
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
@@ -204,7 +205,9 @@ unasked in either: Sophia's "just finished" card shows without her voice, and a 
 the loop or the team starts on its own shows its reply unspoken. Sophia says "Break."
 at :25 and :55, and "Back to work" at :00 and :30 with at most the three oldest cards
 waiting for his Run or Send; the rest stay on his to-do. Leo, Lucas or Emma takes no
-new item while a card of theirs waits for his tap.
+new item while a card of theirs waits for his tap. After hours (outside weekdays
+09:00 to 17:00) it is as quiet, without Sophia's two lines, so her "just finished"
+card and the replies to turns the team or the loop starts on its own are never spoken.
 
 ## Project facts for agents
 

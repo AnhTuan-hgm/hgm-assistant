@@ -7,7 +7,7 @@ import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
-import { cueAt, cueText, quietPhase } from '@/lib/quiet.mjs'
+import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -483,11 +483,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     markSeen(a.id)
     show(src, r.chat, a.id)
   }
-  // She says it too, in her voice, once, when this tab is the one in front (the tab row's hgm-active).
+  // Her own lines below are said once, when this tab is the one in front (the tab row's hgm-active).
   const [front, setFront] = useState(() => !inTab())
   useEffect(() => fromRow((m) => m.type === 'hgm-active' && setFront(m.active)), [])
   const spoken = useRef(new Set<string>())
-  // One voice at a time (AnhTuan's Loom, 2026-10-28: "Lucas speaking and Sophia speaking at the same time"): her card
+  // One voice at a time (AnhTuan's Loom, 2026-10-28: "Lucas speaking and Sophia speaking at the same time"): her line
   // waits while the open chat speaks or listens, and stops when that chat or any screen page takes the voice (app/page.tsx,
   // the hgm-voice channel). She never takes it herself: a reply he is listening to matters more than her line.
   const announce = useRef<HTMLAudioElement | null>(null)
@@ -512,16 +512,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         return audio.play()
       })
       .catch(() => {})
-  useEffect(() => {
-    if (!head || spoken.current.has(head.id)) return
-    // in the working day's quiet cycle (lib/quiet.mjs) the card waits on the page and she does not say it
-    if (quietPhase(new Date())) return void spoken.current.add(head.id)
-    if (!front || !quiet || paused) return
-    spoken.current.add(head.id)
-    const name = nameOf(head.agent)
-    say(`${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`)
-  }, [head, front, quiet, paused])
-  // The quiet cycle's own lines, the only ones she says unasked in the working day (lib/quiet.mjs): "Break." as a break
+  // Her "just finished" card waits on the page unsaid, day (lib/quiet.mjs) and night (AnhTuan, 2026-10-28).
+  // The quiet cycle's own lines, the only ones she says unasked (lib/quiet.mjs): "Break." as a break
   // starts, and "Back to work" as focus starts with the three oldest cards waiting for his Run or Send (lib/todo.mjs);
   // the rest stay on his to-do. Once each, on the same terms as her card.
   useEffect(() => {
