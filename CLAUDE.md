@@ -149,7 +149,9 @@ TEAM people waiting on him, Olivia her ideas to improve the portal
 In the tab row, Calendar, Google Chat and Asana are icons at its right end and the
 sidebar starts with the groups (2026-10-28); a phone, with no tab row, keeps the
 sidebar links. The AI page draws the team as an org chart: Olivia, him, Sophia,
-then Emma, Leo and Lucas.
+then Emma, Leo and Lucas, each with a status dot (`screen/lib/agent-status.mjs`): red
+cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
+has not opened, blue at work.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, 2026-10-28):
 ⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana, ⌃⌥5 Calendar, ⌃⌥N new chat.
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
