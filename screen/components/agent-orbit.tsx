@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Calendar, Code02, CodeBrowser, Lightbulb02, MessageSmileCircle, PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
+import { PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, taskOwner } from '@/lib/agents.mjs'
@@ -11,20 +11,20 @@ import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 type Agent = (typeof AGENTS)[number]
 
-/** Each agent's mark: an icon for the job on one of Figma's folder colours (group-icon.tsx). */
-const LOOK: Record<string, { Icon: typeof Calendar; color: string }> = {
-  sophia: { Icon: Calendar, color: FOLDER_HEX.lavender },
-  lucas: { Icon: Code02, color: FOLDER_HEX.sky },
-  leo: { Icon: CodeBrowser, color: FOLDER_HEX.sage },
-  emma: { Icon: MessageSmileCircle, color: FOLDER_HEX.pink },
-  olivia: { Icon: Lightbulb02, color: FOLDER_HEX.yellow },
+/** Each agent's colour, one of Figma's folder colours (group-icon.tsx); their avatar is drawn on the same one. */
+const LOOK: Record<string, string> = {
+  sophia: FOLDER_HEX.lavender,
+  lucas: FOLDER_HEX.sky,
+  leo: FOLDER_HEX.sage,
+  emma: FOLDER_HEX.pink,
+  olivia: FOLDER_HEX.yellow,
 }
 
+/** Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads. */
 function Mark({ agent, className }: { agent: Agent; className: string }) {
-  const { Icon, color } = LOOK[agent.id]
   return (
-    <span aria-hidden="true" style={{ background: color }} className={cx('flex items-center justify-center rounded-full text-black/70', className)}>
-      <Icon className="size-1/2" />
+    <span aria-hidden="true" style={{ background: LOOK[agent.id] }} className={cx('flex rounded-full', className)}>
+      <img src={`/agents/${agent.id}.webp`} alt="" className="size-full rounded-full object-cover" />
     </span>
   )
 }
