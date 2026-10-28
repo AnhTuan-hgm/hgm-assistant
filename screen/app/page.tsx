@@ -106,6 +106,7 @@ function Reply({ text }: { text: string }) {
 export default function Page() {
   const [status, setStatus] = useState<Status>('idle')
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
+  const [voiceAgent, setVoiceAgent] = useState('') // the AI team agent whose voice is speaking (Speaker onSentence)
   const [turns, setTurns] = useState<Turn[]>([])
   const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
   const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
@@ -185,6 +186,7 @@ export default function Page() {
         setStatus(keepListening(turnOpen.current ? 'thinking' : 'idle'))
       },
       onPause: setPaused,
+      onSentence: setVoiceAgent,
     })
     // `?chat=<id>` reopens a chat; no id starts a new one, with `?agent=<id>` one of the AI team (lib/agents.mjs), and with
     // `?group=<id>` one the server puts in that group when it is first saved, even if this page is gone by then.
@@ -458,7 +460,12 @@ export default function Page() {
   useEffect(() => {
     play.current = playPause
   })
-  useEffect(() => toRow({ type: 'hgm-voice', status, paused, canPlay: Boolean(lastReply) }), [status, paused, lastReply])
+  // `agent`: whose voice is speaking, so the AI page pulses that face (AnhTuan's Loom, 2026-10-28: "heartbeat ... so I
+  // can know it").
+  useEffect(
+    () => toRow({ type: 'hgm-voice', status, paused, canPlay: Boolean(lastReply), agent: voiceAgent }),
+    [status, paused, lastReply, voiceAgent],
+  )
 
   const stopListening = useCallback(() => {
     recognizer.current?.stop()

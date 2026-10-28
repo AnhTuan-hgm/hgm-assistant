@@ -2,7 +2,8 @@
 import { takeSentences } from './sentences.mjs'
 import { splitLong, stripInline, stripListMarkers } from './strip.mjs'
 
-type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void }
+// onSentence: the agent whose voice the sentence now playing is in ('' for the screen's own), for the AI page's pulse.
+type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void; onSentence?: (agent: string) => void }
 
 /** Cap on /api/tts requests in flight at once; the later sentences of a long reply wait for a slot, in order. */
 const MAX_IN_FLIGHT = 2
@@ -145,6 +146,7 @@ export class Speaker {
             this.playing = true
             this.opts.onStart()
           }
+          this.opts.onSentence?.(agent)
           if (blob) await this.playBlob(blob, signal)
           else await this.speakFallback(sentence, signal)
         } finally {

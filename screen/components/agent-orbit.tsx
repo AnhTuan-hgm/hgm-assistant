@@ -21,11 +21,11 @@ const LOOK: Record<string, string> = {
 }
 
 /** Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads. */
-export function Mark({ agent, className, listening }: { agent: Agent; className: string; listening?: boolean }) {
+export function Mark({ agent, className, state }: { agent: Agent; className: string; state?: 'listening' | 'speaking' }) {
   return (
     <span
       aria-hidden="true"
-      data-state={listening ? 'listening' : undefined} // breathes like the chat page's avatar (globals.css hgm-avatar)
+      data-state={state} // breathes like the chat page's avatar while listening or speaking (globals.css hgm-avatar)
       style={{ background: LOOK[agent.id] }}
       className={cx('flex rounded-full', className)}
     >
@@ -287,7 +287,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     const t = setInterval(load, 15_000)
     return () => clearInterval(t)
   }, [])
-  const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
+  const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false, agent: '' })
+  const [announcing, setAnnouncing] = useState(false) // Sophia saying her card out loud
   const [todo, setTodo] = useState<{ id: string; list: TodoList | null; error: string } | null>(null)
   // When he last opened each agent before this time: anything handed to them after it shows as New (AnhTuan's Loom,
   // 2026-10-28: "can we have something just like a new here indicator").
@@ -330,7 +331,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     ready.current = false
     listenNext.current = false
     setBusy(false)
-    setVoice({ status: 'idle', paused: false, canPlay: false })
+    setVoice({ status: 'idle', paused: false, canPlay: false, agent: '' })
     setFrame((f) => ({ src, n: f.n + 1, chat }))
   }
   /** Their chat, the one open here last or the latest saved, or a new one with `fresh`. */
@@ -411,7 +412,13 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       body: JSON.stringify({ text: `${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`, agent: 'sophia' }),
     })
       .then((r) => (r.ok ? r.blob() : null))
-      .then((b) => b && new Audio(URL.createObjectURL(b)).play())
+      .then((b) => {
+        if (!b) return
+        const audio = new Audio(URL.createObjectURL(b))
+        audio.onplay = () => setAnnouncing(true)
+        audio.onended = audio.onpause = () => setAnnouncing(false)
+        return audio.play()
+      })
       .catch(() => {})
   }, [head, front])
 
@@ -429,7 +436,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     const listen = (e: MessageEvent<ToRow>) => {
       if (e.origin !== window.location.origin || !frameRef.current || e.source !== frameRef.current.contentWindow) return
       const m = e.data
-      if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
+      if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay, agent: m.agent ?? '' })
       else if (m?.type === 'hgm-busy') setBusy(m.busy)
       else if (m?.type === 'hgm-reply' || m?.type === 'hgm-chat') {
         ready.current = true
@@ -459,6 +466,9 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   const speaking = voice.status === 'speaking' && !voice.paused
+  // Whose face pulses: the agent whose voice the open chat is speaking in (a teammate's handoff answer speaks in theirs),
+  // or Sophia saying her card.
+  const speakingId = announcing ? 'sophia' : speaking && open && wide ? voice.agent || open.id : ''
   const side = open && wide // the chart is small, with the agent's work under it and their chat beside it
   const items = todo?.id === pick ? todo : null
   const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
@@ -475,6 +485,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const seat = (a: Agent) => {
     const dot = dotFor(a.id)
     const hearing = Boolean(side) && pick === a.id && voice.status === 'listening' // their chat's mic is open
+    const talking = a.id === speakingId // their voice is the one speaking
     return (
       <button
         type="button"
@@ -487,16 +498,23 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       >
         <span className="relative">
           {/* a heartbeat around them while they listen (AnhTuan's Loom, 2026-10-28: "indicator of Sophia listening") */}
-          {hearing && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand-solid/60 motion-safe:animate-ping" />}
+          {/* and while they speak (AnhTuan's Loom, 2026-10-28: "heartbeat ... so I can know it"): red as the mic, Claude's
+              colour as the chat page's Speaking */}
+          {(hearing || talking) && (
+            <span
+              aria-hidden="true"
+              className={cx('absolute inset-0 rounded-full motion-safe:animate-ping', hearing ? 'bg-error-solid/60' : 'bg-claude/60')}
+            />
+          )}
           <Mark
             agent={a}
             className={cx(
               'relative ring-3 transition-all duration-200 ease-out',
               side ? 'size-10' : 'size-14 sm:size-16',
               pick === a.id ? 'ring-brand' : 'ring-transparent',
-              hearing && 'hgm-avatar',
+              (hearing || talking) && 'hgm-avatar',
             )}
-            listening={hearing}
+            state={hearing ? 'listening' : talking ? 'speaking' : undefined}
           />
           {dot && (
             <span
