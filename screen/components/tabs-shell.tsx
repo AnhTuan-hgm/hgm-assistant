@@ -7,6 +7,7 @@ import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
 import type { ToRow, ToTab } from '@/lib/frame'
 import { groupLabel } from '@/components/group-icon'
+import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { useLibrary } from '@/lib/use-library'
 
 /**
@@ -139,6 +140,20 @@ export function TabsShell() {
     }
     if (chat || home) window.history.replaceState(null, '', '/tabs')
   }, [])
+
+  // ⌃⌥ shortcuts (lib/shortcuts.ts) pressed while the row itself has focus; inside a tab, frame-bridge sends hgm-open.
+  useEffect(() => {
+    const key = (e: globalThis.KeyboardEvent) => {
+      const target = shortcutFor(e)
+      if (!target) return
+      e.preventDefault()
+      shortcutUrl(target)
+        .then((url) => url && open(url))
+        .catch(() => {})
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
 
   // Messages from the tabs: only from our own frames, only same origin.
   useEffect(() => {
