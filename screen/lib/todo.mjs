@@ -27,11 +27,12 @@ export function myTodo(now = Date.now()) {
     const p = last.proposal
     if (p && !p.ran && !p.sent) {
       const text = p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}` : 'Check the Chat draft and tap Send'
-      items.push({ ...base, key: `${chat.id}-card`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '' })
+      items.push({ ...base, key: `${chat.id}-card`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true })
     }
   }
   // `focus` is the part of `text` he acts on, which the page highlights (AnhTuan's Loom, 2026-10-28: "highlight the
-  // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her.
+  // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her; `card` marks a card
+  // waiting for his tap, which holds its agent's own work (lib/work.mjs) and is what Sophia's "Back to work" reads out.
   const inbox = emmaInbox()
   for (const x of inbox.items) {
     if (x.owner !== 'AnhTuan') continue

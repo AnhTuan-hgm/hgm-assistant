@@ -77,3 +77,18 @@ test("Leo's plate: code changes for his repos from any chat, Emma's items for hi
   assert.deepEqual(Object.keys(leo.worked), ['2', '4'], 'from the work slots above')
   assert.deepEqual(agentJobs('lucas').handed.map((j) => j.title), ['Code change in stay-on-30a'])
 })
+
+test('an agent takes nothing new while a card of theirs waits for his Run or Send', async () => {
+  const { saveChat } = await import('./chats.mjs')
+  const now = new Date().toISOString()
+  const draft = (sent) => ({ role: 'assistant', text: 'x', proposal: { id: 'd', kind: 'chat', space: 'spaces/B', text: 'Hi', ...(sent && { sent }) } })
+  const chat = { id: '44444444-4444-4444-8444-444444444444', agent: 'emma', title: 'Work', createdAt: now, updatedAt: now, claudeSessionId: '' }
+  saveChat({ ...chat, turns: [draft()] })
+  const asked = []
+  const brainFor = (agent) => ({ busy: false, ask: () => asked.push(agent) })
+  const fresh = { tasks: [{ gid: '9', name: 'Portal: new page', projects: [], url: 'u9' }], inbox: [{ ...inbox[1], what: 'New ask.' }] }
+  assert.deepEqual(await startWork({ brainFor, ...fresh }), ['leo: asana:9', 'emma: a card waits for his tap, skipped'])
+  saveChat({ ...chat, turns: [draft(now)] }) // he tapped Send
+  assert.deepEqual(await startWork({ brainFor, ...fresh }), ['emma: emma:spaces/B:New ask.'])
+  assert.deepEqual(asked, ['leo', 'emma'])
+})

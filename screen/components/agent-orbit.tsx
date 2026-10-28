@@ -7,6 +7,7 @@ import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { cueAt, cueText, quietPhase } from '@/lib/quiet.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -294,10 +295,13 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [until])
-  // The dots, the team's latest reports and the pause, read again every 15 s while the page is open.
+  // The dots, the team's latest reports and the pause, read again every 15 s while the page is open; `clock` moves the
+  // quiet cycle's lines on (lib/quiet.mjs).
   const [reports, setReports] = useState<Report[]>([])
+  const [clock, setClock] = useState(Date.now)
   useEffect(() => {
     const load = () => {
+      setClock(Date.now())
       fetch('/api/agents/status')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setStatus(j.status))
@@ -496,15 +500,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     if (channel) channel.onmessage = () => announce.current?.pause()
     return () => channel?.close()
   }, [])
-  useEffect(() => {
-    if (!head || !front || !quiet || paused || spoken.current.has(head.id)) return
-    spoken.current.add(head.id)
-    const name = nameOf(head.agent)
-    fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: `${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`, agent: 'sophia' }),
-    })
+  const say = (text: string) =>
+    fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, agent: 'sophia' }) })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => {
         if (!b) return
@@ -515,7 +512,28 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         return audio.play()
       })
       .catch(() => {})
+  useEffect(() => {
+    if (!head || spoken.current.has(head.id)) return
+    // in the working day's quiet cycle (lib/quiet.mjs) the card waits on the page and she does not say it
+    if (quietPhase(new Date())) return void spoken.current.add(head.id)
+    if (!front || !quiet || paused) return
+    spoken.current.add(head.id)
+    const name = nameOf(head.agent)
+    say(`${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`)
   }, [head, front, quiet, paused])
+  // The quiet cycle's own lines, the only ones she says unasked in the working day (lib/quiet.mjs): "Break." as a break
+  // starts, and "Back to work" as focus starts with the three oldest cards waiting for his Run or Send (lib/todo.mjs);
+  // the rest stay on his to-do. Once each, on the same terms as her card.
+  useEffect(() => {
+    const cue = cueAt(new Date(clock))
+    if (!cue || !front || !quiet || paused || spoken.current.has(cue.key)) return
+    spoken.current.add(cue.key)
+    if (cue.kind === 'break') return void say(cueText('break'))
+    fetch('/api/todo')
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((j: { items: { card?: boolean; name: string; text: string; at: string }[] }) => say(cueText('back', j.items.filter((i) => i.card))))
+      .catch(() => {})
+  }, [clock, front, quiet, paused])
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
   // his own photo still shows the whole team.
