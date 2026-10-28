@@ -198,6 +198,15 @@ at :25 and :55, and "Back to work" at :00 and :30 with at most the three oldest 
 waiting for his Run or Send; the rest stay on his to-do. Leo, Lucas or Emma takes no
 new item while a card of theirs waits for his tap.
 
+The team asks him less (Olivia's idea, 2026-10-28). Answer book (`screen/lib/answers.mjs`):
+when he replies in an agent's chat to its **Your turn:** lines, the server keeps those lines
+and his reply, dated, in `~/.hgm-screen/answers.md`, never a line that looks like a password,
+token or key. Every agent's brain gets the book in its prompt when it starts and checks it
+before asking him; he deletes entries on the AI page, under The team. Work that ends as a PR
+or a Chat draft goes ahead on a reversible default, listed under Assumptions in the reply and
+the PR body (never inside a Chat draft's message, which is sent as written); an agent asks him
+first only about money, client promises, access, or a client site's booking.
+
 ## Project facts for agents
 
 This repo has no UI apart from `screen/` (see Screen above). When a `ui-*`

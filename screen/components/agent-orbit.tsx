@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { Check, PauseCircle, PlayCircle, Plus, Trash01, XClose } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
@@ -57,6 +57,61 @@ function Job({ agent, className }: { agent: Agent; className?: string }) {
         Reads {agent.reads.join(', ')}. Never {agent.never.map((n) => n[0].toLowerCase() + n.slice(1)).join(' ')}
       </p>
     </details>
+  )
+}
+
+type Answer = { id: string; heading: string; asked: string[]; answer: string }
+
+/**
+ * His answer book (lib/answers.mjs): what he replied when an agent asked him on a Your turn line, which every agent reads
+ * before asking again. He deletes an entry here; it is gone for good.
+ */
+function AnswerBook() {
+  const [answers, setAnswers] = useState<Answer[] | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    fetch('/api/agents/answers')
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => setAnswers(j.answers))
+      .catch(() => setError('Could not load the answer book.'))
+  }, [])
+  const remove = async (a: Answer) => {
+    const r = await fetch('/api/agents/answers', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.id }) }).catch(() => null)
+    if (!r?.ok) return setError('Could not delete it. Try again.')
+    setError('')
+    setAnswers((l) => l?.filter((x) => x.id !== a.id) ?? null)
+  }
+  return (
+    <div className="mt-6">
+      <h2 className="text-md font-semibold text-primary">
+        Answer book {answers && <span className="font-normal text-tertiary">· {answers.length}</span>}
+      </h2>
+      <p className="mt-1 text-xs text-tertiary">What you told the team when they asked. They check it before asking you again.</p>
+      {error && <p className="mt-2 text-sm text-error-primary">{error}</p>}
+      {answers?.length === 0 && <p className="mt-2 text-sm text-tertiary">Nothing yet. Your reply to a Your turn line lands here.</p>}
+      <ul className="mt-2 flex flex-col gap-0.5">
+        {answers?.map((a) => (
+          <li key={a.id} className="group relative rounded-lg py-2 pr-10 pl-2 hover:bg-primary_hover">
+            <p className="text-xs text-tertiary">{a.heading}</p>
+            {a.asked.map((q, i) => (
+              <p key={i} className="mt-0.5 text-sm text-secondary">
+                {q}
+              </p>
+            ))}
+            <p className="mt-0.5 text-sm font-medium text-primary">{a.answer}</p>
+            <button
+              type="button"
+              onClick={() => remove(a)}
+              aria-label={`Delete from the answer book: ${a.asked[0] ?? a.heading}`}
+              title="Delete from the answer book"
+              className="absolute top-1.5 right-1 flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring transition-opacity group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
+            >
+              <Trash01 aria-hidden="true" className="size-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -947,6 +1002,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 </li>
               ))}
             </ul>
+            <AnswerBook />
           </div>
         )}
       </aside>

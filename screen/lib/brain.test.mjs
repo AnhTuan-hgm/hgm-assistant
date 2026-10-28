@@ -176,6 +176,7 @@ before(() => {
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
   process.env.REPORTS_FILE = path.join(dir, 'reports.json') // reports.mjs reads it per call; never the real file
   process.env.EMMA_FILE = path.join(dir, 'emma.json') // emma.mjs too (Sophia's to-do reads it); never the real file
+  process.env.ANSWERS_FILE = path.join(dir, 'answers.md') // answers.mjs too; never his real answer book
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -725,6 +726,27 @@ test("Refresh under a reply comes with Leo's and Lucas's latest reports, every t
   emma.ask('Thanks')
   await plain
   assert.equal(getChat(chat.id).turns.at(-1).text, 'Thanks')
+})
+
+test("his reply to an agent's Your turn line goes in the answer book, and every agent's next brain is told it", async (t) => {
+  const mod = await load(echo)
+  const { listAnswers } = await import('./answers.mjs')
+  const before = listAnswers().length
+  const leo = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'leo' }) })
+  t.after(() => leo.close())
+  for (const line of ['**Your turn:** Should the launch email cc Dustin?', 'Yes, cc Dustin and Gillian.', 'Thanks']) {
+    const done = until(leo, 'turn_end')
+    leo.ask(line) // the echo repeats it, so the first reply carries the Your turn line
+    await done
+  }
+  const kept = listAnswers()
+  assert.equal(kept.length, before + 1, 'only the reply to a Your turn line is kept')
+  assert.deepEqual(kept[0].asked, ['Should the launch email cc Dustin?'])
+  assert.equal(kept[0].answer, 'Yes, cc Dustin and Gillian.')
+  assert.match(kept[0].heading, / · Leo$/)
+  const prompt = (agent) => mod.brainArgs('', agent)[mod.brainArgs('', agent).indexOf('--append-system-prompt') + 1]
+  assert.match(prompt('olivia'), /A: Yes, cc Dustin and Gillian\./)
+  assert.doesNotMatch(prompt(''), /answer book/, 'a chat with no agent is not on the team')
 })
 
 test('a new chat started in a group joins it when first saved, with no page needed, and a live one can be found again', async (t) => {
