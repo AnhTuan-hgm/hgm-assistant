@@ -18,7 +18,7 @@ export type ToRow =
   | { type: 'hgm-reply' | 'hgm-chat'; chat: string }
   | { type: 'hgm-busy'; busy: boolean }
   | { type: 'hgm-draft'; space: string; text: string }
-  | { type: 'hgm-voice'; status: string; paused: boolean; canPlay: boolean }
+  | { type: 'hgm-voice'; status: string; paused: boolean; canPlay: boolean; agent?: string }
 export type ToTab = { type: 'hgm-active'; active: boolean } | { type: 'hgm-play' } | { type: 'hgm-listen'; on: boolean }
 
 /** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */
