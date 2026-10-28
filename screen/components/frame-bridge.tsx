@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { ORBIT_FRAME, inTab, toRow } from '@/lib/frame'
+import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 
 /**
  * Inside a tab of the tab row (/tabs), links to the conversation page (a chat, a new chat, a new chat in a group) ask the
@@ -16,11 +17,23 @@ export function FrameBridge() {
   useEffect(() => {
     // In the TEAM orbit's frame, the sidebar and the big photo step aside for the conversation (app/globals.css).
     if (window.name === ORBIT_FRAME) document.documentElement.classList.add('in-orbit')
+    // ⌃⌥ shortcuts (lib/shortcuts.ts): in a tab the row opens the page; a page on its own goes there. The row itself
+    // (/tabs) listens in components/tabs-shell.tsx.
+    const key = (e: KeyboardEvent) => {
+      const target = shortcutFor(e)
+      if (!target) return
+      e.preventDefault()
+      shortcutUrl(target)
+        .then((url) => url && (inTab() ? toRow({ type: 'hgm-open', url }) : window.location.assign(url)))
+        .catch(() => {})
+    }
+    if (window.location.pathname !== '/tabs') document.addEventListener('keydown', key, true)
+    const unkey = () => document.removeEventListener('keydown', key, true)
     if (!inTab()) {
       const app = ['standalone', 'window-controls-overlay', 'minimal-ui'].some((m) => window.matchMedia(`(display-mode: ${m})`).matches)
       const { pathname, search } = window.location
       if (app && pathname !== '/tabs') window.location.replace(`/tabs?${pathname === '/' ? 'open' : 'home'}=${encodeURIComponent(pathname + search)}`)
-      return
+      return unkey
     }
     const home = window.name === 'home'
     const click = (e: MouseEvent) => {
@@ -39,7 +52,10 @@ export function FrameBridge() {
       e.stopPropagation()
     }
     document.addEventListener('click', click, true)
-    return () => document.removeEventListener('click', click, true)
+    return () => {
+      document.removeEventListener('click', click, true)
+      unkey()
+    }
   }, [])
   return null
 }
