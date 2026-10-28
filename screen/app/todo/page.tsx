@@ -11,6 +11,8 @@ import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
 
 type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string }
+// Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first.
+type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
 
 /** The line, with the part he acts on highlighted (lib/todo.mjs `focus`, the end of the line). */
 function Line({ i }: { i: Item }) {
@@ -24,6 +26,8 @@ function Line({ i }: { i: Item }) {
     </span>
   )
 }
+
+const ROW = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
 
 // The panel's two tabs when no line is open (AnhTuan's Loom, 2026-10-28): his day in Google Calendar, and his Asana
 // work for today with its filters. Each is the screen's own page in a frame, which shows only its content (lib/frame.ts).
@@ -42,6 +46,7 @@ const TABS = [
  */
 export default function TodoPage() {
   const [items, setItems] = useState<Item[] | null>(null)
+  const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState('')
   const { groups, chats } = useLibrary()
   const ai = groups.find((g) => isAgents(groupLabel(g.name)))
@@ -54,8 +59,10 @@ export default function TodoPage() {
   const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
   useEffect(() => {
     const load = () =>
-      fetch('/api/todo')
-        .then((r) => r.json().then((j) => (r.ok ? (setItems(j.items), setError('')) : setError(j.error ?? 'Could not load the to-do.'))))
+      fetch('/api/todo?order=1')
+        .then((r) =>
+          r.json().then((j) => (r.ok ? (setItems(j.items), setOrder(j.priorities ?? null), setError('')) : setError(j.error ?? 'Could not load the to-do.'))),
+        )
         .catch(() => setError('Could not reach the server.'))
     load()
     const t = setInterval(load, 30_000)
@@ -99,21 +106,22 @@ export default function TodoPage() {
     return () => window.removeEventListener('message', listen)
   }, [])
 
-  // One line read aloud in its agent's voice (app/api/tts); pressing it again, or another line, stops it.
+  // One line read aloud in its agent's voice (app/api/tts), or Sophia's line in hers; pressing it again, or another,
+  // stops it.
   const audio = useRef<HTMLAudioElement | null>(null)
   const readSeq = useRef(0)
   const [reading, setReading] = useState('')
-  const read = async (i: Item) => {
+  const read = async (key: string, text: string, agent: string) => {
     const seq = ++readSeq.current
     audio.current?.pause()
-    if (reading === i.key) return setReading('')
-    setReading(i.key)
+    if (reading === key) return setReading('')
+    setReading(key)
     const done = () => seq === readSeq.current && setReading('')
     try {
       const r = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: i.text.slice(0, 1000), agent: i.agent }),
+        body: JSON.stringify({ text: text.slice(0, 1000), agent }),
       })
       if (!r.ok) throw new Error(await r.text())
       const url = URL.createObjectURL(await r.blob())
@@ -130,6 +138,13 @@ export default function TodoPage() {
 
   const agent = open ? AGENTS.find((a) => a.id === open.item.agent) : null
   const speaking = voice.status === 'speaking' && !voice.paused
+  // Sophia's groups with the lines still on the list, in her order; lines that came after her order go below them.
+  const byKey = new Map((items ?? []).map((i) => [i.key, i]))
+  const ranked = (order?.groups ?? [])
+    .map((g) => ({ ...g, items: g.keys.map((k) => byKey.get(k)).filter((i): i is Item => !!i) }))
+    .filter((g) => g.items.length)
+  const placed = new Set(ranked.flatMap((g) => g.items.map((i) => i.key)))
+  const rest = (items ?? []).filter((i) => !placed.has(i.key))
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
@@ -142,8 +157,83 @@ export default function TodoPage() {
           {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
           {!items && !error && <p className="px-3 text-sm text-tertiary">Loading…</p>}
           {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
+          {order?.working && (
+            <p role="status" className="px-3 pb-2 text-sm text-tertiary">
+              Sophia is putting these in order…
+            </p>
+          )}
+          {order?.error && !order.working && <p className="px-3 pb-2 text-sm text-error-primary">{order.error}</p>}
+          {ranked.length > 0 && (
+            <ol className="flex flex-col gap-0.5">
+              {ranked.map((g, n) => {
+                const key = g.keys.join(' ')
+                const faces = [...new Set(g.items.map((i) => i.agent))].map((id) => AGENTS.find((a) => a.id === id)).filter((a) => !!a)
+                const body = (
+                  <>
+                    <span className="flex items-center gap-2">
+                      <span className="flex -space-x-1.5">
+                        {faces.map((a) => (
+                          <Mark key={a.id} agent={a} className="size-5 ring-2 ring-[color:var(--color-bg-primary)]" />
+                        ))}
+                      </span>
+                      <span className="text-xs text-tertiary">{faces.map((a) => a.name).join(' · ')}</span>
+                    </span>
+                    <span className="mt-1 block text-sm">
+                      <mark className="rounded bg-[#f5b83d]/15 px-1 py-0.5 font-medium text-primary box-decoration-clone">{g.title}</mark>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-tertiary">
+                      {g.why}
+                      {g.items.length > 1 && ` · ${g.items.length} lines, one job`}
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={key}>
+                    {n === 0 && <h2 className="px-3 pt-1 pb-1 text-xs font-semibold text-tertiary">Sophia&apos;s order · do first</h2>}
+                    {n === 3 && <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-tertiary">After that</h2>}
+                    <div
+                      className={cx(
+                        'flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover',
+                        open && g.keys.includes(open.item.key) && 'bg-primary_hover',
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cx(
+                          'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                          n < 3 ? 'bg-brand-solid text-white' : 'bg-secondary text-secondary',
+                        )}
+                      >
+                        {n + 1}
+                      </span>
+                      {wide ? (
+                        <button type="button" onClick={() => show(g.items[0])} className={ROW}>
+                          {body}
+                        </button>
+                      ) : (
+                        <a href={href(g.items[0])} data-own-tab className={ROW}>
+                          {body}
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => read(key, `${g.title}. ${g.why}`, 'sophia')}
+                        aria-label={reading === key ? 'Stop reading' : "Read it to me in Sophia's voice"}
+                        className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+                      >
+                        {reading === key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+          {ranked.length > 0 && rest.length > 0 && (
+            <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-tertiary">Came in after Sophia&apos;s order</h2>
+          )}
           <ul className="flex flex-col gap-0.5">
-            {items?.map((i) => {
+            {rest.map((i) => {
               const a = AGENTS.find((x) => x.id === i.agent)
               const body = (
                 <>
@@ -154,7 +244,6 @@ export default function TodoPage() {
                   <Line i={i} />
                 </>
               )
-              const row = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
               return (
                 <li
                   key={i.key}
@@ -162,17 +251,17 @@ export default function TodoPage() {
                 >
                   {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
                   {wide ? (
-                    <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={row}>
+                    <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={ROW}>
                       {body}
                     </button>
                   ) : (
-                    <a href={href(i)} data-own-tab className={row}>
+                    <a href={href(i)} data-own-tab className={ROW}>
                       {body}
                     </a>
                   )}
                   <button
                     type="button"
-                    onClick={() => read(i)}
+                    onClick={() => read(i.key, i.text, i.agent)}
                     aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
                     className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
                   >
