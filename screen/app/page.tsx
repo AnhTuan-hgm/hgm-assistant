@@ -345,6 +345,8 @@ export default function Page() {
               setOpen(turnOpen, false)
               if (!speaker.current?.busy) setStatus(keepListening('idle'))
             }
+          } else if (ev.type === 'job_start') {
+            nextBubble.current = true // a code change job he ran: its own bubble, under its developer's name and voice
           } else if (ev.type === 'status' && ev.text) {
             setNote(ev.text)
           } else if (ev.type === 'delta' && ev.text) {

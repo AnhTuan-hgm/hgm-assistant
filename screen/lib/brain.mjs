@@ -361,6 +361,7 @@ export class Brain {
       const at = last ? this.reply.lastIndexOf(last) : -1
       this.steps = at > 0 && this.reply.slice(0, at).replace(/^\*\*[^*\n]+:\*\*/, '').trim() ? at : 0
       if (this.steps) ev = { ...ev, steps: this.steps }
+      if (this.fixBy && this.chat && text.trim()) this.chat.notes = [...(this.chat.notes ?? []), `${this.fixBy}'s code change job finished: ${(last || text).slice(0, MAX_NOTE)}`]
       if (draft?.kind === 'handoff') {
         // No card: a manager asking a teammate changes nothing, so it runs as soon as this turn ends. One the speaker may
         // not give (lib/agents.mjs canDirect), or past MAX_HOPS, is dropped.
@@ -570,6 +571,11 @@ export class Brain {
     this.dirty = true
     proposal.ran = new Date().toISOString()
     this.fixBy = devFor(proposal.repo)
+    // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
+    // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
+    const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+    if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}: ${this.fixBy} is making it.`]
+    this.#emit({ type: 'job_start' }) // the page starts a bubble for it, not more of the last reply
     this.#runJob(fixArgs(), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
 
