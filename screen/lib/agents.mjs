@@ -182,6 +182,14 @@ export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
  */
 export const voiceFor = (id) => agentOf(id)?.voice ?? null
 
+/**
+ * The Refresh under a chat's last reply (app/page.tsx): is it still right? (AnhTuan's Loom, 2026-10-28: "I might already
+ * send out to several people the message ... check Leo or Lucas job, if it is done"). lib/brain.mjs puts Leo's and
+ * Lucas's latest reports with it.
+ */
+export const REFRESH_ASK =
+  'Refresh: is your last reply still right? Read the latest messages in the spaces and DMs it is about, mine included, since I may have answered or sent something already, and check what Leo and Lucas have done since (their latest reports are above). Tell me only what changed: what is done now, what is still open, and redo any draft that is now wrong; drop the ones I no longer need.'
+
 /** What tapping one of Emma's items (lib/emma.mjs) asks her, on the AI page and on his to-do (app/todo). */
 export const emmaAsk = (i) =>
   `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`
