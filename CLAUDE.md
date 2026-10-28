@@ -139,8 +139,8 @@ next message to her, and the AI page lists them under her. Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, Lucas and Leo his web tasks in Asana split by `taskOwner`, Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
-the loop timer asks Chat every 5 minutes whether a watched space moved and, at
-most every 15, runs a one-shot Emma that reads the last 3 days and keeps the
+the loop timer asks Chat every 5 minutes whether a watched space moved and, if
+one did, runs a one-shot Emma that reads the last 3 days and keeps the
 list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
 TEAM people waiting on him, Olivia her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
@@ -169,6 +169,17 @@ in a chat he opened himself, so the reply and its chat-send card show there. A
 run is skipped, not queued, while a Daily turn is in progress. `LOOP=off` in the server's environment
 turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
+
+The team also works its own to-do unasked (`screen/lib/work.mjs`, 2026-10-28):
+every 5 minutes from 09:05 to 16:55 on weekdays, an idle Leo or Lucas takes the next
+of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next Chat
+item she listed that is not only for the team, one turn at a time in their own chat
+titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
+past the Write policy; an item comes up again a week after it was tried
+(`~/.hgm-screen/work.json`), and each finished turn reports to Sophia. Lucas's and
+Leo's to-do on the AI page also lists what was handed to them from any chat (code
+changes for their repos, Emma's items for them), marked New since he last opened
+them, and an Asana task they worked on opens that work instead of asking again.
 
 ## Project facts for agents
 

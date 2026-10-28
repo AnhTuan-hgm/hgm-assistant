@@ -190,6 +190,10 @@ export const voiceFor = (id) => agentOf(id)?.voice ?? null
 export const REFRESH_ASK =
   'Refresh: is your last reply still right? Read the latest messages in the spaces and DMs it is about, mine included, since I may have answered or sent something already, and check what Leo and Lucas have done since (their latest reports are above). Tell me only what changed: what is done now, what is still open, and redo any draft that is now wrong; drop the ones I no longer need.'
 
+/** What one of his Asana web tasks asks Lucas or Leo, from their to-do on the AI page and on their own (lib/work.mjs). */
+export const taskAsk = (t) =>
+  `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`
+
 /** What tapping one of Emma's items (lib/emma.mjs) asks her, on the AI page and on his to-do (app/todo). */
 export const emmaAsk = (i) =>
   `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`

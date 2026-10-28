@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
-import { AGENTS, emmaAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, emmaAsk, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
@@ -64,9 +64,17 @@ const chatsOf = (a: Agent, chats: ChatItem[]) => chats.filter((c) => c.agent ===
 const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 
 /** One line of an agent's to-do: tapping it asks that agent about it in their chat. */
-type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string }
+// `open`: a chat to show instead of asking (the work already done on it), `mine` when it is the agent's own chat; `at`
+// for the New badge.
+type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string; open?: string; mine?: boolean; at?: string }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
-type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[] }
+type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
+type Jobs = {
+  handed: { key: string; kind: 'fix' | 'emma'; title: string; sub: string; at: string; ran?: string; from: string; chat?: string; ask?: string }[]
+  worked: Record<string, string>
+  workChat: string
+}
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
@@ -101,19 +109,36 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
     // Sophia also has the team's reports (lib/reports.mjs): every job they finish ends up with her.
     const reports: Report[] =
       id === 'sophia' ? await fetch('/api/agents/reports').then((r) => (r.ok ? r.json() : { reports: [] })).then((j) => j.reports) : []
+    // Lucas and Leo also have what was handed to them from any chat, and what they worked on themselves (lib/work.mjs).
+    const jobs: Jobs | null = id === 'sophia' ? null : await fetch(`/api/agents/jobs?agent=${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    const name = AGENTS.find((a) => a.id === id)?.name ?? id
     const tasks = (await asanaTasks()).filter(({ t, sub }) =>
       id === 'sophia' ? sub.startsWith('Late') || sub === 'Due today' : taskOwner(t) === id,
     )
     return {
-      items: tasks.map(({ t, late, sub }) => ({
-        key: t.gid,
-        title: t.name,
-        sub,
-        late,
-        ask:
-          id === 'sophia'
-            ? `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`
-            : `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`,
+      items: tasks.map(({ t, late, sub }) => {
+        const worked = jobs?.worked[t.gid]
+        return {
+          key: t.gid,
+          title: t.name,
+          sub: worked ? `${sub} · ${name} worked on it ${ago(worked)}` : sub,
+          late,
+          ask:
+            id === 'sophia'
+              ? `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`
+              : taskAsk(t),
+          // worked on already: open that work instead of asking again (AnhTuan's Loom: "I should know what he did")
+          ...(worked && jobs?.workChat && { open: jobs.workChat, mine: true }),
+        }
+      }),
+      handed: (jobs?.handed ?? []).map((j) => ({
+        key: j.key,
+        title: j.title,
+        sub: `${j.kind === 'fix' ? (j.ran ? `Started ${clock(j.ran)}` : 'Waiting for your Run') : 'From Emma'} · ${j.from}: ${j.sub}`,
+        late: j.kind === 'fix' && !j.ran,
+        ask: j.ask ?? '',
+        at: j.at,
+        ...(j.chat && { open: j.chat, mine: j.from === name }),
       })),
       reports: reports.map((r) => {
         const name = AGENTS.find((a) => a.id === r.agent)?.name ?? r.agent
@@ -215,7 +240,12 @@ function readTold() {
   } catch {}
   return now
 }
-const short = (s: string) => (s.length > 90 ? `${s.slice(0, 90).trimEnd()}…` : s) || 'a job'
+// The ask as a line to read and say: without a Chat space id and time in brackets (lib/agents.mjs emmaAsk) or the
+// "On your own" lead of a work turn (lib/work.mjs).
+const short = (raw: string) => {
+  const s = raw.replace(/\s*\(spaces\/[^)]*\)/g, '').replace(/^On your own, from your to-do \(nobody asked yet\): /, '')
+  return (s.length > 90 ? `${s.slice(0, 90).trimEnd()}…` : s) || 'a job'
+}
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
@@ -259,6 +289,9 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
   const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
   const [todo, setTodo] = useState<{ id: string; list: TodoList | null; error: string } | null>(null)
+  // When he last opened each agent before this time: anything handed to them after it shows as New (AnhTuan's Loom,
+  // 2026-10-28: "can we have something just like a new here indicator").
+  const [since, setSince] = useState<Record<string, string>>({})
   const wide = useWide()
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
@@ -302,7 +335,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   /** Their chat, the one open here last or the latest saved, or a new one with `fresh`. */
   const choose = (a: Agent, fresh = false) => {
-    if (pick !== a.id) loadTodo(a.id)
+    if (pick !== a.id) {
+      loadTodo(a.id)
+      const before = readSeen()[a.id] ?? '' // read before markSeen below: what came after it is New
+      setSince((s) => ({ ...s, [a.id]: before }))
+    }
     setPick(a.id)
     markSeen(a.id)
     const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
@@ -326,6 +363,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   /** Ask the open agent about a to-do, in the chat on the right (the chat page sends `ask` once it is open). */
   const ask = (a: Agent, t: Todo) => {
+    // work already there (their Work chat, or the chat with a code change for them): show it rather than ask again
+    if (t.open) return show(`/?chat=${t.open}`, t.open, t.mine ? a.id : '')
     const at = frame.chat || kept.current[a.id] || chatsOf(a, chats)[0]?.id
     show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '', a.id)
   }
@@ -559,6 +598,33 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         )}
         {side && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
+            {!!items?.list?.handed?.length && (
+              <div>
+                <h2 className="text-sm font-semibold text-primary">
+                  Handed to {open.name} <span className="font-normal text-tertiary">· {items.list.handed.length}</span>
+                </h2>
+                <ul className="mt-2 flex flex-col gap-0.5">
+                  {items.list.handed.map((t) => (
+                    <li key={t.key}>
+                      <button
+                        type="button"
+                        onClick={() => ask(open, t)}
+                        title={t.open ? 'Open the chat it is in' : `Ask ${open.name} to work it`}
+                        className="flex w-full cursor-pointer flex-col rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+                      >
+                        <span className="flex items-center gap-2 text-sm font-medium text-primary">
+                          {t.at && t.at > (since[open.id] ?? '') && (
+                            <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">New</span>
+                          )}
+                          <span className="min-w-0 truncate">{t.title}</span>
+                        </span>
+                        <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {items?.list && (
               <div>
                 <div className="flex items-center gap-2">

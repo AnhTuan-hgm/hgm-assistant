@@ -1,6 +1,7 @@
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { watchEmma } from './emma.mjs'
+import { startWork } from './work.mjs'
 
 // The daily loop (docs/specs/daily-loop.md) run by the screen server itself, started from instrumentation.ts
 // (AnhTuan, 2026-10-16). Each slot is one brain turn in the Daily chat: one chat, made the first time a slot is due
@@ -27,6 +28,18 @@ export function slotAt(date) {
   const [h, m] = hm.split(':').map(Number)
   const t = h * 60 + m
   return (m === 0 || m === 30) && t >= 9 * 60 + 30 && t <= 16 * 60 + 30 ? '/midday' : null
+}
+
+/**
+ * The team's own work (lib/work.mjs): weekdays every 5 minutes from 09:05 to 16:55 (AnhTuan's Loom, 2026-10-28: "check
+ * everybody every 5 minutes"). An agent still at work is skipped, so each takes their next item as soon as they are free.
+ */
+export function workSlotAt(date) {
+  const [day, hm] = torontoMinute(date).split(' ')
+  if (day === 'Sat' || day === 'Sun') return false
+  const [h, m] = hm.split(':').map(Number)
+  const t = h * 60 + m
+  return m % 5 === 0 && t >= 9 * 60 + 5 && t <= 16 * 60 + 55
 }
 
 /**
@@ -60,7 +73,7 @@ export function tick(now = new Date(), state = g.__hgmLoop, brainFor = dailyBrai
 
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -75,11 +88,22 @@ export function startLoop() {
     } catch (err) {
       console.error('[loop]', err)
     }
+    // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), checked every 5 minutes.
+    const now = new Date()
+    const minute = Math.floor(now.getTime() / 60_000)
+    if (workSlotAt(now) && g.__hgmLoop.work !== minute) {
+      g.__hgmLoop.work = minute
+      startWork()
+        .then((lines) => lines.length && console.log(`[work] ${torontoMinute(now)} ${lines.join('; ')}`))
+        .catch((err) => console.error('[work]', err.message))
+    }
     // Emma watches Chat every day, all day (lib/emma.mjs); she throttles herself to one look every 5 minutes.
     watchEmma()
       .then((did) => did === 'reading' && console.log(`[emma] ${torontoMinute(new Date())} reading new messages`))
       .catch((err) => console.error('[emma]', err.message))
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
-  console.log(`[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; Emma checks Chat every 5 min`)
+  console.log(
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; the team works its to-do, checked every 5 min; Emma checks Chat every 5 min`,
+  )
 }
