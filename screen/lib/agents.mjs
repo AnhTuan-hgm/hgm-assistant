@@ -192,6 +192,20 @@ export const voiceFor = (id) => agentOf(id)?.voice ?? null
 export const REFRESH_ASK =
   'Refresh: is your last reply still right? Read the latest messages in the spaces and DMs it is about, mine included, since I may have answered or sent something already, and check what Leo and Lucas have done since (their latest reports are above). For a code change card, check it is still needed and still right against the code and PRs as they are now. Tell me only what changed: what is done now, what is still open, and redo any draft or card that is now wrong; drop the ones I no longer need.'
 
+/**
+ * The project a line of his to-do is about, for grouping an agent's tab on My to-do (AnhTuan's Loom, 2026-10-28: "Leo
+ * working on two different projects ... HiddenGem portal should appear first"). In this order on the page; a line that
+ * names none of them goes under its client site or Other.
+ */
+// ponytail: word lists on the line and its repo, like taskOwner; a line they miss lands under Other.
+export const PROJECTS = [
+  ['HGM portal', /\b(hgm-doc|portal|hgmportal|crm|onboarding|tickets?|help cent(er|re)|launch email|marketing launch)\b/i],
+  ['hiddengem.media', /\b(hiddengem-media|hiddengem\.media|design system|privacy)\b/i],
+  ['Hub screen', /\b(hgm-assistant|screen|hub)\b/i],
+  ['VSL', /\b(vsl|vsl-landingpage|go\.hiddengem)\b/i],
+]
+export const projectOf = (text) => PROJECTS.find(([, re]) => re.test(text))?.[0] ?? ''
+
 /** What one of his Asana web tasks asks Lucas or Leo, from their to-do on the AI page and on their own (lib/work.mjs). */
 export const taskAsk = (t) =>
   `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`
