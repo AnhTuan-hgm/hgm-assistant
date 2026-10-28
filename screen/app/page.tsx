@@ -133,7 +133,7 @@ export default function Page() {
   const speaker = useRef<Speaker | null>(null)
   const recognizer = useRef<Recognizer | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
   const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
@@ -702,7 +702,7 @@ export default function Page() {
         <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
         <div
           className={cx(
-            'flex h-14 items-center gap-1 rounded-xl bg-primary_hover px-2 focus-within:ring-2 focus-within:ring-brand',
+            'flex min-h-14 items-end gap-1 rounded-xl bg-primary_hover px-2 py-2 focus-within:ring-2 focus-within:ring-brand',
             dropping && 'ring-2 ring-brand',
           )}
         >
@@ -721,10 +721,18 @@ export default function Page() {
           >
             <Microphone01 aria-hidden="true" className="size-5" />
           </button>
-          <input
+          {/* Grows with what he types, up to about 8 lines, then scrolls (AnhTuan's Loom, 2026-10-28: "it's all run in
+              the one line, can we have the multiple line"). Enter sends; Shift+Enter starts a new line. */}
+          <textarea
             ref={inputRef}
+            rows={1}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }}
             onPaste={(e) => {
               const files = [...e.clipboardData.files] // a screenshot copied with Cmd+Ctrl+Shift+4, for one
               if (!files.length) return
@@ -733,7 +741,7 @@ export default function Page() {
             }}
             aria-label="Message"
             placeholder="Or type here and press enter"
-            className="h-full min-w-0 flex-1 bg-transparent px-1 text-md text-primary outline-hidden placeholder:text-tertiary"
+            className="field-sizing-content max-h-52 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-md text-primary outline-hidden placeholder:text-tertiary"
           />
           <button
             type="button"
