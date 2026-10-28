@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, agentPrompt, canDirect, devFor, taskOwner } from './agents.mjs'
+import { AGENTS, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
 
 test('devFor: HiddenGem own repos are Leo, any other repo is a client website and Lucas', () => {
   for (const repo of ['hgm-doc', 'hgm-assistant', 'HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Leo', repo)
@@ -34,4 +34,12 @@ test('taskOwner: HiddenGem work is Leo, other web work Lucas, the rest nobody', 
   assert.equal(taskOwner({ name: 'Holiday homes page - RedSky API', projects: ['WebTeam | Stay on 30a - Management'] }), 'lucas')
   assert.equal(taskOwner({ name: 'Roll out Admin Dashboard for all AI Website', projects: [] }), 'lucas')
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
+})
+
+test('voiceFor: each agent has a voice of their own, a chat with no agent has none', () => {
+  const voices = AGENTS.map((a) => voiceFor(a.id))
+  assert.ok(voices.every((v) => /^[A-Za-z0-9]{20}$/.test(v)), 'an ElevenLabs voice id')
+  assert.equal(new Set(voices).size, AGENTS.length)
+  assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL', "Sophia keeps the screen's voice")
+  assert.equal(voiceFor('nobody'), null)
 })

@@ -67,6 +67,7 @@ export const AGENTS = [
     id: 'sophia',
     name: 'Sophia',
     role: 'Assistant · runs the team',
+    voice: 'EXAVITQu4vr4xnSDxMaL', // ElevenLabs Sarah: mature, reassuring (the screen's voice before the team)
     reportsTo: 'AnhTuan',
     about: 'Talk to her first: she runs your day and directs the team.',
     duties: [
@@ -83,6 +84,7 @@ export const AGENTS = [
     id: 'lucas',
     name: 'Lucas',
     role: 'Dev lead · client sites',
+    voice: 'iP95p4xoKVk53GoZ742B', // Chris: charming, down-to-earth
     reportsTo: 'Sophia',
     about: 'Leads the developers and builds the client websites.',
     duties: [
@@ -100,6 +102,7 @@ export const AGENTS = [
     id: 'leo',
     name: 'Leo',
     role: 'Developer · HiddenGem',
+    voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
     reportsTo: 'Lucas',
     about: "On Lucas's team: the portal, this screen and hiddengem.media.",
     duties: [
@@ -117,6 +120,7 @@ export const AGENTS = [
     id: 'emma',
     name: 'Emma',
     role: 'Communications',
+    voice: 'cgSgspJ2msm6clMCkdW9', // Jessica: bright, warm
     reportsTo: 'Sophia',
     about: 'Reads what clients and the HiddenGem team send him, and drafts his replies.',
     duties: [
@@ -146,6 +150,7 @@ export const AGENTS = [
     id: 'olivia',
     name: 'Olivia',
     role: 'Ideas · the portal',
+    voice: 'pFZP5JQG7iQjIQuC4Bku', // Lily: British, velvety
     reportsTo: 'Sophia',
     about: 'Ideas to improve the portal, and creative direction.',
     duties: [
@@ -162,6 +167,12 @@ export const AGENTS = [
 ]
 
 export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
+
+/**
+ * Each agent speaks in their own ElevenLabs voice (AnhTuan's Loom, 2026-10-28: "Olivia, Sophia, Emma, Leo, and Lucas
+ * should have the different voice"), premade voices of his account. Null for a chat with no agent.
+ */
+export const voiceFor = (id) => agentOf(id)?.voice ?? null
 
 /** The job description a chat with this agent adds to the screen's prompt, or '' for no agent. */
 export function agentPrompt(id, /** @type {Spaces} */ spaces = {}) {
