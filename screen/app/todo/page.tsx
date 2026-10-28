@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
-import { DaySummary } from '@/components/day-summary'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
@@ -370,7 +369,6 @@ export default function TodoPage() {
               <ul className="flex flex-col gap-0.5">{list.map(row)}</ul>
             </div>
           ))}
-          <DaySummary />
         </div>
       </main>
       {wide && (

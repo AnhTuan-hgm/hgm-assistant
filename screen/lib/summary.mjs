@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -50,7 +50,24 @@ export function summaryLines(now = Date.now(), tasks = []) {
   return { today, yesterday, lines: lines.slice(-MAX_LINES).map(([, text]) => text) }
 }
 
-export function summaryPrompt({ today, yesterday, lines }) {
+// A PR named in what happened, with its state on GitHub now: a row is not "waiting to merge" for a PR he merged since
+// (AnhTuan's Loom, 2026-10-28: the summary said Leo's PR #80 waited on his merge; GitHub showed it merged).
+const PR = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g
+const ghState = (url) =>
+  new Promise((resolve, reject) =>
+    execFile('gh', ['pr', 'view', url, '--json', 'state,mergedAt', '-q', '.state + " " + (.mergedAt // "")'], { timeout: 20_000 }, (err, out) =>
+      err ? reject(err) : resolve(out.trim()),
+    ),
+  )
+
+/** "<url> is MERGED <when>" for each PR in `lines` (at most 30), from GitHub now; one it cannot read is left out. */
+export async function prStates(lines, view = ghState) {
+  const urls = [...new Set(lines.flatMap((l) => l.match(PR) ?? []))].slice(0, 30)
+  const states = await Promise.all(urls.map((url) => view(url).then((st) => `${url} is ${st}`, () => '')))
+  return states.filter(Boolean)
+}
+
+export function summaryPrompt({ today, yesterday, lines, prs = [] }) {
   return [
     `Make AnhTuan's work summary for yesterday (${yesterday}) and today (${today}) from what happened below (Toronto times).`,
     'Answer from these lines alone; do not look anything up, and send nothing.',
@@ -62,6 +79,9 @@ export function summaryPrompt({ today, yesterday, lines }) {
     'link: a PR or page https URL from the lines for that row, else "".',
     'What happened, oldest first:',
     ...lines,
+    ...(prs.length
+      ? ['Pull requests as they are now on GitHub (checked just now; this wins over what the lines said): a MERGED one is done, a CLOSED one is not waiting on anyone.', ...prs]
+      : []),
     'Answer with only JSON, the most important first in each day, at most 12 rows a day:',
     '{"today": [{"who": "", "what": "", "status": "", "link": ""}], "yesterday": []}',
   ].join('\n')
@@ -141,8 +161,9 @@ async function make(now) {
   } catch (err) {
     note = `Asana: ${err.message}`
   }
-  const input = summaryLines(now, tasks)
-  const signature = crypto.createHash('sha1').update(input.lines.join('\n')).digest('hex')
+  const input = { ...summaryLines(now, tasks), prs: [] }
+  input.prs = await prStates(input.lines)
+  const signature = crypto.createHash('sha1').update([...input.lines, ...input.prs].join('\n')).digest('hex')
   const kept = readKept()
   const at = new Date(now).toISOString()
   if (kept?.signature === signature && kept.days === `${input.yesterday}|${input.today}`) return keep({ ...kept, at })
