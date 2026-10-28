@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
-import { Calendar, CheckCircle, Home03, MessageChatCircle, MessageSquare01, Plus, Users01, XClose } from '@untitledui/icons'
+import { Calendar, CheckCircle, CheckDone01, ClipboardCheck, MessageChatCircle, MessageSquare01, Plus, Stars02, Users01, XClose } from '@untitledui/icons'
 import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
 import type { ToRow, ToTab } from '@/lib/frame'
-import { groupLabel } from '@/components/group-icon'
+import { groupLabel, isAgents, isTeam } from '@/components/group-icon'
+import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { useLibrary } from '@/lib/use-library'
 
@@ -21,7 +22,12 @@ type Tab = { id: string; url: string; pinned?: boolean }
 type Saved = { tabs: Tab[]; active: string; home: string }
 
 const HOME = 'home'
-const KEY = 'hgm-tabs' // this device's open tabs
+// This device's open tabs. Renamed when the four fixed tabs came (AnhTuan's Loom, 2026-10-28: "why we have so many tabs
+// like this?"), so the row starts again from them; a chat or page he opens later still gets a tab of its own.
+const KEY = 'hgm-tabs-2'
+// The tabs always there, first after Home, never closed: AI team, Web team, My to-do, Summary (the same Loom: "we actually
+// just need AI team tab, Web team tab, My to-do tab and Summary tab ... always stick"). Their ids start with this.
+const FIXED = 'fixed:'
 const EVENT = 'hgm-tabs-change'
 const EMPTY: Saved = { tabs: [], active: HOME, home: '/recents' }
 
@@ -40,7 +46,7 @@ function parse(text: string): Saved {
   try {
     const s = JSON.parse(text) as Partial<Saved>
     const tabs = (Array.isArray(s.tabs) ? s.tabs : []).filter((t) => typeof t?.id === 'string' && typeof t?.url === 'string' && t.url.startsWith('/'))
-    const active = typeof s.active === 'string' && (s.active === HOME || tabs.some((t) => t.id === s.active)) ? s.active : HOME
+    const active = typeof s.active === 'string' && (s.active === HOME || s.active.startsWith(FIXED) || tabs.some((t) => t.id === s.active)) ? s.active : HOME
     return { tabs, active, home: typeof s.home === 'string' && s.home.startsWith('/') ? s.home : EMPTY.home }
   } catch {
     return EMPTY
@@ -82,7 +88,31 @@ export function TabsShell() {
   const menuAt = useRef<HTMLElement | null>(null)
 
   const ordered = useMemo(() => [...saved.tabs.filter((t) => t.pinned), ...saved.tabs.filter((t) => !t.pinned)], [saved.tabs])
+  const ai = groups.find((g) => isAgents(groupLabel(g.name)))
+  const team = groups.find((g) => isTeam(groupLabel(g.name)))
+  const fixed = [
+    ...(ai ? [{ id: `${FIXED}ai`, url: `/groups/${ai.id}`, name: 'AI team', Icon: Stars02 }] : []),
+    ...(team ? [{ id: `${FIXED}team`, url: `/groups/${team.id}`, name: 'Web team', Icon: Users01 }] : []),
+    { id: `${FIXED}todo`, url: '/todo', name: 'My to-do', Icon: CheckDone01 },
+    { id: `${FIXED}summary`, url: '/summary', name: 'Summary', Icon: ClipboardCheck },
+  ]
+  /** The fixed tab for a page, when it is one of the four. */
+  const fixedFor = (url: string) => fixed.find((f) => f.url === new URL(url, 'http://screen').pathname)
+  // How many things the AI team waits on him for (lib/todo.mjs), on My to-do's tab, again each minute.
+  const [todoCount, setTodoCount] = useState(0)
+  useEffect(() => {
+    const load = () =>
+      fetch('/api/todo')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setTodoCount(j.items.length))
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 60_000)
+    return () => clearInterval(t)
+  }, [])
   const label = (t: Tab) => {
+    const f = fixed.find((x) => x.id === t.id)
+    if (f) return f.name
     if (t.url.startsWith('/calendar')) return 'Calendar'
     if (t.url.startsWith('/gchat')) return 'Google Chat'
     if (t.url.startsWith('/asana')) return 'Asana'
@@ -99,6 +129,8 @@ export function TabsShell() {
     setUnread((v) => without(v, id))
   }
   const open = (url: string) => {
+    const f = fixedFor(url)
+    if (f) return show(f.id) // one of the four: its own tab, already in the row
     const next = opened(parse(raw()), url)
     update(() => next)
     show(next.active)
@@ -165,6 +197,7 @@ export function TabsShell() {
       if (!from) return
       const m = e.data as ToRow
       if (m?.type === 'hgm-open') open(m.url)
+      else if (m?.type === 'hgm-home' && fixedFor(m.url)) open(m.url) // the AI or Web team page: its fixed tab
       else if (m?.type === 'hgm-home') goHome(m.url)
       else if (m?.type === 'hgm-reply' && from !== HOME) {
         update((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === from ? { ...t, url: `/?chat=${m.chat}` } : t)) }))
@@ -182,7 +215,7 @@ export function TabsShell() {
     frames.current[id]?.contentWindow?.postMessage({ type: 'hgm-active', active: id === parse(raw()).active } satisfies ToTab, window.location.origin)
   useEffect(() => {
     for (const id of Object.keys(frames.current)) tell(id)
-    const t = ordered.find((x) => x.id === saved.active)
+    const t = [...fixed, ...ordered].find((x) => x.id === saved.active)
     document.title = t ? `${label(t)} · HGM screen` : 'HGM screen'
   })
 
@@ -229,8 +262,23 @@ export function TabsShell() {
           onClick={() => show(HOME)}
           className={cx(tabBase, look(HOME), 'ml-2')}
         >
-          <Home03 aria-hidden="true" className="size-4" />
+          <Gem />
         </button>
+        {fixed.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-current={saved.active === f.id ? 'page' : undefined}
+            onClick={() => show(f.id)}
+            className={cx(tabBase, look(f.id))}
+          >
+            <f.Icon aria-hidden="true" className="size-4" />
+            {f.name}
+            {f.id === `${FIXED}todo` && todoCount > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{todoCount}</span>}
+            {dot(f.id)}
+          </button>
+        ))}
+        <span aria-hidden="true" className="mx-1 mb-2 h-4 w-px shrink-0 self-end bg-border-secondary" />
         {ordered.map((t) =>
           t.pinned ? (
             <button
@@ -326,7 +374,7 @@ export function TabsShell() {
       </Popover>
 
       <div className="absolute inset-x-0 bottom-0" style={{ top: bar }}>
-        {[{ id: HOME, url: saved.home }, ...saved.tabs]
+        {[{ id: HOME, url: saved.home }, ...fixed, ...saved.tabs]
           .filter((t) => shown.has(t.id) || t.id === saved.active)
           .map((t) => {
             return (
@@ -339,7 +387,7 @@ export function TabsShell() {
                   frames.current[t.id] = el
                 }}
                 name={t.id === HOME ? 'home' : `tab-${t.id}`}
-                title={t.id === HOME ? 'Home' : label(t as Tab)}
+                title={t.id === HOME ? 'Home' : label(t)}
                 allow="microphone; autoplay; clipboard-write"
                 onLoad={() => {
                   tell(t.id)

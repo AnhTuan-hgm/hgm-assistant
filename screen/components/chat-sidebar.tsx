@@ -417,26 +417,28 @@ export function ChatSidebar() {
     </aside>
   )
 
-  if (path === '/tabs') return null // the tab row is the whole page there; each tab shows its own sidebar
+  if (path === '/tabs') return null // the tab row is the whole page there, and a page in one of its tabs hides this (in-tab)
   return (
     <>
-      <MobileNavigationHeader>{content}</MobileNavigationHeader>
-      <div className="relative hidden lg:flex lg:shrink-0" style={{ '--sidebar-w': `${width}px` } as React.CSSProperties}>
-        {content}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize the sidebar"
-          aria-valuemin={MIN_W}
-          aria-valuemax={MAX_W}
-          aria-valuenow={width}
-          tabIndex={0}
-          onPointerDown={startResize}
-          onKeyDown={resizeKey}
-          onDoubleClick={() => writeWidth(DEFAULT_W)}
-          title="Drag to resize, double-click to reset"
-          className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
-        />
+      <div className="hgm-sidebar contents">
+        <MobileNavigationHeader>{content}</MobileNavigationHeader>
+        <div className="relative hidden lg:flex lg:shrink-0" style={{ '--sidebar-w': `${width}px` } as React.CSSProperties}>
+          {content}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the sidebar"
+            aria-valuemin={MIN_W}
+            aria-valuemax={MAX_W}
+            aria-valuenow={width}
+            tabIndex={0}
+            onPointerDown={startResize}
+            onKeyDown={resizeKey}
+            onDoubleClick={() => writeWidth(DEFAULT_W)}
+            title="Drag to resize, double-click to reset"
+            className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
+          />
+        </div>
       </div>
       {naming && (
         <RenameDialog
