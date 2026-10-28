@@ -465,8 +465,21 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const [front, setFront] = useState(() => !inTab())
   useEffect(() => fromRow((m) => m.type === 'hgm-active' && setFront(m.active)), [])
   const spoken = useRef(new Set<string>())
+  // One voice at a time (AnhTuan's Loom, 2026-10-28: "Lucas speaking and Sophia speaking at the same time"): her card
+  // waits while the open chat speaks or listens, and stops when that chat or any screen page takes the voice (app/page.tsx,
+  // the hgm-voice channel). She never takes it herself: a reply he is listening to matters more than her line.
+  const announce = useRef<HTMLAudioElement | null>(null)
+  const quiet = !(voice.status === 'speaking' && !voice.paused) && voice.status !== 'listening'
   useEffect(() => {
-    if (!head || !front || spoken.current.has(head.id)) return
+    if (!quiet) announce.current?.pause()
+  }, [quiet])
+  useEffect(() => {
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hgm-voice')
+    if (channel) channel.onmessage = () => announce.current?.pause()
+    return () => channel?.close()
+  }, [])
+  useEffect(() => {
+    if (!head || !front || !quiet || spoken.current.has(head.id)) return
     spoken.current.add(head.id)
     const name = nameOf(head.agent)
     fetch('/api/tts', {
@@ -478,12 +491,13 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       .then((b) => {
         if (!b) return
         const audio = new Audio(URL.createObjectURL(b))
+        announce.current = audio
         audio.onplay = () => setAnnouncing(true)
         audio.onended = audio.onpause = () => setAnnouncing(false)
         return audio.play()
       })
       .catch(() => {})
-  }, [head, front])
+  }, [head, front, quiet])
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
   // his own photo still shows the whole team.
