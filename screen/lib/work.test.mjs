@@ -50,15 +50,19 @@ test('a work slot starts one turn per idle agent, skips a busy one, and the next
   assert.deepEqual(next, ['leo: asana:4', 'lucas: busy, skipped'], 'Leo moves on; Emma has nothing new')
 })
 
-test('work checks: weekdays every 5 minutes from 09:05 to 16:55 Toronto', () => {
+test('work checks around the clock: every 5 minutes weekdays 09:00 to 17:00 Toronto, every 15 otherwise', () => {
   const at = (iso) => workSlotAt(new Date(iso))
+  assert.equal(at('2026-10-28T13:00:00Z'), true) // Wed 09:00
   assert.equal(at('2026-10-28T13:05:00Z'), true) // Wed 09:05
-  assert.equal(at('2026-10-28T13:30:00Z'), true) // Wed 09:30
   assert.equal(at('2026-10-28T20:55:00Z'), true) // Wed 16:55
   assert.equal(at('2026-10-28T13:07:00Z'), false) // Wed 09:07
-  assert.equal(at('2026-10-28T13:00:00Z'), false) // Wed 09:00, Sophia's /morning
-  assert.equal(at('2026-10-28T21:00:00Z'), false) // Wed 17:00
-  assert.equal(at('2026-10-31T14:15:00Z'), false) // Sat
+  assert.equal(at('2026-10-28T21:00:00Z'), true) // Wed 17:00
+  assert.equal(at('2026-10-28T21:05:00Z'), false) // Wed 17:05, after hours
+  assert.equal(at('2026-10-28T12:50:00Z'), false) // Wed 08:50
+  assert.equal(at('2026-10-29T07:45:00Z'), true) // Thu 03:45
+  assert.equal(at('2026-10-31T14:15:00Z'), true) // Sat 10:15
+  assert.equal(at('2026-10-31T14:20:00Z'), false) // Sat 10:20
+  assert.equal(at('2026-11-02T14:05:00Z'), true) // Mon 09:05 after the clocks went back (EST)
 })
 
 test("Leo's plate: code changes for his repos from any chat, Emma's items for him, and the tasks he worked on", async () => {

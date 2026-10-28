@@ -10,7 +10,6 @@ import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
 import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
-import { quietPhase } from '@/lib/quiet.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { fromRow, inTab, toRow } from '@/lib/frame'
@@ -379,9 +378,9 @@ export default function Page() {
           } else if (ev.type === 'turn_start' && ev.text) {
             // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
             setBanner('')
-            // Nobody asked for it, so in the working day's quiet cycle (lib/quiet.mjs) the reply shows without being said;
-            // a line he sends meanwhile lifts this, as for a barge-in.
-            if (quietPhase(new Date())) muted.current = true
+            // Nobody asked for it, so the reply shows without being said, day (lib/quiet.mjs) and night; a line he sends
+            // meanwhile lifts this, as for a barge-in.
+            muted.current = true
             setTurns((t) => [...t, { role: 'you', text: ev.text!, at: new Date().toISOString() }])
             setOpen(turnOpen, true)
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
