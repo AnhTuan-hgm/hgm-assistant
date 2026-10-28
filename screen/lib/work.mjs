@@ -1,13 +1,15 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { agentOf, devFor, emmaAsk, emmaKey, taskAsk, taskOwner } from './agents.mjs'
+import { workStatus } from './agent-status.mjs'
+import { agentOf, devFor, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from './agents.mjs'
 import { groupTasks, myTasks, torontoDay } from './asana.mjs'
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
+import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { myTodo } from './todo.mjs'
 
@@ -40,15 +42,18 @@ function save(state) {
   fs.renameSync(tmp, file())
 }
 
-/** The next item on an agent's own list not tried in the last week, and what they are asked; null when none. */
-export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new Set(), now = Date.now() }) {
+/**
+ * The next item on an agent's own list not tried in the last week, and what they are asked; null when none. `order` is
+ * the order he dragged their lines into (lib/order.mjs): the top one comes first.
+ */
+export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new Set(), order = [], now = Date.now() }) {
   // not tried this week, and not put away by him (lib/dismissed.mjs)
   const fresh = (key) => !gone.has(key) && (!tried[key] || now - Date.parse(tried[key]) >= AGAIN_MS)
   if (agent === 'emma') {
-    const item = inbox.find((i) => i.owner !== 'team' && fresh(emmaKey(i)))
+    const item = inOrder(inbox, order, emmaKey).find((i) => i.owner !== 'team' && fresh(emmaKey(i)))
     return item ? { key: emmaKey(item), ask: emmaAsk(item) } : null
   }
-  const task = tasks.find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
+  const task = inOrder(tasks, order, (t) => `asana:${t.gid}`).find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
   return task ? { key: `asana:${task.gid}`, ask: taskAsk(task) } : null
 }
 
@@ -59,7 +64,8 @@ const DAY_MS = 24 * 3600_000
  * What is on Lucas's or Leo's plate besides his Asana list, for their to-do on the AI page (AnhTuan's Looms, 2026-10-28:
  * "send to Leo, but on the Leo to-do list I haven't seen it" and "if I click on the CRM task, I should know what he did"):
  * code changes for their repos proposed in any chat in the last 3 days (lib/agents.mjs devFor), waiting for his Run or
- * started; Emma's items for them; and when each Asana task was last worked on in their Work chat.
+ * started; Emma's items for them; and when each Asana task was last worked on in their Work chat. Each line's `status`
+ * (lib/agent-status.mjs workStatus): a code change's from its card on, an item's from its turn in their Work chat on.
  */
 export function agentJobs(agent, now = Date.now()) {
   const name = agentOf(agent)?.name ?? ''
@@ -67,15 +73,21 @@ export function agentJobs(agent, now = Date.now()) {
   for (const item of listChats()) {
     if (now - Date.parse(item.updatedAt) > RECENT_MS) break // newest first
     const chat = getChat(item.id)
-    const last = chat?.turns.findLastIndex((t) => t.role === 'assistant') ?? -1
-    for (const [i, t] of (chat?.turns ?? []).entries()) {
+    const turns = chat?.turns ?? []
+    const last = turns.findLastIndex((t) => t.role === 'assistant')
+    const busy = Boolean(brainForChat(item.id)?.busy)
+    for (const [i, t] of turns.entries()) {
       const p = t.proposal
       if (!p?.repo || devFor(p.repo) !== name) continue
       // a card not run is still his only on the chat's last reply (a later one replaced it, as in lib/todo.mjs); one he
       // ran shows for a day
       if (p.ran ? now - Date.parse(p.ran) > DAY_MS : i !== last) continue
       const from = agentOf(chat.agent)?.name ?? (chat.title || 'a chat')
-      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: `Code change in ${p.repo}`, sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id })
+      // its work runs to the chat's next code change: the job, then its PR's Push live card
+      const next = turns.findIndex((x, j) => j > i && x.proposal?.kind === 'fix')
+      const end = next < 0 ? turns.length : next
+      const status = workStatus(turns.slice(i, end), { busy, end: end === turns.length })
+      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: `Code change in ${p.repo}`, sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id, status })
     }
   }
   for (const x of emmaInbox().items) {
@@ -90,11 +102,25 @@ export function agentJobs(agent, now = Date.now()) {
       .filter(([key]) => key.startsWith('asana:'))
       .map(([key, at]) => [key.slice(6), at]),
   )
+  // each item they took on their own, from its turn in their Work chat to the next item's (startWork keeps where)
+  const workChat = state.chats?.[agent] ?? ''
+  const live = brainForChat(workChat)
+  const turns = (live?.chat ?? getChat(workChat))?.turns ?? []
+  const starts = Object.entries(state.turns ?? {})
+    .filter(([, w]) => w.chat === workChat)
+    .sort((a, b) => a[1].turn - b[1].turn)
+  const status = Object.fromEntries(
+    starts.map(([key, w], n) => {
+      const end = starts[n + 1]?.[1].turn ?? turns.length
+      return [key, workStatus(turns.slice(w.turn, end), { busy: Boolean(live?.busy), end: end === turns.length })]
+    }),
+  )
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
   return {
     handed: handed.filter((h) => !gone.has(h.key)).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')),
     worked,
-    workChat: state.chats?.[agent] ?? '',
+    workChat,
+    status,
   }
 }
 
@@ -133,8 +159,9 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
   inbox ??= emmaInbox().items
   const gone = dismissedKeys()
   const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
+  state.turns ??= {}
   for (const agent of WORKERS) {
-    const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, now })
+    const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, order: orderOf(agent), now })
     if (!job) continue
     if (waiting.has(agent)) {
       lines.push(`${agent}: a card waits for his tap, skipped`)
@@ -146,14 +173,20 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
       continue
     }
     try {
+      const turn = brain.chat?.turns.length // where its work starts in the Work chat, for its status (agentJobs)
       brain.ask(`On your own, from your to-do (nobody asked yet): ${job.ask}`, { scheduled: true })
       state.tried[job.key] = new Date(now).toISOString()
+      if (brain.chat) state.turns[job.key] = { chat: brain.chat.id, turn }
       lines.push(`${agent}: ${job.key}`)
     } catch (err) {
       lines.push(`${agent}: ${err.message}`)
     }
   }
-  for (const [key, at] of Object.entries(state.tried)) if (now - Date.parse(at) >= AGAIN_MS) delete state.tried[key]
+  for (const [key, at] of Object.entries(state.tried)) {
+    if (now - Date.parse(at) < AGAIN_MS) continue
+    delete state.tried[key]
+    delete state.turns[key]
+  }
   save(state)
   return lines
 }
