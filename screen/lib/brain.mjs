@@ -9,7 +9,7 @@ import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
-import { extractProposal, visibleText } from './proposal.mjs'
+import { extractProposal, takeNeeds, visibleText } from './proposal.mjs'
 import { report, reportLine, takeReports } from './reports.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { watchVideo } from './watch.mjs'
@@ -326,7 +326,9 @@ export class Brain {
     let answer = '' // the whole turn's text, his lines sent mid-way left out
     let held = null // his lines held during a handoff, delivered once the last one is done
     if (ev.type === 'turn_end') {
-      const { text, draft } = extractProposal(this.raw)
+      const { rest: body, needs } = takeNeeds(this.raw) // what the agent needs from him, kept on the turn (#save)
+      this.needs = needs
+      const { text, draft } = extractProposal(body)
       answer = text
       const rest = this.#reveal(text) // a tail held back as a possible block start that never became one
       if (rest) this.#emit({ type: 'delta', text: rest })
@@ -421,10 +423,11 @@ export class Brain {
   #save() {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
-      this.chat.turns.push({ role: 'assistant', text: this.reply, ...(this.proposal && { proposal: this.proposal }) })
+      this.chat.turns.push({ role: 'assistant', text: this.reply, ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }) })
     }
     this.reply = ''
     this.proposal = null
+    this.needs = null
     this.dirty = false
     this.chat.updatedAt = new Date().toISOString()
     try {
@@ -649,7 +652,7 @@ export function createBrain(chat = null, agent = '', group = '') {
     for (const [id, brain] of g.__hgmBrains) {
       if (brain.chat?.id !== chat.id) continue
       brain.holders += 1
-      return { session: id, chat: chat.id, turns: brain.chat.turns }
+      return { session: id, chat: chat.id, turns: brain.chat.turns, agent: brain.chat.agent ?? '' }
     }
   }
   const now = new Date().toISOString()
@@ -662,7 +665,7 @@ export function createBrain(chat = null, agent = '', group = '') {
   if (!chat && typeof group === 'string') brain.joinGroup = group
   brain.holders = 1
   g.__hgmBrains.set(id, brain)
-  return { session: id, chat: record.id, turns: record.turns }
+  return { session: id, chat: record.id, turns: record.turns, agent: record.agent ?? '' }
 }
 
 /** The AI team agents at work now: a chat's own agent mid-turn, or a teammate answering a handoff in it. */

@@ -8,6 +8,7 @@ import { FixCard, type FixProposal } from '@/components/fix-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
+import { AGENTS } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { fromRow, inTab, toRow } from '@/lib/frame'
@@ -104,6 +105,7 @@ export default function Page() {
   const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
+  const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceFor)
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
   const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
   const owner = useRef(true) // this page holds the voice; see below
@@ -182,7 +184,7 @@ export default function Page() {
         if (!r.ok) throw new Error(`session ${r.status}`)
         return r.json()
       })
-      .then(({ session: id, chat, turns: saved }: { session: string; chat: string; turns: Turn[] }) => {
+      .then(({ session: id, chat, turns: saved, agent }: { session: string; chat: string; turns: Turn[]; agent?: string }) => {
         if (cancelled) {
           // This run was torn down before its session came back (strict mode runs the effect twice in dev). Nobody
           // will use that session, so close its brain now instead of leaving it to the idle timer.
@@ -190,6 +192,8 @@ export default function Page() {
           return
         }
         setTurns(saved)
+        chatAgent.current = agent ?? ''
+        if (speaker.current) speaker.current.agent = chatAgent.current
         toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
         let lost = false // the stream dropped; its banner goes once a reconnect works, any other banner stays
         es = new EventSource(`/api/events?session=${id}`)
@@ -225,6 +229,12 @@ export default function Page() {
             setNote('')
             const own = nextBubble.current
             nextBubble.current = false
+            // A bubble of its own is in its speaker's voice: a teammate answering a handoff opens with "**Emma:**"
+            // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent).
+            if (own && speaker.current) {
+              const name = /^\*\*(\w+):\*\*/.exec(ev.text)?.[1]
+              speaker.current.agent = AGENTS.find((a) => a.name === name)?.id ?? chatAgent.current
+            }
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
@@ -313,6 +323,7 @@ export default function Page() {
       // message the brain refuses cannot let the old reply resume mid-sentence. The 200 and turn_end/error lift this.
       if (speaker.current?.busy) muted.current = true
       speaker.current?.stop()
+      if (speaker.current) speaker.current.agent = chatAgent.current // the answer to his line is this chat's agent
       setBanner('')
       const mine: Turn = { role: 'you', text: clean, ...(media.length ? { media } : {}) }
       setTurns((t) => [...t, mine])

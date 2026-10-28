@@ -21,6 +21,9 @@ export class Speaker {
   private paused = false
   private resumers: Array<() => void> = [] // the chain, waiting at the next sentence until resume()
 
+  /** The AI team agent whose voice the next sentences use (lib/agents.mjs voiceFor); '' for the screen's own. */
+  agent = ''
+
   constructor(private opts: Opts) {}
 
   /** True while a sentence is queued, loading or playing. */
@@ -93,6 +96,7 @@ export class Speaker {
 
   private enqueue(sentence: string) {
     const signal = this.controller.signal
+    const agent = this.agent // the voice is the one speaking when the sentence came, not when its fetch starts
     this.pending += 1
     // The fetch starts as soon as one of the MAX_IN_FLIGHT slots is free (prefetch: the next sentences load while
     // this one plays); playback waits for its turn in the chain. A non-200, a network error and a body cut off
@@ -104,7 +108,7 @@ export class Speaker {
         fetch('/api/tts', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: sentence }),
+          body: JSON.stringify({ text: sentence, ...(agent && { agent }) }),
           signal,
         })
           .then((r) => {

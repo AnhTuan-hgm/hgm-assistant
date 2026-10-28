@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Calendar, CheckCircle, ChevronRight, Clock, MessageChatCircle, Plus } from '@untitledui/icons'
+import { Calendar, CheckCircle, CheckDone01, ChevronRight, Clock, MessageChatCircle, Plus, Stars02, Users01 } from '@untitledui/icons'
 import { ChatMenu } from '@/components/chat-menu'
 import { RenameDialog } from '@/components/dialogs'
 import { GroupIcon, groupLabel, isAgents, isTeam } from '@/components/group-icon'
@@ -335,6 +335,20 @@ export function ChatSidebar() {
   const starred = groups.filter((g) => g.starred)
   const others = groups.filter((g) => !g.starred)
   const tabbed = useInTab()
+  // How many things the AI team waits on him for (lib/todo.mjs), again each minute.
+  const [todoCount, setTodoCount] = useState(0)
+  useEffect(() => {
+    const load = () =>
+      fetch('/api/todo')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setTodoCount(j.items.length))
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 60_000)
+    return () => clearInterval(t)
+  }, [])
+  const aiGroup = groups.find((g) => isAgents(groupLabel(g.name)))
+  const teamGroup = groups.find((g) => isTeam(groupLabel(g.name)))
 
   const content = (
     <aside className="flex h-full w-full max-w-full flex-col overflow-auto border-secondary bg-primary pt-4 md:border-r lg:w-(--sidebar-w) lg:pt-5">
@@ -361,14 +375,31 @@ export function ChatSidebar() {
             </NavItemBase>
           </>
         )}
+        {/* The AI team, his web team and what they wait on him for, above the groups (AnhTuan's Loom, 2026-10-28). */}
+        {aiGroup && (
+          <NavItemBase href={`/groups/${aiGroup.id}`} icon={Stars02} current={path === `/groups/${aiGroup.id}`} ownTab>
+            AI team
+          </NavItemBase>
+        )}
+        {teamGroup && (
+          <NavItemBase href={`/groups/${teamGroup.id}`} icon={Users01} current={path === `/groups/${teamGroup.id}`} ownTab>
+            Web team
+          </NavItemBase>
+        )}
+        <NavItemBase href="/todo" icon={CheckDone01} current={path === '/todo'} ownTab>
+          <span className="flex flex-1 items-center justify-between gap-2">
+            My to-do
+            {todoCount > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{todoCount}</span>}
+          </span>
+        </NavItemBase>
         {starred.length > 0 && (
           <>
-            {!tabbed && divider}
+            {divider}
             <p className={sectionLabel}>Starred</p>
             <ul className="mt-1 flex flex-col">{starred.map(row)}</ul>
           </>
         )}
-        {(!tabbed || starred.length > 0) && divider}
+        {divider}
         <div className="flex items-center justify-between">
           <p className={sectionLabel}>Groups</p>
           <button type="button" aria-label="New group" onClick={newGroup} className={dotsButton}>

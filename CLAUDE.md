@@ -152,6 +152,9 @@ sidebar links. The AI page draws the team as an org chart: Olivia, him, Sophia,
 then Emma, Leo and Lucas, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, blue at work.
+Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
+Sophia Sarah, Lucas Chris, Leo Liam, Emma Jessica, Olivia Lily; a teammate's handoff
+answer in Sophia's chat speaks in the teammate's voice.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, 2026-10-28):
 ⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana, ⌃⌥5 Calendar, ⌃⌥N new chat.
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
