@@ -9,6 +9,7 @@ process.env.WORK_FILE = path.join(dir, 'work.json')
 process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
+process.env.ORDER_FILE = path.join(dir, 'order.json')
 const { pickWork, startWork } = await import('./work.mjs')
 const { workSlotAt } = await import('./loop.mjs')
 
@@ -95,4 +96,31 @@ test('an agent takes nothing new while a card of theirs waits for his Run or Sen
   saveChat({ ...chat, turns: [draft(now)] }) // he tapped Send
   assert.deepEqual(await startWork({ brainFor, ...fresh }), ['emma: emma:spaces/B:New ask.'])
   assert.deepEqual(asked, ['leo', 'emma'])
+})
+
+test('the line he dragged to the top is taken first', () => {
+  const now = Date.parse('2026-10-28T15:00:00Z')
+  assert.equal(pickWork('leo', { tasks, order: ['asana:4', 'asana:2'], now }).key, 'asana:4')
+  assert.equal(pickWork('leo', { tasks, order: ['asana:3'], now }).key, 'asana:2', "another agent's line is not theirs")
+  const two = [inbox[1], { ...inbox[1], what: 'Second.' }]
+  assert.equal(pickWork('emma', { inbox: two, order: ['emma:spaces/B:Second.'], now }).key, 'emma:spaces/B:Second.')
+})
+
+test("an item's status follows its own turns in the agent's Work chat", async () => {
+  const { saveChat } = await import('./chats.mjs')
+  const { agentJobs } = await import('./work.mjs')
+  const now = new Date().toISOString()
+  const chat = { id: '66666666-6666-4666-8666-666666666666', agent: 'lucas', title: 'Work', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [] }
+  const brainFor = (agent, state) => {
+    state.chats = { ...state.chats, [agent]: chat.id } // as workBrain keeps it
+    return { busy: false, chat, ask: (text) => chat.turns.push({ role: 'you', text }) }
+  }
+  const one = { gid: '31', name: 'Stay on 30a hero page', projects: [], url: 'u31' }
+  assert.deepEqual(await startWork({ brainFor, tasks: [one], inbox: [] }), ['lucas: asana:31'])
+  const card = { id: 'f', kind: 'fix', repo: 'stay-on-30a', ask: 'Hero' }
+  saveChat({ ...chat, turns: [...chat.turns, { role: 'assistant', text: 'x', proposal: card }] })
+  assert.equal(agentJobs('lucas').status['asana:31'], 'needs', 'its card waits for his Run')
+  const pr = { id: 'p', kind: 'push', pr: 'https://github.com/a/b/pull/7', title: 'Hero', pushed: { mergedAt: now } }
+  saveChat({ ...chat, turns: [...chat.turns, { role: 'assistant', text: 'x', proposal: { ...card, ran: now } }, { role: 'assistant', text: 'PR', proposal: pr }] })
+  assert.equal(agentJobs('lucas').status['asana:31'], 'done', 'its PR merged')
 })

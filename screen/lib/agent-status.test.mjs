@@ -8,7 +8,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-status-'))
 process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
 const { saveChat } = await import('./chats.mjs')
-const { agentStatus } = await import('./agent-status.mjs')
+const { agentStatus, workStatus } = await import('./agent-status.mjs')
 
 const chat = (id, agent, turns, updatedAt = new Date().toISOString()) =>
   saveChat({ id, title: 'x', createdAt: updatedAt, updatedAt, claudeSessionId: '', agent, turns })
@@ -28,4 +28,23 @@ test('a card waiting for his tap is review; a run, sent, answered-past or old on
   assert.ok(s.leo.latest, 'when Leo last finished a reply')
   assert.equal(s.emma.waiting, 1, 'only what is his to answer')
   assert.equal(s.sophia.busy, false)
+  assert.deepEqual(s.leo.chats, { '11111111-1111-4111-8111-111111111111': 'needs' }, 'a run card with no PR card after it has no state')
+  assert.deepEqual(s.lucas.chats, { '44444444-4444-4444-8444-444444444444': 'done' })
+  assert.deepEqual(s.olivia.chats, {}, 'a card older than 3 days no longer needs him')
+})
+
+test("a line's status: working while its chat is busy, needs him while its card or PR waits, done once merged or sent", () => {
+  const you = { role: 'you', text: 'a' }
+  const said = (proposal) => ({ role: 'assistant', text: 'b', ...(proposal && { proposal }) })
+  const push = (extra = {}) => ({ id: 'q', kind: 'push', pr: 'https://github.com/a/b/pull/1', title: 't', ...extra })
+  assert.equal(workStatus([you, said(fix())]), 'needs', 'a card waiting for his Run')
+  assert.equal(workStatus([said(fix({ ran: 'x' })), said(push())]), 'needs', 'its PR waiting for Push live')
+  assert.equal(workStatus([you, said(fix())], { end: false }), '', 'another line came after it')
+  assert.equal(workStatus([said(fix()), you]), '', 'he wrote after the card')
+  assert.equal(workStatus([said(fix({ ran: 'x' }))], { busy: true }), 'working')
+  assert.equal(workStatus([said(fix({ ran: 'x' }))], { busy: true, end: false }), '', 'the busy brain is on a later line')
+  assert.equal(workStatus([said(fix({ ran: 'x' })), said(push({ pushed: { mergedAt: 'x' } }))]), 'done')
+  assert.equal(workStatus([said({ id: 'd', space: 'spaces/A', text: 'hi', sent: 'x' }), you, said()]), 'done', 'his thanks after it')
+  assert.equal(workStatus([said(fix({ cancelled: 'x' }))]), '')
+  assert.equal(workStatus([you, said()]), '')
 })
