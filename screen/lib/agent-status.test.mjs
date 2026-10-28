@@ -1,0 +1,31 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-status-'))
+process.env.CHATS_DIR = path.join(dir, 'chats')
+process.env.EMMA_FILE = path.join(dir, 'emma.json')
+const { saveChat } = await import('./chats.mjs')
+const { agentStatus } = await import('./agent-status.mjs')
+
+const chat = (id, agent, turns, updatedAt = new Date().toISOString()) =>
+  saveChat({ id, title: 'x', createdAt: updatedAt, updatedAt, claudeSessionId: '', agent, turns })
+const fix = (extra = {}) => ({ id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x', ...extra })
+
+test('a card waiting for his tap is review; a run, sent, answered-past or old one is not', () => {
+  chat('11111111-1111-4111-8111-111111111111', 'leo', [{ role: 'you', text: 'a' }, { role: 'assistant', text: 'b', proposal: fix() }])
+  chat('22222222-2222-4222-8222-222222222222', 'leo', [{ role: 'assistant', text: 'b', proposal: fix({ ran: 'yes' }) }])
+  chat('33333333-3333-4333-8333-333333333333', 'lucas', [{ role: 'assistant', text: 'b', proposal: fix() }, { role: 'you', text: 'never mind' }])
+  chat('44444444-4444-4444-8444-444444444444', 'lucas', [{ role: 'assistant', text: 'b', proposal: { id: 'd', space: 'spaces/A', text: 'hi', sent: 'yes' } }])
+  chat('55555555-5555-4555-8555-555555555555', 'olivia', [{ role: 'assistant', text: 'b', proposal: fix() }], new Date(Date.now() - 5 * 24 * 3600_000).toISOString())
+  fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: new Date().toISOString(), seen: '', items: [{ what: 'a', owner: 'AnhTuan' }, { what: 'b', owner: 'team' }] }))
+  const s = agentStatus()
+  assert.equal(s.leo.review, 1)
+  assert.equal(s.lucas.review, 0)
+  assert.equal(s.olivia.review, 0, 'older than 3 days')
+  assert.ok(s.leo.latest, 'when Leo last finished a reply')
+  assert.equal(s.emma.waiting, 1, 'only what is his to answer')
+  assert.equal(s.sophia.busy, false)
+})

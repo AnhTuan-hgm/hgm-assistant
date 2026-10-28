@@ -665,6 +665,17 @@ export function createBrain(chat = null, agent = '', group = '') {
   return { session: id, chat: record.id, turns: record.turns }
 }
 
+/** The AI team agents at work now: a chat's own agent mid-turn, or a teammate answering a handoff in it. */
+export function busyAgents() {
+  const out = new Set()
+  for (const brain of g.__hgmBrains.values()) {
+    if (!brain.busy) continue
+    if (brain.chat?.agent) out.add(brain.chat.agent)
+    if (brain.speaking) out.add(brain.speaking)
+  }
+  return out
+}
+
 export function getBrain(id) {
   return g.__hgmBrains.get(id) ?? null
 }
