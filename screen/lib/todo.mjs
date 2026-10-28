@@ -1,0 +1,34 @@
+import { agentOf } from './agents.mjs'
+import { getChat, listChats } from './chats.mjs'
+import { emmaInbox } from './emma.mjs'
+
+/**
+ * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
+ * should have my own to-do list, one column"): what an agent's last reply says it needs from him (its needs block, lib/
+ * proposal.mjs), a card still waiting for his Run or Send, and what Emma found for him to answer. Newest first.
+ */
+// ponytail: a need counts while it is on a chat's last reply (nothing he wrote after it) and for 3 days, like the dots
+// (lib/agent-status.mjs); a "done" tick would make it exact.
+const RECENT_MS = 3 * 24 * 3600_000
+
+export function myTodo(now = Date.now()) {
+  const items = []
+  for (const item of listChats()) {
+    const agent = agentOf(item.agent)
+    if (!agent) continue
+    const chat = getChat(item.id)
+    const last = chat?.turns.at(-1)
+    if (last?.role !== 'assistant' || now - Date.parse(chat.updatedAt) > RECENT_MS) continue
+    const base = { agent: agent.id, name: agent.name, chat: chat.id, at: chat.updatedAt }
+    for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need })
+    const p = last.proposal
+    if (p && !p.ran && !p.sent)
+      items.push({ ...base, key: `${chat.id}-card`, text: p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}` : 'Check the Chat draft and tap Send' })
+  }
+  const inbox = emmaInbox()
+  for (const [i, x] of inbox.items.entries()) {
+    if (x.owner !== 'AnhTuan') continue
+    items.push({ key: `emma-${i}`, agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text: `${x.from || 'Someone'}${x.where ? ` (${x.where})` : ''}: ${x.what}${x.next ? ` Next: ${x.next}` : ''}` })
+  }
+  return items.sort((a, b) => b.at.localeCompare(a.at))
+}

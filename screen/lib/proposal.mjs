@@ -28,7 +28,28 @@
 export const MARK = '```chat-send'
 export const FIX_MARK = '```fix-run'
 export const HANDOFF_MARK = '```handoff'
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK]
+// What an AI team agent needs from him, one line each (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something
+// from me, I should have my own to-do list"). It may come before a card block, so it is taken out first (takeNeeds).
+export const NEEDS_MARK = '```needs'
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, NEEDS_MARK]
+
+/** The reply without its needs block, and the block's lines: what the agent waits on him for. */
+export function takeNeeds(raw) {
+  const at = raw.indexOf(NEEDS_MARK)
+  if (at < 0) return { rest: raw, needs: [] }
+  const after = raw.slice(at + NEEDS_MARK.length)
+  const close = after.indexOf('```')
+  const body = close >= 0 ? after.slice(0, close) : after
+  const needs = body
+    .split('\n')
+    .slice(1) // the rest of the marker line
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()) // a list marker, not a number that starts the need
+    .filter(Boolean)
+    .slice(0, 8)
+    .map((l) => l.slice(0, 300))
+  const rest = (raw.slice(0, at).trimEnd() + (close >= 0 ? '\n' + after.slice(close + 3).trimStart() : '')).trimEnd()
+  return { rest, needs }
+}
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
 // A fix ask can be long: a detailed ask makes a better fix (AnhTuan, 2026-10-16, after a 1000 cap silently dropped a
 // card). The ask rides in one argv string to `claude -p`, so the cap only keeps it far under macOS's 1 MB ARG_MAX.
