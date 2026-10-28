@@ -193,6 +193,12 @@ past the Write policy; an item comes up again a week after it was tried
 Leo's to-do on the AI page also lists what was handed to them from any chat (code
 changes for their repos, Emma's items for them), marked New since he last opened
 them, and an Asana task they worked on opens that work instead of asking again.
+Every line under an agent shows one status (`workStatus` in `screen/lib/agent-status.mjs`,
+2026-10-28): Needs you (yellow, a card waiting for his Run or Send or a PR for Push
+live), Working (blue), Done (PR merged or draft sent; dimmed at the bottom, folded after
+3); lines that need him come first. He drags Handed to and To-do lines, or moves them
+with Alt+arrow, into a numbered order kept in `~/.hgm-screen/order.json`
+(`screen/lib/order.mjs`), and the team's own work takes the agent's top line first.
 
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks and the `/midday` runs for an hour, counting down, and no

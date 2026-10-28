@@ -213,6 +213,16 @@ export const taskAsk = (t) =>
 /** One of Emma's items wherever it shows (her to-do, his, the team's work, lib/dismissed.mjs): its space and what. */
 export const emmaKey = (i) => `emma:${i.space}:${i.what.slice(0, 80)}`
 
+/**
+ * `list` in the order he dragged it into on the AI page (lib/order.mjs `keys`): the lines he placed first, top first, then
+ * the rest as they came, so a new line joins at the bottom. `keyOf` gives a line's to-do key.
+ */
+export function inOrder(list, keys, keyOf = (x) => x.key) {
+  const at = new Map(keys.map((k, i) => [k, i]))
+  const rank = (x) => at.get(keyOf(x)) ?? keys.length
+  return [...list].sort((a, b) => rank(a) - rank(b))
+}
+
 /** What tapping one of Emma's items (lib/emma.mjs) asks her, on the AI page and on his to-do (app/todo). */
 export const emmaAsk = (i) =>
   `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`

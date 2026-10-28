@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
-import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
@@ -64,19 +64,86 @@ function Job({ agent, className }: { agent: Agent; className?: string }) {
 const chatsOf = (a: Agent, chats: ChatItem[]) => chats.filter((c) => c.agent === a.id)
 const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 
+/** Where a line's work stands (lib/agent-status.mjs workStatus); '' for none of these. */
+type State = 'needs' | 'working' | 'done' | ''
 /** One line of an agent's to-do: tapping it asks that agent about it in their chat. */
 // `open`: a chat to show instead of asking (the work already done on it), `mine` when it is the agent's own chat; `at`
 // for the New badge.
-// `gid`: an Asana task's, so his tick on it also ticks it done in Asana. `key` is lib/dismissed.mjs's.
-type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string; open?: string; mine?: boolean; at?: string; gid?: string }
+// `gid`: an Asana task's, so his tick on it also ticks it done in Asana. `key` is lib/dismissed.mjs's. `of`: the chat a
+// report came from, whose state is the line's.
+type Todo = {
+  key: string
+  title: string
+  sub: string
+  late?: boolean
+  ask: string
+  open?: string
+  mine?: boolean
+  at?: string
+  gid?: string
+  status?: State
+  of?: { agent: string; chat: string }
+}
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
 type Jobs = {
-  handed: { key: string; kind: 'fix' | 'emma'; title: string; sub: string; at: string; ran?: string; from: string; chat?: string; ask?: string }[]
+  handed: { key: string; kind: 'fix' | 'emma'; title: string; sub: string; at: string; from: string; chat?: string; ask?: string; status?: State }[]
   worked: Record<string, string>
   workChat: string
+  status: Record<string, State>
 }
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+/**
+ * A line's one status (AnhTuan's Loom, 2026-10-28, "Drag and Drop To-Do List Confusion": "I don't know he finishes or
+ * not"): yellow when it needs his Run, Send or Push live, blue while the agent works it, grey once merged or sent.
+ */
+const PILL = {
+  needs: { label: 'Needs you', className: 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200', dot: 'bg-utility-yellow-500' },
+  working: { label: 'Working', className: 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200', dot: 'bg-utility-blue-500 motion-safe:animate-pulse' },
+  done: { label: 'Done', className: 'bg-secondary text-tertiary ring-secondary', dot: '' },
+} as const
+function Pill({ state }: { state: State }) {
+  if (!state) return null
+  const p = PILL[state]
+  return (
+    <span className={cx('flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-semibold ring-1 ring-inset', p.className)}>
+      {p.dot ? <span aria-hidden="true" className={cx('size-1.5 rounded-full', p.dot)} /> : <Check aria-hidden="true" className="size-3" />}
+      {p.label}
+    </span>
+  )
+}
+// The lines that need him first and done ones last, each kept in the order it came (his, lib/order.mjs); he reorders a
+// line only among those of its own rank.
+const RANK: Record<State, number> = { needs: 0, working: 1, '': 1, done: 2 }
+/** The lists he can reorder, and what a dragged line carries (its own type, so no other drop zone takes it). */
+type Section = 'handed' | 'items'
+const LINE_DRAG = 'application/x-hgm-line'
+
+/**
+ * One list under the orbit, in RANK order, its done lines dimmed at the bottom with all but 3 folded away (AnhTuan's
+ * Loom: "if we finish can we ... dim it"). `row` draws a line as its <li>, with its place among the open ones (1, 2, 3)
+ * or 0 for a done one.
+ */
+function Lines<T>({ rows, stateOf, row }: { rows: T[]; stateOf: (x: T) => State; row: (x: T, n: number) => ReactNode }) {
+  const open = rows.filter((x) => stateOf(x) !== 'done').sort((a, b) => RANK[stateOf(a)] - RANK[stateOf(b)])
+  const done = rows.filter((x) => stateOf(x) === 'done')
+  return (
+    <ul className="mt-2 flex flex-col gap-0.5">
+      {open.map((x, i) => row(x, i + 1))}
+      {done.slice(0, 3).map((x) => row(x, 0))}
+      {done.length > 3 && (
+        <li>
+          <details>
+            <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
+              {done.length - 3} more done
+            </summary>
+            <ul className="flex flex-col gap-0.5">{done.slice(3).map((x) => row(x, 0))}</ul>
+          </details>
+        </li>
+      )}
+    </ul>
+  )
+}
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
@@ -108,10 +175,16 @@ async function asanaTasks() {
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   const list = await todoOf(id, fresh)
-  // lines he ticked or removed stay away (lib/dismissed.mjs); the server already leaves them out of Emma's own list
-  const gone = new Set<string>(await fetch('/api/todo/dismiss').then((r) => (r.ok ? r.json() : { keys: [] })).then((j) => j.keys).catch(() => []))
+  // lines he ticked or removed stay away (lib/dismissed.mjs); the server already leaves them out of Emma's own list. The
+  // rest come in the order he dragged them into (lib/order.mjs).
+  const [goneKeys, order] = await Promise.all([
+    fetch('/api/todo/dismiss').then((r) => (r.ok ? r.json() : { keys: [] })).then((j) => j.keys).catch(() => []),
+    fetch('/api/todo/order').then((r) => (r.ok ? r.json() : { order: {} })).then((j) => j.order[id] ?? []).catch(() => []),
+  ])
+  const gone = new Set<string>(goneKeys)
   const keep = (l?: Todo[]) => l?.filter((t) => !gone.has(t.key))
-  return { ...list, items: keep(list.items) ?? [], handed: keep(list.handed), reports: keep(list.reports) }
+  const placed = (l?: Todo[]): Todo[] | undefined => l && inOrder(keep(l), order)
+  return { ...list, items: placed(list.items) ?? [], handed: placed(list.handed), reports: keep(list.reports) }
 }
 
 async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
@@ -134,6 +207,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           title: t.name,
           sub: worked ? `${sub} · ${name} worked on it ${ago(worked)}` : sub,
           late,
+          status: jobs?.status[`asana:${t.gid}`],
           ask:
             id === 'sophia'
               ? `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`
@@ -142,13 +216,14 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           ...(worked && jobs?.workChat && { open: jobs.workChat, mine: true }),
         }
       }),
+      // its status says what "Waiting for your Run" and "Started" said (AnhTuan's Loom, 2026-10-28)
       handed: (jobs?.handed ?? []).map((j) => ({
         key: j.key,
         title: j.title,
-        sub: `${j.kind === 'fix' ? (j.ran ? `Started ${clock(j.ran)}` : 'Waiting for your Run') : 'From Emma'} · ${j.from}: ${j.sub}`,
-        late: j.kind === 'fix' && !j.ran,
+        sub: `${j.from}: ${j.sub}`,
         ask: j.ask ?? '',
         at: j.at,
+        status: j.status,
         ...(j.chat && { open: j.chat, mine: j.from === name }),
       })),
       reports: reports.map((r) => {
@@ -158,15 +233,18 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           title: `${name} · ${ago(r.at)}`,
           sub: r.asked ? `On "${r.asked}": ${r.said}` : r.said,
           ask: `About ${name}'s report from ${r.at}${r.asked ? ` on "${r.asked}"` : ''}: ${r.said.slice(0, 600)} What does it mean for me, and what is next?`,
+          ...(r.chat && { of: { agent: r.agent, chat: r.chat } }),
         }
       }),
     }
   }
   if (id === 'emma') {
     // What she found in the client and team spaces (lib/emma.mjs), then the TEAM people waiting she has not listed.
-    const [inbox, team] = await Promise.all([
+    // and where each item she took on her own stands (lib/work.mjs)
+    const [inbox, team, jobs] = await Promise.all([
       fetch(`/api/agents/emma${fresh ? '?fresh=1' : ''}`).then((r) => r.json()),
       fetch('/api/gchat/team').then((r) => (r.ok ? r.json() : { people: [] })),
+      fetch('/api/agents/jobs?agent=emma').then((r) => (r.ok ? (r.json() as Promise<Jobs>) : null)).catch(() => null),
     ])
     const listed = new Set((inbox.items as InboxItem[]).map((i) => i.space))
     return {
@@ -181,6 +259,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           sub: `${i.what}${i.next ? ` Next: ${i.next}` : ''}${i.owner !== 'AnhTuan' ? ` (${i.owner})` : ''}`,
           late: i.owner === 'AnhTuan',
           ask: emmaAsk(i),
+          status: jobs?.status[emmaKey(i)],
         })),
         ...(team.people as Waiting[])
           .filter((p) => p.waiting.length && !listed.has(p.space))
@@ -208,8 +287,8 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
   }
 }
 
-/** lib/agent-status.mjs: what each agent has for him. */
-type Status = { busy: boolean; review: number; waiting: number; latest: string }
+/** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
+type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State> }
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
@@ -338,11 +417,12 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   // The picked agent's to-do, read again each time they are picked; an answer for an earlier pick is dropped. While
-  // Olivia writes or Emma reads, it is asked for again every 10 s, and the list they had stays in view meanwhile.
+  // Olivia writes or Emma reads, it is asked for again every 10 s, and the list they had stays in view meanwhile, as
+  // it does for a `quiet` read.
   const todoSeq = useRef(0)
-  const loadTodo = (id: string, fresh = false) => {
+  const loadTodo = (id: string, fresh = false, quiet = false) => {
     const seq = ++todoSeq.current
-    setTodo((t) => ({ id, list: fresh && t?.id === id ? t.list : null, error: '' }))
+    setTodo((t) => ({ id, list: (fresh || quiet) && t?.id === id ? t.list : null, error: '' }))
     const read = (again: boolean) =>
       todoFor(id, again)
         .then((list) => {
@@ -353,6 +433,15 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         .catch((err: Error) => seq === todoSeq.current && setTodo({ id, list: null, error: err.message }))
     read(fresh)
   }
+  // A line's status follows the team's work: the picked agent's lines are read again, quietly, whenever an agent's dot or
+  // chat moves on (the 15 s status read above).
+  const beat = status ? JSON.stringify(status) : ''
+  const lastBeat = useRef('')
+  useEffect(() => {
+    const was = lastBeat.current
+    lastBeat.current = beat
+    if (was && was !== beat && pick) loadTodo(pick, false, true)
+  }, [beat, pick])
 
   // The chat each agent last had open here, as the frame reports it (hgm-chat): a new chat is not in the library until
   // its first reply is saved, so coming back to an agent mid-answer still finds it (AnhTuan's Loom, 2026-10-28).
@@ -451,6 +540,105 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       </button>
     </span>
   )
+
+  /**
+   * His order for the open agent's lines (AnhTuan's Loom, 2026-10-28: "I just drag it ... also need the number ... so Leo
+   * will know that okay this is top priority"): a drag, or Alt+arrow, moves a line to another's place among those of its
+   * rank, and their lines in the new order are kept (lib/order.mjs), where lib/work.mjs takes the top one first.
+   */
+  const dragging = useRef<{ section: Section; key: string; rank: number } | null>(null)
+  const [over, setOver] = useState('')
+  const move = (section: Section, key: string, to: string) => {
+    if (!todo?.list || key === to) return
+    const list = [...(todo.list[section] ?? [])]
+    const from = list.findIndex((x) => x.key === key)
+    const at = list.findIndex((x) => x.key === to)
+    if (from < 0 || at < 0) return
+    list.splice(at, 0, ...list.splice(from, 1))
+    const next = { ...todo.list, [section]: list }
+    todoSeq.current += 1 // a read still on its way would put the old order back
+    setTodo({ ...todo, list: next })
+    fetch('/api/todo/order', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ agent: todo.id, keys: [...(next.handed ?? []), ...next.items].map((x) => x.key) }),
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error()
+      })
+      .catch(() => setTodo((cur) => (cur ? { ...cur, error: 'Could not keep that order. Try again.' } : cur)))
+  }
+  /** Where one of their chats stands (lib/agent-status.mjs), for its History line and Sophia's report from it. */
+  const chatState = (agent: string, chat: string): State => status?.[agent]?.chats?.[chat] ?? ''
+  /**
+   * One line of the open agent's lists, with its status (AnhTuan's Loom, 2026-10-28: "so hard for me to understand what's
+   * going on for each person"); numbered and movable in a `section` he orders, dimmed once done.
+   */
+  const line = (t: Todo, n: number, { section, state = t.status ?? '', hint }: { section?: Section; state?: State; hint: string }) => {
+    if (!open) return null
+    const rank = RANK[state]
+    const movable = Boolean(section) && state !== 'done'
+    return (
+      <li
+        key={t.key}
+        draggable={movable}
+        onDragStart={(e) => {
+          if (!section) return
+          dragging.current = { section, key: t.key, rank }
+          e.dataTransfer.setData(LINE_DRAG, t.key)
+          e.dataTransfer.effectAllowed = 'move'
+        }}
+        onDragOver={(e) => {
+          const d = dragging.current
+          if (!movable || !d || d.section !== section || d.rank !== rank || !e.dataTransfer.types.includes(LINE_DRAG)) return
+          e.preventDefault()
+          if (over !== t.key) setOver(t.key)
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver('')}
+        onDrop={(e) => {
+          const d = dragging.current
+          setOver('')
+          if (!d || !section) return
+          e.preventDefault()
+          move(section, d.key, t.key)
+        }}
+        onDragEnd={() => {
+          dragging.current = null
+          setOver('')
+        }}
+        className={cx('group relative rounded-lg', state === 'done' && 'opacity-60', over === t.key && 'ring-2 ring-brand ring-inset')}
+      >
+        <button
+          type="button"
+          data-line={t.key}
+          onClick={() => ask(open, t)}
+          onKeyDown={(e) => {
+            if (!section || !movable || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+            e.preventDefault()
+            const peers = (todo?.list?.[section] ?? []).filter((x) => RANK[x.status ?? ''] === rank)
+            const to = peers[peers.findIndex((x) => x.key === t.key) + (e.key === 'ArrowUp' ? -1 : 1)]
+            if (!to) return
+            move(section, t.key, to.key)
+            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${CSS.escape(t.key)}"]`)?.focus())
+          }}
+          aria-keyshortcuts={movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+          title={movable ? `${hint}. Drag it, or Alt+arrow, to change the order.` : hint}
+          className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+        >
+          <span className="flex items-center gap-2 text-sm font-medium text-primary">
+            {section && n > 0 && <span className="w-4 shrink-0 text-right text-xs text-tertiary tabular-nums">{n}</span>}
+            {t.at && t.at > (since[open.id] ?? '') && (
+              <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">New</span>
+            )}
+            <span className="min-w-0 truncate">{t.title}</span>
+            <Pill state={state} />
+          </span>
+          <span className={cx('line-clamp-2 text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+        </button>
+        {tools(t)}
+      </li>
+    )
+  }
 
   // Sophia tells him when someone finished a job in their own chat while he was not watching it, one at a time, oldest
   // first, and offers to pull them in (AnhTuan's Loom, 2026-10-28: "Lucas finished the job ... do you want to hear from
@@ -754,27 +942,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 <h2 className="text-sm font-semibold text-primary">
                   Handed to {open.name} <span className="font-normal text-tertiary">· {items.list.handed.length}</span>
                 </h2>
-                <ul className="mt-2 flex flex-col gap-0.5">
-                  {items.list.handed.map((t) => (
-                    <li key={t.key} className="group relative">
-                      <button
-                        type="button"
-                        onClick={() => ask(open, t)}
-                        title={t.open ? 'Open the chat it is in' : `Ask ${open.name} to work it`}
-                        className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
-                      >
-                        <span className="flex items-center gap-2 text-sm font-medium text-primary">
-                          {t.at && t.at > (since[open.id] ?? '') && (
-                            <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">New</span>
-                          )}
-                          <span className="min-w-0 truncate">{t.title}</span>
-                        </span>
-                        <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
-                      </button>
-                      {tools(t)}
-                    </li>
-                  ))}
-                </ul>
+                <Lines
+                  rows={items.list.handed}
+                  stateOf={(t) => t.status ?? ''}
+                  row={(t, n) => line(t, n, { section: 'handed', hint: t.open ? 'Open the chat it is in' : `Ask ${open.name} to work it` })}
+                />
               </div>
             )}
             {items?.list && (
@@ -803,22 +975,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 {items.list.items.length === 0 && !items.list.writing && (
                   <p className="mt-2 text-sm text-tertiary">Nothing on {open.name}&apos;s list right now.</p>
                 )}
-                <ul className="mt-2 flex flex-col gap-0.5">
-                  {items.list.items.map((t) => (
-                    <li key={t.key} className="group relative">
-                      <button
-                        type="button"
-                        onClick={() => ask(open, t)}
-                        title={`Ask ${open.name} about this`}
-                        className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
-                      >
-                        <span className="text-sm font-medium text-primary">{t.title}</span>
-                        <span className={cx('line-clamp-2 text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
-                      </button>
-                      {tools(t)}
-                    </li>
-                  ))}
-                </ul>
+                <Lines
+                  rows={items.list.items}
+                  stateOf={(t) => t.status ?? ''}
+                  row={(t, n) => line(t, n, { section: 'items', hint: `Ask ${open.name} about this` })}
+                />
               </div>
             )}
             {!!items?.list?.reports?.length && (
@@ -826,22 +987,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 <h2 className="text-sm font-semibold text-primary">
                   Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
                 </h2>
-                <ul className="mt-2 flex flex-col gap-0.5">
-                  {items.list.reports.map((t) => (
-                    <li key={t.key} className="group relative">
-                      <button
-                        type="button"
-                        onClick={() => ask(open, t)}
-                        title={`Ask ${open.name} about this`}
-                        className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
-                      >
-                        <span className="text-sm font-medium text-primary">{t.title}</span>
-                        <span className="line-clamp-2 text-xs text-tertiary">{t.sub}</span>
-                      </button>
-                      {tools(t)}
-                    </li>
-                  ))}
-                </ul>
+                <Lines
+                  rows={items.list.reports}
+                  stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
+                  row={(t, n) => line(t, n, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
+                />
               </div>
             )}
             {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
@@ -851,24 +1001,27 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 History <span className="font-normal text-tertiary">· {history.length}</span>
               </h2>
               {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-              <ul className="mt-2 flex flex-col gap-0.5">
-                {history.map((c) => (
-                  <li key={c.id}>
+              <Lines
+                rows={history}
+                stateOf={(c) => chatState(open.id, c.id)}
+                row={(c) => (
+                  <li key={c.id} className={cx(chatState(open.id, c.id) === 'done' && 'opacity-60')}>
                     <button
                       type="button"
                       onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
                       aria-current={frame.chat === c.id ? 'true' : undefined}
                       className={cx(
-                        'flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                        'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
                         frame.chat === c.id && 'bg-primary_hover',
                       )}
                     >
                       <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
+                      <Pill state={chatState(open.id, c.id)} />
                       <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
                     </button>
                   </li>
-                ))}
-              </ul>
+                )}
+              />
             </div>
           </div>
         )}
