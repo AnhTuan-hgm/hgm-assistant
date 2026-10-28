@@ -1,19 +1,19 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { emmaAsk, taskAsk, taskOwner } from './agents.mjs'
+import { agentOf, devFor, emmaAsk, taskAsk, taskOwner } from './agents.mjs'
 import { groupTasks, myTasks, torontoDay } from './asana.mjs'
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
-import { getChat } from './chats.mjs'
+import { getChat, listChats } from './chats.mjs'
 import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
 
 /**
  * The team works its own to-do without being asked (AnhTuan's Loom, 2026-10-28: "Leo has a to-do list, but he didn't
  * proactively take action ... everybody is proactive to find a job and get it done"), like Sophia runs the daily loop.
- * At each work slot (lib/loop.mjs workSlotAt) Leo and Lucas each take the next of his Asana web tasks that is theirs
- * (lib/agents.mjs taskOwner), and Emma the next Chat item she listed that is not just for the team, one each, in a chat
- * of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
+ * Every 5 minutes of the working day (lib/loop.mjs workSlotAt) an idle Leo or Lucas takes the next of his Asana web
+ * tasks that is theirs (lib/agents.mjs taskOwner), and an idle Emma the next Chat item she listed that is not just for
+ * the team, one at a time, in a chat of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
  */
 const file = () => process.env.WORK_FILE ?? path.join(os.homedir(), '.hgm-screen', 'work.json')
@@ -46,6 +46,47 @@ export function pickWork(agent, { tasks = [], inbox = [], tried = {}, now = Date
   }
   const task = tasks.find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
   return task ? { key: `asana:${task.gid}`, ask: taskAsk(task) } : null
+}
+
+const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
+const DAY_MS = 24 * 3600_000
+
+/**
+ * What is on Lucas's or Leo's plate besides his Asana list, for their to-do on the AI page (AnhTuan's Looms, 2026-10-28:
+ * "send to Leo, but on the Leo to-do list I haven't seen it" and "if I click on the CRM task, I should know what he did"):
+ * code changes for their repos proposed in any chat in the last 3 days (lib/agents.mjs devFor), waiting for his Run or
+ * started; Emma's items for them; and when each Asana task was last worked on in their Work chat.
+ */
+export function agentJobs(agent, now = Date.now()) {
+  const name = agentOf(agent)?.name ?? ''
+  const handed = []
+  for (const item of listChats()) {
+    if (now - Date.parse(item.updatedAt) > RECENT_MS) break // newest first
+    const chat = getChat(item.id)
+    const last = chat?.turns.findLastIndex((t) => t.role === 'assistant') ?? -1
+    for (const [i, t] of (chat?.turns ?? []).entries()) {
+      const p = t.proposal
+      if (!p?.repo || devFor(p.repo) !== name) continue
+      // a card not run is still his only on the chat's last reply (a later one replaced it, as in lib/todo.mjs); one he
+      // ran shows for a day
+      if (p.ran ? now - Date.parse(p.ran) > DAY_MS : i !== last) continue
+      const from = agentOf(chat.agent)?.name ?? (chat.title || 'a chat')
+      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: `Code change in ${p.repo}`, sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id })
+    }
+  }
+  for (const [n, x] of emmaInbox().items.entries()) {
+    if (x.owner !== name) continue
+    const sub = `${x.what}${x.next ? ` Next: ${x.next}` : ''}`
+    const ask = `Emma flagged this for you: ${x.from || 'someone'} in ${x.where || x.space} (${x.space}): ${sub} Read it and work it: find the code it touches and say what you would change; if it is a code change, propose it as a fix card.`
+    handed.push({ key: `emma-${n}`, kind: 'emma', title: [x.from, x.where].filter(Boolean).join(' · ') || 'From Emma', sub, at: x.when, from: 'Emma', ask })
+  }
+  const state = read()
+  const worked = Object.fromEntries(
+    Object.entries(state.tried ?? {})
+      .filter(([key]) => key.startsWith('asana:'))
+      .map(([key, at]) => [key.slice(6), at]),
+  )
+  return { handed: handed.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')), worked, workChat: state.chats?.[agent] ?? '' }
 }
 
 /** An agent's Work chat: the live brain when a page has it open, else the saved chat resumed, else a new one. */

@@ -30,13 +30,16 @@ export function slotAt(date) {
   return (m === 0 || m === 30) && t >= 9 * 60 + 30 && t <= 16 * 60 + 30 ? '/midday' : null
 }
 
-/** The team's own work (lib/work.mjs): weekdays at :15 and :45 from 09:15 to 16:45, between Sophia's slots. */
+/**
+ * The team's own work (lib/work.mjs): weekdays every 5 minutes from 09:05 to 16:55 (AnhTuan's Loom, 2026-10-28: "check
+ * everybody every 5 minutes"). An agent still at work is skipped, so each takes their next item as soon as they are free.
+ */
 export function workSlotAt(date) {
   const [day, hm] = torontoMinute(date).split(' ')
   if (day === 'Sat' || day === 'Sun') return false
   const [h, m] = hm.split(':').map(Number)
   const t = h * 60 + m
-  return (m === 15 || m === 45) && t >= 9 * 60 + 15 && t <= 16 * 60 + 45
+  return m % 5 === 0 && t >= 9 * 60 + 5 && t <= 16 * 60 + 55
 }
 
 /**
@@ -85,7 +88,7 @@ export function startLoop() {
     } catch (err) {
       console.error('[loop]', err)
     }
-    // Leo, Lucas and Emma each take the next thing on their own to-do (lib/work.mjs), once per work slot.
+    // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), checked every 5 minutes.
     const now = new Date()
     const minute = Math.floor(now.getTime() / 60_000)
     if (workSlotAt(now) && g.__hgmLoop.work !== minute) {
@@ -101,6 +104,6 @@ export function startLoop() {
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; the team works its to-do at :15 and :45; Emma checks Chat every 5 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; the team works its to-do, checked every 5 min; Emma checks Chat every 5 min`,
   )
 }

@@ -50,12 +50,30 @@ test('a work slot starts one turn per idle agent, skips a busy one, and the next
   assert.deepEqual(next, ['leo: asana:4', 'lucas: busy, skipped'], 'Leo moves on; Emma has nothing new')
 })
 
-test('work slots: weekdays at :15 and :45 from 09:15 to 16:45 Toronto', () => {
+test('work checks: weekdays every 5 minutes from 09:05 to 16:55 Toronto', () => {
   const at = (iso) => workSlotAt(new Date(iso))
-  assert.equal(at('2026-10-28T13:15:00Z'), true) // Wed 09:15
-  assert.equal(at('2026-10-28T20:45:00Z'), true) // Wed 16:45
+  assert.equal(at('2026-10-28T13:05:00Z'), true) // Wed 09:05
+  assert.equal(at('2026-10-28T13:30:00Z'), true) // Wed 09:30
+  assert.equal(at('2026-10-28T20:55:00Z'), true) // Wed 16:55
+  assert.equal(at('2026-10-28T13:07:00Z'), false) // Wed 09:07
   assert.equal(at('2026-10-28T13:00:00Z'), false) // Wed 09:00, Sophia's /morning
-  assert.equal(at('2026-10-28T13:30:00Z'), false) // Wed 09:30, her /midday
-  assert.equal(at('2026-10-28T21:15:00Z'), false) // Wed 17:15
+  assert.equal(at('2026-10-28T21:00:00Z'), false) // Wed 17:00
   assert.equal(at('2026-10-31T14:15:00Z'), false) // Sat
+})
+
+test("Leo's plate: code changes for his repos from any chat, Emma's items for him, and the tasks he worked on", async () => {
+  const { saveChat } = await import('./chats.mjs')
+  const { agentJobs } = await import('./work.mjs')
+  const now = new Date().toISOString()
+  const card = (repo, ran) => ({ role: 'assistant', text: 'x', proposal: { id: repo, kind: 'fix', repo, ask: `Fix ${repo}`, ...(ran && { ran }) } })
+  saveChat({ id: '33333333-3333-4333-8333-333333333333', title: 'Ask Claude · Nicole', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [card('HiddenGem-Media', now), card('stay-on-30a')] })
+  fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ space: 'spaces/C', where: 'Portal', from: 'Gillian', when: now, what: 'Recipients list.', next: 'Ship it.', owner: 'Leo' }] }))
+  const leo = agentJobs('leo')
+  assert.deepEqual(leo.handed.map((j) => j.title).sort(), ['Code change in HiddenGem-Media', 'Gillian · Portal'])
+  const fix = leo.handed.find((j) => j.kind === 'fix')
+  assert.equal(fix.ran, now)
+  assert.equal(fix.from, 'Ask Claude · Nicole')
+  assert.match(leo.handed.find((j) => j.kind === 'emma').ask, /^Emma flagged this for you: Gillian in Portal/)
+  assert.deepEqual(Object.keys(leo.worked), ['2', '4'], 'from the work slots above')
+  assert.deepEqual(agentJobs('lucas').handed.map((j) => j.title), ['Code change in stay-on-30a'])
 })
