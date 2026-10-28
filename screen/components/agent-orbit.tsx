@@ -6,7 +6,7 @@ import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, emmaAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -68,7 +68,7 @@ const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[] }
-type Report = { id: string; at: string; agent: string; asked: string; said: string }
+type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
 type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
@@ -204,6 +204,20 @@ function readSeen(): Record<string, string> {
   }
 }
 
+// The last report Sophia has told him about here (this browser's own); the first visit starts from now, so the reports
+// from before this existed do not all come up.
+const TOLD_KEY = 'hgm-report-told'
+function readTold() {
+  const now = new Date().toISOString()
+  try {
+    const kept = localStorage.getItem(TOLD_KEY)
+    if (kept) return kept
+    localStorage.setItem(TOLD_KEY, now)
+  } catch {}
+  return now
+}
+const short = (s: string) => (s.length > 90 ? `${s.slice(0, 90).trimEnd()}…` : s) || 'a job'
+
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
  * Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
@@ -227,13 +241,19 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     } catch {}
     setSeen(next)
   }
-  // The dots, read again every 15 s while the page is open.
+  // The dots and the team's latest reports, read again every 15 s while the page is open.
+  const [reports, setReports] = useState<Report[]>([])
   useEffect(() => {
-    const load = () =>
+    const load = () => {
       fetch('/api/agents/status')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setStatus(j.status))
         .catch(() => {})
+      fetch('/api/agents/reports')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setReports(j.reports))
+        .catch(() => {})
+    }
     load()
     const t = setInterval(load, 15_000)
     return () => clearInterval(t)
@@ -299,6 +319,52 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     const at = frame.chat || kept.current[a.id] || chatsOf(a, chats)[0]?.id
     show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '', a.id)
   }
+
+  // Sophia tells him when someone finished a job in their own chat while he was not watching it, one at a time, oldest
+  // first, and offers to pull them in (AnhTuan's Loom, 2026-10-28: "Lucas finished the job ... do you want to hear from
+  // him ... and we pull Lucas in"). A handoff answer in her own chat makes no report, so hearing one cannot start another.
+  // ponytail: "watching" is this page's seen time, so a reply he read in another tab still comes up once.
+  const [told, setTold] = useState(readTold)
+  const news = reports.filter((r) => r.chat && r.agent !== 'sophia' && r.at > told && r.at > (seen[r.agent] ?? '')).reverse()
+  const head = news[0]
+  const nameOf = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id
+  const done = (r: Report) => {
+    try {
+      localStorage.setItem(TOLD_KEY, r.at)
+    } catch {}
+    setTold(r.at)
+  }
+  /** Sophia's chat asks her to pull the agent in: they answer there, in their own voice (lib/brain.mjs runHandoff). */
+  const hear = (r: Report) => {
+    done(r)
+    const name = nameOf(r.agent)
+    const text = `${name} finished "${r.asked || 'a job'}" (${ago(r.at)}). Pull ${name} in: hand it over so ${name} tells me directly, in a few lines, what was done, what changed and what is needed from me. ${name}'s report: ${r.said.slice(0, 800)}`
+    const sophia = AGENTS[0]
+    const at = (pick === sophia.id && frame.chat) || kept.current[sophia.id] || chatsOf(sophia, chats)[0]?.id
+    const src = `${at ? `/?chat=${at}` : newChat(sophia, group)}&ask=${encodeURIComponent(text)}`
+    if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
+    if (pick !== sophia.id) loadTodo(sophia.id)
+    setPick(sophia.id)
+    markSeen(sophia.id)
+    show(src, at ?? '', sophia.id)
+  }
+  // She says it too, in her voice, once, when this tab is the one in front (the tab row's hgm-active).
+  const [front, setFront] = useState(() => !inTab())
+  useEffect(() => fromRow((m) => m.type === 'hgm-active' && setFront(m.active)), [])
+  const spoken = useRef(new Set<string>())
+  useEffect(() => {
+    if (!head || !front || spoken.current.has(head.id)) return
+    spoken.current.add(head.id)
+    const name = nameOf(head.agent)
+    fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: `${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`, agent: 'sophia' }),
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => b && new Audio(URL.createObjectURL(b)).play())
+      .catch(() => {})
+  }, [head, front])
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
   // his own photo still shows the whole team.
@@ -436,6 +502,35 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             </ul>
           )}
         </div>
+        {head && (
+          <div role="status" className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
+            <Mark agent={AGENTS[0]} className="size-8 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-secondary">
+                <span className="font-semibold text-primary">Sophia:</span> {nameOf(head.agent)} just finished “{short(head.asked)}”. Want to
+                hear from {nameOf(head.agent)}?
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => hear(head)}
+                  className="flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-brand-solid px-3 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {byId[head.agent] && <Mark agent={byId[head.agent]} className="size-5" />}
+                  Hear from {nameOf(head.agent)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => done(head)}
+                  className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+                >
+                  Later
+                </button>
+                {news.length > 1 && <span className="text-xs text-tertiary">{news.length - 1} more after this</span>}
+              </div>
+            </div>
+          </div>
+        )}
         {side && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
             {items?.list && (
