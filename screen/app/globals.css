@@ -45,6 +45,16 @@ body {
   font-kerning: normal;
 }
 
+/* A side panel slides in from the right (his to-do, app/todo: "open the slider, slide in"). */
+@keyframes hgm-slide-in {
+  from { transform: translateX(2rem); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hgm-slide-in {
+    animation: hgm-slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
 /* The avatar breathes while listening or speaking, faster while thinking. */
 @keyframes hgm-pulse {
   0%, 100% { transform: scale(1); }

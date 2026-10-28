@@ -1,4 +1,4 @@
-import { agentOf } from './agents.mjs'
+import { agentOf, emmaAsk } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { emmaInbox } from './emma.mjs'
 
@@ -20,15 +20,20 @@ export function myTodo(now = Date.now()) {
     const last = chat?.turns.at(-1)
     if (last?.role !== 'assistant' || now - Date.parse(chat.updatedAt) > RECENT_MS) continue
     const base = { agent: agent.id, name: agent.name, chat: chat.id, at: chat.updatedAt }
-    for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need })
+    for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need })
     const p = last.proposal
-    if (p && !p.ran && !p.sent)
-      items.push({ ...base, key: `${chat.id}-card`, text: p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}` : 'Check the Chat draft and tap Send' })
+    if (p && !p.ran && !p.sent) {
+      const text = p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}` : 'Check the Chat draft and tap Send'
+      items.push({ ...base, key: `${chat.id}-card`, text, focus: text })
+    }
   }
+  // `focus` is the part of `text` he acts on, which the page highlights (AnhTuan's Loom, 2026-10-28: "highlight the
+  // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her.
   const inbox = emmaInbox()
   for (const [i, x] of inbox.items.entries()) {
     if (x.owner !== 'AnhTuan') continue
-    items.push({ key: `emma-${i}`, agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text: `${x.from || 'Someone'}${x.where ? ` (${x.where})` : ''}: ${x.what}${x.next ? ` Next: ${x.next}` : ''}` })
+    const text = `${x.from || 'Someone'}${x.where ? ` (${x.where})` : ''}: ${x.what}${x.next ? ` Next: ${x.next}` : ''}`
+    items.push({ key: `emma-${i}`, agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text, focus: x.next || x.what, ask: emmaAsk(x) })
   }
   return items.sort((a, b) => b.at.localeCompare(a.at))
 }

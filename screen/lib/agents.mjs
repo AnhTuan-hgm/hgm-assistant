@@ -182,6 +182,10 @@ export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
  */
 export const voiceFor = (id) => agentOf(id)?.voice ?? null
 
+/** What tapping one of Emma's items (lib/emma.mjs) asks her, on the AI page and on his to-do (app/todo). */
+export const emmaAsk = (i) =>
+  `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`
+
 /** The job description a chat with this agent adds to the screen's prompt, or '' for no agent. */
 export function agentPrompt(id, /** @type {Spaces} */ spaces = {}) {
   const a = agentOf(id)
