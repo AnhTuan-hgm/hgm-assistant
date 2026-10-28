@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
+import { DaySummary } from '@/components/day-summary'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
@@ -155,9 +156,9 @@ export default function TodoPage() {
    * His tick or cross on a line, or on one of Sophia's steps (all its lines): puts it away on every list, and Emma is told
    * (lib/dismissed.mjs; AnhTuan's Loom, 2026-10-28: "control of the to-do list ... check button ... delete icon").
    */
-  const putAway = async (keys: string[], text: string) => {
+  const putAway = async (keys: string[], text: string, done: boolean) => {
     const r = await Promise.all(
-      keys.map((key) => fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, text }) })),
+      keys.map((key) => fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, text, done }) })),
     ).catch(() => null)
     if (!r || r.some((x) => !x.ok)) return setError('Could not take it off the list. Try again.')
     setItems((cur) => cur?.filter((i) => !keys.includes(i.key)) ?? cur)
@@ -173,7 +174,7 @@ export default function TodoPage() {
         <button
           key={label}
           type="button"
-          onClick={() => putAway(keys, text)}
+          onClick={() => putAway(keys, text, label === 'Done')}
           aria-label={`${label}: ${text.slice(0, 80)}`}
           title={label === 'Done' ? 'Done' : 'Remove from the list'}
           className={cx('flex size-8 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 focus-visible:outline-2', hover)}
@@ -369,6 +370,7 @@ export default function TodoPage() {
               <ul className="flex flex-col gap-0.5">{list.map(row)}</ul>
             </div>
           ))}
+          <DaySummary />
         </div>
       </main>
       {wide && (

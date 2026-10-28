@@ -10,7 +10,8 @@ import { agentOf } from './agents.mjs'
  * (brain.mjs ask), and the AI page lists the latest under her. Handoff answers in her own chat reach her already.
  */
 const file = () => process.env.REPORTS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'reports.json')
-const KEEP = 50
+// enough for yesterday and today in his work summary (lib/summary.mjs); 50 held about an hour of a busy afternoon
+const KEEP = 500
 const SAID = 1500
 
 function readAll() {
@@ -30,7 +31,7 @@ function save(list) {
   fs.renameSync(tmp, file())
 }
 
-/** A teammate finished a job: `asked` is what started it, `said` what came of it. Newest first, the last 50 kept. */
+/** A teammate finished a job: `asked` is what started it, `said` what came of it. Newest first, the last 500 kept. */
 export function report({ agent, asked = '', said = '', chat = '' }) {
   if (!said.trim()) return
   const entry = { id: crypto.randomUUID(), at: new Date().toISOString(), agent, chat, asked: asked.trim().slice(0, 300), said: said.trim().slice(0, SAID), read: false }
