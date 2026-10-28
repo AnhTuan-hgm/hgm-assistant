@@ -5,12 +5,12 @@ import { CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
-import { AGENTS } from '@/lib/agents.mjs'
+import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
 
-type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string }
+type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string }
 // Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first.
 type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
 
@@ -28,6 +28,16 @@ function Line({ i }: { i: Item }) {
 }
 
 const ROW = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
+
+// An agent's tab, grouped by the project each line is about (lib/agents.mjs PROJECTS order, the portal first), then
+// client sites by name, then Other (AnhTuan's Loom, 2026-10-28: "can I see which he is working on").
+const RANK = PROJECTS.map(([name]) => name)
+function byProject(list: Item[]): [string, Item[]][] {
+  const groups = new Map<string, Item[]>()
+  for (const i of list) groups.set(i.project || 'Other', [...(groups.get(i.project || 'Other') ?? []), i])
+  const rank = (name: string) => (name === 'Other' ? 999 : RANK.includes(name) ? RANK.indexOf(name) : 100)
+  return [...groups].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+}
 
 // The panel's two tabs when no line is open (AnhTuan's Loom, 2026-10-28): his day in Google Calendar, and his Asana
 // work for today with its filters. Each is the screen's own page in a frame, which shows only its content (lib/frame.ts).
@@ -138,6 +148,43 @@ export default function TodoPage() {
   useEffect(() => () => audio.current?.pause(), [])
 
   const agent = open ? AGENTS.find((a) => a.id === open.item.agent) : null
+  const row = (i: Item) => {
+    const a = AGENTS.find((x) => x.id === i.agent)
+    const body = (
+      <>
+        <span className="flex items-baseline gap-2">
+          <span className="text-sm font-semibold text-primary">{i.name}</span>
+          {i.at && <span className="text-xs text-tertiary">{ago(i.at)}</span>}
+        </span>
+        <Line i={i} />
+      </>
+    )
+    return (
+      <li
+        key={i.key}
+        className={cx('flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}
+      >
+        {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
+        {wide ? (
+          <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={ROW}>
+            {body}
+          </button>
+        ) : (
+          <a href={href(i)} data-own-tab className={ROW}>
+            {body}
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => read(i.key, i.text, i.agent)}
+          aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+        >
+          {reading === i.key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
+        </button>
+      </li>
+    )
+  }
   const speaking = voice.status === 'speaking' && !voice.paused
   // Sophia's groups with the lines still on the list, in her order; lines that came after her order go below them.
   const byKey = new Map((items ?? []).map((i) => [i.key, i]))
@@ -259,45 +306,16 @@ export default function TodoPage() {
           {whose === 'all' && ranked.length > 0 && rest.length > 0 && (
             <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-tertiary">Came in after Sophia&apos;s order</h2>
           )}
-          <ul className="flex flex-col gap-0.5">
-            {shown.map((i) => {
-              const a = AGENTS.find((x) => x.id === i.agent)
-              const body = (
-                <>
-                  <span className="flex items-baseline gap-2">
-                    <span className="text-sm font-semibold text-primary">{i.name}</span>
-                    {i.at && <span className="text-xs text-tertiary">{ago(i.at)}</span>}
-                  </span>
-                  <Line i={i} />
-                </>
-              )
-              return (
-                <li
-                  key={i.key}
-                  className={cx('flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === i.key && 'bg-primary_hover')}
-                >
-                  {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
-                  {wide ? (
-                    <button type="button" onClick={() => show(i)} aria-current={open?.item.key === i.key ? 'true' : undefined} className={ROW}>
-                      {body}
-                    </button>
-                  ) : (
-                    <a href={href(i)} data-own-tab className={ROW}>
-                      {body}
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => read(i.key, i.text, i.agent)}
-                    aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
-                    className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
-                  >
-                    {reading === i.key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          {(whose === 'all' ? ([['', shown]] as [string, Item[]][]) : byProject(shown)).map(([project, list]) => (
+            <div key={project || 'all'}>
+              {project && (
+                <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-tertiary">
+                  {project} <span className="font-normal">· {list.length}</span>
+                </h2>
+              )}
+              <ul className="flex flex-col gap-0.5">{list.map(row)}</ul>
+            </div>
+          ))}
         </div>
       </main>
       {wide && (

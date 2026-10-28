@@ -30,5 +30,9 @@ test('his to-do: an agent last reply needs and open card, Emma items for him; no
   for (const i of myTodo()) assert.ok(i.text.endsWith(i.focus), i.key)
   const emma = myTodo().find((i) => i.agent === 'emma')
   assert.equal(emma.focus, 'Reply.')
+  // the project each line is about: Leo's card from its hgm-doc repo, a need from its own words, Emma's from where it came
+  const leo = Object.fromEntries(myTodo().filter((i) => i.agent === 'leo').map((i) => [i.text, i.project]))
+  assert.deepEqual(leo, { 'Pick a direction': '', 'Tap Run on the code change for hgm-doc': 'HGM portal' })
+  assert.equal(emma.project, 'FLOHOM')
   assert.match(emma.ask, /^About Guest Relations in FLOHOM .*do the next step: Reply\./)
 })
