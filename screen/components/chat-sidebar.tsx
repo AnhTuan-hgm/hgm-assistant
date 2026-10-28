@@ -15,6 +15,11 @@ import { cx } from '@/lib/cx'
 import { inTab } from '@/lib/frame'
 import { announce, chatsOf, placeChat, send, useLibrary, type ChatItem, type Group } from '@/lib/use-library'
 
+// In the tab row its own icons open New chat, Calendar, Google Chat and Asana, and Home is Recents, so the sidebar leaves
+// those out and starts with the groups (AnhTuan's Loom, 2026-10-28). A phone has no tab row and keeps them.
+const nothing = () => () => {}
+const useInTab = () => useSyncExternalStore(nothing, inTab, () => false)
+
 // The sidebar's width and which groups are closed are this browser's own: localStorage, read through
 // useSyncExternalStore so the server render (the fallback) and the browser agree without an effect.
 const STORE_EVENT = 'hgm-sidebar-store'
@@ -329,6 +334,7 @@ export function ChatSidebar() {
   }
   const starred = groups.filter((g) => g.starred)
   const others = groups.filter((g) => !g.starred)
+  const tabbed = useInTab()
 
   const content = (
     <aside className="flex h-full w-full max-w-full flex-col overflow-auto border-secondary bg-primary pt-4 md:border-r lg:w-(--sidebar-w) lg:pt-5">
@@ -336,29 +342,33 @@ export function ChatSidebar() {
         <Wordmark />
       </div>
       <nav aria-label="Library" className="mt-5 flex flex-col px-2 pb-4 lg:px-4">
-        <NavItemBase href="/" icon={Plus}>
-          New chat
-        </NavItemBase>
-        <NavItemBase href="/recents" icon={Clock} current={path === '/recents'}>
-          Recents
-        </NavItemBase>
-        <NavItemBase href="/calendar" icon={Calendar} current={path === '/calendar'}>
-          Calendar
-        </NavItemBase>
-        <NavItemBase href="/gchat" icon={MessageChatCircle} current={path === '/gchat'}>
-          Google Chat
-        </NavItemBase>
-        <NavItemBase href="/asana" icon={CheckCircle} current={path === '/asana'}>
-          Asana
-        </NavItemBase>
+        {!tabbed && (
+          <>
+            <NavItemBase href="/" icon={Plus}>
+              New chat
+            </NavItemBase>
+            <NavItemBase href="/recents" icon={Clock} current={path === '/recents'}>
+              Recents
+            </NavItemBase>
+            <NavItemBase href="/calendar" icon={Calendar} current={path === '/calendar'}>
+              Calendar
+            </NavItemBase>
+            <NavItemBase href="/gchat" icon={MessageChatCircle} current={path === '/gchat'}>
+              Google Chat
+            </NavItemBase>
+            <NavItemBase href="/asana" icon={CheckCircle} current={path === '/asana'}>
+              Asana
+            </NavItemBase>
+          </>
+        )}
         {starred.length > 0 && (
           <>
-            {divider}
+            {!tabbed && divider}
             <p className={sectionLabel}>Starred</p>
             <ul className="mt-1 flex flex-col">{starred.map(row)}</ul>
           </>
         )}
-        {divider}
+        {(!tabbed || starred.length > 0) && divider}
         <div className="flex items-center justify-between">
           <p className={sectionLabel}>Groups</p>
           <button type="button" aria-label="New group" onClick={newGroup} className={dotsButton}>
