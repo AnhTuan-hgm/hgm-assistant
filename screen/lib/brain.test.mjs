@@ -610,7 +610,7 @@ test('a handoff runs down the team at once, each answer its own turn, and the ma
   brain.ask('Thanks')
   await settle(4)
   const sent = getChat(chat.id).turns.at(-1).text
-  assert.match(sent, /^GOT \[Reports from your team since your last reply\]\n\*\*Lucas:\*\* Leo has it\./)
+  assert.match(sent, /^GOT \[Since your last reply\]\n\*\*Lucas:\*\* Leo has it\./)
   assert.match(sent, /\n\[AnhTuan\]\nThanks$/)
   assert.equal(getChat(chat.id).turns.at(-2).text, 'Thanks', 'the chat keeps his own words')
   assert.equal(getChat(chat.id).notes, undefined)
@@ -672,7 +672,7 @@ test('a line sent while a teammate answers a handoff is held, then goes to the m
     'you: Also the web team needs this week',
     'assistant: **Emma:** Both with Kyle.',
   ])
-  assert.match(turns[5], /^assistant: GOT \[Reports from your team since your last reply\]\n\*\*Emma:\*\* Two asks\./)
+  assert.match(turns[5], /^assistant: GOT \[Since your last reply\]\n\*\*Emma:\*\* Two asks\./)
   assert.match(turns[5], /\[AnhTuan\]\nAlso the web team needs this week$/)
   assert.equal(brain.busy, false)
 })
@@ -692,7 +692,7 @@ test('a teammate finishing a job in their own chat reports to Sophia, who gets i
   sophia.ask('Morning')
   await heard
   const sent = getChat(chat.id).turns.at(-1).text // the echo: what Sophia was given
-  assert.match(sent, /^\[Reports from your team since your last reply\]\nLucas \(.+\), on "Fix the footer on 30a": Fix the footer on 30a\n\n\[AnhTuan\]\nMorning$/)
+  assert.match(sent, /^\[Since your last reply\]\nLucas \(.+\), on "Fix the footer on 30a": Fix the footer on 30a\n\n\[AnhTuan\]\nMorning$/)
   const again = until(sophia, 'turn_end')
   sophia.ask('And now?')
   await again
@@ -715,7 +715,7 @@ test("Refresh under a reply comes with Leo's and Lucas's latest reports, every t
     const heard = until(emma, 'turn_end')
     emma.ask(REFRESH_ASK)
     await heard
-    assert.match(getChat(chat.id).turns.at(-1).text, /^\[Reports from your team since your last reply\]\n(.|\n)*Leo \(.+\), on "Ship the portal emails"/, `refresh ${n}`)
+    assert.match(getChat(chat.id).turns.at(-1).text, /^\[Since your last reply\]\n(.|\n)*Leo \(.+\), on "Ship the portal emails"/, `refresh ${n}`)
   }
   const plain = until(emma, 'turn_end')
   emma.ask('Thanks')

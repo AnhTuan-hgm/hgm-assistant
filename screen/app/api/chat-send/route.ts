@@ -48,7 +48,14 @@ export async function POST(req: Request) {
     if (!found.proposal.sent && !(await describeSpace(found.proposal.space)).sendable) {
       return NextResponse.json({ error: 'Could not confirm who this goes to, so it was not sent.' }, { status: 409 })
     }
+    const first = !found.proposal.sent
     const sent = await sendDraft(found.proposal, body.text)
+    // The brain never sees his tap: it hears with its next turn, so it does not draft the same message again (AnhTuan's
+    // Loom, 2026-10-28: "the message sent to Nicole already sent but you still draft a message to send Nicole").
+    if (first) {
+      const at = new Date(sent.createTime).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+      found.brain.chat.notes = [...(found.brain.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
+    }
     saveChat(found.brain.chat) // the live chat, so the brain's next save keeps the sent mark
     return NextResponse.json({ sent })
   } catch (e) {
