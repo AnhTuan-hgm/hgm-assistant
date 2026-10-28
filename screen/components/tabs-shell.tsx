@@ -86,6 +86,8 @@ export function TabsShell() {
     if (t.url.startsWith('/calendar')) return 'Calendar'
     if (t.url.startsWith('/gchat')) return 'Google Chat'
     if (t.url.startsWith('/asana')) return 'Asana'
+    if (t.url.startsWith('/todo')) return 'My to-do'
+    if (t.url.startsWith('/summary')) return 'Summary'
     if (t.url.startsWith('/groups/')) return groupLabel(groups.find((g) => t.url === `/groups/${g.id}`)?.name ?? 'Group')
     const chat = chatOf(t.url)
     return chat ? chats.find((c) => c.id === chat)?.title || 'Untitled' : 'New chat'

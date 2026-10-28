@@ -146,7 +146,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
-    '--append-system-prompt', `Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link.`,
+    '--append-system-prompt', `Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
@@ -187,6 +187,12 @@ export const SCREEN_PROMPT = [
   '```',
   'His tap on Run starts /fix for it (branch, change, checks, a PR; never a merge) and its progress shows in this chat. Never say it was started or done: only his tap starts it.',
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
+  'When he says "push live" (or asks to merge or ship) for a pull request in any repo: say in one line which PR it is, then end your reply with this block and nothing after it:',
+  '```push-live',
+  '<the PR link, https://github.com/<owner>/<repo>/pull/<number>>',
+  '<its title, one line>',
+  '```',
+  'His tap on Push live merges exactly that PR (the screen checks it on GitHub first). Never say it is merged or live before the card says so. Never for a change that touches a booking or money flow (booking, availability, checkout, payment, pricing, deposits, refunds): say it goes to Leshan instead.',
 ].join('\n')
 
 /**
@@ -357,7 +363,8 @@ export class Brain {
       // A job narrates as it works (runFix, runHandoff), and its last message is the summary he reads: what comes before
       // it is working notes, which the page folds (AnhTuan's Loom, 2026-10-28: "when I read this, it's hard for me to
       // understand"). Notes that are only the name label are none.
-      const last = this.job ? (ev.result ?? '').trim() : ''
+      // its last message without the card block it may end with (a fix job's push-live), as the reply has it
+      const last = this.job ? extractProposal(takeNeeds(ev.result ?? '').rest).text.trim() : ''
       const at = last ? this.reply.lastIndexOf(last) : -1
       this.steps = at > 0 && this.reply.slice(0, at).replace(/^\*\*[^*\n]+:\*\*/, '').trim() ? at : 0
       if (this.steps) ev = { ...ev, steps: this.steps }

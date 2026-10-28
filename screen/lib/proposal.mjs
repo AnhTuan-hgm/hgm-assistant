@@ -15,6 +15,13 @@
  *   the ask, one or two lines
  *   ```
  *
+ * Push live for a pull request (the page's Push live button merges exactly that PR, lib/push.mjs; AnhTuan, 2026-10-28):
+ *
+ *   ```push-live
+ *   https://github.com/hgmwebteam/hgm-doc/pull/80
+ *   its title, one line
+ *   ```
+ *
  * The block is never shown or spoken; the page turns it into a card.
  *
  * A handoff from one AI team agent to another (lib/agents.mjs canDirect): no card and no tap, since it changes nothing.
@@ -28,10 +35,11 @@
 export const MARK = '```chat-send'
 export const FIX_MARK = '```fix-run'
 export const HANDOFF_MARK = '```handoff'
+export const PUSH_MARK = '```push-live'
 // What an AI team agent needs from him, one line each (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something
 // from me, I should have my own to-do list"). It may come before a card block, so it is taken out first (takeNeeds).
 export const NEEDS_MARK = '```needs'
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, NEEDS_MARK]
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, NEEDS_MARK]
 
 /** The reply without its needs block, and the block's lines: what the agent waits on him for. */
 export function takeNeeds(raw) {
@@ -56,6 +64,7 @@ export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a s
 export const MAX_ASK = 32_000
 const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
 const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/ // a repo name as registry/projects.md lists it; never a path or a flag
+const PR = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/
 
 /** Where the first block starts, with its marker, or -1. */
 function firstMark(raw) {
@@ -95,6 +104,7 @@ export function extractProposal(raw) {
     const ok = REPO.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'fix', repo: head, ask: body } : null }
   }
+  if (mark === PUSH_MARK) return { text, draft: PR.test(head) ? { kind: 'push', pr: head, title: body.split('\n')[0].slice(0, 200) } : null }
   if (mark === HANDOFF_MARK) {
     const ok = /^[a-z]{1,20}$/.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'handoff', agent: head, ask: body } : null }

@@ -9,7 +9,7 @@ process.env.SUMMARY_FILE = path.join(dir, 'summary.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
 process.env.CHATS_DIR = path.join(dir, 'chats')
-const { parseSummary, summaryLines, summaryPrompt } = await import('./summary.mjs')
+const { parseSummary, prStates, summaryLines, summaryPrompt } = await import('./summary.mjs')
 const { saveChat } = await import('./chats.mjs')
 const { dismiss } = await import('./dismissed.mjs')
 
@@ -48,4 +48,14 @@ test('parseSummary keeps who and what, an https link only, and at most 12 rows a
   assert.equal(out.today[1].link, 'https://github.com/x/pull/1')
   assert.deepEqual(out.yesterday, [{ who: 'AnhTuan', what: 'Sent the update', status: 'done', link: '' }])
   assert.equal(parseSummary('no json'), null)
+})
+
+test('prStates: each PR named once, its state now; one GitHub cannot read is left out; the prompt puts them last', async () => {
+  const lines = ['Leo reported: PR https://github.com/hgmwebteam/hgm-doc/pull/80 open.', 'again https://github.com/hgmwebteam/hgm-doc/pull/80', 'https://github.com/a/b/pull/1']
+  const prs = await prStates(lines, async (url) => {
+    if (url.endsWith('/1')) throw new Error('not found')
+    return 'MERGED 2026-10-28T21:23:24Z'
+  })
+  assert.deepEqual(prs, ['https://github.com/hgmwebteam/hgm-doc/pull/80 is MERGED 2026-10-28T21:23:24Z'])
+  assert.match(summaryPrompt({ today: 't', yesterday: 'y', lines, prs }), /now on GitHub[^\n]*\nhttps:\/\/github\.com\/hgmwebteam\/hgm-doc\/pull\/80 is MERGED/)
 })
