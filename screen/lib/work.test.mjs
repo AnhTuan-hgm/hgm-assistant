@@ -36,6 +36,18 @@ test('each agent picks the next item of their own, skips what was tried this wee
   assert.equal(pickWork('olivia', { tasks, inbox, now }), null)
 })
 
+test("Emma's item stays held for the week when she rewords it or writes its time another way", () => {
+  const now = Date.parse('2026-10-28T17:45:00Z')
+  const poll = (what, when) => ({ space: 'spaces/P', where: 'HG Announcements', from: 'Gillian', when, what, next: 'Vote.', owner: 'AnhTuan' })
+  const first = pickWork('emma', { inbox: [poll('Vote in the poll for the party date.', '2026-10-28T17:26:35Z')], now })
+  assert.equal(first.key, 'emma:spaces/P:2026-10-28T17:26:35')
+  const tried = { [first.key]: new Date(now - 15 * 60_000).toISOString() }
+  const reworded = poll('Vote in the poll on which dates he and a +1 can make.', '2026-10-28T17:26:35.884207Z')
+  assert.equal(pickWork('emma', { inbox: [reworded], tried, now }), null)
+  assert.equal(pickWork('emma', { inbox: [reworded, poll('New question.', '2026-10-28T17:40:00Z')], tried, now }).key, 'emma:spaces/P:2026-10-28T17:40:00')
+  assert.equal(pickWork('emma', { inbox: [reworded], tried, now: now + 8 * 24 * 3600_000 }).key, first.key)
+})
+
 test('a work slot starts one turn per idle agent, skips a busy one, and the next slot moves on', async () => {
   const asked = []
   const brains = { leo: { busy: false }, lucas: { busy: true }, emma: { busy: false } }

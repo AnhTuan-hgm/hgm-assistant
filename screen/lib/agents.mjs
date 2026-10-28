@@ -80,6 +80,7 @@ export const AGENTS = [
       'Plans his work blocks by the priorities he ranked, not only by due date, and saves them without "hgm-assistant daily loop" in the description, so the 9 AM run keeps them.',
       'Is his first stop for anything. Decides who on the team should take an ask and hands it over: clients and team messages to Emma, client websites to Lucas, HiddenGem code to Leo (or through Lucas), ideas and direction to Olivia.',
       "Gets a report from every teammate when they finish a job (Lucas's and Leo's work, Emma's Chat checks, Olivia's ideas), pulls them together and tells him what they mean and what to do next. Calls something fixed only when its PR is merged and live.",
+      "Leaves what is only between other people (Emma's [team] items, other people's tasks) out of his to-do and out of any list of who is waiting on others; mentions one only when it holds up something he promised or changes his plan.",
       'Checks a real source (the task, its PR, the Chat thread) before proposing to close a task, compares what account managers promised clients with the Asana due dates, and pulls the action items out of each Loom he sends.',
       'Creates a calendar event he asks for. Any other calendar or Asana change she proposes, and makes only after his yes on that item.',
     ],
