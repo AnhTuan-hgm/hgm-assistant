@@ -1,5 +1,6 @@
-import { agentOf, emmaAsk, projectOf } from './agents.mjs'
+import { agentOf, emmaAsk, emmaKey, projectOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
+import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 
 /**
@@ -32,10 +33,11 @@ export function myTodo(now = Date.now()) {
   // `focus` is the part of `text` he acts on, which the page highlights (AnhTuan's Loom, 2026-10-28: "highlight the
   // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her.
   const inbox = emmaInbox()
-  for (const [i, x] of inbox.items.entries()) {
+  for (const x of inbox.items) {
     if (x.owner !== 'AnhTuan') continue
     const text = `${x.from || 'Someone'}${x.where ? ` (${x.where})` : ''}: ${x.what}${x.next ? ` Next: ${x.next}` : ''}`
-    items.push({ key: `emma-${i}`, agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text, focus: x.next || x.what, ask: emmaAsk(x), project: projectOf(text) || x.where })
+    items.push({ key: emmaKey(x), agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text, focus: x.next || x.what, ask: emmaAsk(x), project: projectOf(text) || x.where })
   }
-  return items.sort((a, b) => b.at.localeCompare(a.at))
+  const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
+  return items.filter((i) => !gone.has(i.key)).sort((a, b) => b.at.localeCompare(a.at))
 }
