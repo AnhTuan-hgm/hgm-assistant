@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
-import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, emmaAsk, emmaKey, hearAsk, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { cueAt, cueText, quietPhase } from '@/lib/quiet.mjs'
@@ -475,8 +475,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     done(r)
     const a = AGENTS.find((x) => x.id === r.agent)
     if (!a) return
-    const text = `Tell me yourself, in a few lines: what you did on "${short(r.asked)}", what changed, and what you need from me.`
-    const src = `/?chat=${r.chat}&ask=${encodeURIComponent(text)}`
+    const src = `/?chat=${r.chat}&ask=${encodeURIComponent(hearAsk(short(r.asked)))}`
     if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
     if (pick !== a.id) loadTodo(a.id)
     setPick(a.id)

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { agentOf } from './agents.mjs'
+import { agentOf, isHearAsk } from './agents.mjs'
 
 /**
  * The AI team reports to Sophia (AnhTuan, 2026-10-27: "anyone in AI team, after finishing the job, will need to report to
@@ -30,9 +30,12 @@ function save(list) {
   fs.renameSync(tmp, file())
 }
 
-/** A teammate finished a job: `asked` is what started it, `said` what came of it. Newest first, the last 50 kept. */
+/**
+ * A teammate finished a job: `asked` is what started it, `said` what came of it. Newest first, the last 50 kept. Telling
+ * him about a job they already reported (agents.mjs hearAsk) is no new job.
+ */
 export function report({ agent, asked = '', said = '', chat = '' }) {
-  if (!said.trim()) return
+  if (!said.trim() || isHearAsk(asked)) return
   const entry = { id: crypto.randomUUID(), at: new Date().toISOString(), agent, chat, asked: asked.trim().slice(0, 300), said: said.trim().slice(0, SAID), read: false }
   save([entry, ...readAll()].slice(0, KEEP))
 }

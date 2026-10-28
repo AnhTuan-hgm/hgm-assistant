@@ -217,6 +217,14 @@ export const emmaKey = (i) => `emma:${i.space}:${i.what.slice(0, 80)}`
 export const emmaAsk = (i) =>
   `About ${i.from || 'a message'} in ${i.where || i.space} (${i.space}${i.when ? `, ${i.when}` : ''}): ${i.what} Read it and do the next step: ${i.next || 'say what is needed'}. If I should reply, draft it for me to send; if it is website work, hand it over with a fix card for ${i.owner === 'Leo' ? 'Leo' : 'Lucas'}.`
 
+/**
+ * What Sophia's "just finished" card asks the agent who did the job (components/agent-orbit.tsx). Its answer is a report
+ * about a report, so it makes none (lib/reports.mjs): she never offers to hear it again (Olivia, 2026-10-28).
+ */
+const HEAR = 'Tell me yourself, in a few lines: what you did on '
+export const hearAsk = (what) => `${HEAR}"${what}", what changed, and what you need from me.`
+export const isHearAsk = (text) => text.trim().startsWith(HEAR)
+
 /** The job description a chat with this agent adds to the screen's prompt, or '' for no agent. */
 export function agentPrompt(id, /** @type {Spaces} */ spaces = {}) {
   const a = agentOf(id)
