@@ -168,6 +168,14 @@ run is skipped, not queued, while a Daily turn is in progress. `LOOP=off` in the
 turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
+Between those slots, at :15 and :45 from 09:15 to 16:45 on weekdays, the team works
+its own to-do unasked (`screen/lib/work.mjs`, 2026-10-28): Leo and Lucas each take
+the next of his Asana web tasks that is theirs (`taskOwner`), Emma the next Chat item
+she listed that is not only for the team, one turn each in their own chat titled
+"Work" in the AI group. They go as far as a fix card or a draft he taps, never past
+the Write policy; a busy agent is skipped, an item comes up again a week after it
+was tried (`~/.hgm-screen/work.json`), and each finished turn reports to Sophia.
+
 ## Project facts for agents
 
 This repo has no UI apart from `screen/` (see Screen above). When a `ui-*`

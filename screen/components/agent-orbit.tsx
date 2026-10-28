@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PauseCircle, PlayCircle, Plus } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
-import { AGENTS, emmaAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, emmaAsk, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
@@ -113,7 +113,7 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
         ask:
           id === 'sophia'
             ? `About my Asana task "${t.name}" (${t.url}): what is it, what is left, and what should I do next?`
-            : `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`,
+            : taskAsk(t),
       })),
       reports: reports.map((r) => {
         const name = AGENTS.find((a) => a.id === r.agent)?.name ?? r.agent
