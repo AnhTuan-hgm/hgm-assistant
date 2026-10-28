@@ -668,6 +668,24 @@ test('a teammate finishing a job in their own chat reports to Sophia, who gets i
   assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'a report reaches her once')
 })
 
+test('a new chat started in a group joins it when first saved, with no page needed, and a live one can be found again', async (t) => {
+  const mod = await load(ok)
+  const groupsFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-groups-')), 'groups.json')
+  fs.writeFileSync(groupsFile, JSON.stringify([{ id: 'gAI', name: 'AI team', chatIds: [] }]))
+  process.env.GROUPS_FILE = groupsFile
+  t.after(() => delete process.env.GROUPS_FILE)
+  const { listGroups } = await import('./groups.mjs')
+  const { session, chat } = mod.createBrain(null, 'leo', 'gAI')
+  t.after(() => mod.closeBrain(session))
+  const brain = mod.getBrain(session)
+  const done = until(brain, 'turn_end')
+  brain.ask('What is the CRM sync status?')
+  assert.equal(mod.brainForChat(chat), brain, 'before its first reply the chat is only in its live brain, and can be found there')
+  mod.releaseBrain(session) // he switched to another agent mid-answer: the page gave its session back
+  await done
+  assert.deepEqual(listGroups()[0].chatIds, [chat])
+})
+
 test('handoffArgs() runs the teammate with their own role and says who is asking', async () => {
   const { handoffArgs, ALLOWED_TOOLS } = await load(ok)
   const args = handoffArgs('sophia', 'emma', 'what did clients ask?')

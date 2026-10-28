@@ -5,6 +5,7 @@
  *   tab → row   { type: 'hgm-open', url }    open a chat (or a new one) in its own tab, or switch to it
  *               { type: 'hgm-home', url }    show this page in the Home tab
  *               { type: 'hgm-reply', chat }  a reply finished; the tab's chat is this one now
+ *               { type: 'hgm-chat', chat }   the page's session is open on this chat (the AI team orbit keeps it)
  *               { type: 'hgm-busy', busy }   a turn opened or closed; the row shows a working dot meanwhile
  *               { type: 'hgm-draft', space, text }  a Chat draft came; the TEAM orbit puts it in that reply box
  *               { type: 'hgm-voice', status, paused, canPlay }  the voice's state, for the TEAM orbit's Play button
@@ -13,7 +14,7 @@
  */
 export type ToRow =
   | { type: 'hgm-open' | 'hgm-home'; url: string }
-  | { type: 'hgm-reply'; chat: string }
+  | { type: 'hgm-reply' | 'hgm-chat'; chat: string }
   | { type: 'hgm-busy'; busy: boolean }
   | { type: 'hgm-draft'; space: string; text: string }
   | { type: 'hgm-voice'; status: string; paused: boolean; canPlay: boolean }
