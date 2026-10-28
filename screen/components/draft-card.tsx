@@ -15,7 +15,8 @@ const button =
  * A Google Chat draft from the brain. The recipient label comes from the server, which checks it with Google; the
  * text is editable; only a tap on Send posts it, exactly as shown. Never spoken.
  */
-export function DraftCard({ session, proposal }: { session: string; proposal: Proposal }) {
+// onRefresh: ask the chat whether the draft is still needed and still right (app/page.tsx), while it waits for Send.
+export function DraftCard({ session, proposal, onRefresh }: { session: string; proposal: Proposal; onRefresh?: () => void }) {
   const [text, setText] = useState(proposal.sent?.text ?? proposal.text)
   const [recipient, setRecipient] = useState<Recipient | null>(null)
   const [sent, setSent] = useState<Sent | null>(proposal.sent ?? null)
@@ -105,6 +106,17 @@ export function DraftCard({ session, proposal }: { session: string; proposal: Pr
             >
               Cancel
             </button>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={phase === 'sending'}
+                title="Ask whether this message is still needed and still right"
+                className={cx(button, 'text-secondary hover:bg-primary_hover')}
+              >
+                Refresh
+              </button>
+            )}
             {recipient && !recipient.sendable && <span className="text-sm text-tertiary">Can&apos;t confirm who this goes to, so Send is off.</span>}
           </>
         )}

@@ -429,7 +429,8 @@ export class Brain {
   #save() {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
-      this.chat.turns.push({ role: 'assistant', text: this.reply, ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }) })
+      // `at`: when the reply landed, shown beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply")
+      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }) })
     }
     this.reply = ''
     this.proposal = null
@@ -480,8 +481,8 @@ export class Brain {
       // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
       const said = this.raw.slice(this.savedTo, this.shown)
       if (this.chat) {
-        if (said.trim()) this.chat.turns.push({ role: 'assistant', text: said })
-        this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
+        if (said.trim()) this.chat.turns.push({ role: 'assistant', text: said, at: new Date().toISOString() })
+        this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
         this.dirty = true
       }
       this.savedTo = this.shown
@@ -497,7 +498,7 @@ export class Brain {
     const said = withNotes([...this.#news(), ...work], text)
     if (this.chat) {
       delete this.chat.notes
-      this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })
+      this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
       this.reply = ''
       this.dirty = true

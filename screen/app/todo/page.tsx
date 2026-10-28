@@ -47,6 +47,7 @@ const TABS = [
 export default function TodoPage() {
   const [items, setItems] = useState<Item[] | null>(null)
   const [order, setOrder] = useState<Order | null>(null)
+  const [who, setWho] = useState('all') // the tab: Sophia's order, or one agent's lines
   const [error, setError] = useState('')
   const { groups, chats } = useLibrary()
   const ai = groups.find((g) => isAgents(groupLabel(g.name)))
@@ -145,6 +146,11 @@ export default function TodoPage() {
     .filter((g) => g.items.length)
   const placed = new Set(ranked.flatMap((g) => g.items.map((i) => i.key)))
   const rest = (items ?? []).filter((i) => !placed.has(i.key))
+  // One tab per agent with lines here, his order first (AnhTuan's Loom, 2026-10-28: "group everything of Leo in one tab
+  // ... if you have a new one, just add it to the Lucas group"). A tab whose lines are all gone falls back to the order.
+  const people = AGENTS.filter((a) => (items ?? []).some((i) => i.agent === a.id))
+  const whose = people.some((a) => a.id === who) ? who : 'all'
+  const shown = whose === 'all' ? rest : (items ?? []).filter((i) => i.agent === whose)
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
@@ -157,13 +163,34 @@ export default function TodoPage() {
           {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
           {!items && !error && <p className="px-3 text-sm text-tertiary">Loading…</p>}
           {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
-          {order?.working && (
+          {people.length > 1 && (
+            <div role="tablist" aria-label="Whose lines" className="flex flex-wrap gap-1.5 px-3 pb-3">
+              {[{ id: 'all', label: ranked.length ? "Sophia's order" : 'All', n: items?.length ?? 0 }, ...people.map((a) => ({ id: a.id, label: a.name, n: (items ?? []).filter((i) => i.agent === a.id).length, agent: a }))].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={whose === t.id}
+                  onClick={() => setWho(t.id)}
+                  className={cx(
+                    'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold outline-focus-ring focus-visible:outline-2',
+                    whose === t.id ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
+                  )}
+                >
+                  {'agent' in t && t.agent && <Mark agent={t.agent} className="size-5" />}
+                  {t.label}
+                  <span className="font-normal text-tertiary">{t.n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {whose === 'all' && order?.working && (
             <p role="status" className="px-3 pb-2 text-sm text-tertiary">
               Sophia is putting these in order…
             </p>
           )}
-          {order?.error && !order.working && <p className="px-3 pb-2 text-sm text-error-primary">{order.error}</p>}
-          {ranked.length > 0 && (
+          {whose === 'all' && order?.error && !order.working && <p className="px-3 pb-2 text-sm text-error-primary">{order.error}</p>}
+          {whose === 'all' && ranked.length > 0 && (
             <ol className="flex flex-col gap-0.5">
               {ranked.map((g, n) => {
                 const key = g.keys.join(' ')
@@ -229,11 +256,11 @@ export default function TodoPage() {
               })}
             </ol>
           )}
-          {ranked.length > 0 && rest.length > 0 && (
+          {whose === 'all' && ranked.length > 0 && rest.length > 0 && (
             <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-tertiary">Came in after Sophia&apos;s order</h2>
           )}
           <ul className="flex flex-col gap-0.5">
-            {rest.map((i) => {
+            {shown.map((i) => {
               const a = AGENTS.find((x) => x.id === i.agent)
               const body = (
                 <>
