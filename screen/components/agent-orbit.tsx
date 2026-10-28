@@ -173,6 +173,37 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
   }
 }
 
+/** lib/agent-status.mjs: what each agent has for him. */
+type Status = { busy: boolean; review: number; waiting: number; latest: string }
+
+/**
+ * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
+ * Reviews"): red waits for his review (a card to Run or Send), yellow is messages Emma found for him to answer, green a
+ * reply he has not seen, blue at work now. Red and yellow carry their count.
+ */
+const DOTS = [
+  { key: 'review', color: 'bg-error-solid', label: 'Waiting for your review' },
+  { key: 'waiting', color: 'bg-warning-solid', label: 'Messages waiting on you' },
+  { key: 'new', color: 'bg-success-solid', label: 'New reply' },
+  { key: 'busy', color: 'bg-brand-solid', label: 'Working' },
+] as const
+
+// When he last opened each agent here, this browser's own: a reply after it is new. The first visit starts from now, so
+// replies from before the dots existed do not all light up.
+const SEEN_KEY = 'hgm-agent-seen'
+function readSeen(): Record<string, string> {
+  try {
+    const kept = localStorage.getItem(SEEN_KEY)
+    if (kept) return JSON.parse(kept)
+    const now = new Date().toISOString()
+    const fresh = Object.fromEntries(AGENTS.map((a) => [a.id, now]))
+    localStorage.setItem(SEEN_KEY, JSON.stringify(fresh))
+    return fresh
+  } catch {
+    return {}
+  }
+}
+
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
  * Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
@@ -187,6 +218,26 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const [frame, setFrame] = useState({ src: '', n: 0, chat: '' })
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<Record<string, Status> | null>(null)
+  const [seen, setSeen] = useState(readSeen)
+  const markSeen = (id: string) => {
+    const next = { ...readSeen(), [id]: new Date().toISOString() }
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(next))
+    } catch {}
+    setSeen(next)
+  }
+  // The dots, read again every 15 s while the page is open.
+  useEffect(() => {
+    const load = () =>
+      fetch('/api/agents/status')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setStatus(j.status))
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 15_000)
+    return () => clearInterval(t)
+  }, [])
   const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
   const [todo, setTodo] = useState<{ id: string; list: TodoList | null; error: string } | null>(null)
   const wide = useWide()
@@ -232,6 +283,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const choose = (a: Agent, fresh = false) => {
     if (pick !== a.id) loadTodo(a.id)
     setPick(a.id)
+    markSeen(a.id)
     const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
     if (fresh) delete kept.current[a.id]
     show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
@@ -265,8 +317,17 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
       else if (m?.type === 'hgm-busy') setBusy(m.busy)
       else if (m?.type === 'hgm-reply' || m?.type === 'hgm-chat') {
-        if (frameAgent.current) kept.current[frameAgent.current] = m.chat
+        const agent = frameAgent.current
+        if (agent) kept.current[agent] = m.chat
         setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat }))
+        if (agent && m.type === 'hgm-reply') {
+          // a reply he watched land is not new to him: no green dot for it
+          const next = { ...readSeen(), [agent]: new Date().toISOString() }
+          try {
+            localStorage.setItem(SEEN_KEY, JSON.stringify(next))
+          } catch {}
+          setSeen(next)
+        }
       }
       else if (m?.type === 'hgm-open' || m?.type === 'hgm-home') {
         if (inTab()) toRow(m)
@@ -282,23 +343,50 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const items = todo?.id === pick ? todo : null
   const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
   /** One agent on the chart: their mark, name and, when there is room, their role. */
-  const seat = (a: Agent) => (
-    <button
-      type="button"
-      onClick={() => go(a)}
-      aria-pressed={pick === a.id}
-      aria-label={`${a.name}, ${a.role}`}
-      className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
-    >
-      <Mark
-        agent={a}
-        className={cx('ring-3 transition-all duration-200 ease-out', side ? 'size-10' : 'size-14 sm:size-16', pick === a.id ? 'ring-brand' : 'ring-transparent')}
-      />
-      <span className="text-sm font-semibold text-primary">{a.name}</span>
+  const dotFor = (id: string) => {
+    const s = status?.[id]
+    if (!s) return null
+    if (s.review) return { ...DOTS[0], n: s.review }
+    if (s.waiting) return { ...DOTS[1], n: s.waiting }
+    if (s.latest && pick !== id && s.latest > (seen[id] ?? '')) return { ...DOTS[2], n: 0 }
+    if (s.busy) return { ...DOTS[3], n: 0 }
+    return null
+  }
+  const seat = (a: Agent) => {
+    const dot = dotFor(a.id)
+    return (
+      <button
+        type="button"
+        onClick={() => go(a)}
+        aria-pressed={pick === a.id}
+        aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+        className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+      >
+        <span className="relative">
+          <Mark
+            agent={a}
+            className={cx('ring-3 transition-all duration-200 ease-out', side ? 'size-10' : 'size-14 sm:size-16', pick === a.id ? 'ring-brand' : 'ring-transparent')}
+          />
+          {dot && (
+            <span
+              aria-hidden="true"
+              className={cx(
+                'absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]',
+                dot.n ? 'h-4.5 min-w-4.5 px-1' : 'size-3.5',
+                dot.color,
+                dot.key === 'busy' && 'motion-safe:animate-pulse',
+              )}
+            >
+              {dot.n || null}
+            </span>
+          )}
+        </span>
+        <span className="text-sm font-semibold text-primary">{a.name}</span>
       {/* the small chart, or a phone's, has no room for the roles; the lists have them */}
-      {!side && <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>}
-    </button>
-  )
+        {!side && <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>}
+      </button>
+    )
+  }
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
@@ -337,6 +425,16 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
               </div>
             ))}
           </div>
+          {!side && (
+            <ul aria-label="What the dots mean" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
+              {DOTS.map((d) => (
+                <li key={d.key} className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className={cx('size-2 rounded-full', d.color)} />
+                  {d.label}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {side && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
