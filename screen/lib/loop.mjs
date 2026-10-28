@@ -2,6 +2,7 @@ import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { watchEmma } from './emma.mjs'
 import { pausedUntil } from './pause.mjs'
+import { quietPhase } from './quiet.mjs'
 import { startWork } from './work.mjs'
 
 // The daily loop (docs/specs/daily-loop.md) run by the screen server itself, started from instrumentation.ts
@@ -32,15 +33,12 @@ export function slotAt(date) {
 }
 
 /**
- * The team's own work (lib/work.mjs): weekdays every 5 minutes from 09:05 to 16:55 (AnhTuan's Loom, 2026-10-28: "check
- * everybody every 5 minutes"). An agent still at work is skipped, so each takes their next item as soon as they are free.
+ * The team's own work (lib/work.mjs), around the clock: every 5 minutes in the working day, weekdays 09:00 to 17:00
+ * (AnhTuan's Loom, 2026-10-28: "check everybody every 5 minutes"), every 15 otherwise (AnhTuan, 2026-10-28). An agent
+ * still at work is skipped, so each takes their next item as soon as they are free.
  */
 export function workSlotAt(date) {
-  const [day, hm] = torontoMinute(date).split(' ')
-  if (day === 'Sat' || day === 'Sun') return false
-  const [h, m] = hm.split(':').map(Number)
-  const t = h * 60 + m
-  return m % 5 === 0 && t >= 9 * 60 + 5 && t <= 16 * 60 + 55
+  return Number(torontoMinute(date).slice(-2)) % (quietPhase(date) ? 5 : 15) === 0
 }
 
 /**
@@ -91,7 +89,7 @@ export function startLoop() {
     } catch (err) {
       console.error('[loop]', err)
     }
-    // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), checked every 5 minutes.
+    // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), day and night.
     const now = new Date()
     const minute = Math.floor(now.getTime() / 60_000)
     if (workSlotAt(now) && g.__hgmLoop.work !== minute) {
@@ -107,6 +105,6 @@ export function startLoop() {
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; the team works its to-do, checked every 5 min; Emma checks Chat every 5 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
   )
 }

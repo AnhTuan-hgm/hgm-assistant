@@ -3,8 +3,9 @@
  * weekdays 09:00 to 17:00 Toronto, :00-:25 and :30-:55 are focus and :25-:30 and :55-:00 a break. In both, nothing is
  * said unasked: Sophia's "just finished" card stays on the page without her voice, and a turn the team starts on its own
  * (lib/loop.mjs, lib/work.mjs) shows its reply without speaking it. Sophia alone says "Break." when a break starts and
- * "Back to work" with what waits for his tap when focus starts (components/agent-orbit.tsx). Evenings and weekends are
- * as before. Plain JS with no Node imports: the server and the pages both use it.
+ * "Back to work" with what waits for his tap when focus starts (components/agent-orbit.tsx). After hours the team keeps
+ * working (lib/work.mjs) and stays as quiet, without the two lines (AnhTuan, 2026-10-28), so neither her card nor an
+ * unasked turn is ever said. Plain JS with no Node imports: the server and the pages both use it.
  */
 const wall = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const HALF_HOUR = 1800_000
