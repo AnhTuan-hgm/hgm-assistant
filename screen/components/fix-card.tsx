@@ -13,7 +13,8 @@ const button =
  * A code change the brain proposes. Only a tap on Run starts it: `/fix <repo> <ask>` as a scoped job in the hub that
  * branches, changes, checks and opens a PR, never a merge. Its progress streams into the chat under this card. Never spoken.
  */
-export function FixCard({ session, proposal }: { session: string; proposal: FixProposal }) {
+// onRefresh: ask the chat whether the change is still needed and still right (app/page.tsx), while it waits for Run.
+export function FixCard({ session, proposal, onRefresh }: { session: string; proposal: FixProposal; onRefresh?: () => void }) {
   const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
   const [phase, setPhase] = useState<'ready' | 'starting' | 'cancelled'>('ready')
   const [error, setError] = useState('')
@@ -70,6 +71,17 @@ export function FixCard({ session, proposal }: { session: string; proposal: FixP
             >
               Cancel
             </button>
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={phase === 'starting'}
+                title="Ask whether this change is still needed and still right"
+                className={cx(button, 'text-secondary hover:bg-primary_hover')}
+              >
+                Refresh
+              </button>
+            )}
           </>
         )}
       </div>
