@@ -37,6 +37,11 @@ Read everything. Write only drafts:
   --squash`) only when AnhTuan says "push live" for that change, then pull and
   check it is live; never push to main directly. A project's own `CLAUDE.md`
   governs work inside that project.
+- Client websites: nothing here changes a site's booking or money flow
+  (booking, availability, checkout, payment, pricing, deposits, refunds, the
+  booking engine or payment provider), not /fix, not the AI team. A change
+  that would touch it stops and goes to AnhTuan, who takes it to Leshan
+  (2026-10-28).
 - Supabase, Netlify, Drive: read only from this hub.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it

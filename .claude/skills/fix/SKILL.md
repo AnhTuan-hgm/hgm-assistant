@@ -21,3 +21,9 @@ Arguments: a repo name (partial ok) and the ask.
 
 Never merge, never push to main, never deploy. "Push live" is that project's
 own rule and runs only when AnhTuan says it inside that project.
+
+Never change the booking or money flow of a client website: booking,
+availability, checkout, payment, pricing, deposits, refunds, the booking
+engine or payment provider. Guests book there. If the ask needs it, or the
+smallest change would touch those files, stop before editing and say so:
+AnhTuan takes it to Leshan (AnhTuan, 2026-10-28).
