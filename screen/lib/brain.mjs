@@ -131,9 +131,13 @@ export const SECRET_READS = 'Read(**/.env*)'
 export const FIX_DENIED = [SECRET_READS, 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)'].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
-export function fixArgs(repo, ask) {
+// The job takes its /fix as its first message and keeps listening, so what he says while it works reaches it at its next
+// step (AnhTuan's Loom, 2026-10-28: "Leo is doing something but I cannot tell him what I want to say to help him").
+export const fixPrompt = (repo, ask) => `/fix ${repo} ${ask}`
+export function fixArgs() {
   return [
-    '-p', `/fix ${repo} ${ask}`, '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--add-dir', ...FIX_ADD_DIRS,
     '--allowedTools', FIX_TOOLS,
@@ -231,6 +235,7 @@ export class Brain {
     this.savedTo = 0 // how much of this turn's shown text is already in the chat, before a message sent mid-reply
     this.proc = null
     this.job = null // the /fix job or the handoff in flight, if any (runFix, runHandoff)
+    this.jobIn = null // the /fix job's stdin while it listens for his lines (runFix)
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
@@ -341,7 +346,12 @@ export class Brain {
     let saveError = null
     if (ev.type === 'turn_end' || ev.type === 'error') {
       // A message sent mid-reply that claude has not taken in yet: it answers it as a turn of its own right after this one.
-      const more = this.echoes && this.untaken > 0 && this.proc !== null
+      const more = this.echoes && this.untaken > 0 && (this.jobIn !== null || this.proc !== null)
+      // A listening /fix job with nothing more to take in is done: its stdin closes and it exits (#runJob).
+      if (!more && this.jobIn) {
+        this.jobIn.end()
+        this.jobIn = null
+      }
       // A teammate's answer also waits for the manager, who gets it with his next message (ask).
       if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), answer.slice(0, MAX_NOTE)]
       // Anyone on the team but Sophia reports a finished job to her (lib/reports.mjs): a turn in their own chat, a fix job's too.
@@ -490,11 +500,12 @@ export class Brain {
       .catch((err) => this.proc === proc && this.handle({ type: 'error', message: `could not watch the video: ${err.message}` }))
   }
 
+  /** One user message to claude: to the /fix job while one listens (runFix), else to the chat's own brain. */
   #write(text) {
     const msg = { type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }
     this.sent = true
     this.untaken += 1
-    this.proc?.stdin.write(JSON.stringify(msg) + '\n')
+    ;(this.jobIn ?? this.proc?.stdin)?.write(JSON.stringify(msg) + '\n')
   }
 
   /** Per-turn state back to empty, for a new turn (ask, runFix, or the one claude starts for a message sent mid-reply). */
@@ -517,7 +528,7 @@ export class Brain {
     this.reply = ''
     this.dirty = true
     proposal.ran = new Date().toISOString()
-    this.#runJob(fixArgs(proposal.repo, proposal.ask), 'fix')
+    this.#runJob(fixArgs(), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
 
   /**
@@ -535,13 +546,22 @@ export class Brain {
     this.#runJob(handoffArgs(from, agent, ask), 'handoff')
   }
 
-  /** A one-shot `claude -p` whose output streams into this chat as one assistant turn (runFix, runHandoff). */
-  #runJob(args, tag) {
+  /**
+   * A `claude -p` job whose output streams into this chat as one assistant turn (runFix, runHandoff). With `first` it
+   * listens on stdin: `first` is its first message, his lines sent meanwhile follow (ask), and its stdin closes when a
+   * turn ends with nothing more to take in (handle), so it exits.
+   */
+  #runJob(args, tag, first = null) {
     const env = { ...process.env, VOICE: 'off', ECC_GATEGUARD: 'off' } // the hub's first-command gate would stop a non-interactive job
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, args, { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, args, { cwd: HUB_ROOT, env, stdio: [first === null ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
     this.job = job
+    if (first !== null) {
+      job.stdin.on('error', () => {}) // EPIPE after the job died; its exit handler reports it
+      this.jobIn = job.stdin
+      this.#write(first)
+    }
     let buffer = ''
     let ended = false
     const take = (ev) => {
@@ -563,6 +583,7 @@ export class Brain {
     job.on('exit', (code, signal) => {
       if (this.job !== job) return
       this.job = null
+      this.jobIn = null
       if (buffer) take(parseLine(buffer))
       if (!ended) take({ type: 'error', message: `${tag} job exited (${code ?? signal})` })
     })
@@ -594,6 +615,7 @@ export class Brain {
     this.idleTimer = null
     this.busy = false
     this.held = []
+    this.jobIn = null
     const job = this.job
     if (job) {
       this.job = null
