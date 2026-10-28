@@ -281,6 +281,22 @@ export function TabsShell() {
         <button type="button" aria-label="New chat" onClick={() => open('/')} className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}>
           <Plus aria-hidden="true" className="size-4" />
         </button>
+        {/* Calendar, Google Chat and Asana stay at the right end, over tabs that scroll under them (AnhTuan's Loom,
+            2026-10-28: "all 3 icons right up here, sticky over there to the right"); the sidebar no longer lists them. */}
+        {/* its own background, the strip's colour (bg-primary under black/25), so tabs scrolling under it do not show */}
+        <div className="sticky right-0 ml-auto flex h-full shrink-0 items-end gap-0.5 border-b border-secondary bg-[color-mix(in_srgb,var(--color-bg-primary),black_25%)] pr-2 pl-1">
+          {(
+            [
+              ['/calendar', 'Calendar', Calendar],
+              ['/gchat', 'Google Chat', MessageChatCircle],
+              ['/asana', 'Asana', CheckCircle],
+            ] as const
+          ).map(([url, name, Icon]) => (
+            <button key={url} type="button" aria-label={name} title={name} onClick={() => open(url)} className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}>
+              <Icon aria-hidden="true" className="size-4" />
+            </button>
+          ))}
+        </div>
       </nav>
 
       <Popover triggerRef={menuAt} isOpen={menu !== null} onOpenChange={(o) => !o && setMenu(null)} placement="bottom start" className={popover}>
