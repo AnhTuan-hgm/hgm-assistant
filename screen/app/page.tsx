@@ -109,6 +109,7 @@ export default function Page() {
   const [turns, setTurns] = useState<Turn[]>([])
   const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
   const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
+  const listen = useRef((on: boolean) => void on) // the AI page's double-click on an agent (hgm-listen)
   const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
   const lastIndex = turns.findLastIndex((t) => t.role === 'assistant' && t.text)
   const [draft, setDraft] = useState('')
@@ -158,6 +159,7 @@ export default function Page() {
     document.addEventListener('visibilitychange', seen)
     const offRow = fromRow((m) => {
       if (m.type === 'hgm-play') return play.current()
+      if (m.type === 'hgm-listen') return listen.current(m.on)
       const active = m.active
       const was = rowFront.current
       rowFront.current = active
@@ -482,6 +484,20 @@ export default function Page() {
     else stopListening()
     pressedAt.current = 0
   }
+  // A double-click on the agent on the AI page listens like a tap on the mic; a click on them then sends (AnhTuan's
+  // Loom, 2026-10-28: "double click and be able to just speak to Sophia").
+  useEffect(() => {
+    listen.current = (on) => {
+      if (on && status !== 'listening') {
+        tapped.current = true
+        pressedAt.current = 0
+        startListening()
+      } else if (!on && status === 'listening') {
+        tapped.current = false
+        stopListening()
+      }
+    }
+  })
 
   // Hold space to talk, release to send. Ignored in text boxes and on any link or button but the mic, where Space
   // belongs to the focused control.

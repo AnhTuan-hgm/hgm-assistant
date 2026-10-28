@@ -6,7 +6,7 @@ import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, emmaAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -21,23 +21,22 @@ const LOOK: Record<string, string> = {
 }
 
 /** Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads. */
-export function Mark({ agent, className }: { agent: Agent; className: string }) {
+export function Mark({ agent, className, listening }: { agent: Agent; className: string; listening?: boolean }) {
   return (
-    <span aria-hidden="true" style={{ background: LOOK[agent.id] }} className={cx('flex rounded-full', className)}>
+    <span
+      aria-hidden="true"
+      data-state={listening ? 'listening' : undefined} // breathes like the chat page's avatar (globals.css hgm-avatar)
+      style={{ background: LOOK[agent.id] }}
+      className={cx('flex rounded-full', className)}
+    >
       <img src={`/agents/${agent.id}.webp`} alt="" className="size-full rounded-full object-cover" />
     </span>
   )
 }
 
-/** A line between two places on the chart, with a dot where it meets each (AnhTuan's Loom: "like a dot"). */
+/** A line between two places on the chart, no dots at its ends (AnhTuan's Loom, 2026-10-28: "I don't like the dot"). */
 function Link({ className }: { className: string }) {
-  const dot = 'absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/40'
-  return (
-    <span aria-hidden="true" className={cx('relative w-px shrink-0 bg-white/20', className)}>
-      <span className={cx(dot, '-top-[3px]')} />
-      <span className={cx(dot, '-bottom-[3px]')} />
-    </span>
-  )
+  return <span aria-hidden="true" className={cx('w-px shrink-0 bg-white/20', className)} />
 }
 
 /** The agent's job description (lib/agents.mjs), folded: the same lines the agent is told. */
@@ -68,7 +67,7 @@ const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
 type Todo = { key: string; title: string; sub: string; late?: boolean; ask: string }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[] }
-type Report = { id: string; at: string; agent: string; asked: string; said: string }
+type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
 type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
@@ -204,6 +203,20 @@ function readSeen(): Record<string, string> {
   }
 }
 
+// The last report Sophia has told him about here (this browser's own); the first visit starts from now, so the reports
+// from before this existed do not all come up.
+const TOLD_KEY = 'hgm-report-told'
+function readTold() {
+  const now = new Date().toISOString()
+  try {
+    const kept = localStorage.getItem(TOLD_KEY)
+    if (kept) return kept
+    localStorage.setItem(TOLD_KEY, now)
+  } catch {}
+  return now
+}
+const short = (s: string) => (s.length > 90 ? `${s.slice(0, 90).trimEnd()}…` : s) || 'a job'
+
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
  * Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
@@ -227,13 +240,19 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     } catch {}
     setSeen(next)
   }
-  // The dots, read again every 15 s while the page is open.
+  // The dots and the team's latest reports, read again every 15 s while the page is open.
+  const [reports, setReports] = useState<Report[]>([])
   useEffect(() => {
-    const load = () =>
+    const load = () => {
       fetch('/api/agents/status')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setStatus(j.status))
         .catch(() => {})
+      fetch('/api/agents/reports')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setReports(j.reports))
+        .catch(() => {})
+    }
     load()
     const t = setInterval(load, 15_000)
     return () => clearInterval(t)
@@ -275,6 +294,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   const frameAgent = useRef('')
   const show = (src: string, chat: string, agent: string) => {
     frameAgent.current = agent
+    ready.current = false
+    listenNext.current = false
     setBusy(false)
     setVoice({ status: 'idle', paused: false, canPlay: false })
     setFrame((f) => ({ src, n: f.n + 1, chat }))
@@ -286,7 +307,16 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     markSeen(a.id)
     const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
     if (fresh) delete kept.current[a.id]
+    if (last && pick === a.id && frame.chat === last) return // already open: a double-click's first click keeps it
     show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
+  }
+  // A double-click on an agent talks to them: their chat listens as if he tapped its mic, and a click on them sends
+  // (AnhTuan's Loom, 2026-10-28). A chat still loading listens once its session is open (hgm-chat).
+  const ready = useRef(false)
+  const listenNext = useRef(false)
+  const listen = (on: boolean) => {
+    if (on && !ready.current) return void (listenNext.current = true)
+    frameRef.current?.contentWindow?.postMessage({ type: 'hgm-listen', on } satisfies ToTab, window.location.origin)
   }
   // A phone has no room beside the orbit: the chat opens as its own page.
   const go = (a: Agent) => {
@@ -299,6 +329,52 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     const at = frame.chat || kept.current[a.id] || chatsOf(a, chats)[0]?.id
     show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '', a.id)
   }
+
+  // Sophia tells him when someone finished a job in their own chat while he was not watching it, one at a time, oldest
+  // first, and offers to pull them in (AnhTuan's Loom, 2026-10-28: "Lucas finished the job ... do you want to hear from
+  // him ... and we pull Lucas in"). A handoff answer in her own chat makes no report, so hearing one cannot start another.
+  // ponytail: "watching" is this page's seen time, so a reply he read in another tab still comes up once.
+  const [told, setTold] = useState(readTold)
+  const news = reports.filter((r) => r.chat && r.agent !== 'sophia' && r.at > told && r.at > (seen[r.agent] ?? '')).reverse()
+  const head = news[0]
+  const nameOf = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id
+  const done = (r: Report) => {
+    try {
+      localStorage.setItem(TOLD_KEY, r.at)
+    } catch {}
+    setTold(r.at)
+  }
+  /** Sophia's chat asks her to pull the agent in: they answer there, in their own voice (lib/brain.mjs runHandoff). */
+  const hear = (r: Report) => {
+    done(r)
+    const name = nameOf(r.agent)
+    const text = `${name} finished "${r.asked || 'a job'}" (${ago(r.at)}). Pull ${name} in: hand it over so ${name} tells me directly, in a few lines, what was done, what changed and what is needed from me. ${name}'s report: ${r.said.slice(0, 800)}`
+    const sophia = AGENTS[0]
+    const at = (pick === sophia.id && frame.chat) || kept.current[sophia.id] || chatsOf(sophia, chats)[0]?.id
+    const src = `${at ? `/?chat=${at}` : newChat(sophia, group)}&ask=${encodeURIComponent(text)}`
+    if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
+    if (pick !== sophia.id) loadTodo(sophia.id)
+    setPick(sophia.id)
+    markSeen(sophia.id)
+    show(src, at ?? '', sophia.id)
+  }
+  // She says it too, in her voice, once, when this tab is the one in front (the tab row's hgm-active).
+  const [front, setFront] = useState(() => !inTab())
+  useEffect(() => fromRow((m) => m.type === 'hgm-active' && setFront(m.active)), [])
+  const spoken = useRef(new Set<string>())
+  useEffect(() => {
+    if (!head || !front || spoken.current.has(head.id)) return
+    spoken.current.add(head.id)
+    const name = nameOf(head.agent)
+    fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: `${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`, agent: 'sophia' }),
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => b && new Audio(URL.createObjectURL(b)).play())
+      .catch(() => {})
+  }, [head, front])
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
   // his own photo still shows the whole team.
@@ -317,6 +393,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
       else if (m?.type === 'hgm-busy') setBusy(m.busy)
       else if (m?.type === 'hgm-reply' || m?.type === 'hgm-chat') {
+        ready.current = true
+        if (listenNext.current) {
+          listenNext.current = false
+          frameRef.current.contentWindow?.postMessage({ type: 'hgm-listen', on: true } satisfies ToTab, window.location.origin)
+        }
         const agent = frameAgent.current
         if (agent) kept.current[agent] = m.chat
         setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat }))
@@ -354,18 +435,29 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   const seat = (a: Agent) => {
     const dot = dotFor(a.id)
+    const hearing = Boolean(side) && pick === a.id && voice.status === 'listening' // their chat's mic is open
     return (
       <button
         type="button"
-        onClick={() => go(a)}
+        // click: open their chat; double-click: talk to them; a click while they listen sends it
+        onClick={(e) => (hearing ? listen(false) : e.detail === 2 && wide ? listen(true) : go(a))}
         aria-pressed={pick === a.id}
-        aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+        aria-label={`${a.name}, ${a.role}${hearing ? ', listening: press to send' : ''}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+        title={hearing ? `${a.name} is listening. Click to send.` : `Click to open ${a.name}'s chat, double-click to talk`}
         className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
       >
         <span className="relative">
+          {/* a heartbeat around them while they listen (AnhTuan's Loom, 2026-10-28: "indicator of Sophia listening") */}
+          {hearing && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand-solid/60 motion-safe:animate-ping" />}
           <Mark
             agent={a}
-            className={cx('ring-3 transition-all duration-200 ease-out', side ? 'size-10' : 'size-14 sm:size-16', pick === a.id ? 'ring-brand' : 'ring-transparent')}
+            className={cx(
+              'relative ring-3 transition-all duration-200 ease-out',
+              side ? 'size-10' : 'size-14 sm:size-16',
+              pick === a.id ? 'ring-brand' : 'ring-transparent',
+              hearing && 'hgm-avatar',
+            )}
+            listening={hearing}
           />
           {dot && (
             <span
@@ -436,6 +528,35 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             </ul>
           )}
         </div>
+        {head && (
+          <div role="status" className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
+            <Mark agent={AGENTS[0]} className="size-8 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-secondary">
+                <span className="font-semibold text-primary">Sophia:</span> {nameOf(head.agent)} just finished “{short(head.asked)}”. Want to
+                hear from {nameOf(head.agent)}?
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => hear(head)}
+                  className="flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-brand-solid px-3 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  {byId[head.agent] && <Mark agent={byId[head.agent]} className="size-5" />}
+                  Hear from {nameOf(head.agent)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => done(head)}
+                  className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+                >
+                  Later
+                </button>
+                {news.length > 1 && <span className="text-xs text-tertiary">{news.length - 1} more after this</span>}
+              </div>
+            </div>
+          </div>
+        )}
         {side && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
             {items?.list && (
