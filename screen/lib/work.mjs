@@ -40,7 +40,10 @@ function save(state) {
 export function pickWork(agent, { tasks = [], inbox = [], tried = {}, now = Date.now() }) {
   const fresh = (key) => !tried[key] || now - Date.parse(tried[key]) >= AGAIN_MS
   if (agent === 'emma') {
-    const keyOf = (i) => `emma:${i.space}:${i.what.slice(0, 80)}`
+    // Keyed by the space and the source message's time, to the second: her wording of an item changes each time she
+    // rewrites her list, and so does the time's format (4 tries of one poll item in 30 minutes on 2026-10-28). An item
+    // with no time falls back to its wording.
+    const keyOf = (i) => `emma:${i.space}:${i.when ? new Date(i.when).toISOString().slice(0, 19) : i.what.slice(0, 80)}`
     const item = inbox.find((i) => i.owner !== 'team' && fresh(keyOf(i)))
     return item ? { key: keyOf(item), ask: emmaAsk(item) } : null
   }
