@@ -207,17 +207,23 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     read(fresh)
   }
 
-  const show = (src: string, chat = '') => {
+  // The chat each agent last had open here, as the frame reports it (hgm-chat): a new chat is not in the library until
+  // its first reply is saved, so coming back to an agent mid-answer still finds it (AnhTuan's Loom, 2026-10-28).
+  const kept = useRef<Record<string, string>>({})
+  const frameAgent = useRef('')
+  const show = (src: string, chat: string, agent: string) => {
+    frameAgent.current = agent
     setBusy(false)
     setVoice({ status: 'idle', paused: false, canPlay: false })
     setFrame((f) => ({ src, n: f.n + 1, chat }))
   }
-  /** Their latest chat, or a new one with `fresh`. */
+  /** Their chat, the one open here last or the latest saved, or a new one with `fresh`. */
   const choose = (a: Agent, fresh = false) => {
     if (pick !== a.id) loadTodo(a.id)
     setPick(a.id)
-    const last = fresh ? null : chatsOf(a, chats)[0]
-    show(last ? `/?chat=${last.id}` : newChat(a, group), last?.id ?? '')
+    const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
+    if (fresh) delete kept.current[a.id]
+    show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
   }
   // A phone has no room beside the orbit: the chat opens as its own page.
   const go = (a: Agent) => {
@@ -227,8 +233,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   /** Ask the open agent about a to-do, in the chat on the right (the chat page sends `ask` once it is open). */
   const ask = (a: Agent, t: Todo) => {
-    const at = frame.chat || chatsOf(a, chats)[0]?.id
-    show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '')
+    const at = frame.chat || kept.current[a.id] || chatsOf(a, chats)[0]?.id
+    show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(t.ask)}`, at ?? '', a.id)
   }
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
@@ -247,7 +253,10 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       const m = e.data
       if (m?.type === 'hgm-voice') setVoice({ status: m.status, paused: m.paused, canPlay: m.canPlay })
       else if (m?.type === 'hgm-busy') setBusy(m.busy)
-      else if (m?.type === 'hgm-reply') setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat })) // a new chat is saved
+      else if (m?.type === 'hgm-reply' || m?.type === 'hgm-chat') {
+        if (frameAgent.current) kept.current[frameAgent.current] = m.chat
+        setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat }))
+      }
       else if (m?.type === 'hgm-open' || m?.type === 'hgm-home') {
         if (inTab()) toRow(m)
         else window.location.href = m.url
@@ -388,7 +397,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                   <li key={c.id}>
                     <button
                       type="button"
-                      onClick={() => show(`/?chat=${c.id}`, c.id)}
+                      onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
                       aria-current={frame.chat === c.id ? 'true' : undefined}
                       className={cx(
                         'flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',

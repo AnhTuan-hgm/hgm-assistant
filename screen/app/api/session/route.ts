@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createBrain, releaseBrain } from '@/lib/brain.mjs'
+import { brainForChat, createBrain, releaseBrain } from '@/lib/brain.mjs'
 import { getChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 
 export const runtime = 'nodejs'
 
 /**
- * Body `{ chat }` reopens that saved chat, joining its live brain when it has one; no body starts a new one, and
- * `{ agent }` a new one with that AI team agent (lib/agents.mjs). Returns the turns for the page to show.
+ * Body `{ chat }` reopens that chat, joining its live brain when it has one; no body starts a new one, `{ agent }` a new
+ * one with that AI team agent (lib/agents.mjs) and `{ group }` a new one that joins that group when first saved.
+ * Returns the turns for the page to show.
  */
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
@@ -18,11 +19,12 @@ export async function POST(req: Request) {
   } catch {
     body = undefined // no body: a new chat
   }
-  const b = typeof body === 'object' && body !== null ? (body as { chat?: unknown; agent?: unknown }) : {}
+  const b = typeof body === 'object' && body !== null ? (body as { chat?: unknown; agent?: unknown; group?: unknown }) : {}
   const wanted = b.chat
-  const chat = wanted === undefined ? null : getChat(wanted)
+  // A chat whose first reply is still coming is not on disk yet; its live brain has it (AnhTuan's Loom, 2026-10-28).
+  const chat = wanted === undefined ? null : (getChat(wanted) ?? (typeof wanted === 'string' ? (brainForChat(wanted)?.chat ?? null) : null))
   if (wanted !== undefined && !chat) return NextResponse.json({ error: 'no such chat' }, { status: 404 })
-  return NextResponse.json(createBrain(chat, typeof b.agent === 'string' ? b.agent : ''))
+  return NextResponse.json(createBrain(chat, typeof b.agent === 'string' ? b.agent : '', typeof b.group === 'string' ? b.group : ''))
 }
 
 export async function DELETE(req: Request) {

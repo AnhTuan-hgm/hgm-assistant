@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { agentOf, agentPrompt, canDirect } from './agents.mjs'
 import { newChatId, saveChat, titleFor } from './chats.mjs'
+import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, visibleText } from './proposal.mjs'
@@ -233,6 +234,7 @@ export class Brain {
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
+    this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
     this.idleTimer = null
@@ -417,6 +419,13 @@ export class Brain {
     this.chat.updatedAt = new Date().toISOString()
     try {
       saveChat(this.chat)
+      if (this.joinGroup) {
+        // Joined here, not only by its page, which may be gone by the first reply (AnhTuan's Loom, 2026-10-28: a Leo chat
+        // he left mid-answer never showed in Leo's History).
+        const group = this.joinGroup
+        this.joinGroup = ''
+        if (!listGroups().some((x) => x.chatIds.includes(this.chat.id))) moveChat(this.chat.id, group)
+      }
       return null
     } catch (err) {
       return err
@@ -613,7 +622,7 @@ g.__hgmBrains ??= new Map()
  * shares it: a second brain would resume the same claude session and its saves would overwrite the first one's. The
  * turns are the live brain's, so a question still being answered is in them; the file has it only once the turn ends.
  */
-export function createBrain(chat = null, agent = '') {
+export function createBrain(chat = null, agent = '', group = '') {
   if (chat) {
     for (const [id, brain] of g.__hgmBrains) {
       if (brain.chat?.id !== chat.id) continue
@@ -628,6 +637,7 @@ export function createBrain(chat = null, agent = '') {
   const record = chat ?? { id: newChatId(), title: '', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [], ...(a && { agent: a.id }) }
   const id = crypto.randomUUID()
   const brain = new Brain({ onIdle: () => closeBrain(id), chat: record })
+  if (!chat && typeof group === 'string') brain.joinGroup = group
   brain.holders = 1
   g.__hgmBrains.set(id, brain)
   return { session: id, chat: record.id, turns: record.turns }

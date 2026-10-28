@@ -158,14 +158,19 @@ export default function Page() {
       },
       onPause: setPaused,
     })
-    // `?chat=<id>` reopens a saved chat; no id starts a new one, with `?agent=<id>` one of the AI team (lib/agents.mjs).
-    const open = (chat: string | null, agent: string | null = null) =>
-      fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(chat ? { chat } : agent ? { agent } : {}) })
+    // `?chat=<id>` reopens a chat; no id starts a new one, with `?agent=<id>` one of the AI team (lib/agents.mjs), and with
+    // `?group=<id>` one the server puts in that group when it is first saved, even if this page is gone by then.
+    const open = (chat: string | null, agent: string | null = null, group: string | null = null) =>
+      fetch('/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(chat ? { chat } : { ...(agent && { agent }), ...(group && { group }) }),
+      })
     const wanted = new URLSearchParams(window.location.search).get('chat')
     // `?group=<id>` (a group's New chat): the new chat joins that group once its first reply is saved.
     let joinGroup = wanted ? null : new URLSearchParams(window.location.search).get('group')
     let joined = false // the first hello came: later ones are reconnects of this page's own stream
-    open(wanted, new URLSearchParams(window.location.search).get('agent'))
+    open(wanted, new URLSearchParams(window.location.search).get('agent'), joinGroup)
       .then((r) => {
         if (r.status !== 404 || !wanted) return r
         // A chat that is gone, or a mistyped link: say so and start fresh at the plain address.
@@ -185,6 +190,7 @@ export default function Page() {
           return
         }
         setTurns(saved)
+        toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
         let lost = false // the stream dropped; its banner goes once a reconnect works, any other banner stays
         es = new EventSource(`/api/events?session=${id}`)
         // The brain joins the stream only when the GET handler runs, so sending waits until the stream is open.
