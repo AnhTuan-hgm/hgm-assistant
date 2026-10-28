@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
-import { newChatId, saveChat, titleFor } from './chats.mjs'
+import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
@@ -734,6 +734,12 @@ export function brainForChat(chatId) {
   let found = null
   for (const brain of g.__hgmBrains.values()) if (brain.chat?.id === chatId && (!found || brain.subscribers > 0)) found = brain
   return found
+}
+
+/** The brain for a saved chat, for a card tapped outside it (My to-do): the live one, else the chat resumed. */
+export function brainOn(chatId) {
+  const saved = brainForChat(chatId) ? null : getChat(chatId)
+  return brainForChat(chatId) ?? (saved ? getBrain(createBrain(saved).session) : null)
 }
 
 export function closeBrain(id) {

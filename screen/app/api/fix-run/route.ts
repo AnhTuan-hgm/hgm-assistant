@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getBrain } from '@/lib/brain.mjs'
+import { brainOn, getBrain } from '@/lib/brain.mjs'
 import { saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
@@ -15,13 +15,14 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
-  let body: { session?: string; proposal?: string } = {}
+  let body: { session?: string; chat?: string; proposal?: string } = {}
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'invalid json' }, { status: 400 })
   }
-  const brain = body.session ? getBrain(body.session) : null
+  // `chat`: a card tapped on My to-do, where no page has the chat open (app/todo/page.tsx)
+  const brain = body.session ? getBrain(body.session) : body.chat ? brainOn(body.chat) : null
   if (!brain) return NextResponse.json({ error: 'This screen session ended. Reload the page.' }, { status: 404 })
   const proposal = findProposal(brain.chat, body.proposal ?? null)
   if (!proposal || proposal.kind !== 'fix') return NextResponse.json({ error: 'That fix was not found.' }, { status: 404 })

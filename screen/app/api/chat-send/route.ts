@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getBrain } from '@/lib/brain.mjs'
-import { saveChat } from '@/lib/chats.mjs'
+import { brainForChat, getBrain } from '@/lib/brain.mjs'
+import { getChat, saveChat } from '@/lib/chats.mjs'
 import { describeSpace, sendDraft } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
@@ -11,12 +11,14 @@ export const dynamic = 'force-dynamic'
 // The only way a Google Chat message leaves the hub: AnhTuan's tap on a draft card. The space always comes from the
 // draft the brain stored on the turn, never from the request; the text is whatever the card shows when he taps.
 
-function lookup(session: string | null, id: string | null) {
-  const brain = session ? getBrain(session) : null
-  if (!brain) return { error: NextResponse.json({ error: 'This screen session ended. Reload the page.' }, { status: 404 }) }
-  const proposal = findProposal(brain.chat, id)
+// `chat`: a card on My to-do (app/todo/page.tsx). Sending needs no brain: the live chat when a page has it open, so the
+// brain's next save keeps the sent mark, else the saved one.
+function lookup(session: string | null, chatId: string | null, id: string | null) {
+  const chat = session ? getBrain(session)?.chat : chatId ? (brainForChat(chatId)?.chat ?? getChat(chatId)) : null
+  if (!chat) return { error: NextResponse.json({ error: 'This screen session ended. Reload the page.' }, { status: 404 }) }
+  const proposal = findProposal(chat, id)
   if (!proposal) return { error: NextResponse.json({ error: 'That draft was not found.' }, { status: 404 }) }
-  return { brain, proposal }
+  return { chat, proposal }
 }
 
 /** Who the draft goes to, checked with Google, and whether it was already sent. */
@@ -24,7 +26,7 @@ export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   const q = new URL(req.url).searchParams
-  const found = lookup(q.get('session'), q.get('proposal'))
+  const found = lookup(q.get('session'), q.get('chat'), q.get('proposal'))
   if (found.error) return found.error
   try {
     return NextResponse.json({ ...(await describeSpace(found.proposal.space)), sent: found.proposal.sent ?? null })
@@ -36,13 +38,13 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
-  let body: { session?: string; proposal?: string; text?: string } = {}
+  let body: { session?: string; chat?: string; proposal?: string; text?: string } = {}
   try {
     body = await req.json()
   } catch {
     return NextResponse.json({ error: 'invalid json' }, { status: 400 })
   }
-  const found = lookup(body.session ?? null, body.proposal ?? null)
+  const found = lookup(body.session ?? null, body.chat ?? null, body.proposal ?? null)
   if (found.error) return found.error
   try {
     if (!found.proposal.sent && !(await describeSpace(found.proposal.space)).sendable) {
@@ -54,9 +56,9 @@ export async function POST(req: Request) {
     // Loom, 2026-10-28: "the message sent to Nicole already sent but you still draft a message to send Nicole").
     if (first) {
       const at = new Date(sent.createTime).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
-      found.brain.chat.notes = [...(found.brain.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
+      found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
     }
-    saveChat(found.brain.chat) // the live chat, so the brain's next save keeps the sent mark
+    saveChat(found.chat)
     return NextResponse.json({ sent })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })
