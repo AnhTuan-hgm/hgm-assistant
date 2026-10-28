@@ -14,8 +14,9 @@ import { report } from './reports.mjs'
  */
 const file = () => process.env.EMMA_FILE ?? path.join(os.homedir(), '.hgm-screen', 'emma.json')
 const CHECK_MS = 5 * 60_000
-// ponytail: one Emma run per 15 minutes at most, however busy Chat is; a run is a whole brain turn of reading.
-const GAP_MS = 15 * 60_000
+// ponytail: one Emma run per 5 minutes at most, however busy Chat is; a run is a whole brain turn of reading (AnhTuan's
+// Loom, 2026-10-28: "Emma, you should refresh every 5 minutes"; it was 15).
+const GAP_MS = 5 * 60_000
 const RECENT_MS = 3 * 24 * 3600_000
 const OWNERS = ['AnhTuan', 'Lucas', 'Leo', 'team']
 
@@ -121,7 +122,7 @@ function read(spaces, seen) {
 
 /**
  * One look, called every loop tick (lib/loop.mjs) and by Check now (`force`). Throttled to every 5 minutes; reads only
- * when a client or team space moved since her last read, and not within 15 minutes of it. Returns what it did.
+ * when a client or team space moved since her last read, and not within 5 minutes of it. Returns what it did.
  */
 export async function watchEmma({ force = false, now = Date.now() } = {}) {
   const state = g.__hgmEmma
