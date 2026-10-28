@@ -20,3 +20,11 @@ test('inlineParts reads a heading as bold, keeps an unclosed ** as typed, and ma
   assert.deepEqual(inlineParts('## Today\n**Half'), [{ kind: 'bold', text: 'Today' }, { kind: 'text', text: '\n**Half' }])
   assert.deepEqual(inlineParts('[x](javascript:alert(1))'), [{ kind: 'text', text: '[x](javascript:alert(1))' }])
 })
+
+test('inlineParts marks ==highlight==, without bold inside it, and leaves a lone == as text', () => {
+  assert.deepEqual(inlineParts('Merge ==**PR #6** today== please, a == b'), [
+    { kind: 'text', text: 'Merge ' },
+    { kind: 'mark', text: 'PR #6 today' },
+    { kind: 'text', text: ' please, a == b' },
+  ])
+})

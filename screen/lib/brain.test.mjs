@@ -923,3 +923,32 @@ test('mid-reply is not for the daily loop, a message with a video, or a claude t
   old.ask('hi')
   assert.throws(() => old.ask('again'), /busy/)
 })
+
+test("a fix job's working notes are marked off from its summary, so the page can fold them", async (t) => {
+  const bin = path.join(dir, 'fake-fix-steps')
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const delta = (t) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval(() => {}, 1000) } else {
+  process.stdin.setEncoding('utf8').once('data', () => {
+    delta('Checking git state now.')
+    delta('\\n\\n')
+    delta('**PR #9 open.** The zoom is gone.')
+    out({ type: 'result', subtype: 'success', result: '**PR #9 open.** The zoom is gone.', session_id: 'job' })
+  })
+  process.stdin.on('end', () => process.exit(0))
+}
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  brain.runFix({ id: 'f2', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' })
+  const end = await done
+  const turn = getChat(chat.id).turns.at(-1)
+  assert.equal(turn.text.slice(turn.steps), '**PR #9 open.** The zoom is gone.')
+  assert.equal(turn.text.slice(0, turn.steps).trim(), '**Leo:** Checking git state now.')
+  assert.equal(end.steps, turn.steps)
+})

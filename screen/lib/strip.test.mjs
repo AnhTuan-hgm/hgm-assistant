@@ -98,3 +98,7 @@ test('splitFences: a whole fence is "code omitted.", an open one waits with what
   })
   assert.deepEqual(splitFences('Run this:\n```sql\nselect a. b'), { ready: 'Run this:\n', held: '```sql\nselect a. b' })
 })
+
+test('stripInline: a ==highlight== is said without its marks', () => {
+  assert.equal(stripInline('Merge ==PR #6== today.'), 'Merge PR 6 today.')
+})
