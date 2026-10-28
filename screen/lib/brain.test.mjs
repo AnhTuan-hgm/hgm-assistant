@@ -548,6 +548,10 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Leo:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
   assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Leo:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
   assert.equal(brain.busy, false)
+  // the page opens a bubble for the job, and the chat's agent hears of his Run and the job's result with its next turn
+  assert.equal(events[0].type, 'job_start')
+  assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Leo is making it\.$/)
+  assert.equal(chat.notes[1], "Leo's code change job finished: PR #9 open")
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
