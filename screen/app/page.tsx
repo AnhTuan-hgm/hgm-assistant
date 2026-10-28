@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
-import { Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
+import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
@@ -9,6 +9,7 @@ import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
 import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
+import { quietPhase } from '@/lib/quiet.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { fromRow, inTab, toRow } from '@/lib/frame'
@@ -89,25 +90,63 @@ function Rich({ text }: { text: string }) {
 // A reply line that starts "Your turn:" is something only he can do, so it stands out (AnhTuan's Loom, 2026-10-28:
 // "if anything you need me to take action, please highlight it ... make it pretty good for a human being to read").
 const YOUR_TURN = /^\s*(?:[-*]\s+)?(?:\*\*)?your turn:(?:\*\*)?\s*/i
+const FENCE = /^\s*```/
 function Reply({ text }: { text: string }) {
   const lines = text.split('\n')
-  return lines.map((line, i) => {
+  const out = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    // a fenced block is code he pastes somewhere; one still streaming in (not closed yet) shows as text until it closes
+    const close = FENCE.test(line) ? lines.findIndex((l, j) => j > i && /^\s*```\s*$/.test(l)) : -1
+    if (close > i) {
+      out.push(<Code key={i} lang={line.trim().slice(3)} code={lines.slice(i + 1, close).join('\n')} />)
+      i = close
+      continue
+    }
     const m = YOUR_TURN.exec(line)
     const end = i < lines.length - 1 ? '\n' : ''
-    if (!m)
-      return (
+    out.push(
+      m ? (
+        <span key={i} className="my-1.5 block rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
+          <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">Your turn</span>
+          <Rich text={line.slice(m[0].length)} />
+        </span>
+      ) : (
         <span key={i}>
           <Rich text={line} />
           {end}
         </span>
-      )
-    return (
-      <span key={i} className="my-1.5 block rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
-        <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">Your turn</span>
-        <Rich text={line.slice(m[0].length)} />
-      </span>
+      ),
     )
-  })
+  }
+  return out
+}
+
+// Code, SQL or a command in a box with its own Copy, so the ``` lines never come along when he pastes it (AnhTuan's
+// Loom, 2026-10-28: "put a copy button or something like that, that I can copy and paste"). Spans: it sits in a <p>.
+function Code({ lang, code }: { lang: string; code: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <span className="my-1.5 block rounded-lg bg-tertiary">
+      <span className="flex items-center justify-between py-1 pr-1 pl-3 text-xs text-tertiary">
+        {lang || 'code'}
+        <button
+          type="button"
+          onClick={() =>
+            navigator.clipboard.writeText(code).then(() => {
+              setCopied(true)
+              setTimeout(() => setCopied(false), 1500)
+            })
+          }
+          className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-semibold text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+        >
+          {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy01 aria-hidden="true" className="size-3.5" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </span>
+      <code className="block px-3 pb-2.5 font-mono text-sm break-words whitespace-pre-wrap">{code}</code>
+    </span>
+  )
 }
 
 export default function Page() {
@@ -133,7 +172,7 @@ export default function Page() {
   const speaker = useRef<Speaker | null>(null)
   const recognizer = useRef<Recognizer | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
   const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
@@ -289,6 +328,9 @@ export default function Page() {
           } else if (ev.type === 'turn_start' && ev.text) {
             // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
             setBanner('')
+            // Nobody asked for it, so in the working day's quiet cycle (lib/quiet.mjs) the reply shows without being said;
+            // a line he sends meanwhile lifts this, as for a barge-in.
+            if (quietPhase(new Date())) muted.current = true
             setTurns((t) => [...t, { role: 'you', text: ev.text!, at: new Date().toISOString() }])
             setOpen(turnOpen, true)
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
@@ -702,7 +744,7 @@ export default function Page() {
         <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
         <div
           className={cx(
-            'flex h-14 items-center gap-1 rounded-xl bg-primary_hover px-2 focus-within:ring-2 focus-within:ring-brand',
+            'flex min-h-14 items-end gap-1 rounded-xl bg-primary_hover px-2 py-2 focus-within:ring-2 focus-within:ring-brand',
             dropping && 'ring-2 ring-brand',
           )}
         >
@@ -721,10 +763,18 @@ export default function Page() {
           >
             <Microphone01 aria-hidden="true" className="size-5" />
           </button>
-          <input
+          {/* Grows with what he types, up to about 8 lines, then scrolls (AnhTuan's Loom, 2026-10-28: "it's all run in
+              the one line, can we have the multiple line"). Enter sends; Shift+Enter starts a new line. */}
+          <textarea
             ref={inputRef}
+            rows={1}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }}
             onPaste={(e) => {
               const files = [...e.clipboardData.files] // a screenshot copied with Cmd+Ctrl+Shift+4, for one
               if (!files.length) return
@@ -733,7 +783,7 @@ export default function Page() {
             }}
             aria-label="Message"
             placeholder="Or type here and press enter"
-            className="h-full min-w-0 flex-1 bg-transparent px-1 text-md text-primary outline-hidden placeholder:text-tertiary"
+            className="field-sizing-content max-h-52 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-md text-primary outline-hidden placeholder:text-tertiary"
           />
           <button
             type="button"

@@ -16,11 +16,22 @@ export function stripListMarkers(buffer) {
 }
 
 /**
+ * Code he pastes is not something to hear (agents put it in fences for the Copy box, 2026-10-28). On the growing
+ * buffer, before takeSentences could cut a fence at a "." inside its code: a whole fence becomes "code omitted.",
+ * and from a fence still open on, the buffer waits until it closes.
+ * @param {string} buffer
+ * @returns {{ ready: string, held: string }} what can be split into sentences now, and what stays in the buffer
+ */
+export function splitFences(buffer) {
+  const done = buffer.replace(/```[\s\S]*?```/g, ' code omitted. ')
+  const open = done.indexOf('```')
+  return open < 0 ? { ready: done, held: '' } : { ready: done.slice(0, open), held: done.slice(open) }
+}
+
+/**
  * The rules of scripts/last-reply.py, so the screen and the Stop-hook voice sound alike: code fences become
  * "code omitted.", inline code goes, links keep their text, URLs become "link", markdown symbols turn into
- * spaces, whitespace collapses.
- * ponytail: works on one chunk, so a code fence that spans a sentence boundary leaks its code; hold the
- * buffer while a fence is open if the brain ever answers with code.
+ * spaces, whitespace collapses. A fence spanning chunks never gets here whole: splitFences takes it off the buffer.
  * @param {string} chunk
  * @returns {string}
  */

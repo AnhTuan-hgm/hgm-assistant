@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { voiceFor } from '@/lib/agents.mjs'
+import { pausedUntil } from '@/lib/pause.mjs'
 import { streamSpeech } from '@/lib/tts'
 
 export const runtime = 'nodejs'
@@ -20,5 +21,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'text must be 1 to 1000 characters' }, { status: 400 })
   }
   // An AI team agent speaks in their own voice (lib/agents.mjs voiceFor); any other chat in the screen's voice.
-  return streamSpeech(text.trim(), (typeof agent === 'string' && voiceFor(agent)) || undefined)
+  const voice = (typeof agent === 'string' && voiceFor(agent)) || undefined
+  // While the team is paused (lib/pause.mjs) no agent is heard: 204, and the page skips the sentence (lib/speaker.ts).
+  if (voice && pausedUntil()) return new Response(null, { status: 204 })
+  return streamSpeech(text.trim(), voice)
 }

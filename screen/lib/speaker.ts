@@ -1,6 +1,6 @@
 'use client'
 import { takeSentences } from './sentences.mjs'
-import { splitLong, stripInline, stripListMarkers } from './strip.mjs'
+import { splitFences, splitLong, stripInline, stripListMarkers } from './strip.mjs'
 
 // onSentence: the agent whose voice the sentence now playing is in ('' for the screen's own), for the AI page's pulse.
 type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void; onSentence?: (agent: string) => void }
@@ -52,9 +52,9 @@ export class Speaker {
   }
 
   push(text: string) {
-    this.buffer = stripListMarkers(this.buffer + text)
-    const { sentences, rest } = takeSentences(this.buffer)
-    this.buffer = rest
+    const { ready, held } = splitFences(stripListMarkers(this.buffer + text))
+    const { sentences, rest } = takeSentences(ready)
+    this.buffer = rest + held
     for (const s of sentences) this.say(s)
   }
 
@@ -102,8 +102,9 @@ export class Speaker {
     // The fetch starts as soon as one of the MAX_IN_FLIGHT slots is free (prefetch: the next sentences load while
     // this one plays); playback waits for its turn in the chain. A non-200, a network error and a body cut off
     // mid-read (the route times out after 20 s, even after a 200) all end in null, after one console.warn: the
-    // browser voice speaks it. A stop() abort is not a failure and stays silent.
-    const audio = new Promise<Blob | null>((resolve) => {
+    // browser voice speaks it. A stop() abort is not a failure and stays silent. A 204 is the team paused (app/api/tts):
+    // false, nothing said and nothing shown as speaking.
+    const audio = new Promise<Blob | null | false>((resolve) => {
       const start = () => {
         this.inFlight += 1
         fetch('/api/tts', {
@@ -112,9 +113,9 @@ export class Speaker {
           body: JSON.stringify({ text: sentence, ...(agent && { agent }) }),
           signal,
         })
-          .then((r) => {
+          .then<Blob | false>((r) => {
             if (!r.ok) throw new Error(`status ${r.status}`)
-            return r.blob()
+            return r.status === 204 ? false : r.blob()
           })
           .catch((e: Error) => {
             if (!signal.aborted) console.warn('[speaker] /api/tts failed, using the browser voice:', e.message)
@@ -142,6 +143,7 @@ export class Speaker {
         if (this.paused) await new Promise<void>((go) => this.resumers.push(go))
         if (signal.aborted) return
         try {
+          if (blob === false) return
           if (!this.playing) {
             this.playing = true
             this.opts.onStart()
@@ -151,9 +153,10 @@ export class Speaker {
           else await this.speakFallback(sentence, signal)
         } finally {
           if (!signal.aborted) {
-            // after stop() the counters were reset; this clip is not part of them
+            // after stop() the counters were reset; this clip is not part of them. onEnd also when nothing played (all
+            // skipped while paused), or a turn_end that came while they loaded would leave the page on "thinking".
             this.pending -= 1
-            if (this.pending <= 0 && this.playing) {
+            if (this.pending <= 0) {
               this.playing = false
               this.pending = 0
               this.opts.onEnd()

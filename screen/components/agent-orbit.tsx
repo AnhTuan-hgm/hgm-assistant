@@ -7,6 +7,7 @@ import { Face, useWide } from '@/components/team-orbit'
 import { AGENTS, emmaAsk, emmaKey, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { cueAt, cueText, quietPhase } from '@/lib/quiet.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -280,10 +281,27 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     } catch {}
     setSeen(next)
   }
-  // The dots and the team's latest reports, read again every 15 s while the page is open.
+  // Pause team (lib/pause.mjs): when the pause ends, '' while the team is at work; `now` moves the countdown on.
+  const [until, setUntil] = useState('')
+  const [now, setNow] = useState(Date.now)
+  const pausedTill = (u: string) => {
+    setNow(Date.now())
+    setUntil(u)
+  }
+  const left = until ? Date.parse(until) - now : 0
+  const paused = left > 0
+  useEffect(() => {
+    if (!until) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [until])
+  // The dots, the team's latest reports and the pause, read again every 15 s while the page is open; `clock` moves the
+  // quiet cycle's lines on (lib/quiet.mjs).
   const [reports, setReports] = useState<Report[]>([])
+  const [clock, setClock] = useState(Date.now)
   useEffect(() => {
     const load = () => {
+      setClock(Date.now())
       fetch('/api/agents/status')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setStatus(j.status))
@@ -291,6 +309,10 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       fetch('/api/agents/reports')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setReports(j.reports))
+        .catch(() => {})
+      fetch('/api/agents/pause')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && pausedTill(j.until))
         .catch(() => {})
     }
     load()
@@ -478,15 +500,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     if (channel) channel.onmessage = () => announce.current?.pause()
     return () => channel?.close()
   }, [])
-  useEffect(() => {
-    if (!head || !front || !quiet || spoken.current.has(head.id)) return
-    spoken.current.add(head.id)
-    const name = nameOf(head.agent)
-    fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: `${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`, agent: 'sophia' }),
-    })
+  const say = (text: string) =>
+    fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, agent: 'sophia' }) })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => {
         if (!b) return
@@ -497,7 +512,28 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         return audio.play()
       })
       .catch(() => {})
-  }, [head, front, quiet])
+  useEffect(() => {
+    if (!head || spoken.current.has(head.id)) return
+    // in the working day's quiet cycle (lib/quiet.mjs) the card waits on the page and she does not say it
+    if (quietPhase(new Date())) return void spoken.current.add(head.id)
+    if (!front || !quiet || paused) return
+    spoken.current.add(head.id)
+    const name = nameOf(head.agent)
+    say(`${name} just finished: ${short(head.asked)}. Want to hear from ${name}?`)
+  }, [head, front, quiet, paused])
+  // The quiet cycle's own lines, the only ones she says unasked in the working day (lib/quiet.mjs): "Break." as a break
+  // starts, and "Back to work" as focus starts with the three oldest cards waiting for his Run or Send (lib/todo.mjs);
+  // the rest stay on his to-do. Once each, on the same terms as her card.
+  useEffect(() => {
+    const cue = cueAt(new Date(clock))
+    if (!cue || !front || !quiet || paused || spoken.current.has(cue.key)) return
+    spoken.current.add(cue.key)
+    if (cue.kind === 'break') return void say(cueText('break'))
+    fetch('/api/todo')
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((j: { items: { card?: boolean; name: string; text: string; at: string }[] }) => say(cueText('back', j.items.filter((i) => i.card))))
+      .catch(() => {})
+  }, [clock, front, quiet, paused])
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
   // his own photo still shows the whole team.
@@ -543,6 +579,18 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   const speaking = voice.status === 'speaking' && !voice.paused
+  /** His Pause team 1 hr, or Resume. A pause also holds the voice speaking now: the open chat's reply and Sophia's card. */
+  const pauseTeam = (on: boolean) =>
+    fetch('/api/agents/pause', { method: on ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j) return
+        pausedTill(j.until)
+        if (!on) return
+        announce.current?.pause()
+        if (speaking) frameRef.current?.contentWindow?.postMessage({ type: 'hgm-play' } satisfies ToTab, window.location.origin)
+      })
+      .catch(() => {})
   // Whose face pulses: the agent whose voice the open chat is speaking in (a teammate's handoff answer speaks in theirs),
   // or Sophia saying her card.
   const speakingId = announcing ? 'sophia' : speaking && open && wide ? voice.agent || open.id : ''
@@ -661,6 +709,22 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
               ))}
             </ul>
           )}
+        </div>
+        {/* Pause team (lib/pause.mjs): an hour with no turns of their own and no voices, counting down; Resume ends it. */}
+        <div className={cx('mx-auto mb-4 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1', !side && 'max-w-140')}>
+          {paused && (
+            <span className="text-sm text-secondary">
+              Team paused · <span className="tabular-nums">{Math.floor(left / 60_000)}:{String(Math.floor(left / 1000) % 60).padStart(2, '0')}</span> left
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => pauseTeam(!paused)}
+            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+          >
+            {paused ? <PlayCircle aria-hidden="true" className="size-4" /> : <PauseCircle aria-hidden="true" className="size-4" />}
+            {paused ? 'Resume' : 'Pause team 1 hr'}
+          </button>
         </div>
         {head && (
           <div role="status" className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
