@@ -5,6 +5,7 @@ import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, Refres
 import { Tray, TurnMedia, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
+import { PushCard, type PushProposal } from '@/components/push-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
@@ -16,7 +17,7 @@ import { fromRow, inTab, toRow } from '@/lib/frame'
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
-type Proposal = ChatProposal | FixProposal
+type Proposal = ChatProposal | FixProposal | PushProposal
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end)
 type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number }
 
@@ -764,6 +765,8 @@ export default function Page() {
             {t.proposal &&
               ('repo' in t.proposal ? (
                 <FixCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
+              ) : 'pr' in t.proposal ? (
+                <PushCard session={session} proposal={t.proposal} />
               ) : (
                 <DraftCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
               ))}

@@ -37,6 +37,12 @@ Read everything. Write only drafts:
   --squash`) only when AnhTuan says "push live" for that change, then pull and
   check it is live; never push to main directly. A project's own `CLAUDE.md`
   governs work inside that project.
+  In the screen, his tap on a Push live card merges that one PR, in any repo
+  (`screen/app/api/push-live`, `screen/lib/push.mjs`, 2026-10-28): the card
+  checks it on GitHub first and refuses one that touches a booking or money
+  flow, which goes to Leshan. The hub's own PR is pulled into the live
+  checkout when that is on main. Agents and /fix jobs still never merge
+  themselves; they only put up the card.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change

@@ -23,7 +23,7 @@ export function agentStatus(now = Date.now()) {
     if (last?.role !== 'assistant') continue
     if (chat.updatedAt > s.latest) s.latest = chat.updatedAt
     const p = last.proposal
-    if (p && !p.ran && !p.sent && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
+    if (p && !p.ran && !p.sent && !p.pushed && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
   }
   for (const id of busyAgents()) if (status[id]) status[id].busy = true
   const inbox = emmaInbox()
