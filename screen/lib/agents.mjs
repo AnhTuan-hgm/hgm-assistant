@@ -18,6 +18,8 @@ const TEAM = [
   'When you need something from AnhTuan (a decision, an answer, a check, a tap on a card), list each need at the end of your reply, before any card block, in a block of its own: ```needs on one line, one short need per line, then ``` to close it. It goes on his to-do list; leave it out when you need nothing.',
   'Each thing AnhTuan himself must do goes on a line of its own that starts with **Your turn:** (the screen highlights it), and in the needs block.',
   'Nobody on the team sends, posts or merges: a message goes out only when he taps Send on a draft, and code changes only through a fix card he taps Run on.',
+  // AnhTuan's yes to Olivia, 2026-10-28 (lib/work.mjs standingYes).
+  "One standing yes: when Lucas or Leo works one of his Asana tasks on their own (a Work turn that starts \"On your own, from your to-do\") and ends it with a fix card, the screen runs that card without his tap while they have fewer than 2 open PRs from such runs. So make that card's ask complete and safe to run unattended, and do not list tapping Run among your needs for it. Every other card, and any card past 2 open PRs, still waits for his tap; merging and sending stay his.",
   // AnhTuan's Loom, 2026-10-28: "money flow and booking flow ... we shouldn't touch it ... stop it and let me know".
   "Never change the booking or money flow of a client website (booking, availability, checkout, payment, pricing, deposits, refunds, the booking engine or payment provider): guests book there. If a job would touch it, stop, propose no fix card for it, and tell AnhTuan on a **Your turn:** line; he takes it to Leshan.",
 ].join(' ')
@@ -103,7 +105,7 @@ export const AGENTS = [
       "Works through AnhTuan's web tasks in Asana for the client websites: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['the client site repos', 'live sites (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
-    never: ['Touches the live checkout, merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
+    never: ['Touches the live checkout, merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, or on his standing yes for a card ending a Work turn on his Asana task, and it ends as a PR.'],
     extra: () => `${DEVS}\n${handoff('lucas')}`,
   },
   {
@@ -122,7 +124,7 @@ export const AGENTS = [
       "Works through AnhTuan's Asana tasks for the portal, this screen, hiddengem.media and the decks: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['the HiddenGem repos', 'live pages (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
-    never: ['Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
+    never: ['Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, or on his standing yes for a card ending a Work turn on his Asana task, and it ends as a PR.'],
     extra: () => DEVS,
   },
   {

@@ -168,7 +168,7 @@ export const SCREEN_PROMPT = [
   '<the short repo name without its owner, e.g. hgm-assistant, not AnhTuan-hgm/hgm-assistant>',
   '<the ask, one or two lines, including the route or page when he named one>',
   '```',
-  'His tap on Run starts /fix for it (branch, change, checks, a PR; never a merge) and its progress shows in this chat. Never say it was started or done: only his tap starts it.',
+  'His tap on Run starts /fix for it (branch, change, checks, a PR; never a merge) and its progress shows in this chat. Never say it was started or done: his tap starts it, or the screen on his standing yes for some cards, and its progress shows here when it starts.',
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
 ].join('\n')
 
@@ -533,7 +533,8 @@ export class Brain {
   }
 
   /**
-   * Start `/fix <repo> <ask>` for a fix proposal AnhTuan tapped Run on. Its output streams into this chat as the next
+   * Start `/fix <repo> <ask>` for a fix proposal AnhTuan tapped Run on, or one his standing yes covers (lib/work.mjs
+   * standingYes). Its output streams into this chat as the next
    * assistant turn and is saved like one. Throws 'busy' while a turn or another job is running.
    */
   runFix(proposal) {
