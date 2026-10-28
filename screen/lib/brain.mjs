@@ -4,13 +4,13 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { agentOf, agentPrompt, canDirect } from './agents.mjs'
+import { REFRESH_ASK, agentOf, agentPrompt, canDirect } from './agents.mjs'
 import { newChatId, saveChat, titleFor } from './chats.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
 import { extractProposal, takeNeeds, visibleText } from './proposal.mjs'
-import { report, reportLine, takeReports } from './reports.mjs'
+import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -492,7 +492,9 @@ export class Brain {
     this.busy = true
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
-    const said = withNotes(this.#news(), text) // the chat keeps his words; claude also gets the team's answers and reports
+    // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
+    const work = text === REFRESH_ASK ? recentReports(30).filter((r) => r.agent === 'leo' || r.agent === 'lucas').slice(0, 8).map(reportLine) : []
+    const said = withNotes([...this.#news(), ...work], text)
     if (this.chat) {
       delete this.chat.notes
       this.chat.turns.push({ role: 'you', text, ...(media.length && { media }) })

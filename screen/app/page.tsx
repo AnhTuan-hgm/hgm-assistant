@@ -1,14 +1,14 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
-import { Microphone01, Paperclip, PauseCircle, PlayCircle } from '@untitledui/icons'
+import { Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
-import { AGENTS } from '@/lib/agents.mjs'
+import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { fromRow, inTab, toRow } from '@/lib/frame'
@@ -596,18 +596,34 @@ export default function Page() {
               </p>
             )}
             {t.role === 'assistant' && t.text && (
-              <button
-                type="button"
-                onClick={() => playTurn(i, t.text)}
-                className="mt-1 flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
-              >
-                {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
-                  <PauseCircle aria-hidden="true" className="size-4" />
-                ) : (
-                  <PlayCircle aria-hidden="true" className="size-4" />
+              <div className="mt-1 flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => playTurn(i, t.text)}
+                  className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+                >
+                  {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
+                    <PauseCircle aria-hidden="true" className="size-4" />
+                  ) : (
+                    <PlayCircle aria-hidden="true" className="size-4" />
+                  )}
+                  {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
+                </button>
+                {/* The last reply can go stale: he may have answered those people himself, or Leo or Lucas finished
+                    the job (AnhTuan's Loom, 2026-10-28). Refresh asks the agent to check and say what changed. */}
+                {i === lastIndex && (
+                  <button
+                    type="button"
+                    disabled={status === 'thinking'}
+                    onClick={() => send(REFRESH_ASK)}
+                    title="Check whether this reply is still right"
+                    className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-tertiary"
+                  >
+                    <RefreshCw01 aria-hidden="true" className="size-4" />
+                    Refresh
+                  </button>
                 )}
-                {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
-              </button>
+              </div>
             )}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
             {t.proposal && ('repo' in t.proposal ? <FixCard session={session} proposal={t.proposal} /> : <DraftCard session={session} proposal={t.proposal} />)}

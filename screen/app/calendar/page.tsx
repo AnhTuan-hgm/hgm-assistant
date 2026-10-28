@@ -10,13 +10,14 @@ export const dynamic = 'force-dynamic' // the owner's address comes from the env
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const owner = process.env.SCREEN_OWNER_EMAIL ?? ''
-  // `?mode=day`: today only, for his to-do's side panel (app/todo), where a week has no room.
+  // `?mode=schedule`: Google's Schedule view, the days ahead as a list, for his to-do's side panel (app/todo), where a
+  // week has no room (AnhTuan's Loom, 2026-10-28: "I like schedule view").
   const { mode } = await searchParams
   const embed = new URL('https://calendar.google.com/calendar/embed')
   embed.search = new URLSearchParams({
     src: owner,
     ctz: 'America/Toronto',
-    mode: mode === 'day' ? 'DAY' : 'WEEK',
+    mode: mode === 'schedule' ? 'AGENDA' : 'WEEK',
     showTitle: '0',
     showPrint: '0',
     showCalendars: '0',

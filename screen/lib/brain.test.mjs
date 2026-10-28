@@ -691,6 +691,30 @@ test('a teammate finishing a job in their own chat reports to Sophia, who gets i
   assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'a report reaches her once')
 })
 
+test("Refresh under a reply comes with Leo's and Lucas's latest reports, every time; other lines do not", async (t) => {
+  const mod = await load(echo)
+  const { getChat } = await import('./chats.mjs')
+  const { REFRESH_ASK } = await import('./agents.mjs')
+  const leo = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'leo' }) })
+  t.after(() => leo.close())
+  const done = until(leo, 'turn_end')
+  leo.ask('Ship the portal emails')
+  await done
+  const chat = freshChat({ agent: 'emma' })
+  const emma = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => emma.close())
+  for (const n of [1, 2]) {
+    const heard = until(emma, 'turn_end')
+    emma.ask(REFRESH_ASK)
+    await heard
+    assert.match(getChat(chat.id).turns.at(-1).text, /^\[Reports from your team since your last reply\]\n(.|\n)*Leo \(.+\), on "Ship the portal emails"/, `refresh ${n}`)
+  }
+  const plain = until(emma, 'turn_end')
+  emma.ask('Thanks')
+  await plain
+  assert.equal(getChat(chat.id).turns.at(-1).text, 'Thanks')
+})
+
 test('a new chat started in a group joins it when first saved, with no page needed, and a live one can be found again', async (t) => {
   const mod = await load(ok)
   const groupsFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-groups-')), 'groups.json')
