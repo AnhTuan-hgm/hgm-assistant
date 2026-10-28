@@ -4,6 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
+import { emmaKey } from './agents.mjs'
+import { dismissedKeys, handled } from './dismissed.mjs'
 import { report } from './reports.mjs'
 
 /**
@@ -21,7 +23,7 @@ const RECENT_MS = 3 * 24 * 3600_000
 const OWNERS = ['AnhTuan', 'Lucas', 'Leo', 'team']
 
 /** What she is asked to read, the client spaces apart from the team ones. */
-export function watchPrompt(spaces) {
+export function watchPrompt(spaces, done = []) {
   const list = (kind) => spaces.filter((s) => s.kind === kind).map((s) => (s.label ? `${s.name} (${s.label})` : s.name)).join(', ') || 'none'
   return [
     'Check these Google Chat spaces for anything from the last 3 days that still needs AnhTuan or the HiddenGem team:',
@@ -29,6 +31,8 @@ export function watchPrompt(spaces) {
     `Client spaces: ${list('client')}.`,
     `Team spaces and direct messages: ${list('team')}.`,
     'Read each with mcp__google-chat__get_messages. Leave out what was answered, done, or only a thanks, and anything about CoHost or Myrinn (not his).',
+    // what he put away on a to-do (lib/dismissed.mjs): he handled it or it does not matter
+    ...(done.length ? [`He already handled these; leave them out unless something new came after: ${done.map((d) => `"${d}"`).join('; ')}.`] : []),
     'Answer with only a JSON array, the newest first, [] when nothing waits:',
     '[{"space": "spaces/...", "where": "the client or space name", "from": "who wrote", "when": "the ISO time of their message", "what": "what they need, one sentence", "next": "the next step, one short sentence", "owner": "AnhTuan, Lucas, Leo or team"}]',
   ].join(' ')
@@ -86,7 +90,7 @@ function read(spaces, seen) {
     const env = { ...process.env, VOICE: 'off' }
     delete env.CLAUDECODE
     delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, askOnceArgs('emma', watchPrompt(spaces)), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, askOnceArgs('emma', watchPrompt(spaces, handled('emma:'))), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
     job.stderr.setEncoding('utf8').on('data', (d) => console.error('[emma]', String(d).trim()))
@@ -150,5 +154,7 @@ export async function watchEmma({ force = false, now = Date.now() } = {}) {
 /** Her to-do for the page: the kept list, when she last read, and whether she is reading now. */
 export function emmaInbox() {
   const kept = readKept()
-  return { items: kept?.items ?? [], checked: kept?.checked ?? null, working: Boolean(g.__hgmEmma.running), error: g.__hgmEmma.error }
+  const gone = dismissedKeys() // what he put away stays away until she lists something new
+  const items = (kept?.items ?? []).filter((i) => !gone.has(emmaKey(i)))
+  return { items, checked: kept?.checked ?? null, working: Boolean(g.__hgmEmma.running), error: g.__hgmEmma.error }
 }

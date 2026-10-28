@@ -1,10 +1,11 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { agentOf, devFor, emmaAsk, taskAsk, taskOwner } from './agents.mjs'
+import { agentOf, devFor, emmaAsk, emmaKey, taskAsk, taskOwner } from './agents.mjs'
 import { groupTasks, myTasks, torontoDay } from './asana.mjs'
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
+import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
 
@@ -37,12 +38,12 @@ function save(state) {
 }
 
 /** The next item on an agent's own list not tried in the last week, and what they are asked; null when none. */
-export function pickWork(agent, { tasks = [], inbox = [], tried = {}, now = Date.now() }) {
-  const fresh = (key) => !tried[key] || now - Date.parse(tried[key]) >= AGAIN_MS
+export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new Set(), now = Date.now() }) {
+  // not tried this week, and not put away by him (lib/dismissed.mjs)
+  const fresh = (key) => !gone.has(key) && (!tried[key] || now - Date.parse(tried[key]) >= AGAIN_MS)
   if (agent === 'emma') {
-    const keyOf = (i) => `emma:${i.space}:${i.what.slice(0, 80)}`
-    const item = inbox.find((i) => i.owner !== 'team' && fresh(keyOf(i)))
-    return item ? { key: keyOf(item), ask: emmaAsk(item) } : null
+    const item = inbox.find((i) => i.owner !== 'team' && fresh(emmaKey(i)))
+    return item ? { key: emmaKey(item), ask: emmaAsk(item) } : null
   }
   const task = tasks.find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
   return task ? { key: `asana:${task.gid}`, ask: taskAsk(task) } : null
@@ -74,11 +75,11 @@ export function agentJobs(agent, now = Date.now()) {
       handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: `Code change in ${p.repo}`, sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id })
     }
   }
-  for (const [n, x] of emmaInbox().items.entries()) {
+  for (const x of emmaInbox().items) {
     if (x.owner !== name) continue
     const sub = `${x.what}${x.next ? ` Next: ${x.next}` : ''}`
     const ask = `Emma flagged this for you: ${x.from || 'someone'} in ${x.where || x.space} (${x.space}): ${sub} Read it and work it: find the code it touches and say what you would change; if it is a code change, propose it as a fix card.`
-    handed.push({ key: `emma-${n}`, kind: 'emma', title: [x.from, x.where].filter(Boolean).join(' · ') || 'From Emma', sub, at: x.when, from: 'Emma', ask })
+    handed.push({ key: emmaKey(x), kind: 'emma', title: [x.from, x.where].filter(Boolean).join(' · ') || 'From Emma', sub, at: x.when, from: 'Emma', ask })
   }
   const state = read()
   const worked = Object.fromEntries(
@@ -86,7 +87,12 @@ export function agentJobs(agent, now = Date.now()) {
       .filter(([key]) => key.startsWith('asana:'))
       .map(([key, at]) => [key.slice(6), at]),
   )
-  return { handed: handed.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')), worked, workChat: state.chats?.[agent] ?? '' }
+  const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
+  return {
+    handed: handed.filter((h) => !gone.has(h.key)).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')),
+    worked,
+    workChat: state.chats?.[agent] ?? '',
+  }
 }
 
 /** An agent's Work chat: the live brain when a page has it open, else the saved chat resumed, else a new one. */
@@ -117,8 +123,9 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
     }
   }
   inbox ??= emmaInbox().items
+  const gone = dismissedKeys()
   for (const agent of WORKERS) {
-    const job = pickWork(agent, { tasks, inbox, tried: state.tried, now })
+    const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, now })
     if (!job) continue
     const brain = brainFor(agent, state)
     if (brain.busy) {
