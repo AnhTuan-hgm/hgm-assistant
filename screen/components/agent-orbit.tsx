@@ -336,6 +336,16 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   /** Their chat, the one open here last or the latest saved, or a new one with `fresh`. */
   const choose = (a: Agent, fresh = false) => {
+    const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
+    // A click on the agent already open while their chat speaks, on their latest chat, or on whoever is speaking keeps
+    // that chat and its voice going (AnhTuan's Loom, 2026-10-28: "I hear Leo say something but when I click on it, it's
+    // just open. Can Leo just keep saying?"); a reload would cut the voice. A double-click's first click keeps it too.
+    const talking = voice.status === 'speaking' && !voice.paused
+    const voiceOf = talking ? voice.agent || pick : '' // a teammate's answer in Sophia's chat speaks in their voice
+    if (!fresh && frame.src && ((pick === a.id && (talking || frame.chat === last)) || voiceOf === a.id)) {
+      markSeen(a.id)
+      return
+    }
     if (pick !== a.id) {
       loadTodo(a.id)
       const before = readSeen()[a.id] ?? '' // read before markSeen below: what came after it is New
@@ -343,9 +353,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     }
     setPick(a.id)
     markSeen(a.id)
-    const last = fresh ? '' : (kept.current[a.id] ?? chatsOf(a, chats)[0]?.id ?? '')
     if (fresh) delete kept.current[a.id]
-    if (last && pick === a.id && frame.chat === last) return // already open: a double-click's first click keeps it
     show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
   }
   // A double-click on an agent talks to them: their chat listens as if he tapped its mic, and a click on them sends
