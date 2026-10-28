@@ -28,7 +28,7 @@ function Line({ i }: { i: Item }) {
 // The panel's two tabs when no line is open (AnhTuan's Loom, 2026-10-28): his day in Google Calendar, and his Asana
 // work for today with its filters. Each is the screen's own page in a frame, which shows only its content (lib/frame.ts).
 const TABS = [
-  { id: 'calendar', label: 'Calendar', src: '/calendar?mode=day' },
+  { id: 'calendar', label: 'Calendar', src: '/calendar?mode=schedule' },
   { id: 'asana', label: 'Asana', src: '/asana?view=today' },
 ] as const
 
