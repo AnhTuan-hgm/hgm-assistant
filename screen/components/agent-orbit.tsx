@@ -29,6 +29,17 @@ function Mark({ agent, className }: { agent: Agent; className: string }) {
   )
 }
 
+/** A line between two places on the chart, with a dot where it meets each (AnhTuan's Loom: "like a dot"). */
+function Link({ className }: { className: string }) {
+  const dot = 'absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-white/40'
+  return (
+    <span aria-hidden="true" className={cx('relative w-px shrink-0 bg-white/20', className)}>
+      <span className={cx(dot, '-top-[3px]')} />
+      <span className={cx(dot, '-bottom-[3px]')} />
+    </span>
+  )
+}
+
 /** The agent's job description (lib/agents.mjs), folded: the same lines the agent is told. */
 function Job({ agent, className }: { agent: Agent; className?: string }) {
   return (
@@ -267,8 +278,27 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [])
 
   const speaking = voice.status === 'speaking' && !voice.paused
-  const side = open && wide // the orbit is small, with the agent's work under it and their chat beside it
+  const side = open && wide // the chart is small, with the agent's work under it and their chat beside it
   const items = todo?.id === pick ? todo : null
+  const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
+  /** One agent on the chart: their mark, name and, when there is room, their role. */
+  const seat = (a: Agent) => (
+    <button
+      type="button"
+      onClick={() => go(a)}
+      aria-pressed={pick === a.id}
+      aria-label={`${a.name}, ${a.role}`}
+      className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+    >
+      <Mark
+        agent={a}
+        className={cx('ring-3 transition-all duration-200 ease-out', side ? 'size-10' : 'size-14 sm:size-16', pick === a.id ? 'ring-brand' : 'ring-transparent')}
+      />
+      <span className="text-sm font-semibold text-primary">{a.name}</span>
+      {/* the small chart, or a phone's, has no room for the roles; the lists have them */}
+      {!side && <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>}
+    </button>
+  )
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
@@ -276,47 +306,37 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         aria-label="AI team"
         className={cx('shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
       >
-        {/* my-8: a seat is centred on its circle's spot, and its name and role hang below it, so the top one reaches past the box */}
-        <div className={cx('relative mx-auto my-8 aspect-square w-full shrink-0 transition-[max-width] duration-300', side ? 'max-w-72' : 'max-w-140')}>
+        {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
+            the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it. */}
+        <div className={cx('mx-auto flex w-full shrink-0 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
+          {seat(byId.olivia)}
+          <Link className={side ? 'h-4' : 'h-6'} />
           <button
             type="button"
             onClick={() => setPick(null)}
             aria-label="You: the whole team"
-            className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-2 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+            className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
           >
             <Face
               src={me?.avatar ?? null}
               name={me?.name ?? 'AnhTuan'}
-              className={cx('text-2xl ring-4', side ? 'size-14' : 'size-20 sm:size-24', pick ? 'ring-transparent' : 'ring-brand')}
+              className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick ? 'ring-transparent' : 'ring-brand')}
             />
             <span className="text-sm font-semibold text-primary">You</span>
           </button>
-          {AGENTS.map((a, i) => {
-            const angle = (i / AGENTS.length) * 2 * Math.PI - Math.PI / 2
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => go(a)}
-                aria-pressed={pick === a.id}
-                aria-label={`${a.name}, ${a.role}`}
-                style={{ left: `${50 + 40 * Math.cos(angle)}%`, top: `${50 + 40 * Math.sin(angle)}%` }}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
-              >
-                <Mark
-                  agent={a}
-                  className={cx(
-                    'ring-3 transition-all duration-200 ease-out',
-                    side ? 'size-11' : 'size-14 sm:size-18',
-                    pick === a.id ? 'ring-brand' : 'ring-transparent',
-                  )}
-                />
-                <span className="text-sm font-semibold text-primary">{a.name}</span>
-                {/* a phone's orbit, or the small one, has no room for the roles; the lists have them */}
-                {!side && <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>}
-              </button>
-            )
-          })}
+          <Link className={side ? 'h-4' : 'h-6'} />
+          {seat(byId.sophia)}
+          <Link className={side ? 'h-4' : 'h-6'} />
+          <div className="relative grid w-full grid-cols-3">
+            {/* the bar from the first one's centre to the last one's */}
+            <span aria-hidden="true" className="absolute top-0 right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20" />
+            {(['emma', 'leo', 'lucas'] as const).map((id) => (
+              <div key={id} className="flex flex-col items-center">
+                <Link className={id === 'lucas' ? (side ? 'h-7' : 'h-12') : side ? 'h-4' : 'h-6'} />
+                {seat(byId[id])}
+              </div>
+            ))}
+          </div>
         </div>
         {side && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
