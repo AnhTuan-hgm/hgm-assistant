@@ -956,3 +956,32 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
   assert.equal(turn.text.slice(0, turn.steps).trim(), '**Leo:** Checking git state now.')
   assert.equal(end.steps, turn.steps)
 })
+
+test("a fix job that ends with a push-live block still folds its notes, and leaves a Push live card", async (t) => {
+  const bin = path.join(dir, 'fake-fix-push')
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const delta = (t) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval(() => {}, 1000) } else {
+  process.stdin.setEncoding('utf8').once('data', () => {
+    const last = '**PR #9 open.**\\n\\\`\\\`\\\`push-live\\nhttps://github.com/a/b/pull/9\\nDrop the zoom\\n\\\`\\\`\\\`'
+    delta('Checking git.')
+    delta('\\n\\n')
+    delta(last)
+    out({ type: 'result', subtype: 'success', result: last, session_id: 'job' })
+  })
+  process.stdin.on('end', () => process.exit(0))
+}
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  brain.runFix({ id: 'f3', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' })
+  await done
+  const turn = getChat(chat.id).turns.at(-1)
+  assert.equal(turn.text.slice(turn.steps), '**PR #9 open.**')
+  assert.deepEqual({ ...turn.proposal, id: 'x' }, { id: 'x', kind: 'push', pr: 'https://github.com/a/b/pull/9', title: 'Drop the zoom' })
+})

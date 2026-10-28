@@ -6,6 +6,7 @@ import { Mark } from '@/components/agent-orbit'
 import { DaySummary } from '@/components/day-summary'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
+import { PushCard, type PushProposal } from '@/components/push-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
@@ -14,7 +15,7 @@ import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
 
 // `proposal`: a card waiting for his Run or Send, shown under its line (lib/todo.mjs)
-type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal }
+type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal }
 // Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first.
 type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
 
@@ -193,6 +194,8 @@ export default function TodoPage() {
           <div key={`${i.key}-card`} className="pr-3 pb-3 pl-14">
             {'kind' in i.proposal && i.proposal.kind === 'fix' ? (
               <FixCard session="" chat={i.chat} proposal={i.proposal} />
+            ) : 'pr' in i.proposal ? (
+              <PushCard session="" chat={i.chat} proposal={i.proposal} />
             ) : (
               <DraftCard session="" chat={i.chat} proposal={i.proposal as ChatProposal} />
             )}

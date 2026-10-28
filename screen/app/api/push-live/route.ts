@@ -1,0 +1,53 @@
+import { NextResponse } from 'next/server'
+import { brainForChat, getBrain } from '@/lib/brain.mjs'
+import { getChat, saveChat } from '@/lib/chats.mjs'
+import { rejectForeign } from '@/lib/guard.mjs'
+import { findProposal } from '@/lib/proposal.mjs'
+import { prInfo, pushLive } from '@/lib/push.mjs'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+// The only way a merge happens from the screen: AnhTuan's tap on a Push live card (lib/push.mjs). The PR always comes
+// from the card the brain stored on the turn, never from the request. `session` is the chat page's, `chat` My to-do's.
+function lookup(session: string | null, chatId: string | null, id: string | null) {
+  const chat = session ? getBrain(session)?.chat : chatId ? (brainForChat(chatId)?.chat ?? getChat(chatId)) : null
+  if (!chat) return { error: NextResponse.json({ error: 'This screen session ended. Reload the page.' }, { status: 404 }) }
+  const proposal = findProposal(chat, id)
+  if (proposal?.kind !== 'push') return { error: NextResponse.json({ error: 'That card was not found.' }, { status: 404 }) }
+  return { chat, proposal }
+}
+
+/** The PR as GitHub has it now: title, state, and where it touches a booking or money flow. */
+export async function GET(req: Request) {
+  const denied = await rejectForeign(req)
+  if (denied) return denied
+  const q = new URL(req.url).searchParams
+  const found = lookup(q.get('session'), q.get('chat'), q.get('proposal'))
+  if (found.error) return found.error
+  try {
+    return NextResponse.json({ ...(await prInfo(found.proposal.pr)), pushed: found.proposal.pushed ?? null })
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 424 })
+  }
+}
+
+export async function POST(req: Request) {
+  const denied = await rejectForeign(req)
+  if (denied) return denied
+  const body = (await req.json().catch(() => ({}))) as { session?: string; chat?: string; proposal?: string }
+  const found = lookup(body.session ?? null, body.chat ?? null, body.proposal ?? null)
+  if (found.error) return found.error
+  if (found.proposal.pushed) return NextResponse.json({ pushed: found.proposal.pushed })
+  try {
+    const pushed = await pushLive(found.proposal.pr)
+    found.proposal.pushed = pushed
+    // the chat's agent hears of it with its next turn, like his Run and Send (lib/brain.mjs, withNotes)
+    const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+    found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Push live on ${found.proposal.pr} at ${at}. ${pushed.said}`]
+    saveChat(found.chat)
+    return NextResponse.json({ pushed })
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 409 })
+  }
+}
