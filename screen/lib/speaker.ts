@@ -1,6 +1,6 @@
 'use client'
 import { takeSentences } from './sentences.mjs'
-import { splitLong, stripInline, stripListMarkers } from './strip.mjs'
+import { splitFences, splitLong, stripInline, stripListMarkers } from './strip.mjs'
 
 // onSentence: the agent whose voice the sentence now playing is in ('' for the screen's own), for the AI page's pulse.
 type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void; onSentence?: (agent: string) => void }
@@ -52,9 +52,9 @@ export class Speaker {
   }
 
   push(text: string) {
-    this.buffer = stripListMarkers(this.buffer + text)
-    const { sentences, rest } = takeSentences(this.buffer)
-    this.buffer = rest
+    const { ready, held } = splitFences(stripListMarkers(this.buffer + text))
+    const { sentences, rest } = takeSentences(ready)
+    this.buffer = rest + held
     for (const s of sentences) this.say(s)
   }
 
