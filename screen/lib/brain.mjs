@@ -12,6 +12,7 @@ import { parseLine } from './parse.mjs'
 import { extractProposal, takeNeeds, visibleText } from './proposal.mjs'
 import { report, reportLine, takeReports } from './reports.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
+import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
 
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
@@ -401,7 +402,12 @@ export class Brain {
   /** What the team answered here since the manager's last turn, and for Sophia every report she has not had yet. */
   #news() {
     const notes = this.chat?.notes ?? []
-    return this.chat?.agent === 'sophia' ? [...notes, ...takeReports().map(reportLine)] : notes
+    if (this.chat?.agent !== 'sophia') return notes
+    // His to-do from the team too, so she can tell him what Emma, Leo and Lucas wait on him for (AnhTuan's Loom,
+    // 2026-10-28: "Sophia, please let me know whatever in my to-do list").
+    const todo = myTodo().filter((i) => i.agent !== 'sophia').slice(0, 15)
+    const list = todo.length ? [`His to-do from the team (${todo.length}):\n${todo.map((i) => `- ${i.name}: ${i.text}`).join('\n')}`] : []
+    return [...notes, ...takeReports().map(reportLine), ...list]
   }
 
   /** The part of `visible` not sent yet; remembers how much has gone out. */

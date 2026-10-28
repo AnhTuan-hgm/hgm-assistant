@@ -79,6 +79,30 @@ function Rich({ text }: { text: string }) {
   )
 }
 
+// A reply line that starts "Your turn:" is something only he can do, so it stands out (AnhTuan's Loom, 2026-10-28:
+// "if anything you need me to take action, please highlight it ... make it pretty good for a human being to read").
+const YOUR_TURN = /^\s*(?:[-*]\s+)?(?:\*\*)?your turn:(?:\*\*)?\s*/i
+function Reply({ text }: { text: string }) {
+  const lines = text.split('\n')
+  return lines.map((line, i) => {
+    const m = YOUR_TURN.exec(line)
+    const end = i < lines.length - 1 ? '\n' : ''
+    if (!m)
+      return (
+        <span key={i}>
+          <Rich text={line} />
+          {end}
+        </span>
+      )
+    return (
+      <span key={i} className="my-1.5 block rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
+        <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">Your turn</span>
+        <Rich text={line.slice(m[0].length)} />
+      </span>
+    )
+  })
+}
+
 export default function Page() {
   const [status, setStatus] = useState<Status>('idle')
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
@@ -568,7 +592,7 @@ export default function Page() {
                   t.role === 'you' ? 'rounded-br-md bg-claude text-white' : 'rounded-bl-md bg-primary_hover text-primary',
                 )}
               >
-                {t.role === 'you' ? t.text : <Rich text={t.text} />}
+                {t.role === 'you' ? t.text : <Reply text={t.text} />}
               </p>
             )}
             {t.role === 'assistant' && t.text && (
