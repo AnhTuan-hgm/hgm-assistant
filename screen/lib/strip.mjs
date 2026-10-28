@@ -41,7 +41,7 @@ export function stripInline(chunk) {
     .replace(/`[^`]*`/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, 'link')
-    .replace(/[#*_>|~]+/g, ' ')
+    .replace(/[#*_>|~]+|==/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .trim()
 }

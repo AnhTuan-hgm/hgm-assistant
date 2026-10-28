@@ -17,7 +17,8 @@ import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal
-type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string }
+// `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end)
+type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number }
 
 /** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
 const said = (iso: string) => {
@@ -66,13 +67,17 @@ function setOpen(turnOpen: { current: boolean }, open: boolean) {
   toRow({ type: 'hgm-busy', busy: open })
 }
 
-// A reply's **bold**, `code` and links, so he can scan it; the speaker strips the same marks before speaking.
+// A reply's **bold**, ==highlight==, `code` and links, so he can scan it; the speaker strips the same marks before speaking.
 function Rich({ text }: { text: string }) {
   return inlineParts(text).map((p, i) =>
     p.kind === 'bold' ? (
       <strong key={i} className="font-semibold text-primary">
         {p.text}
       </strong>
+    ) : p.kind === 'mark' ? (
+      <mark key={i} className="rounded bg-[#f5b83d]/30 px-1 font-medium text-primary">
+        {p.text}
+      </mark>
     ) : p.kind === 'code' ? (
       <code key={i} className="rounded bg-tertiary px-1 text-sm">
         {p.text}
@@ -87,10 +92,15 @@ function Rich({ text }: { text: string }) {
   )
 }
 
-// A reply line that starts "Your turn:" is something only he can do, so it stands out (AnhTuan's Loom, 2026-10-28:
-// "if anything you need me to take action, please highlight it ... make it pretty good for a human being to read").
+// A reply laid out like a document, so he sees the key point first and can scan the rest (AnhTuan's Loom, 2026-10-28:
+// "think smart the format like Google Doc ... the key point and the second key point, so easy for me to scan"): headings,
+// bullets and numbers with a hanging indent, a gap where a paragraph ends. A line that starts "Your turn:" is something
+// only he can do, so it stands out (AnhTuan's Loom, 2026-10-28: "if anything you need me to take action, please
+// highlight it").
 const YOUR_TURN = /^\s*(?:[-*]\s+)?(?:\*\*)?your turn:(?:\*\*)?\s*/i
 const FENCE = /^\s*```/
+const HEADING = /^\s*(#{1,6})\s+(.+)$/
+const ITEM = /^(\s*)(?:([-*•])|(\d+)[.)])\s+(.*)$/
 function Reply({ text }: { text: string }) {
   const lines = text.split('\n')
   const out = []
@@ -103,27 +113,64 @@ function Reply({ text }: { text: string }) {
       i = close
       continue
     }
-    const m = YOUR_TURN.exec(line)
-    const end = i < lines.length - 1 ? '\n' : ''
-    out.push(
-      m ? (
-        <span key={i} className="my-1.5 block rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
+    const turn = YOUR_TURN.exec(line)
+    const head = HEADING.exec(line)
+    const item = ITEM.exec(line)
+    if (!line.trim()) out.push(<div key={i} aria-hidden="true" className="h-2" />)
+    else if (turn)
+      out.push(
+        <div key={i} className="my-1.5 rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
           <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">Your turn</span>
-          <Rich text={line.slice(m[0].length)} />
-        </span>
-      ) : (
-        <span key={i}>
+          <Rich text={line.slice(turn[0].length)} />
+        </div>,
+      )
+    else if (head)
+      out.push(
+        <div key={i} role="heading" aria-level={Math.min(head[1].length + 2, 6)} className={cx('mt-3 mb-1 font-semibold text-primary first:mt-0', head[1].length < 3 ? 'text-lg' : 'text-md')}>
+          <Rich text={head[2]} />
+        </div>,
+      )
+    else if (item)
+      out.push(
+        <div key={i} className={cx('my-0.5 flex gap-2', item[1].length >= 2 && 'ml-5')}>
+          <span className={cx('shrink-0 text-right', item[3] ? 'min-w-5 font-semibold text-brand-secondary' : 'w-3 text-tertiary')}>{item[3] ? `${item[3]}.` : '•'}</span>
+          <div className="min-w-0 flex-1">
+            <Rich text={item[4]} />
+          </div>
+        </div>,
+      )
+    else
+      out.push(
+        <div key={i}>
           <Rich text={line} />
-          {end}
-        </span>
-      ),
-    )
+        </div>,
+      )
   }
   return out
 }
 
+// A code change job's progress lines ("Checking git state now.") folded above its summary, which is what he reads
+// (AnhTuan's Loom, 2026-10-28: "when I read this, it's hard for me to understand"). The name label stays outside.
+function Steps({ text }: { text: string }) {
+  const label = /^\*\*[^*\n]+:\*\*\s*/.exec(text)?.[0] ?? ''
+  return (
+    <>
+      {label && <Rich text={label.trim()} />}
+      <details className="mt-1 mb-2 text-sm text-tertiary">
+        <summary className="cursor-pointer rounded outline-focus-ring select-none hover:text-primary focus-visible:outline-2">Working notes</summary>
+        <div className="mt-1 border-l-2 border-secondary pl-3">
+          <Reply text={text.slice(label.length).trim()} />
+        </div>
+      </details>
+    </>
+  )
+}
+
+// What a reply says without its working notes: what Play reads.
+const summaryOf = (t: Turn) => (t.steps ? t.text.slice(t.steps) : t.text)
+
 // Code, SQL or a command in a box with its own Copy, so the ``` lines never come along when he pastes it (AnhTuan's
-// Loom, 2026-10-28: "put a copy button or something like that, that I can copy and paste"). Spans: it sits in a <p>.
+// Loom, 2026-10-28: "put a copy button or something like that, that I can copy and paste").
 function Code({ lang, code }: { lang: string; code: string }) {
   const [copied, setCopied] = useState(false)
   return (
@@ -154,7 +201,8 @@ export default function Page() {
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
   const [voiceAgent, setVoiceAgent] = useState('') // the AI team agent whose voice is speaking (Speaker onSentence)
   const [turns, setTurns] = useState<Turn[]>([])
-  const lastReply = turns.findLast((t) => t.role === 'assistant' && t.text)?.text ?? '' // what Play reads again when idle
+  const last = turns.findLast((t) => t.role === 'assistant' && t.text)
+  const lastReply = last ? summaryOf(last) : '' // what Play reads again when idle
   const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
   const listen = useRef((on: boolean) => void on) // the AI page's double-click on an agent (hgm-listen)
   const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
@@ -278,7 +326,7 @@ export default function Page() {
           lost = false
         }
         es.onmessage = (m) => {
-          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal; busy?: boolean; reply?: string; more?: boolean }
+          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal; busy?: boolean; reply?: string; more?: boolean; steps?: number }
           if (ev.type === 'hello') {
             // This chat is mid-turn: another tab asked, the daily loop is running in it, or this page was reloaded. Show
             // the reply so far and wait for its end. The rest of a reply joined halfway is shown, not spoken from mid-sentence.
@@ -297,6 +345,8 @@ export default function Page() {
               setOpen(turnOpen, false)
               if (!speaker.current?.busy) setStatus(keepListening('idle'))
             }
+          } else if (ev.type === 'job_start') {
+            nextBubble.current = true // a code change job he ran: its own bubble, under its developer's name and voice
           } else if (ev.type === 'status' && ev.text) {
             setNote(ev.text)
           } else if (ev.type === 'delta' && ev.text) {
@@ -342,6 +392,9 @@ export default function Page() {
           } else if (ev.type === 'turn_end') {
             setNote('')
             turnSeq.current += 1
+            // a code change job's working notes fold now that its summary is in (Steps)
+            const steps = ev.steps
+            if (steps) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, steps } : x)))
             setOpen(turnOpen, false)
             muted.current = false
             speaker.current?.flush()
@@ -658,20 +711,27 @@ export default function Page() {
           <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
             <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
-              <p
+              <div
                 className={cx(
-                  'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md whitespace-pre-wrap orbit:text-sm',
-                  t.role === 'you' ? 'rounded-br-md bg-claude text-white' : 'rounded-bl-md bg-primary_hover text-primary',
+                  'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
+                  t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
                 )}
               >
-                {t.role === 'you' ? t.text : <Reply text={t.text} />}
-              </p>
+                {t.role === 'you' ? (
+                  t.text
+                ) : (
+                  <>
+                    {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
+                    <Reply text={summaryOf(t)} />
+                  </>
+                )}
+              </div>
             )}
             {t.role === 'assistant' && t.text && (
               <div className="mt-1 flex gap-1">
                 <button
                   type="button"
-                  onClick={() => playTurn(i, t.text)}
+                  onClick={() => playTurn(i, summaryOf(t))}
                   className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
                 >
                   {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
