@@ -14,7 +14,8 @@ const button =
  * branches, changes, checks and opens a PR, never a merge. Its progress streams into the chat under this card. Never spoken.
  */
 // onRefresh: ask the chat whether the change is still needed and still right (app/page.tsx), while it waits for Run.
-export function FixCard({ session, proposal, onRefresh }: { session: string; proposal: FixProposal; onRefresh?: () => void }) {
+// `chat` in place of `session`: the card on My to-do, where no page has its chat open (app/todo/page.tsx).
+export function FixCard({ session, chat, proposal, onRefresh }: { session: string; chat?: string; proposal: FixProposal; onRefresh?: () => void }) {
   const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
   const [phase, setPhase] = useState<'ready' | 'starting' | 'cancelled'>('ready')
   const [error, setError] = useState('')
@@ -27,7 +28,7 @@ export function FixCard({ session, proposal, onRefresh }: { session: string; pro
       const r = await fetch('/api/fix-run', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ session, proposal: proposal.id }),
+        body: JSON.stringify(session ? { session, proposal: proposal.id } : { chat, proposal: proposal.id }),
       })
       const j = await r.json()
       if (r.ok || j.ran) setRan(j.ran)
@@ -55,7 +56,7 @@ export function FixCard({ session, proposal, onRefresh }: { session: string; pro
             <button
               type="button"
               onClick={run}
-              disabled={!session || phase === 'starting'}
+              disabled={(!session && !chat) || phase === 'starting'}
               className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
             >
               {phase === 'starting' ? 'Starting…' : 'Run'}
