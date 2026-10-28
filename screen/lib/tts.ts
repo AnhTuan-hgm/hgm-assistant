@@ -17,12 +17,12 @@ export const VOICE_ID = process.env.ELEVEN_VOICE_ID ?? 'EXAVITQu4vr4xnSDxMaL'
 export const MODEL_ID = process.env.ELEVEN_MODEL ?? 'eleven_flash_v2_5'
 
 /** Stream one sentence from ElevenLabs. The caller decides what to do on a non-200. */
-export async function streamSpeech(text: string): Promise<Response> {
+export async function streamSpeech(text: string, voice: string = VOICE_ID): Promise<Response> {
   const key = elevenKey()
   if (!key) return new Response('no key', { status: 503 })
   let upstream: Response
   try {
-    upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}/stream?output_format=mp3_44100_128`, {
+    upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': key, 'content-type': 'application/json' },
       body: JSON.stringify({ text, model_id: MODEL_ID }),

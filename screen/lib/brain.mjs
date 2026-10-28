@@ -649,7 +649,7 @@ export function createBrain(chat = null, agent = '', group = '') {
     for (const [id, brain] of g.__hgmBrains) {
       if (brain.chat?.id !== chat.id) continue
       brain.holders += 1
-      return { session: id, chat: chat.id, turns: brain.chat.turns }
+      return { session: id, chat: chat.id, turns: brain.chat.turns, agent: brain.chat.agent ?? '' }
     }
   }
   const now = new Date().toISOString()
@@ -662,7 +662,7 @@ export function createBrain(chat = null, agent = '', group = '') {
   if (!chat && typeof group === 'string') brain.joinGroup = group
   brain.holders = 1
   g.__hgmBrains.set(id, brain)
-  return { session: id, chat: record.id, turns: record.turns }
+  return { session: id, chat: record.id, turns: record.turns, agent: record.agent ?? '' }
 }
 
 /** The AI team agents at work now: a chat's own agent mid-turn, or a teammate answering a handoff in it. */
