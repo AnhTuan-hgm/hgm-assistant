@@ -26,18 +26,23 @@ const NOISE = new Set(['Her check of client and team Chat', 'Her ideas for the p
 const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const flat = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
-/** What happened yesterday and today (Toronto), one line each, oldest first. `tasks`: his Asana tasks done (doneSince). */
-export function summaryLines(now = Date.now(), tasks = []) {
+/**
+ * What happened yesterday and today (Toronto), one line each, oldest first. `tasks`: his Asana tasks done (doneSince).
+ * `days`: other Toronto days instead, as YYYY-MM-DD (his daily update's week, lib/daily.mjs).
+ */
+export function summaryLines(now = Date.now(), tasks = [], days = null) {
   const today = torontoDay(new Date(now).toISOString())
   const yesterday = torontoDay(new Date(now - DAY_MS).toISOString())
-  const inside = (iso) => Boolean(iso) && [today, yesterday].includes(torontoDay(iso))
+  const within = new Set(days ?? [today, yesterday])
+  const oldest = [...within].sort()[0]
+  const inside = (iso) => Boolean(iso) && within.has(torontoDay(iso))
   const lines = []
   const add = (iso, text) => inside(iso) && lines.push([iso, `${clock.format(new Date(iso))} | ${text}`])
   for (const r of recentReports(500)) {
     if (!NOISE.has(r.asked)) add(r.at, `${agentOf(r.agent)?.name ?? r.agent} reported${r.asked ? ` on "${flat(r.asked, 160)}"` : ''}: ${flat(r.said, 400)}`)
   }
   for (const item of listChats()) {
-    if (Date.parse(item.updatedAt) < now - 2 * DAY_MS) break // newest first
+    if (torontoDay(item.updatedAt) < oldest) break // newest first
     for (const t of getChat(item.id)?.turns ?? []) {
       const p = t.proposal
       if (p?.ran) add(p.ran, `AnhTuan ran a code change in ${p.repo} (${devFor(p.repo)} makes it): ${flat(p.ask, 300)}`)
