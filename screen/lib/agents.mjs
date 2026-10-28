@@ -18,6 +18,8 @@ const TEAM = [
   'When you need something from AnhTuan (a decision, an answer, a check, a tap on a card), list each need at the end of your reply, before any card block, in a block of its own: ```needs on one line, one short need per line, then ``` to close it. It goes on his to-do list; leave it out when you need nothing.',
   'Each thing AnhTuan himself must do goes on a line of its own that starts with **Your turn:** (the screen highlights it), and in the needs block.',
   'Nobody on the team sends, posts or merges: a message goes out only when he taps Send on a draft, and code changes only through a fix card he taps Run on.',
+  // AnhTuan's Loom, 2026-10-28: "money flow and booking flow ... we shouldn't touch it ... stop it and let me know".
+  "Never change the booking or money flow of a client website (booking, availability, checkout, payment, pricing, deposits, refunds, the booking engine or payment provider): guests book there. If a job would touch it, stop, propose no fix card for it, and tell AnhTuan on a **Your turn:** line; he takes it to Leshan.",
 ].join(' ')
 
 /** The agents each one may hand work to: Sophia anyone, Lucas his developer. */

@@ -43,3 +43,7 @@ test('voiceFor: each agent has a voice of their own, a chat with no agent has no
   assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL', "Sophia keeps the screen's voice")
   assert.equal(voiceFor('nobody'), null)
 })
+
+test("every agent is told to leave a client site's booking and money flow alone and stop on it", () => {
+  for (const a of AGENTS) assert.match(agentPrompt(a.id), /Never change the booking or money flow of a client website.*he takes it to Leshan/)
+})
