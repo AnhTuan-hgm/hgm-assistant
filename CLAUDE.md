@@ -126,7 +126,8 @@ He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team (hgm-doc,
 hgm-assistant, hiddengem.media, VSL); Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
-DMs with the HiddenGem team and the team spaces, drafts his replies) and Olivia
+DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
+(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies) and Olivia
 (ideas, direction) report to Sophia. Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all. Sophia, and Lucas

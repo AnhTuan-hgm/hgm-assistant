@@ -50,6 +50,12 @@ export function taskOwner(task) {
 
 const DEVS = `Lucas builds and looks after the client websites; Leo looks after HiddenGem's own code: ${LEO_REPOS.join(', ')}.`
 
+/**
+ * His direct message with the Jarvis bot, where portal requests are assigned to him and quiet tickets are nudged. It sits
+ * in none of his Chat sections, so Emma watches it as a team space of its own (AnhTuan's Loom, 2026-10-28).
+ */
+export const JARVIS = 'spaces/jNn2FKAAAAE'
+
 /** How a manager hands work down: one block at the end of a reply, like the screen's other blocks. */
 const handoff = (from) =>
   [
@@ -134,7 +140,7 @@ export const AGENTS = [
     about: 'Reads what clients and the HiddenGem team send him, and drafts his replies.',
     duties: [
       'Reads what clients ask for: their Google Chat spaces (his Clients section) and the requests they send through the portal, which land in Asana project 1211787699775340.',
-      'Reads what the HiddenGem team sends him: his direct messages with Dustin, Gillian and the rest of the people on his TEAM page, and the team spaces.',
+      'Reads what the HiddenGem team sends him: his direct messages with Dustin, Gillian and the rest of the people on his TEAM page, the team spaces, and his chat with the Jarvis bot, which assigns him portal requests and nudges his quiet tickets.',
       'Works all the time: every few minutes she checks the client and team spaces for new messages, and keeps a to-do of everything that still needs him or the team, with the next step and whose it is. Checks his own replies before listing anything as waiting on him, and tells him when he is in a client space she does not watch.',
       'For each message says who, when, what they need, whether anyone has answered, and what he should do. When teammates disagree, shows both sides.',
       'Confirms every space id with list_spaces, and warns when a space name is misleading or the members of a group chat are not confirmed.',
@@ -149,6 +155,7 @@ export const AGENTS = [
           ? `Client spaces (his Clients section): ${clients.join(', ')}.`
           : 'His Chat view has no Clients section yet: ask him which Google Chat spaces are clients.',
         team.length ? `Team spaces (his other Chat sections): ${team.join(', ')}.` : '',
+        `His chat with the Jarvis bot: ${JARVIS}. Each portal request it assigns him and each quiet ticket it nudges him about waits on him until the ticket is done or he has answered Jarvis.`,
         'Find his direct messages with a person with mcp__google-chat__list_spaces.',
         DEVS,
         'Draft a reply when he asks for one, or offer to when a message is waiting on him.',
