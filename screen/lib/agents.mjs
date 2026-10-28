@@ -37,7 +37,7 @@ export const devFor = (repo) => (LEO_REPOS.some((r) => r.toLowerCase() === Strin
  * null for a task that is not web work (Sophia's list still has it).
  */
 // ponytail: word lists on the task's name and projects, not a reader; a task they miss lands with Lucas or nobody.
-const LEO_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|screen|hub|hiddengem\.media|vsl|go\.hiddengem|deck|proposal|design system|career|job posting)\b/i
+const LEO_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding dashboard|brand document|help cent(er|re)|screen|hub|hiddengem\.media|vsl|go\.hiddengem|deck|proposal|design system|career|job posting)\b/i
 const WEB_WORK = /\b(web|webteam|site|sites|website|websites|page|pages|landing|domain|dns|seo|analytics|form|forms|deploy|bug|api|dashboard|design|sanity|netlify|admin|checkout|booking|footer|header|menu|mobile)\b/i
 export function taskOwner(task) {
   const text = `${task.name} ${(task.projects ?? []).join(' ')}`
