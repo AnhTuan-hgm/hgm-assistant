@@ -21,12 +21,13 @@ const asText = (s: Summary) =>
     .join('\n\n')
 
 /**
- * His work summary under My to-do (lib/summary.mjs; AnhTuan's Loom, 2026-10-28: "under my to-do ... a type of summary
- * ... when I click on it it will show a table display"): closed until he opens it, then a table per day of who did what
- * and where it stands, with Copy for telling the team himself. Nothing is sent from here.
+ * His work summary (lib/summary.mjs; AnhTuan's Loom, 2026-10-28: "a type of summary ... when I click on it it will show a
+ * table display"): a table per day of who did what and where it stands, with Copy for telling the team himself. Nothing
+ * is sent from here. Its own page under My to-do in the sidebar (app/summary, `page`: open, no toggle); else closed
+ * until he opens it.
  */
-export function DaySummary() {
-  const [open, setOpen] = useState(false)
+export function DaySummary({ page = false }: { page?: boolean }) {
+  const [open, setOpen] = useState(page)
   const [sum, setSum] = useState<Summary | null>(null)
   const [fresh, setFresh] = useState(0) // his Refresh taps
   const [copied, setCopied] = useState(false)
@@ -105,18 +106,20 @@ export function DaySummary() {
   const button =
     'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40'
   return (
-    <section aria-label="Summary" className="mt-6 border-t border-secondary pt-3">
+    <section aria-label="Summary" className={cx(!page && 'mt-6 border-t border-secondary pt-3')}>
       <div className="flex flex-wrap items-center gap-2 px-3">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="-ml-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-md font-semibold text-primary outline-focus-ring focus-visible:outline-2"
-        >
-          <ChevronRight aria-hidden="true" className={cx('size-4 text-tertiary transition-transform', open && 'rotate-90')} />
-          Summary
-          <span className="text-sm font-normal text-tertiary">· yesterday and today</span>
-        </button>
+        {!page && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className="-ml-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-1 py-1 text-md font-semibold text-primary outline-focus-ring focus-visible:outline-2"
+          >
+            <ChevronRight aria-hidden="true" className={cx('size-4 text-tertiary transition-transform', open && 'rotate-90')} />
+            Summary
+            <span className="text-sm font-normal text-tertiary">· yesterday and today</span>
+          </button>
+        )}
         {open && sum && (
           <span className="ml-auto flex items-center gap-1">
             <span className="text-xs text-tertiary">{sum.working ? 'Sophia is writing it…' : sum.at ? `By Sophia, ${ago(sum.at)}` : ''}</span>
