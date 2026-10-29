@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
+import { AGENTS, JARVIS, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
 
 test('devFor: HiddenGem own repos are Leo, any other repo is a client website and Lucas', () => {
   for (const repo of ['hgm-doc', 'hgm-assistant', 'HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Leo', repo)
@@ -19,6 +19,7 @@ test('the five agents AnhTuan named, each with a role prompt; no Clients section
     assert.ok(agentPrompt(a.id).includes(`You report to ${a.reportsTo}.`))
   }
   assert.match(agentPrompt('emma'), /no Clients section/)
+  assert.ok(agentPrompt('emma').includes(`Jarvis bot: ${JARVIS}.`), 'Emma knows the Jarvis DM even with no sections')
   assert.equal(agentPrompt('nobody'), '')
 })
 

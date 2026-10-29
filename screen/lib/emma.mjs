@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
-import { emmaKey } from './agents.mjs'
+import { JARVIS, emmaKey } from './agents.mjs'
 import { dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
@@ -139,7 +139,8 @@ export async function watchEmma({ force = false, now = Date.now() } = {}) {
   const kept = readKept()
   if (!force && kept && now - Date.parse(kept.checked) < GAP_MS) return 'too soon'
   const { clients, team } = chatSpaces()
-  const kind = new Map([...team.map((id) => [id, 'team']), ...clients.map((id) => [id, 'client'])])
+  // The Jarvis DM is in no section, but its assignments and nudges are his (lib/agents.mjs JARVIS).
+  const kind = new Map([[JARVIS, 'team'], ...team.map((id) => [id, 'team']), ...clients.map((id) => [id, 'client'])])
   const active = (await spaceActivity())
     .filter((s) => kind.has(s.name) && now - Date.parse(s.last) < RECENT_MS)
     .map((s) => ({ ...s, kind: kind.get(s.name) }))
