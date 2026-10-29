@@ -6,7 +6,7 @@ import { AgentQueue } from '@/components/agent-queue'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
-import { AGENTS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, DEVELOPERS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
@@ -19,6 +19,8 @@ const LOOK: Record<string, string> = {
   sophia: FOLDER_HEX.lavender,
   lucas: FOLDER_HEX.sky,
   leo: FOLDER_HEX.sage,
+  luke: FOLDER_HEX.peach,
+  ethan: FOLDER_HEX.slate,
   emma: FOLDER_HEX.pink,
   olivia: FOLDER_HEX.yellow,
 }
@@ -170,7 +172,7 @@ async function asanaTasks() {
 
 /**
  * What an agent has on their list, from the data their job reads (AnhTuan's Looms, 2026-10-27): Sophia his late and
- * due-today Asana tasks; Lucas and Leo his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
+ * due-today Asana tasks; each developer his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
  * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
  * the time) and the TEAM people waiting on him; Olivia her ideas for the portal
  * (lib/ideas.mjs, `fresh` for new ones). Tapping a line asks that agent about it in their chat.
@@ -190,11 +192,11 @@ async function todoFor(id: string, fresh = false): Promise<TodoList> {
 }
 
 async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
-  if (id === 'sophia' || id === 'lucas' || id === 'leo') {
+  if (id === 'sophia' || DEVELOPERS.includes(id)) {
     // Sophia also has the team's reports (lib/reports.mjs): every job they finish ends up with her.
     const reports: Report[] =
       id === 'sophia' ? await fetch('/api/agents/reports').then((r) => (r.ok ? r.json() : { reports: [] })).then((j) => j.reports) : []
-    // Lucas and Leo also have what was handed to them from any chat, and what they worked on themselves (lib/work.mjs).
+    // The developers also have what was handed to them from any chat, and what they worked on themselves (lib/work.mjs).
     const jobs: Jobs | null = id === 'sophia' ? null : await fetch(`/api/agents/jobs?agent=${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     const name = AGENTS.find((a) => a.id === id)?.name ?? id
     const tasks = (await asanaTasks()).filter(({ t, sub }) =>
@@ -343,7 +345,7 @@ const short = (raw: string) => {
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
- * Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
+ * Luke, Ethan, Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
  * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
  * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
  */
@@ -877,7 +879,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         className={cx('shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
-            the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it. */}
+            the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Ethan under Leo, who
+            leads them (AnhTuan, 2026-10-29). */}
         <div className={cx('mx-auto flex w-full shrink-0 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
           {seat(byId.olivia)}
           <Link className={side ? 'h-4' : 'h-6'} />
@@ -904,6 +907,21 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
               <div key={id} className="flex flex-col items-center">
                 <Link className={id === 'lucas' ? (side ? 'h-7' : 'h-12') : side ? 'h-4' : 'h-6'} />
                 {seat(byId[id])}
+                {id === 'leo' && (
+                  <>
+                    <Link className={side ? 'h-3' : 'h-5'} />
+                    {/* wider than Leo's column when the roles show: it sits below Emma and Lucas, so it may spread */}
+                    <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-28' : 'w-80')}>
+                      <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
+                      {(['luke', 'ethan'] as const).map((dev) => (
+                        <div key={dev} className="flex min-w-0 flex-col items-center">
+                          <Link className={side ? 'h-3' : 'h-5'} />
+                          {seat(byId[dev])}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             ))}
           </div>

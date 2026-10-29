@@ -1,17 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
+import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
 
-test('devFor: HiddenGem own repos are Leo, any other repo is a client website and Lucas', () => {
-  for (const repo of ['hgm-doc', 'hgm-assistant', 'HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Leo', repo)
+test("devFor: the hub is Leo's, the portal Luke's, hiddengem.media and the VSL page Ethan's, any other repo Lucas's", () => {
+  assert.equal(devFor('hgm-assistant'), 'Leo')
+  assert.equal(devFor('hgm-doc'), 'Luke')
+  for (const repo of ['HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Ethan', repo)
   for (const repo of ['stay-on-30a', 'awayframes', 'Little-River-Landing']) assert.equal(devFor(repo), 'Lucas', repo)
 })
 
-test('the five agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
+test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
   assert.deepEqual(
     AGENTS.map((a) => a.name),
-    ['Sophia', 'Lucas', 'Leo', 'Emma', 'Olivia'],
+    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Ethan', 'Emma', 'Olivia'],
   )
+  for (const id of ['luke', 'ethan']) assert.equal(agentOf(id).reportsTo, 'Leo', id)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
   for (const a of AGENTS) {
     // The job description he reads on the page is what the agent is told.
@@ -23,15 +26,29 @@ test('the five agents AnhTuan named, each with a role prompt; no Clients section
   assert.equal(agentPrompt('nobody'), '')
 })
 
-test('canDirect: Sophia directs everyone, Lucas directs Leo, nobody hands work up or sideways', () => {
+test('canDirect: Sophia directs her team and Leo, Lucas directs Leo, Leo directs Luke and Ethan, nobody hands work up or sideways', () => {
   for (const to of ['lucas', 'leo', 'emma', 'olivia']) assert.ok(canDirect('sophia', to), to)
   assert.ok(canDirect('lucas', 'leo'))
-  for (const [from, to] of [['leo', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma']]) assert.ok(!canDirect(from, to), `${from} to ${to}`)
+  for (const to of ['luke', 'ethan']) assert.ok(canDirect('leo', to), to)
+  const never = [['leo', 'sophia'], ['leo', 'lucas'], ['luke', 'ethan'], ['ethan', 'leo'], ['luke', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma']]
+  for (const [from, to] of never) assert.ok(!canDirect(from, to), `${from} to ${to}`)
 })
 
-test('taskOwner: HiddenGem work is Leo, other web work Lucas, the rest nobody', () => {
-  assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'leo')
-  assert.equal(taskOwner({ name: 'Deck: The Preserve custom proposal', projects: [] }), 'leo')
+test("Leo is told how to hand work to Luke and Ethan; they hand nothing on, and their changes go through his Run", () => {
+  assert.match(agentPrompt('leo'), /```handoff\n<one of: luke, ethan>/)
+  for (const id of ['luke', 'ethan']) {
+    assert.doesNotMatch(agentPrompt(id), /```handoff/, id)
+    assert.match(agentPrompt(id), /A change runs only when AnhTuan taps Run on the card, and it ends as a PR\./, id)
+  }
+})
+
+test('taskOwner: the portal is Luke, hiddengem.media and the decks Ethan, the hub Leo, other web work Lucas, the rest nobody', () => {
+  assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'luke')
+  assert.equal(taskOwner({ name: 'SOP pages: portal sidebar', projects: [] }), 'luke')
+  assert.equal(taskOwner({ name: 'Portal: menu covers the screen on phones', projects: [] }), 'luke', 'the portal before the screen')
+  assert.equal(taskOwner({ name: 'Deck: The Preserve custom proposal', projects: [] }), 'ethan')
+  assert.equal(taskOwner({ name: 'VSL page: new hero', projects: [] }), 'ethan')
+  assert.equal(taskOwner({ name: 'Hub screen: queue box', projects: [] }), 'leo')
   assert.equal(taskOwner({ name: 'Holiday homes page - RedSky API', projects: ['WebTeam | Stay on 30a - Management'] }), 'lucas')
   assert.equal(taskOwner({ name: 'Roll out Admin Dashboard for all AI Website', projects: [] }), 'lucas')
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)

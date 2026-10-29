@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
+import { DEVELOPERS, REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
@@ -102,9 +102,9 @@ export const ADD_DIRS = [
   uploadDir(),
 ]
 const IDLE_MS = 60_000
-// Sophia to Lucas to Leo, then the chain stops: each hop is a whole brain turn, and two agents must not hand work back
-// and forth forever.
-const MAX_HOPS = 2
+// Sophia to Lucas to Leo to Luke or Ethan, then the chain stops: each hop is a whole brain turn, and two agents must not
+// hand work back and forth forever.
+const MAX_HOPS = 3
 const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat keeps all of it
 
 /**
@@ -531,7 +531,7 @@ export class Brain {
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
-    const work = text === REFRESH_ASK ? recentReports(30).filter((r) => r.agent === 'leo' || r.agent === 'lucas').slice(0, 8).map(reportLine) : []
+    const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
     const said = withNotes([...this.#news(), ...work], text)
     if (this.chat) {
       delete this.chat.notes
