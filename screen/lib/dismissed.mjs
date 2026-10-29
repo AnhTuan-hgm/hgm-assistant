@@ -33,8 +33,11 @@ export function dismiss(key, text = '', now = Date.now(), done = false) {
   fs.renameSync(tmp, file())
 }
 
-/** The lines he ticked done, with when, for his work summary (lib/summary.mjs). */
-export const doneLines = () => Object.values(read()).filter((v) => v.done)
+/** The lines he ticked done, with their key and when, for his work summary (lib/summary.mjs) and Done (lib/todo.mjs). */
+export const doneLines = () =>
+  Object.entries(read())
+    .filter(([, v]) => v.done)
+    .map(([key, v]) => ({ key, ...v }))
 
 /** The keys of the lines he put away. */
 export const dismissedKeys = () => new Set(Object.keys(read()))

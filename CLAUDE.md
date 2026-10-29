@@ -181,7 +181,10 @@ Asana are icons at its right end. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him, Sophia,
 then Emma, Leo and Lucas, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work.
+has not opened, blue at work. On a wide screen My to-do sits in a column at its left
+(`screen/components/todo-column.tsx`, 2026-10-29): the /todo lines in Sophia's order with
+each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
+it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
 Sophia Sarah, Lucas Chris, Leo Liam, Emma Jessica, Olivia Lily; a teammate's handoff
 answer in Sophia's chat speaks in the teammate's voice.
