@@ -102,7 +102,7 @@ export const ADD_DIRS = [
   uploadDir(),
 ]
 const IDLE_MS = 60_000
-// Sophia to Lucas to Leo to Luke or Ethan, then the chain stops: each hop is a whole brain turn, and two agents must not
+// Sophia to Lucas to Leo to Luke or Mike, then the chain stops: each hop is a whole brain turn, and two agents must not
 // hand work back and forth forever.
 const MAX_HOPS = 3
 const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat keeps all of it
