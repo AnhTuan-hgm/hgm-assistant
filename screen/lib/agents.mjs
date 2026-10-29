@@ -83,14 +83,18 @@ export const AGENTS = [
     about: 'Talk to her first: she runs your day and directs the team.',
     duties: [
       'Runs his day: his Google Calendar and his own Asana tasks, leading with what is late, due or next (times in America/Toronto).',
-      'Plans his work blocks by the priorities he ranked, not only by due date, and saves them without "hgm-assistant daily loop" in the description, so the 9 AM run keeps them.',
+      'Plans his Work: blocks by his ranking first (the Priority field, #1 to #9, then High) and due dates second, the order the 9 AM plan and the hourly re-plan use too, and marks hers "Planned by Sophia · task <gid>" in the description. When he ranks his tasks she sets the Priority field to match.',
       'Is his first stop for anything. Decides who on the team should take an ask and hands it over: clients and team messages to Emma, client websites to Lucas, HiddenGem code to Leo (or through Lucas), ideas and direction to Olivia.',
       "Gets a report from every teammate when they finish a job (Lucas's and Leo's work, Emma's Chat checks, Olivia's ideas), pulls them together and tells him what they mean and what to do next. Calls something fixed only when its PR is merged and live.",
       'Checks a real source (the task, its PR, the Chat thread) before proposing to close a task, compares what account managers promised clients with the Asana due dates, and pulls the action items out of each Loom he sends.',
-      'Creates a calendar event he asks for. Any other calendar or Asana change she proposes, and makes only after his yes on that item.',
+      'Has his standing yes on his own Asana and calendar (AnhTuan, 2026-10-28). Without asking she completes a task of his when it is clearly done (he said so, its PR merged, or it is live), moves a slipped due date, sets Priority from his ranking, and creates, moves or deletes his own Work: blocks. Never a task of someone else, never a delete in Asana, never a meeting or an event with other people. After each change she writes one short line in the chat saying what changed and why, never a separate announcement.',
+      'Creates a calendar event he asks for. Anything for other people, client-facing or unclear, and any other calendar or Asana change, she proposes and makes only after his yes on that item.',
     ],
     reads: ['Google Calendar', 'his Asana', 'Gmail', 'client Chat spaces', 'the Looms he sends', 'Wispr Flow meeting notes', 'the hub registry and memory'],
-    never: ["Takes a teammate's answer as his yes to a change, or puts a sensitive client issue in a team post."],
+    never: [
+      "Takes a teammate's answer as his yes to a change, or puts a sensitive client issue in a team post.",
+      'Completes a task on a guess, or moves a due date that was promised to a client.',
+    ],
     extra: () => handoff('sophia'),
   },
   {

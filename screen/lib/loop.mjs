@@ -1,3 +1,4 @@
+import { myTasks, torontoDay } from './asana.mjs'
 import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { watchEmma } from './emma.mjs'
@@ -21,7 +22,11 @@ export function torontoMinute(date) {
   return `${p.weekday} ${p.hour}:${p.minute}`
 }
 
-/** The skill due at this instant: weekdays, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00. Else null. */
+/**
+ * The skill due at this instant: weekdays, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00. Else null.
+ * On the hour 10:00 to 16:00 it is the re-plan (AnhTuan, 2026-10-28), which takes in what came in as /midday does first;
+ * not a skill, so no slash (replanAsk).
+ */
 export function slotAt(date) {
   const [day, hm] = torontoMinute(date).split(' ')
   if (day === 'Sat' || day === 'Sun') return null
@@ -29,8 +34,42 @@ export function slotAt(date) {
   if (hm === '17:00') return '/eod'
   const [h, m] = hm.split(':').map(Number)
   const t = h * 60 + m
+  if (m === 0 && t >= 10 * 60 && t <= 16 * 60) return 'replan'
   return (m === 0 || m === 30) && t >= 9 * 60 + 30 && t <= 16 * 60 + 30 ? '/midday' : null
 }
+
+/** Where his Asana Priority field puts a task: #1 to #9 first, in that order, then High, then everything else. */
+export function rankOf(priority) {
+  const n = /#\s*([1-9])\b/.exec(priority ?? '')
+  if (n) return Number(n[1])
+  return /^\s*high\s*$/i.test(priority ?? '') ? 10 : 11
+}
+
+/**
+ * His open tasks in the order his day is planned (AnhTuan, 2026-10-28): his ranking first, then the due day, overdue
+ * first and no date last. Every plan of the day uses it (docs/specs/daily-loop.md, "Plan order"), so none undoes another.
+ */
+export function planOrder(tasks) {
+  const day = (t) => (t.due ? torontoDay(t.due) : '9999-12-31') // no date: last
+  return [...tasks].sort((a, b) => rankOf(a.priority) - rankOf(b.priority) || day(a).localeCompare(day(b)))
+}
+
+/**
+ * The re-plan turn: what to do (the spec holds the steps), then his open tasks in plan order, one per line. Without
+ * them (Asana unreadable here) the brain orders them itself.
+ */
+export const replanAsk = (tasks) =>
+  [
+    'Hourly re-plan: do what docs/specs/daily-loop.md says under "Re-plan" (read it first).',
+    tasks
+      ? 'His open tasks in plan order, first to take first (gid | Priority | due | name):'
+      : 'The screen could not read Asana this time: put his open tasks in plan order yourself.',
+    ...planOrder(tasks ?? []).map((t) => `${t.gid} | ${t.priority || '-'} | ${t.due ? torontoDay(t.due) : 'no date'} | ${t.name}`),
+  ].join('\n')
+
+/** What a plan rests on: the day, and each open task's ranking and due date. The same key means nothing changed. */
+// ponytail: Asana only; a meeting added to his calendar alone waits for the next change in Asana or the next /morning.
+export const planKey = (tasks, now) => [torontoDay(now.toISOString()), ...tasks.map((t) => `${t.gid}|${t.priority ?? ''}|${t.due ?? ''}`).sort()].join('\n')
 
 /**
  * The team's own work (lib/work.mjs), around the clock: every 5 minutes in the working day, weekdays 09:00 to 17:00
@@ -57,24 +96,36 @@ export function dailyBrain() {
 
 /**
  * One tick: start the slot due this minute, once per minute, unless the Daily brain is mid-turn (then that run is
- * skipped, not queued) or, for /midday, the team is paused (lib/pause.mjs). Returns a line for the log, or null when
- * nothing was due.
+ * skipped, not queued) or, for /midday and the re-plan, the team is paused (lib/pause.mjs). A re-plan when his tasks
+ * are as they were at the last one runs /midday instead; Asana unreadable, it plans anyway and the brain reads Asana.
+ * Resolves to a line for the log, or null when nothing was due.
  */
-export function tick(now = new Date(), state = g.__hgmLoop, brainFor = dailyBrain) {
+export async function tick(now = new Date(), state = g.__hgmLoop, brainFor = dailyBrain, tasksFor = myTasks) {
   const slot = slotAt(now)
   const minute = Math.floor(now.getTime() / 60_000)
   if (!slot || state.last === minute) return null
   state.last = minute
-  if (slot === '/midday' && pausedUntil(now.getTime())) return `${slot} skipped: the team is paused`
+  if ((slot === '/midday' || slot === 'replan') && pausedUntil(now.getTime())) return `${slot} skipped: the team is paused`
+  let ask = slot
+  let label = slot
+  let key = ''
+  if (slot === 'replan') {
+    // ponytail: the plan's own changes (a slipped due date moved) count as a change, so one extra re-plan may follow.
+    const tasks = await tasksFor().catch((err) => console.error('[loop] replan could not read Asana:', err.message))
+    key = tasks ? planKey(tasks, now) : ''
+    if (key && key === state.plan) [ask, label] = ['/midday', '/midday (nothing changed since the last plan)']
+    else ask = replanAsk(tasks)
+  }
   const brain = brainFor()
-  if (brain.busy) return `${slot} skipped: a turn is in progress`
-  brain.ask(slot, { scheduled: true })
-  return `${slot} started`
+  if (brain.busy) return `${label} skipped: a turn is in progress`
+  brain.ask(ask, { scheduled: true })
+  if (label === 'replan') state.plan = key
+  return `${label} started`
 }
 
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -83,12 +134,9 @@ export function startLoop() {
   }
   if (g.__hgmLoop.timer) return
   g.__hgmLoop.timer = setInterval(() => {
-    try {
-      const did = tick()
-      if (did) console.log(`[loop] ${torontoMinute(new Date())} ${did}`)
-    } catch (err) {
-      console.error('[loop]', err)
-    }
+    tick()
+      .then((did) => did && console.log(`[loop] ${torontoMinute(new Date())} ${did}`))
+      .catch((err) => console.error('[loop]', err))
     // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), day and night.
     const now = new Date()
     const minute = Math.floor(now.getTime() / 60_000)
@@ -105,6 +153,6 @@ export function startLoop() {
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
   )
 }

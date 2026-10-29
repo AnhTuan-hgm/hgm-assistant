@@ -42,11 +42,13 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
 after(() => fs.rmSync(dir, { recursive: true, force: true }))
 
 // 2026-10-16 is a Friday on EDT (UTC-4); 2026-11-02 is a Monday on EST (UTC-5), the first weekday after the clocks change.
-test('slotAt: weekdays Toronto time, /morning 09:00, /midday on the half hour 09:30 to 16:30, /eod 17:00', () => {
+test('slotAt: weekdays Toronto time, /morning 09:00, /midday on the half hour 09:30 to 16:30 but the re-plan on the hour 10:00 to 16:00, /eod 17:00', () => {
   const at = (iso) => loop.slotAt(new Date(iso))
   assert.equal(at('2026-10-16T13:00:00Z'), '/morning') // 09:00 EDT
   assert.equal(at('2026-10-16T13:30:00Z'), '/midday')
-  assert.equal(at('2026-10-16T14:00:00Z'), '/midday')
+  assert.equal(at('2026-10-16T14:00:00Z'), 'replan') // 10:00, the first one
+  assert.equal(at('2026-10-16T14:30:00Z'), '/midday')
+  assert.equal(at('2026-10-16T20:00:00Z'), 'replan') // 16:00, the last one
   assert.equal(at('2026-10-16T20:30:00Z'), '/midday') // 16:30, the last one
   assert.equal(at('2026-10-16T21:00:00Z'), '/eod') // 17:00
   assert.equal(at('2026-10-16T21:30:00Z'), null)
@@ -57,22 +59,79 @@ test('slotAt: weekdays Toronto time, /morning 09:00, /midday on the half hour 09
   assert.equal(at('2026-11-02T13:00:00Z'), null) // 08:00 EST, the EDT hour no longer
 })
 
-test('tick: one run per due minute, skipped when the brain is mid-turn', () => {
+test('tick: one run per due minute, skipped when the brain is mid-turn', async () => {
   const asked = []
   const brain = { busy: false, ask: (text, opts) => asked.push([text, opts]) }
   const state = { last: 0 }
   const nine = new Date('2026-10-16T13:00:05Z')
-  assert.equal(loop.tick(nine, state, () => brain), '/morning started')
-  assert.equal(loop.tick(new Date('2026-10-16T13:00:45Z'), state, () => brain), null) // same minute
-  assert.equal(loop.tick(new Date('2026-10-16T13:10:00Z'), state, () => brain), null) // nothing due
+  assert.equal(await loop.tick(nine, state, () => brain), '/morning started')
+  assert.equal(await loop.tick(new Date('2026-10-16T13:00:45Z'), state, () => brain), null) // same minute
+  assert.equal(await loop.tick(new Date('2026-10-16T13:10:00Z'), state, () => brain), null) // nothing due
   brain.busy = true
-  assert.equal(loop.tick(new Date('2026-10-16T13:30:00Z'), state, () => brain), '/midday skipped: a turn is in progress')
+  assert.equal(await loop.tick(new Date('2026-10-16T13:30:00Z'), state, () => brain), '/midday skipped: a turn is in progress')
   brain.busy = false
-  assert.equal(loop.tick(new Date('2026-10-16T13:30:40Z'), state, () => brain), null) // skipped means skipped, not retried
+  assert.equal(await loop.tick(new Date('2026-10-16T13:30:40Z'), state, () => brain), null) // skipped means skipped, not retried
   assert.deepEqual(asked, [['/morning', { scheduled: true }]])
 })
 
-test('a paused team (lib/pause.mjs) skips /midday, its own work and Emma\'s checks until the hour is over or Resume', async (t) => {
+test('planOrder: his ranking #1 to #9 first, then High, then the rest; the due day next, overdue first, no date last', () => {
+  assert.deepEqual([loop.rankOf('#1'), loop.rankOf('#9'), loop.rankOf('High'), loop.rankOf('Medium'), loop.rankOf(null)], [1, 9, 10, 11, 11])
+  const tasks = [
+    { gid: 'a', due: '2026-10-14', priority: null },
+    { gid: 'b', due: '2026-10-20', priority: '#3' },
+    { gid: 'c', due: '2026-10-16', priority: 'High' },
+    { gid: 'd', due: null, priority: '#1' },
+    { gid: 'e', due: null, priority: null },
+    { gid: 'f', due: '2026-10-16T03:30:00.000Z', priority: null }, // 23:30 on the 15th in Toronto
+    { gid: 'g', due: '2026-10-15', priority: 'High' },
+  ]
+  assert.deepEqual(loop.planOrder(tasks).map((t) => t.gid), ['d', 'b', 'g', 'c', 'a', 'f', 'e'])
+})
+
+test('the re-plan goes by his ranking, runs /midday instead when nothing changed, and plans anyway when Asana is unreadable', async () => {
+  const asked = []
+  const brain = { busy: false, ask: (text) => asked.push(text) }
+  const state = { last: 0, plan: '' }
+  let tasks = [
+    { gid: '1', name: 'Fix links', due: '2026-10-15', priority: null },
+    { gid: '2', name: 'CRM sync', due: '2026-10-20', priority: '#2' },
+    { gid: '3', name: 'Portal email', due: null, priority: '#1' },
+  ]
+  let reads = 0
+  const at = (iso, tasksFor = async () => (reads++, tasks)) => loop.tick(new Date(iso), state, () => brain, tasksFor)
+
+  assert.equal(await at('2026-10-16T14:00:00Z'), 'replan started') // 10:00, the first plan of the day
+  assert.deepEqual(asked.at(-1).split('\n'), [
+    'Hourly re-plan: do what docs/specs/daily-loop.md says under "Re-plan" (read it first).',
+    'His open tasks in plan order, first to take first (gid | Priority | due | name):',
+    '3 | #1 | no date | Portal email',
+    '2 | #2 | 2026-10-20 | CRM sync',
+    '1 | - | 2026-10-15 | Fix links',
+  ])
+  assert.equal(await at('2026-10-16T14:30:00Z'), '/midday started') // the half hours are /midday as before, no Asana read
+  assert.equal(reads, 1)
+
+  assert.equal(await at('2026-10-16T15:00:00Z'), '/midday (nothing changed since the last plan) started')
+  assert.equal(asked.at(-1), '/midday') // intake still runs on the hour
+
+  tasks = [...tasks.slice(0, 2), { ...tasks[2], priority: '#3' }] // he ranked Portal email lower
+  brain.busy = true
+  assert.equal(await at('2026-10-16T16:00:00Z'), 'replan skipped: a turn is in progress')
+  brain.busy = false
+  assert.equal(await at('2026-10-16T17:00:00Z'), 'replan started') // a skipped plan is no plan: still changed
+  assert.deepEqual(asked.at(-1).split('\n').slice(2).map((l) => l.split(' | ')[0]), ['2', '3', '1'])
+
+  const unreadable = async () => {
+    throw new Error('No Asana token yet')
+  }
+  assert.equal(await at('2026-10-16T18:00:00Z', unreadable), 'replan started')
+  assert.match(asked.at(-1), /could not read Asana this time: put his open tasks in plan order yourself\.$/)
+  assert.equal(await at('2026-10-16T19:00:00Z'), 'replan started') // unknown is not unchanged
+
+  assert.equal(await at('2026-10-19T14:00:00Z'), 'replan started') // Monday, same tasks: a new day is a new plan
+})
+
+test('a paused team (lib/pause.mjs) skips /midday, the re-plan, its own work and Emma\'s checks until the hour is over or Resume', async (t) => {
   t.after(() => fs.rmSync(process.env.PAUSE_FILE, { force: true }))
   const pause = await import('./pause.mjs')
   const { startWork } = await import('./work.mjs')
@@ -80,22 +139,23 @@ test('a paused team (lib/pause.mjs) skips /midday, its own work and Emma\'s chec
   const asked = []
   const brain = { busy: false, ask: (text) => asked.push(text) }
   const state = { last: 0 }
-  const at = (iso) => loop.tick(new Date(iso), state, () => brain)
+  const at = (iso) => loop.tick(new Date(iso), state, () => brain, () => assert.fail('Asana is not read while the team is paused'))
   const nobody = () => assert.fail('no agent is asked while the team is paused')
 
   pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-10-16T12:45:00Z')) // 08:45 to 09:45 Toronto
   assert.equal(pause.pausedUntil(Date.parse('2026-10-16T13:00:00Z')), '2026-10-16T13:45:00.000Z')
-  assert.equal(at('2026-10-16T13:00:00Z'), '/morning started') // only /midday waits
-  assert.equal(at('2026-10-16T13:30:00Z'), '/midday skipped: the team is paused')
+  assert.equal(await at('2026-10-16T13:00:00Z'), '/morning started') // only /midday and the re-plan wait
+  assert.equal(await at('2026-10-16T13:30:00Z'), '/midday skipped: the team is paused')
   assert.deepEqual(await startWork({ brainFor: nobody, tasks: [], inbox: [], now: Date.parse('2026-10-16T13:30:00Z') }), ['paused'])
   assert.equal(await watchEmma({ now: Date.parse('2026-10-16T13:30:00Z') }), 'paused')
 
-  assert.equal(at('2026-10-16T14:00:00Z'), '/midday started') // 10:00, the hour is over
-  pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-10-16T14:10:00Z'))
-  assert.equal(at('2026-10-16T14:30:00Z'), '/midday skipped: the team is paused')
-  pause.pauseTeam(0, Date.parse('2026-10-16T14:40:00Z')) // Resume
-  assert.equal(pause.pausedUntil(Date.parse('2026-10-16T14:40:00Z')), '')
-  assert.equal(at('2026-10-16T15:00:00Z'), '/midday started')
+  assert.equal(await at('2026-10-16T14:30:00Z'), '/midday started') // 10:30, the hour is over
+  pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-10-16T14:40:00Z'))
+  assert.equal(await at('2026-10-16T15:00:00Z'), 'replan skipped: the team is paused')
+  assert.equal(await at('2026-10-16T15:30:00Z'), '/midday skipped: the team is paused')
+  pause.pauseTeam(0, Date.parse('2026-10-16T15:35:00Z')) // Resume
+  assert.equal(pause.pausedUntil(Date.parse('2026-10-16T15:35:00Z')), '')
+  assert.equal(await at('2026-10-16T16:30:00Z'), '/midday started')
   assert.deepEqual(asked, ['/morning', '/midday', '/midday'])
 })
 
@@ -108,7 +168,7 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
   assert.equal(chats.dailyChatId(), '')
 
   // First slot ever: a new chat titled Daily, remembered.
-  assert.equal(loop.tick(new Date('2026-10-16T13:00:00Z'), state), '/morning started')
+  assert.equal(await loop.tick(new Date('2026-10-16T13:00:00Z'), state), '/morning started')
   const id = chats.dailyChatId()
   await until(daily(), 'turn_end')
   assert.equal(chats.getChat(id).title, loop.DAILY_TITLE)
@@ -119,7 +179,7 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
   other.attach()
   t.after(() => other.close())
   const first = daily()
-  assert.equal(loop.tick(new Date('2026-10-16T13:30:00Z'), state), '/midday started')
+  assert.equal(await loop.tick(new Date('2026-10-16T13:30:00Z'), state), '/midday started')
   assert.equal(daily(), first)
   await until(first, 'turn_end')
   assert.equal(chats.dailyChatId(), id)
@@ -130,14 +190,14 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
   const page = brainMod.getBrain(brainMod.createBrain(chats.getChat(id)).session)
   page.attach()
   const shown = until(page, 'turn_start')
-  assert.equal(loop.tick(new Date('2026-10-16T14:00:00Z'), state), '/midday started')
+  assert.equal(await loop.tick(new Date('2026-10-16T14:30:00Z'), state), '/midday started')
   assert.equal((await shown).text, '/midday')
   await until(page, 'turn_end')
   page.detach()
   brainMod.closeChatBrains(id)
 
   // After a server restart the saved chat is reopened: its claude session resumed.
-  assert.equal(loop.tick(new Date('2026-10-16T14:30:00Z'), state), '/midday started')
+  assert.equal(await loop.tick(new Date('2026-10-16T15:30:00Z'), state), '/midday started')
   assert.deepEqual(await until(daily(), 'ready'), { type: 'ready', sessionId: 'fake-session' })
   await until(daily(), 'turn_end')
   assert.equal(chats.getChat(id).turns.length, 8)
@@ -147,10 +207,10 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
   // failing for good.
   brainMod.closeChatBrains(id)
   chats.saveChat({ ...chats.getChat(id), claudeSessionId: 'gone' })
-  assert.equal(loop.tick(new Date('2026-10-16T15:00:00Z'), state), '/midday started')
+  assert.equal(await loop.tick(new Date('2026-10-16T16:30:00Z'), state), '/midday started')
   assert.match((await until(daily(), 'error')).message, /could not reopen/)
-  assert.equal(loop.tick(new Date('2026-10-16T15:15:00Z'), state), null) // nothing due at a quarter past
-  assert.equal(loop.tick(new Date('2026-10-16T16:00:00Z'), state), '/midday started')
+  assert.equal(await loop.tick(new Date('2026-10-16T16:45:00Z'), state), null) // nothing due at a quarter to
+  assert.equal(await loop.tick(new Date('2026-10-16T17:30:00Z'), state), '/midday started')
   await until(daily(), 'turn_end')
   assert.equal(chats.getChat(id).claudeSessionId, 'fake-session')
   assert.equal(chats.listChats().length, 1)
@@ -158,7 +218,7 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
   // Deleted from the sidebar: the next slot makes a new Daily chat.
   brainMod.closeChatBrains(id)
   chats.deleteChat(id)
-  assert.equal(loop.tick(new Date('2026-10-16T16:30:00Z'), state), '/midday started')
+  assert.equal(await loop.tick(new Date('2026-10-16T18:30:00Z'), state), '/midday started')
   assert.notEqual(chats.dailyChatId(), id)
   await until(daily(), 'turn_end')
   assert.equal(chats.getChat(chats.dailyChatId()).title, loop.DAILY_TITLE)
