@@ -213,7 +213,10 @@ server reads his open Asana tasks, and when their Priority field or due date
 changed since the last re-plan that day, it hands them in plan order (#1 to #9,
 then High, then due date; `planOrder`) to a turn that takes midday's intake and
 plans the rest of the day again (spec "Re-plan"); nothing changed, it runs
-`/midday`. Each
+`/midday`. The 17:00 `/eod` run is the trigger for Sophia's wrap-up, as her job
+description in `AGENTS` says (2026-10-29): she completes his finished tasks,
+moves slipped dates, plans tomorrow's `Work:` blocks, lists what waits on him,
+and holds the team update for 09:00, since nothing goes out after 17:00. Each
 run is one brain turn in the one chat titled "Daily" (made once, its id kept in
 `~/.hgm-screen/chats/daily`, reused since; a fresh one if he deletes it), never
 in a chat he opened himself, so the reply and its chat-send card show there. A
