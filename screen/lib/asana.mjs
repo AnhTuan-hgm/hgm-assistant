@@ -68,14 +68,17 @@ export function groupTasks(tasks, today) {
   return groups
 }
 
-/** His open tasks in every workspace, with what the list shows: name, due, projects, link. */
+/**
+ * His open tasks in every workspace, with what the list shows: name, due, projects, link. Also his Priority field ("#1"
+ * to "#9", "High"; null when unset), which the daily loop plans by (lib/loop.mjs planOrder).
+ */
 export async function myTasks() {
   const me = (await asana('/users/me?opt_fields=name,workspaces.name')).data
   const tasks = []
   for (const w of me.workspaces ?? []) {
     let offset = ''
     do {
-      const q = `assignee=me&workspace=${w.gid}&completed_since=now&limit=100&opt_fields=name,due_on,due_at,projects.name,permalink_url${offset ? `&offset=${encodeURIComponent(offset)}` : ''}`
+      const q = `assignee=me&workspace=${w.gid}&completed_since=now&limit=100&opt_fields=name,due_on,due_at,projects.name,permalink_url,custom_fields.name,custom_fields.display_value${offset ? `&offset=${encodeURIComponent(offset)}` : ''}`
       const j = await asana(`/tasks?${q}`)
       for (const t of j.data ?? []) {
         tasks.push({
@@ -83,6 +86,7 @@ export async function myTasks() {
           name: t.name || 'Untitled task',
           due: t.due_at ?? t.due_on ?? null,
           timed: Boolean(t.due_at),
+          priority: (t.custom_fields ?? []).find((f) => /^\s*priority\s*$/i.test(f.name ?? ''))?.display_value || null,
           projects: (t.projects ?? []).map((p) => p.name),
           url: t.permalink_url,
           workspace: w.name,

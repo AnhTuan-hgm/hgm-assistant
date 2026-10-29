@@ -18,7 +18,8 @@ screen's `chat-send` block so they become Send cards there.
 | When | Skill | Does |
 | --- | --- | --- |
 | Morning, before 09:00 | `/morning` | Overview, intake, calendar blocks, standup draft |
-| Around 12:00 | `/midday` | Intake only; a draft only when something new came in |
+| Every 30 minutes, 09:30 to 16:30 | `/midday` | Intake only; a draft only when something new came in |
+| On the hour, 10:00 to 16:00 | Re-plan (screen) | Midday's intake, then the rest of today planned again in plan order; `/midday` instead when nothing changed |
 | 17:00 | `/eod` | Complete finished tasks with a comment, team update draft |
 
 Work hours are 09:00 to 17:00. Breaks are 11:30 to 12:00 and 14:00 to 14:30.
@@ -70,10 +71,12 @@ Priority, applied to Chat and client Gmail alike:
 - An @mention of him, from a client or the team, is high priority. In Gmail
   the equivalent is a client mail with him in To (not only Cc). Due today when
   a block still fits before 17:00, otherwise due tomorrow in the first slot
-  of the morning. Description line two reads `Priority: high`.
+  of the morning. Description line two reads `Priority: high`, and the
+  Priority field is set to High unless he ranked it #1 to #9.
 - "urgent", "asap", "today", "right now", "by EOD" or the like: due today,
-  placed first. Today's other loop blocks move later to make room; what no
-  longer fits goes under "Did not fit". Meetings never move.
+  Priority field High, so it comes right after what he ranked (Plan order).
+  Today's other blocks of hers move later to make room; what no longer fits
+  goes under "Did not fit". Meetings never move.
 - Anything else: due today unless the ask names a date.
 
 Each task:
@@ -89,7 +92,7 @@ Each task:
 - Estimate: copy fix 30m, page change 2h, new page half a day (4h). Anything
   that fits none of these gets 2h and the draft says it is a guess.
 - Block: the morning run places it with the rest (see Calendar blocks). The
-  midday run places it in what is left of today, urgent first, otherwise in
+  midday run places it in what is left of today in plan order, otherwise in
   the first free slot tomorrow morning.
 
 Chat message link: `https://chat.google.com/room/<space>/<thread>/<message>`
@@ -100,19 +103,63 @@ Every task created this run is listed in the draft with its source link.
 Tasks created today are flagged "new today" in the standup. A task the web
 team owns is read, reported, and never edited from here.
 
+## Plan order
+
+Every plan (morning, midday, re-plan) places his open tasks in one order
+(AnhTuan, 2026-10-28), so no run undoes another's:
+
+1. His ranking first: the Asana Priority field, #1 to #9 in that order, then
+   High, then everything else.
+2. Due date second, overdue first, no date last.
+
+When he tells Sophia an order, she sets the Priority field to match. The
+screen works the order out for the re-plan (`screen/lib/loop.mjs`,
+`planOrder`) and hands it to the turn.
+
 ## Calendar blocks (morning)
 
-1. Read today's events on his calendar first. Anything not created by this
-   loop is a meeting and is never moved or deleted.
-2. Loop-made blocks are titled `Work: <task name>` and carry
-   `hgm-assistant daily loop · task <gid>` in the description. Yesterday's
-   leftovers for still-open tasks are deleted and re-planned; blocks for
-   completed tasks are left as the record.
+1. Read today's events on his calendar first. Her blocks are titled
+   `Work: <task name>` and carry `hgm-assistant daily loop · task <gid>` (made
+   by a loop run) or `Planned by Sophia · task <gid>` (made by Sophia in her
+   chat) in the description; both are hers to move. Every other event is a
+   meeting and is never moved or deleted.
+2. Yesterday's leftovers and today's blocks for still-open tasks are deleted
+   and re-planned; blocks for completed tasks are left as the record.
 3. Free time is 09:00 to 17:00 minus breaks minus meetings. Tasks are placed
-   in due-date order, overdue first, using their estimate. A task that does not
-   fit today is listed under "Did not fit" in the standup; nothing spills past
-   17:00.
+   in plan order using their estimate. A task that does not fit today is
+   listed under "Did not fit" in the standup; nothing spills past 17:00.
 4. One `create_event` per block, no attendees, no reminders.
+
+## Re-plan (on the hour, 10:00 to 16:00)
+
+No skill of its own: the screen (`screen/lib/loop.mjs`) reads his open Asana
+tasks first. When their Priority fields and due dates are as they were at
+the last re-plan that day, it runs `/midday` instead, so intake still
+happens. Otherwise it starts a turn in the Daily chat that points here and
+lists his open tasks in plan order, one per line as
+`gid | Priority | due | name`. Those lines are the plan, not asks. Without
+them (the screen could not read Asana), read `get_my_tasks` with opt_fields
+`name,due_on,due_at,notes,custom_fields.name,custom_fields.display_value`
+and put them in plan order yourself. Then:
+
+1. Intake: step 1 of `.claude/skills/midday/SKILL.md`. A task it creates
+   joins the plan in its place.
+2. Calendar: `list_events` on `anhtuan@hiddengem.media` for the rest of
+   today. Blocks already past stay as the record. Place the open tasks in
+   plan order from the next quarter hour to 17:00, each by its `Est:` (line
+   one of its notes; 2h when missing), around breaks and meetings; a block
+   may split across two gaps. Change only what differs: `update_event` moves
+   one of her blocks, `delete_event` removes one whose task is done or no
+   longer fits today, `create_event` adds a new one (title
+   `Work: <task name>`, description `hgm-assistant daily loop · task <gid>`,
+   no attendees, no reminders).
+3. Due dates: a task due today or earlier that no longer fits before 17:00
+   moves to the next weekday (`update_tasks`), unless its date was promised
+   to a client; that one goes under "Did not fit" for him to decide.
+4. Reply: one line per change, `Changed: <what> (<why>)`, then "Did not fit"
+   when anything is left; no change at all, one line saying the plan holds.
+   Then midday's FYI lines and, only when intake created a task or found an
+   FYI, midday's Testing draft (its step 4), with nothing after it.
 
 ## Standup and team update
 
@@ -161,15 +208,29 @@ comment `Shipped: <what, link>. Actual time: <sum of its blocks today>` via
 no evidence is listed as "Not confirmed" and left open; nothing is completed
 on a guess.
 
-## Write policy for these skills
+## Write policy: Sophia's standing yes
 
-They may create, update and complete AnhTuan's own Asana tasks and his
-calendar work blocks without asking. They never touch another person's task,
-never move a meeting, never send a Chat message or an email. All other hub
+AnhTuan gave Sophia a standing yes on his own Asana and calendar
+(2026-10-28). These skills run under it, and so does Sophia in her own chat.
+Without asking she may:
+
+- complete a task of his when it is clearly done: he said so, its PR merged,
+  or it is live (the evidence in "Completing tasks" counts);
+- move a slipped due date, unless the date was promised to a client;
+- set the Priority field from his ranking;
+- create, move or delete his own `Work:` blocks (both markers above).
+
+After each change, one short line in the chat where it happened says what
+changed and why: `Changed: <what> (<why>)`. A loop run's reply is never
+spoken, so the line is silent there. She never touches another person's
+task, never deletes a task, never moves or deletes a meeting or an event
+with other people, never sends a Chat message or an email. Anything for
+other people, client-facing or unclear still needs his yes. All other hub
 rules in `CLAUDE.md` still apply.
 
 ## Scheduling
 
-Out of scope for this spec. The skills run on demand; a launchd or cron entry
-that calls `claude -p "/morning"` can be added later (see memory note on the
-scheduled brief for the classifier constraint on `launchctl`).
+The screen server runs the skills by itself (`screen/lib/loop.mjs`), each as
+a turn in its Daily chat: `/morning` at 09:00, `/midday` every 30 minutes
+from 09:30 to 16:30 with the re-plan on the hour from 10:00 to 16:00, `/eod`
+at 17:00, weekdays America/Toronto. The skills also run when he types them.

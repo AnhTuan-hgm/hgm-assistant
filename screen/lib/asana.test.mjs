@@ -48,17 +48,26 @@ test('myTasks asks for open tasks in each workspace, follows pages, and sends th
     if (u.pathname === '/api/1.0/users/me') return json({ data: { name: 'AnhTuan', workspaces: [{ gid: '9', name: 'HiddenGem' }] } })
     if (!u.searchParams.get('offset'))
       return json({
-        data: [{ gid: '11', name: 'Fix links', due_on: '2026-10-16', projects: [{ name: 'Parker Reserve' }], permalink_url: 'https://app.asana.com/0/1/11' }],
+        data: [
+          {
+            gid: '11',
+            name: 'Fix links',
+            due_on: '2026-10-16',
+            projects: [{ name: 'Parker Reserve' }],
+            permalink_url: 'https://app.asana.com/0/1/11',
+            custom_fields: [{ name: 'Status', display_value: 'On track' }, { name: 'Priority', display_value: '#2' }],
+          },
+        ],
         next_page: { offset: 'o2' },
       })
-    return json({ data: [{ gid: '12', name: '', due_at: '2026-10-17T15:00:00.000Z', projects: [] }] })
+    return json({ data: [{ gid: '12', name: '', due_at: '2026-10-17T15:00:00.000Z', projects: [], custom_fields: [{ name: 'Priority', display_value: null }] }] })
   })
   const tasks = await myTasks()
   assert.deepEqual(
-    tasks.map((x) => [x.gid, x.name, x.timed, x.projects]),
+    tasks.map((x) => [x.gid, x.name, x.timed, x.projects, x.priority]),
     [
-      ['11', 'Fix links', false, ['Parker Reserve']],
-      ['12', 'Untitled task', true, []],
+      ['11', 'Fix links', false, ['Parker Reserve'], '#2'],
+      ['12', 'Untitled task', true, [], null],
     ],
   )
   assert.ok(seen.every((s) => s.url.startsWith('https://app.asana.com/api/1.0/') && s.auth === 'Bearer 2/123/456:abc'))

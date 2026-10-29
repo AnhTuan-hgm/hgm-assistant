@@ -19,7 +19,9 @@ the box, it is a normal text field. "New chat" starts a fresh brain.
 Talking over a reply stops the audio; if the brain is still writing, your words wait in the text box until it finishes.
 
 While the server runs it also runs the daily loop on weekdays, Toronto time:
-`/morning` 09:00, `/midday` every 30 minutes 09:30 to 16:30, `/eod` 17:00, each
+`/morning` 09:00, `/midday` every 30 minutes 09:30 to 16:30 (on the hour 10:00
+to 16:00 a re-plan of the day by his Asana Priority ranking when his tasks
+changed), `/eod` 17:00, each
 as a turn in one chat titled "Daily" (`lib/loop.mjs`): made the first time a
 slot is due, remembered in `~/.hgm-screen/chats/daily`, reused after that.
 Deleting it makes a fresh one at the next slot. Chats you open yourself are
