@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { AgentQueue } from '@/components/agent-queue'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
@@ -289,18 +290,20 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
 }
 
 /** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
-type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State> }
+type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number }
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
- * Reviews"): red waits for his review (a card to Run or Send), yellow is messages Emma found for him to answer, green a
- * reply he has not seen, blue at work now. Red and yellow carry their count.
+ * Reviews"): red waits for his review (a card to Run or Send), yellow is messages Emma found for him to answer, blue with
+ * a number what waits in his queue for them (components/agent-queue.tsx), green a reply he has not seen, blue at work
+ * now. Red, yellow and the queue carry their count.
  */
 const DOTS = [
   { key: 'review', color: 'bg-error-solid', label: 'Waiting for your review' },
   { key: 'waiting', color: 'bg-warning-solid', label: 'Messages waiting on you' },
   { key: 'new', color: 'bg-success-solid', label: 'New reply' },
   { key: 'busy', color: 'bg-brand-solid', label: 'Working' },
+  { key: 'queued', color: 'bg-brand-solid', label: 'In their queue' },
 ] as const
 
 // When he last opened each agent here, this browser's own: a reply after it is new. The first visit starts from now, so
@@ -805,6 +808,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     if (!s) return null
     if (s.review) return { ...DOTS[0], n: s.review }
     if (s.waiting) return { ...DOTS[1], n: s.waiting }
+    if (s.queued) return { ...DOTS[4], n: s.queued }
     if (s.latest && pick !== id && s.latest > (seen[id] ?? '')) return { ...DOTS[2], n: 0 }
     if (s.busy) return { ...DOTS[3], n: 0 }
     return null
@@ -850,7 +854,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                 'absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]',
                 dot.n ? 'h-4.5 min-w-4.5 px-1' : 'size-3.5',
                 dot.color,
-                dot.key === 'busy' && 'motion-safe:animate-pulse',
+                (dot.key === 'busy' || (dot.key === 'queued' && status?.[a.id]?.busy)) && 'motion-safe:animate-pulse',
               )}
             >
               {dot.n || null}
@@ -1091,6 +1095,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             </div>
             <Job key={open.id} agent={open} className="border-b border-secondary px-4 py-2 md:px-6" />
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
+            <AgentQueue key={open.id} agent={open.id} name={open.name} chat={frame.chat} count={status?.[open.id]?.queued ?? 0} />
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">

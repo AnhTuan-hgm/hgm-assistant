@@ -7,6 +7,7 @@ import path from 'node:path'
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-status-'))
 process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
+process.env.QUEUE_FILE = path.join(dir, 'queue.json')
 const { saveChat } = await import('./chats.mjs')
 const { agentStatus, workStatus } = await import('./agent-status.mjs')
 
@@ -28,6 +29,7 @@ test('a card waiting for his tap is review; a run, sent, answered-past or old on
   assert.ok(s.leo.latest, 'when Leo last finished a reply')
   assert.equal(s.emma.waiting, 1, 'only what is his to answer')
   assert.equal(s.sophia.busy, false)
+  assert.equal(s.leo.queued, 0, 'nothing in his queue for Leo')
   assert.deepEqual(s.leo.chats, { '11111111-1111-4111-8111-111111111111': 'needs' }, 'a run card with no PR card after it has no state')
   assert.deepEqual(s.lucas.chats, { '44444444-4444-4444-8444-444444444444': 'done' })
   assert.deepEqual(s.olivia.chats, {}, 'a card older than 3 days no longer needs him')

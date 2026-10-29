@@ -3,6 +3,7 @@ import { brainForChat, createBrain, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { watchEmma } from './emma.mjs'
 import { pausedUntil } from './pause.mjs'
+import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { startWork } from './work.mjs'
 
@@ -137,6 +138,13 @@ export function startLoop() {
     tick()
       .then((did) => did && console.log(`[loop] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[loop]', err))
+    // What he queued for an agent goes first, as soon as they are free (lib/queue.mjs), so every tick.
+    try {
+      const queued = takeQueue()
+      if (queued.length) console.log(`[queue] ${torontoMinute(new Date())} ${queued.join('; ')}`)
+    } catch (err) {
+      console.error('[queue]', err.message)
+    }
     // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), day and night.
     const now = new Date()
     const minute = Math.floor(now.getTime() / 60_000)

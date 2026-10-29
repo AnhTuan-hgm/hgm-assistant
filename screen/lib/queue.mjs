@@ -1,0 +1,131 @@
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { agentOf } from './agents.mjs'
+import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
+import { getChat, listChats } from './chats.mjs'
+import { listGroups } from './groups.mjs'
+import { uploadPath } from './media.mjs'
+import { pausedUntil } from './pause.mjs'
+import { myTodo } from './todo.mjs'
+
+/**
+ * His queue for each agent (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat ... take one at a time"): messages,
+ * Loom links and files he drops under an agent's chat on the AI page while they are busy, numbered, in the order he drags
+ * them into. Once the agent is idle the loop (lib/loop.mjs, every tick) sends the top item as a turn in the chat it was
+ * dropped under, one at a time, on the same terms as their own work (lib/work.mjs): not while the team is paused
+ * (lib/pause.mjs) or a card of theirs waits for his tap (lib/todo.mjs), and its reply unspoken, as for any turn nobody
+ * typed (lib/quiet.mjs). Kept on disk, so a restart keeps it.
+ */
+const file = () => process.env.QUEUE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'queue.json')
+const MAX_ITEMS = 50
+const MAX_TEXT = 20_000
+
+/** Every agent's queue, top first; {} before he queues anything. */
+export function readQueue() {
+  try {
+    const kept = JSON.parse(fs.readFileSync(file(), 'utf8'))
+    return kept && typeof kept === 'object' ? kept : {}
+  } catch {
+    return {}
+  }
+}
+
+/** One agent's queue, top first. */
+export function queueOf(agent) {
+  const items = readQueue()[agent]
+  return Array.isArray(items) ? items : []
+}
+
+function save(all) {
+  fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
+  const tmp = `${file()}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(all, null, 2), { mode: 0o600 })
+  fs.renameSync(tmp, file())
+}
+
+function put(agent, items) {
+  if (!agentOf(agent)) throw new Error('unknown agent')
+  save({ ...readQueue(), [agent]: items })
+  return items
+}
+
+/**
+ * His drop: `text`, `files` uploaded through app/api/upload ({ id, name }; each must exist, so an item cannot point the
+ * brain anywhere else) and `chat`, the chat it was dropped under. Goes to the bottom; answers the agent's queue.
+ */
+export function addToQueue(agent, { text = '', files = [], chat = '' } = {}) {
+  if (typeof text !== 'string' || text.length > MAX_TEXT) throw new Error(`text: up to ${MAX_TEXT} characters`)
+  if (!Array.isArray(files) || files.length > 10) throw new Error('files: up to 10')
+  const known = files.every((f) => {
+    const at = uploadPath(f?.id)
+    return at !== null && fs.existsSync(at)
+  })
+  if (!known) throw new Error('unknown attachment')
+  if (!text.trim() && !files.length) throw new Error('empty')
+  const items = queueOf(agent)
+  if (items.length >= MAX_ITEMS) throw new Error(`the queue holds ${MAX_ITEMS}`)
+  const item = {
+    id: crypto.randomUUID(),
+    // a file alone still needs words: the You line the chat shows for a turn nobody typed, and its title
+    text: text.trim() || 'See what I attached.',
+    files: files.map((f) => ({ id: f.id, name: typeof f.name === 'string' ? f.name.slice(0, 200) : '' })),
+    chat: typeof chat === 'string' ? chat.slice(0, 100) : '',
+    at: new Date().toISOString(),
+  }
+  return put(agent, [...items, item])
+}
+
+/** His cross on an item. */
+export function removeFromQueue(agent, id) {
+  return put(agent, queueOf(agent).filter((x) => x.id !== id))
+}
+
+/** His drag: the items in the order of `ids`; one taken or added meanwhile keeps its place after them. */
+export function orderQueue(agent, ids) {
+  if (!Array.isArray(ids)) throw new Error('ids: a list')
+  const items = queueOf(agent)
+  const at = (x) => (ids.includes(x.id) ? ids.indexOf(x.id) : ids.length)
+  return put(agent, [...items].sort((a, b) => at(a) - at(b)))
+}
+
+/**
+ * The brain an item runs in: the chat it was dropped under when that is still theirs, else their latest chat (a new one
+ * he had open is saved by the time they are idle), else a new chat in the AI group.
+ */
+export function queueBrain(agent, chatId) {
+  const saved = [getChat(chatId), getChat(listChats().find((c) => c.agent === agent)?.id)].find((c) => c?.agent === agent)
+  if (saved) return brainForChat(saved.id) ?? getBrain(createBrain(saved).session)
+  const ai = listGroups().find((g) => /\bai\b/i.test(g.name.replace(/_/g, ' ')))
+  return getBrain(createBrain(null, agent, ai?.id ?? '').session)
+}
+
+/**
+ * One look at the queues: each agent with something queued who is not at work anywhere (lib/brain.mjs busyAgents) starts
+ * their top item. Nothing while the team is paused or a card of theirs waits for his Run or Send. Lines for the log, only
+ * for what started or failed, as this runs every tick.
+ */
+export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Date.now() } = {}) {
+  const all = readQueue()
+  const agents = Object.keys(all).filter((a) => agentOf(a) && Array.isArray(all[a]) && all[a].length)
+  if (!agents.length || pausedUntil(now)) return []
+  const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
+  const lines = []
+  for (const agent of agents) {
+    if (busy.has(agent) || waiting.has(agent)) continue
+    const [item] = all[agent]
+    const brain = brainFor(agent, item.chat)
+    if (brain.busy) continue
+    try {
+      brain.ask(item.text, { media: (item.files ?? []).map((f) => f.id), scheduled: true })
+    } catch (err) {
+      lines.push(`${agent}: ${err.message}`)
+      continue
+    }
+    all[agent] = all[agent].slice(1)
+    lines.push(`${agent}: queue item started`)
+  }
+  if (lines.some((l) => l.endsWith('started'))) save(all)
+  return lines
+}
