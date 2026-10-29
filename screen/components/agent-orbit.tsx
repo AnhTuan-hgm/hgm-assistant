@@ -743,10 +743,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }, [clock, front, quiet, paused])
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
-  // his own photo still shows the whole team.
+  // his own photo still shows the whole team. Never inside a chat frame: this page loaded there would open a frame of its
+  // own, again and again.
   const greeted = useRef(false)
   useEffect(() => {
-    if (!loaded || !wide || greeted.current) return
+    if (!loaded || !wide || greeted.current || window.name === ORBIT_FRAME) return
     greeted.current = true
     choose(AGENTS[0])
   }) // every render until it has run once: loaded and wide can each come late
@@ -1113,7 +1114,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             </div>
             <Job key={open.id} agent={open} className="border-b border-secondary px-4 py-2 md:px-6" />
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
-            <AgentQueue key={open.id} agent={open.id} name={open.name} chat={frame.chat} count={status?.[open.id]?.queued ?? 0} />
+            {/* its own key: sharing Job's left each agent's Job behind on a switch, a column of them (AnhTuan's Loom, 2026-10-29) */}
+            <AgentQueue key={`queue-${open.id}`} agent={open.id} name={open.name} chat={frame.chat} count={status?.[open.id]?.queued ?? 0} />
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
