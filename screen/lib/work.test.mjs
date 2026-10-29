@@ -10,6 +10,7 @@ process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.ORDER_FILE = path.join(dir, 'order.json')
+process.env.QUEUE_FILE = path.join(dir, 'queue.json')
 const { pickWork, startWork } = await import('./work.mjs')
 const { workSlotAt } = await import('./loop.mjs')
 

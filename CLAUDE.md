@@ -229,6 +229,14 @@ live), Working (blue), Done (PR merged or draft sent; dimmed at the bottom, fold
 with Alt+arrow, into a numbered order kept in `~/.hgm-screen/order.json`
 (`screen/lib/order.mjs`), and the team's own work takes the agent's top line first.
 
+Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
+`screen/components/agent-queue.tsx`, 2026-10-29): a message, Loom link or file he drops
+there while they are busy, numbered, dragged or Alt+arrowed into order, crossed out, kept
+in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
+sends the top item as a turn in the chat it was dropped under, one at a time, ahead of their
+own work; not while the team is paused or a card of theirs waits for his tap, and its reply
+is unspoken like any turn nobody typed. The agent's dot shows how many wait.
+
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks and the `/midday` and re-plan runs for an hour, counting down, and no
 agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,

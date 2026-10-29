@@ -1,0 +1,228 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { File04, Paperclip, XClose } from '@untitledui/icons'
+import { Tray, useUploads } from '@/components/attachments'
+import { cx } from '@/lib/cx'
+
+type QueueItem = { id: string; text: string; files: { id: string; name: string }[]; chat: string; at: string }
+const ITEM_DRAG = 'application/x-hgm-queue' // its own type, so the chat and the to-do lines take no queue item
+
+/**
+ * His queue under an agent's chat on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"): a message,
+ * Loom link or file dropped in while they are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server
+ * sends the top one as a turn in this chat once they are free (lib/queue.mjs). `count` is the agent's queue length from
+ * the 15 s status read, so a taken item drops off here too.
+ */
+export function AgentQueue({ agent, name, chat, count }: { agent: string; name: string; chat: string; count: number }) {
+  const [items, setItems] = useState<QueueItem[]>([])
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const [over, setOver] = useState('') // the item a dragged one is over
+  const [dropping, setDropping] = useState(false) // files dragged over the box
+  const dragging = useRef('')
+  const fileRef = useRef<HTMLInputElement>(null)
+  const { tray, setTray, uploading, upload, accept } = useUploads(setError)
+
+  useEffect(() => {
+    let live = true
+    fetch(`/api/agents/queue?agent=${agent}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && j && setItems(j.items))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [agent, count])
+
+  /** One change to the queue on the server; it answers the queue as it now stands. */
+  const save = (method: string, body: object) =>
+    fetch('/api/agents/queue', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent, ...body }) })
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(j.error ?? 'Could not save the queue. Try again.')
+        setItems(j.items)
+        setError('')
+        return true
+      })
+      .catch((err: Error) => {
+        setError(err.message)
+        return false
+      })
+
+  const add = async () => {
+    if (!text.trim() && !tray.length) return
+    if (uploading) return setError('Still uploading. Add it again in a moment.')
+    if (await save('POST', { text, files: tray.map((m) => ({ id: m.id, name: m.name ?? '' })), chat })) {
+      setText('')
+      setTray([])
+    }
+  }
+  const move = (id: string, to: string) => {
+    if (id === to) return
+    const list = [...items]
+    const from = list.findIndex((x) => x.id === id)
+    const at = list.findIndex((x) => x.id === to)
+    if (from < 0 || at < 0) return
+    list.splice(at, 0, ...list.splice(from, 1))
+    setItems(list)
+    save('PUT', { ids: list.map((x) => x.id) })
+  }
+
+  return (
+    <section
+      aria-label={`${name}'s queue`}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDropping(true)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDropping(false)}
+      onDrop={(e) => {
+        setDropping(false)
+        if (!e.dataTransfer.files.length) return
+        e.preventDefault()
+        upload([...e.dataTransfer.files])
+      }}
+      className={cx('shrink-0 border-t border-secondary px-4 py-3 md:px-6', dropping && 'ring-2 ring-brand ring-inset')}
+    >
+      <h2 className="text-sm font-semibold text-primary">
+        Queue <span className="font-normal text-tertiary">· {items.length}</span>
+      </h2>
+      <p className="text-xs text-tertiary">{name} takes the next one when free, one at a time, here in this chat.</p>
+      {items.length > 0 && (
+        <ol className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
+          {items.map((x, i) => (
+            <li
+              key={x.id}
+              data-queue={x.id}
+              tabIndex={0}
+              draggable
+              onDragStart={(e) => {
+                dragging.current = x.id
+                e.dataTransfer.setData(ITEM_DRAG, x.id)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragOver={(e) => {
+                if (!dragging.current || !e.dataTransfer.types.includes(ITEM_DRAG)) return
+                e.preventDefault()
+                if (over !== x.id) setOver(x.id)
+              }}
+              onDrop={(e) => {
+                if (!dragging.current) return
+                e.preventDefault()
+                e.stopPropagation()
+                setOver('')
+                move(dragging.current, x.id)
+              }}
+              onDragEnd={() => {
+                dragging.current = ''
+                setOver('')
+              }}
+              onKeyDown={(e) => {
+                if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+                e.preventDefault()
+                const to = items[i + (e.key === 'ArrowUp' ? -1 : 1)]
+                if (!to) return
+                move(x.id, to.id)
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-queue="${x.id}"]`)?.focus())
+              }}
+              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+              title="Drag it, or Alt+arrow, to change the order"
+              className={cx(
+                'group relative flex cursor-grab items-start gap-2 rounded-lg py-1.5 pr-9 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                over === x.id && 'ring-2 ring-brand ring-inset',
+              )}
+            >
+              <span className="w-4 shrink-0 pt-px text-right text-xs text-tertiary tabular-nums">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-sm break-words text-primary">{x.text}</span>
+                {x.files.length > 0 && (
+                  <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-tertiary">
+                    {x.files.map((f) => (
+                      <span key={f.id} className="flex min-w-0 items-center gap-1">
+                        <File04 aria-hidden="true" className="size-3.5 shrink-0" />
+                        <span className="truncate">{f.name || 'File'}</span>
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => save('DELETE', { id: x.id })}
+                aria-label={`Remove ${i + 1} from the queue`}
+                title="Remove from the queue"
+                className="absolute top-1 right-1 flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring transition-opacity group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                <XClose aria-hidden="true" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          add()
+        }}
+        className="mt-2"
+      >
+        <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
+        <div className="flex items-end gap-1 rounded-xl bg-primary_hover px-2 py-1 focus-within:ring-2 focus-within:ring-brand">
+          {/* Enter adds; Shift+Enter starts a new line, as in the chat */}
+          <textarea
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files]
+              if (!files.length) return
+              e.preventDefault()
+              upload(files)
+            }}
+            aria-label={`Add to ${name}'s queue`}
+            placeholder={`A message, Loom link or file for ${name}`}
+            className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-primary outline-hidden placeholder:text-tertiary"
+          />
+          <button
+            type="button"
+            aria-label="Attach a file"
+            onClick={() => fileRef.current?.click()}
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+          >
+            <Paperclip aria-hidden="true" className="size-4" />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={accept}
+            multiple
+            hidden
+            onChange={(e) => {
+              upload([...(e.target.files ?? [])])
+              e.target.value = '' // the same file can be picked again
+            }}
+          />
+          <button
+            type="submit"
+            disabled={!text.trim() && !tray.length}
+            className="h-9 shrink-0 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+          >
+            Add
+          </button>
+        </div>
+      </form>
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-error-primary">
+          {error}
+        </p>
+      )}
+    </section>
+  )
+}
