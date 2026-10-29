@@ -42,7 +42,8 @@ Read everything. Write only drafts:
   checks it on GitHub first and refuses one that touches a booking or money
   flow, which goes to Leshan. That check is for client websites: hgm-doc
   (hgmportal.com) skips it, as the portal has no booking or money flow
-  (AnhTuan, 2026-10-29). The hub's own PR is pulled into the live
+  (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
+  rules text only names those words. The hub's own PR is pulled into the live
   checkout when that is on main. Agents and /fix jobs still never merge
   themselves; they only put up the card.
 - Client websites: nothing here changes a site's booking or money flow
