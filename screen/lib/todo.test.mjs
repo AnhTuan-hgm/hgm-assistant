@@ -27,14 +27,14 @@ test('his to-do: an agent last reply needs and open card, Emma items for him; no
   chat('22222222-2222-4222-8222-222222222222', 'lucas', [{ role: 'assistant', text: 'b', needs: ['Old ask'] }, { role: 'you', text: 'done' }])
   fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ from: 'Guest Relations', where: 'FLOHOM', what: 'Cannot sign in.', next: 'Reply.', owner: 'AnhTuan' }, { what: 'x', owner: 'team' }] }))
   const texts = myTodo().map((i) => `${i.name}: ${i.text}`)
-  assert.deepEqual(texts.sort(), ['Emma: Guest Relations (FLOHOM): Cannot sign in. Next: Reply.', 'Leo: Pick a direction', 'Leo: Tap Run on the code change for hgm-doc'])
+  assert.deepEqual(texts.sort(), ['Emma: Guest Relations (FLOHOM): Cannot sign in. Next: Reply.', 'Leo: Pick a direction', 'Leo: Tap Run on the code change for hgm-doc: x'])
   // the part he acts on is the end of each line, for the page to highlight; Emma's carry what tapping asks her
   for (const i of myTodo()) assert.ok(i.text.endsWith(i.focus), i.key)
   const emma = myTodo().find((i) => i.agent === 'emma')
   assert.equal(emma.focus, 'Reply.')
   // the project each line is about: Leo's card from its hgm-doc repo, a need from its own words, Emma's from where it came
   const leo = Object.fromEntries(myTodo().filter((i) => i.agent === 'leo').map((i) => [i.text, i.project]))
-  assert.deepEqual(leo, { 'Pick a direction': '', 'Tap Run on the code change for hgm-doc': 'HGM portal' })
+  assert.deepEqual(leo, { 'Pick a direction': '', 'Tap Run on the code change for hgm-doc: x': 'HGM portal' })
   assert.equal(emma.project, 'FLOHOM')
   // the card itself rides on its line, for My to-do to show with its Run
   assert.deepEqual(myTodo().find((i) => i.key.endsWith('-card')).proposal, { id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x' })
