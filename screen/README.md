@@ -114,6 +114,10 @@ is still there for the rest. Asana refuses to be framed, so it reads the
 Asana API with his personal access token: `ASANA_TOKEN=…` in the hub's (or screen's) `.env.local`, read per request
 (`lib/asana.mjs`), never logged. The brain and fix jobs may not read `.env` files (`SECRET_READS` in `lib/brain.mjs`).
 
+Emma's portal check (`lib/emma.mjs` portalItems) reads the portal's Client Requests the same way: `REPORTING_SUPABASE_URL`
+and `REPORTING_SUPABASE_SERVICE_ROLE_KEY`, the values the portal has in Netlify, in the same `.env.local`. It only sends
+GETs. Until both are there, Emma's note on the AI page says so.
+
 ## Remote access (hgmguidelines.com)
 
 `https://hgmguidelines.com` and `https://hub.hgmguidelines.com` open this screen

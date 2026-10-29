@@ -12,8 +12,9 @@ const API = 'https://app.asana.com/api/1.0'
 const NAMES = /^ASANA_(TOKEN|PAT|ACCESS_TOKEN|API_KEY|API_TOKEN|PERSONAL_ACCESS_TOKEN)$/
 const hub = () => process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
 
-export function asanaToken() {
-  for (const [k, v] of Object.entries(process.env)) if (NAMES.test(k) && v) return v.trim()
+/** The first variable whose name matches `names`: from the environment, else from .env.local in the hub or in screen/. */
+export function localEnv(names) {
+  for (const [k, v] of Object.entries(process.env)) if (names.test(k) && v) return v.trim()
   for (const file of [path.join(hub(), '.env.local'), path.join(process.cwd(), '.env.local')]) {
     let text = ''
     try {
@@ -24,11 +25,13 @@ export function asanaToken() {
     for (const line of text.split('\n')) {
       const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
       const value = m?.[2].trim().replace(/^(['"])(.*)\1$/, '$2')
-      if (m && NAMES.test(m[1]) && value) return value
+      if (m && names.test(m[1]) && value) return value
     }
   }
   return null
 }
+
+export const asanaToken = () => localEnv(NAMES)
 
 async function asana(p, method = 'GET', data) {
   const token = asanaToken()
