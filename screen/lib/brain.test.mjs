@@ -544,14 +544,14 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   await done
   assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
   assert.equal(chat.claudeSessionId, 'chat-session')
-  // the job speaks under its developer's name (VSL is Ethan's), so it does not read as the chat's own agent
-  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Ethan:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
-  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Ethan:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
+  // the job speaks under its developer's name (VSL is Mike's), so it does not read as the chat's own agent
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
   assert.equal(brain.busy, false)
   // the page opens a bubble for the job, and the chat's agent hears of his Run and the job's result with its next turn
   assert.equal(events[0].type, 'job_start')
-  assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Ethan is making it\.$/)
-  assert.equal(chat.notes[1], "Ethan's code change job finished: PR #9 open")
+  assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Mike is making it\.$/)
+  assert.equal(chat.notes[1], "Mike's code change job finished: PR #9 open")
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
@@ -956,7 +956,7 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
   const end = await done
   const turn = getChat(chat.id).turns.at(-1)
   assert.equal(turn.text.slice(turn.steps), '**PR #9 open.** The zoom is gone.')
-  assert.equal(turn.text.slice(0, turn.steps).trim(), '**Ethan:** Checking git state now.')
+  assert.equal(turn.text.slice(0, turn.steps).trim(), '**Mike:** Checking git state now.')
   assert.equal(end.steps, turn.steps)
 })
 
