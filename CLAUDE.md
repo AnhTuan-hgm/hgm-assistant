@@ -28,11 +28,11 @@ Read everything. Write only drafts:
 
 - Gmail: `create_draft` only. Never send, reply or forward.
 - Asana: propose in chat; `update_tasks` only after an explicit yes on a
-  specific task. Never create or delete tasks unasked. In the screen's Asana
+  specific task, except Sophia's standing yes below. Never create or delete tasks unasked. In the screen's Asana
   view AnhTuan ticks tasks and subtasks done, changes due dates, comments and
   adds tasks himself (`screen/app/api/asana`, 2026-10-16); his tap is the yes,
   the brain cannot use it, and it never deletes.
-- Calendar: create an event when AnhTuan asks for one, from the screen or here (his ask is the yes). Changing or deleting events still needs an explicit yes.
+- Calendar: create an event when AnhTuan asks for one, from the screen or here (his ask is the yes). Changing or deleting events still needs an explicit yes, except his own `Work:` blocks under Sophia's standing yes below.
 - Code in project repos: branch and open PRs. Merge a PR (`gh pr merge
   --squash`) only when AnhTuan says "push live" for that change, then pull and
   check it is live; never push to main directly. A project's own `CLAUDE.md`
@@ -63,11 +63,26 @@ Read everything. Write only drafts:
   makes a Google Meet link when he presses it (`screen/app/api/meet/link`),
   which lands in his reply box unsent. The local server runs with
   `send_message` and `create_reaction` disabled.
-- Daily loop (`/morning`, `/midday`, `/eod`, spec in
-  `docs/specs/daily-loop.md`): these three skills create, update and complete
-  AnhTuan's own Asana tasks and create or delete his `Work:` calendar blocks
+- Daily loop (`/morning`, `/midday`, `/eod` and the hourly re-plan, spec in
+  `docs/specs/daily-loop.md`): these create, update and complete
+  AnhTuan's own Asana tasks and create, move or delete his `Work:` calendar blocks
   without asking. Web team tasks (Leshan, Brandon, Kyle) stay read-only, and
   meetings are never moved. Everything else above still holds.
+- Sophia's standing yes (2026-10-28): on AnhTuan's own Asana and calendar,
+  Sophia (in her chat, and the daily loop) does without asking: completes a
+  task of his when it is clearly done (he said so, its PR merged, or it is
+  live), moves a slipped due date (not one promised to a client), sets the
+  Priority field from his ranking, and creates, moves or deletes his own
+  `Work:` blocks (`hgm-assistant daily loop` or `Planned by Sophia` in the
+  description). Never another person's task, never a task delete, never a
+  meeting or an event with other people. Each change gets one short line in
+  the chat where it happened, saying what changed and why; a loop run's
+  reply is never spoken. Anything for other people, client-facing or unclear
+  still needs his yes. This overrides the Asana and Calendar lines above for
+  these changes only. Every plan of the day (`/morning`, `/midday`, the
+  re-plan) places his tasks in the spec's plan order (Priority field #1 to #9,
+  then High, then due date) and treats both markers as her blocks; where a
+  skill file says otherwise, the spec wins.
 
 ## Where things are
 
@@ -177,7 +192,13 @@ HGM screen app only.
 
 The screen server also runs the daily loop by itself (`screen/lib/loop.mjs`,
 started from `screen/instrumentation.ts`): weekdays America/Toronto, `/morning`
-at 09:00, `/midday` every 30 minutes from 09:30 to 16:30, `/eod` at 17:00. Each
+at 09:00, `/midday` every 30 minutes from 09:30 to 16:30, `/eod` at 17:00. On
+the hour from 10:00 to 16:00 the `/midday` slot is the re-plan instead: the
+server reads his open Asana tasks, and when their Priority field or due date
+changed since the last re-plan that day, it hands them in plan order (#1 to #9,
+then High, then due date; `planOrder`) to a turn that takes midday's intake and
+plans the rest of the day again (spec "Re-plan"); nothing changed, it runs
+`/midday`. Each
 run is one brain turn in the one chat titled "Daily" (made once, its id kept in
 `~/.hgm-screen/chats/daily`, reused since; a fresh one if he deletes it), never
 in a chat he opened himself, so the reply and its chat-send card show there. A
@@ -204,7 +225,7 @@ with Alt+arrow, into a numbered order kept in `~/.hgm-screen/order.json`
 (`screen/lib/order.mjs`), and the team's own work takes the agent's top line first.
 
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
-Emma's own Chat checks and the `/midday` runs for an hour, counting down, and no
+Emma's own Chat checks and the `/midday` and re-plan runs for an hour, counting down, and no
 agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,
 `/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
 so a restart keeps it; Resume ends it early.
