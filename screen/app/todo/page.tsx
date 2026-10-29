@@ -4,32 +4,18 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
-import { FixCard, type FixProposal } from '@/components/fix-card'
-import { PushCard, type PushProposal } from '@/components/push-card'
+import { FixCard } from '@/components/fix-card'
+import { PushCard } from '@/components/push-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
+import { Line, type Item } from '@/components/todo-column'
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
 
-// `proposal`: a card waiting for his Run or Send, shown under its line (lib/todo.mjs)
-type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal }
 // Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first.
 type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
-
-/** The line, with the part he acts on highlighted (lib/todo.mjs `focus`, the end of the line). */
-function Line({ i }: { i: Item }) {
-  const at = i.focus ? i.text.lastIndexOf(i.focus) : -1
-  return (
-    <span className="block text-sm text-tertiary">
-      {at < 0 ? i.text : i.text.slice(0, at)}
-      {at >= 0 && (
-        <mark className="rounded bg-[#f5b83d]/15 px-1 py-0.5 font-medium text-primary box-decoration-clone">{i.focus}</mark>
-      )}
-    </span>
-  )
-}
 
 const ROW = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
 
