@@ -19,7 +19,7 @@ const tasks = [
   { gid: '2', name: 'Portal: ticket system add request', projects: [], url: 'u2' }, // Luke
   { gid: '3', name: 'Stay on 30a footer links', projects: [], url: 'u3' }, // Lucas
   { gid: '4', name: 'CRM sync to onboarding', projects: [], url: 'u4' }, // Luke
-  { gid: '5', name: 'VSL page: new hero', projects: [], url: 'u5' }, // Ethan
+  { gid: '5', name: 'VSL page: new hero', projects: [], url: 'u5' }, // Mike
 ]
 const inbox = [
   { space: 'spaces/A', where: 'TEAM', from: 'Dustin', what: 'Lunch order', next: '', owner: 'team' },
@@ -29,7 +29,7 @@ const inbox = [
 test('each agent picks the next item of their own, skips what was tried this week, and takes it again after', () => {
   const now = Date.parse('2026-10-28T15:00:00Z')
   assert.equal(pickWork('luke', { tasks, now }).key, 'asana:2')
-  assert.equal(pickWork('ethan', { tasks, now }).key, 'asana:5')
+  assert.equal(pickWork('mike', { tasks, now }).key, 'asana:5')
   assert.equal(pickWork('leo', { tasks, now }), null, 'no hub task: his queue and handoffs are his')
   assert.equal(pickWork('lucas', { tasks, now }).key, 'asana:3')
   assert.match(pickWork('lucas', { tasks, now }).ask, /^Work on my Asana task "Stay on 30a footer links" \(u3\)/)
@@ -43,16 +43,16 @@ test('each agent picks the next item of their own, skips what was tried this wee
 
 test('a work slot starts one turn per idle agent, skips a busy one, and the next slot moves on', async () => {
   const asked = []
-  const brains = { leo: { busy: false }, lucas: { busy: true }, luke: { busy: false }, ethan: { busy: false }, emma: { busy: false } }
+  const brains = { leo: { busy: false }, lucas: { busy: true }, luke: { busy: false }, mike: { busy: false }, emma: { busy: false } }
   for (const [id, b] of Object.entries(brains)) b.ask = (text, opts) => asked.push([id, text, opts.scheduled])
   const brainFor = (agent) => brains[agent]
   const lines = await startWork({ brainFor, tasks, inbox })
-  assert.deepEqual(lines, ['lucas: busy, skipped', 'luke: asana:2', 'ethan: asana:5', 'emma: emma:spaces/B:Cannot sign in.'])
+  assert.deepEqual(lines, ['lucas: busy, skipped', 'luke: asana:2', 'mike: asana:5', 'emma: emma:spaces/B:Cannot sign in.'])
   assert.equal(asked.length, 3)
   assert.match(asked[0][1], /^On your own, from your to-do \(nobody asked yet\): Work on my Asana task "Portal/)
   assert.equal(asked[0][2], true)
   const next = await startWork({ brainFor, tasks, inbox })
-  assert.deepEqual(next, ['lucas: busy, skipped', 'luke: asana:4'], 'Luke moves on; Ethan and Emma have nothing new')
+  assert.deepEqual(next, ['lucas: busy, skipped', 'luke: asana:4'], 'Luke moves on; Mike and Emma have nothing new')
 })
 
 test('work checks around the clock: every 5 minutes weekdays 09:00 to 17:00 Toronto, every 15 otherwise', () => {
@@ -86,7 +86,7 @@ test("a developer's plate: code changes for their repos from any chat, Emma's it
   assert.match(leo.handed.find((j) => j.kind === 'emma').ask, /^Emma flagged this for you: Gillian in Portal/)
   assert.deepEqual(Object.keys(leo.worked), ['2', '4', '5'], 'from the work slots above')
   assert.deepEqual(agentJobs('luke').handed.map((j) => j.title), ['Code change in hgm-doc'])
-  assert.deepEqual(agentJobs('ethan').handed.map((j) => j.title), ['Code change in HiddenGem-Media'])
+  assert.deepEqual(agentJobs('mike').handed.map((j) => j.title), ['Code change in HiddenGem-Media'])
   assert.deepEqual(agentJobs('lucas').handed.map((j) => j.title), ['Code change in stay-on-30a'])
 })
 

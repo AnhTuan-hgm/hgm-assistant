@@ -152,7 +152,7 @@ A group whose name has the word "AI" shows AnhTuan's AI team instead of its chat
 (`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen.
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team; Leo keeps
-hgm-assistant and leads Luke (hgm-doc, the portal with its SOPs) and Ethan
+hgm-assistant and leads Luke (hgm-doc, the portal with its SOPs) and Mike
 (hiddengem.media and VSL-LANDINGPAGE), 2026-10-29, each repo one developer's
 (`DEV_REPOS`, `devFor`); Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
@@ -161,7 +161,7 @@ DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
 (ideas, direction) report to Sophia. Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all. Sophia, Lucas for Leo, and Leo for Luke
-and Ethan (`MANAGES`; Leo triages what comes to him and hands portal or site work
+and Mike (`MANAGES`; Leo triages what comes to him and hands portal or site work
 down) hand work down with a `handoff` block: the teammate answers at once in
 the same chat as a one-shot brain, at most three hops per message of his (Sophia
 to Lucas to Leo to Luke), and the
@@ -174,7 +174,7 @@ when her list changes, Olivia's new ideas; she gets the unread ones with his
 next message to her, and the AI page lists them under her. Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
-Luke, hiddengem.media, VSL and decks Ethan, the hub Leo, the rest Lucas), Emma
+Luke, hiddengem.media, VSL and decks Mike, the hub Leo, the rest Lucas), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
 the loop timer asks Chat every 5 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
@@ -187,17 +187,19 @@ In the tab row, Home is the HiddenGem gem, then four fixed tabs that never close
 AI team, Web team, My to-do (with its count) and Summary; Calendar, Google Chat and
 Asana are icons at its right end. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him, Sophia,
-then Emma, Leo and Lucas, with Luke and Ethan under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
+then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, blue at work. On a wide screen My to-do sits in a column at its left
 (`screen/components/todo-column.tsx`, 2026-10-29): the /todo lines in Sophia's order with
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
 it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
-Sophia Sarah, Lucas Chris, Leo Liam, Luke Will, Ethan Charlie, Emma Jessica, Olivia
+Sophia Sarah, Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia
 Lily; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
-Each face is a 256px webp in `screen/public/agents/<id>.webp`; Luke's and Ethan's are
-initial placeholders until 3D ones like the others' replace them.
+Each face is a 256px webp in `screen/public/agents/<id>.webp`; Luke's and Mike's are
+initial placeholders until 3D ones like the others' replace them. Mike's id was
+`ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
+in `~/.hgm-screen` to `mike` when the server starts.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, 2026-10-28):
 ⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana, ⌃⌥5 Calendar, ⌃⌥N new chat.
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
@@ -221,7 +223,7 @@ these skills need, within the Write policy above.
 
 The team also works its own to-do unasked, around the clock (`screen/lib/work.mjs`,
 2026-10-28): every 5 minutes 09:00 to 17:00 on weekdays and every 15 minutes otherwise
-(the daily loop keeps its daytime schedule), an idle developer (Lucas, Leo, Luke or Ethan) takes the next
+(the daily loop keeps its daytime schedule), an idle developer (Lucas, Leo, Luke or Mike) takes the next
 of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next Chat
 item she listed that is not only for the team, one turn at a time in their own chat
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
