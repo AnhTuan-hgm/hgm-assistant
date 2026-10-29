@@ -79,15 +79,38 @@ test("a developer's plate: code changes for their repos from any chat, Emma's it
   saveChat({ id: '33333333-3333-4333-8333-333333333333', title: 'Ask Claude · Nicole', createdAt: now, updatedAt: now, claudeSessionId: '', turns })
   fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ space: 'spaces/C', where: 'Portal', from: 'Gillian', when: now, what: 'Recipients list.', next: 'Ship it.', owner: 'Leo' }] }))
   const leo = agentJobs('leo')
-  assert.deepEqual(leo.handed.map((j) => j.title).sort(), ['Code change in hgm-assistant', 'Gillian · Portal'])
+  assert.deepEqual(leo.handed.map((j) => j.title).sort(), ['Fix hgm-assistant', 'Gillian · Portal'])
   const fix = leo.handed.find((j) => j.kind === 'fix')
   assert.equal(fix.ran, now)
   assert.equal(fix.from, 'Ask Claude · Nicole')
   assert.match(leo.handed.find((j) => j.kind === 'emma').ask, /^Emma flagged this for you: Gillian in Portal/)
   assert.deepEqual(Object.keys(leo.worked), ['2', '4', '5'], 'from the work slots above')
-  assert.deepEqual(agentJobs('luke').handed.map((j) => j.title), ['Code change in hgm-doc'])
-  assert.deepEqual(agentJobs('mike').handed.map((j) => j.title), ['Code change in HiddenGem-Media'])
-  assert.deepEqual(agentJobs('lucas').handed.map((j) => j.title), ['Code change in stay-on-30a'])
+  assert.deepEqual(agentJobs('luke').handed.map((j) => j.title), ['Fix hgm-doc'])
+  assert.deepEqual(agentJobs('mike').handed.map((j) => j.title), ['Fix HiddenGem-Media'])
+  assert.deepEqual(agentJobs('lucas').handed.map((j) => j.title), ['Fix stay-on-30a'])
+})
+
+test('a code change line says what it changes, then what its job did: its opening bold line, else its PR title', async () => {
+  const { saveChat } = await import('./chats.mjs')
+  const { agentJobs } = await import('./work.mjs')
+  const now = new Date().toISOString()
+  const ask = 'Social Media Management text on home and Services. Add the card to both pages, like the other services.'
+  const card = (ran) => ({ role: 'assistant', text: 'x', proposal: { id: 'c', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask, ...(ran && { ran }) } })
+  const save = (turns) => saveChat({ id: '55555555-5555-4555-8555-555555555555', agent: 'sophia', title: 'x', createdAt: now, updatedAt: now, claudeSessionId: '', turns })
+  const title = () => agentJobs('mike').handed.find((j) => j.key.startsWith('5555')).title
+  save([card()])
+  assert.equal(title(), 'Social Media Management text on home and Services', 'waiting for his Run')
+  save([card(now)])
+  assert.equal(title(), 'Social Media Management text on home and Services', 'its job still running')
+  const pr = { id: 'p', kind: 'push', pr: 'https://github.com/a/b/pull/9', title: 'site: Social Media Management card on home and /services' }
+  const job = (text, summary = '') => ({ role: 'assistant', text, ...(summary && { steps: text.indexOf(summary) }), proposal: pr })
+  const summary = '**Added the Social Media Management card to home and Services.** PR #9.'
+  save([card(now), job(`**Mike:** Reading the repo.\n\n${summary}`, summary)])
+  assert.equal(title(), 'Added the Social Media Management card to home and Services')
+  save([card(now), job('**Mike:** **PR #9 is up.** The card shows on both pages.')])
+  assert.equal(title(), 'PR #9 is up', 'the name label it streams under is not the bold line')
+  save([card(now), job('**Mike:** Made the change and opened the PR.')])
+  assert.equal(title(), 'site: Social Media Management card on home and /services')
 })
 
 test('an agent takes nothing new while a card of theirs waits for his Run or Send', async () => {

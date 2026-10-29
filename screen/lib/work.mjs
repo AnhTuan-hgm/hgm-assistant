@@ -11,6 +11,7 @@ import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
+import { fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
 import { myTodo } from './todo.mjs'
 
@@ -62,6 +63,17 @@ const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000
 
 /**
+ * What a code change job did, from the turns after its card: its summary's opening bold line (lib/brain.mjs DOC_STYLE),
+ * without the developer's name label it streams under, else its PR's title from its Push live card; '' when neither.
+ */
+function jobDone(turns, by) {
+  const job = turns.find((t) => t.role === 'assistant')
+  let text = (job?.text ?? '').slice(job?.steps ?? 0).trim()
+  if (text.startsWith(`**${by}:**`)) text = text.slice(by.length + 5).trim()
+  return text.match(/^\*\*([^*\n]+)\*\*/)?.[1].trim() || turns.find((t) => t.proposal?.kind === 'push')?.proposal.title || ''
+}
+
+/**
  * What is on a developer's plate besides his Asana list, for their to-do on the AI page (AnhTuan's Looms, 2026-10-28:
  * "send to Leo, but on the Leo to-do list I haven't seen it" and "if I click on the CRM task, I should know what he did"):
  * code changes for their repos proposed in any chat in the last 3 days (lib/agents.mjs devFor), waiting for his Run or
@@ -88,7 +100,9 @@ export function agentJobs(agent, now = Date.now()) {
       const next = turns.findIndex((x, j) => j > i && x.proposal?.kind === 'fix')
       const end = next < 0 ? turns.length : next
       const status = workStatus(turns.slice(i, end), { busy, end: end === turns.length })
-      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: `Code change in ${p.repo}`, sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id, status })
+      // what it changes, and once its job is done, what it did
+      const done = p.ran && status !== 'working' ? jobDone(turns.slice(i + 1, end), name) : ''
+      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: fixTitle(done || p.ask), sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id, status })
     }
   }
   for (const x of emmaInbox().items) {
