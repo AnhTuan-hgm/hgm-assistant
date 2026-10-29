@@ -4,8 +4,10 @@ export async function register() {
   // before the loop, so no agent works under the old id (lib/rename-agent.mjs)
   try {
     const { renameAgent } = await import('@/lib/rename-agent.mjs')
-    const moved = renameAgent('ethan', 'mike')
-    if (moved.length) console.log(`[rename] ethan is mike now: ${moved.join(', ')}`)
+    for (const [from, to] of [['ethan', 'mike'], ['luke', 'henry']]) {
+      const moved = renameAgent(from, to)
+      if (moved.length) console.log(`[rename] ${from} is ${to} now: ${moved.join(', ')}`)
+    }
   } catch (err) {
     console.error('[rename]', err)
   }

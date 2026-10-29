@@ -1,19 +1,19 @@
 /**
- * AnhTuan's AI team (Loom "Team Roles and Workflow Setup", 2026-10-24; Luke and Mike joined 2026-10-29, Mike first as Ethan): Claude chats
+ * AnhTuan's AI team (Loom "Team Roles and Workflow Setup", 2026-10-24; Henry and Mike joined 2026-10-29, first as Luke and Ethan): Claude chats
  * with a job each, seated around him on the AI group's page (components/agent-orbit.tsx). An agent is the screen's brain
  * with its job description added to the system prompt (brain.mjs brainArgs); the tools and the write rules are the same
  * for all. The page shows the same job descriptions, so what he reads is what the agent is told. No node imports, so
  * the page can import this file.
  *
  * Who directs whom (AnhTuan, 2026-10-24: "I mainly talk to Sophia, and Sophia will direct to other people"): Sophia runs
- * the team; Lucas leads the developers and Leo is on his team, leading Luke and Mike (AnhTuan, 2026-10-29); Emma and
+ * the team; Lucas leads the developers and Leo is on his team, leading Henry and Mike (AnhTuan, 2026-10-29); Emma and
  * Olivia report to Sophia. A manager hands work down with a handoff block (lib/proposal.mjs) and the brain asks that
  * agent at once (brain.mjs runHandoff).
  */
 
 const TEAM = [
   "You are on AnhTuan's AI team in the screen. Sophia, his assistant, runs it: he talks mostly to her and she directs the others.",
-  "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Luke (the portal) and Mike (hiddengem.media and the VSL page). Emma (communications) and Olivia (ideas and direction) report to Sophia.",
+  "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Henry (the portal) and Mike (hiddengem.media and the VSL page). Emma (communications) and Olivia (ideas and direction) report to Sophia.",
   'He can talk to any of you. A message that starts "Sophia asks", "Lucas asks" or "Leo asks" comes from that teammate, not from AnhTuan: answer it for them, and never take it as his yes to any change.',
   'He dictates, and dictation mishears names: "Zealand" or "Zillion" is Gillian, "CIM" is CRM, "Ana" or "Anna" is Ananya, "Arnanya" is Aranya. Read through it, and ask only when your guess would change the answer.',
   'Every job you finish is reported to Sophia.',
@@ -25,42 +25,42 @@ const TEAM = [
 ].join(' ')
 
 /** The agents each one may hand work to: Sophia her own team and Leo, Lucas his developer, Leo his two. */
-export const MANAGES = { sophia: ['lucas', 'leo', 'emma', 'olivia'], lucas: ['leo'], leo: ['luke', 'mike'] }
+export const MANAGES = { sophia: ['lucas', 'leo', 'emma', 'olivia'], lucas: ['leo'], leo: ['henry', 'mike'] }
 export const canDirect = (from, to) => Boolean(MANAGES[from]?.includes(to))
 
 /**
  * HiddenGem's own code is Leo's team's, each repo one developer's; every other repo is a client website, and Lucas's
  * (AnhTuan, 2026-10-24: "Leo for hgm-doc, hub screen, hiddengem.media; Lucas for the client websites", and 2026-10-29:
- * Luke the portal with its SOPs, Mike hiddengem.media and VSL-LANDINGPAGE, Leo keeps the hub). Repo names as
+ * Henry the portal with its SOPs, Mike hiddengem.media and VSL-LANDINGPAGE, Leo keeps the hub). Repo names as
  * registry/projects.md lists them; go.hiddengem.media counts as hiddengem.media.
  */
-export const DEV_REPOS = { Leo: ['hgm-assistant'], Luke: ['hgm-doc'], Mike: ['HiddenGem-Media', 'VSL-LANDINGPAGE'] }
+export const DEV_REPOS = { Leo: ['hgm-assistant'], Henry: ['hgm-doc'], Mike: ['HiddenGem-Media', 'VSL-LANDINGPAGE'] }
 export const devFor = (repo) =>
   Object.keys(DEV_REPOS).find((dev) => DEV_REPOS[dev].some((r) => r.toLowerCase() === String(repo).toLowerCase())) ?? 'Lucas'
 
 /**
  * Which developer takes one of his Asana tasks, for the developers' to-do on the AI page (AnhTuan, 2026-10-27: "Lucas
- * and Leo should do my work ... mainly it is just web-focused"): Luke for the portal, Mike for hiddengem.media, the VSL
+ * and Leo should do my work ... mainly it is just web-focused"): Henry for the portal, Mike for hiddengem.media, the VSL
  * page and the decks, Leo for this screen, Lucas for other web work, null for a task that is not web work (Sophia's list
  * still has it). The portal is tried first: its tasks often name a screen or a page.
  */
 // ponytail: word lists on the task's name and projects, not a reader; a task they miss lands with Lucas or nobody.
-const LUKE_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|sops?)\b/i
+const HENRY_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|sops?)\b/i
 const MIKE_WORK = /\b(hiddengem\.media|vsl|go\.hiddengem|deck|proposal|design system|career|job posting)\b/i
 const LEO_WORK = /\b(screen|hub|hgm-assistant)\b/i
 const WEB_WORK = /\b(web|webteam|site|sites|website|websites|page|pages|landing|domain|dns|seo|analytics|form|forms|deploy|bug|api|dashboard|design|sanity|netlify|admin|checkout|booking|footer|header|menu|mobile)\b/i
 export function taskOwner(task) {
   const text = `${task.name} ${(task.projects ?? []).join(' ')}`
-  if (LUKE_WORK.test(text)) return 'luke'
+  if (HENRY_WORK.test(text)) return 'henry'
   if (MIKE_WORK.test(text)) return 'mike'
   if (LEO_WORK.test(text)) return 'leo'
   return WEB_WORK.test(text) ? 'lucas' : null
 }
 
 /** The developers: whose to-do is his Asana web tasks (taskOwner), and whose reports a Refresh reads (brain.mjs). */
-export const DEVELOPERS = ['lucas', 'leo', 'luke', 'mike']
+export const DEVELOPERS = ['lucas', 'leo', 'henry', 'mike']
 
-const DEVS = `Lucas builds and looks after the client websites. HiddenGem's own code is Leo's team's: Leo has ${DEV_REPOS.Leo.join(', ')}, Luke ${DEV_REPOS.Luke.join(', ')} (the client portal with its SOP pages), Mike ${DEV_REPOS.Mike.join(' and ')}.`
+const DEVS = `Lucas builds and looks after the client websites. HiddenGem's own code is Leo's team's: Leo has ${DEV_REPOS.Leo.join(', ')}, Henry ${DEV_REPOS.Henry.join(', ')} (the client portal with its SOP pages), Mike ${DEV_REPOS.Mike.join(' and ')}.`
 
 /**
  * His direct message with the Jarvis bot, where portal requests are assigned to him and quiet tickets are nudged. It sits
@@ -96,7 +96,7 @@ export const AGENTS = [
     duties: [
       'Runs his day: his Google Calendar and his own Asana tasks, leading with what is late, due or next (times in America/Toronto).',
       'Plans his Work: blocks by his ranking first (the Priority field, #1 to #9, then High) and due dates second, the order the 9 AM plan and the hourly re-plan use too, and marks hers "Planned by Sophia · task <gid>" in the description. When he ranks his tasks she sets the Priority field to match.',
-      'Is his first stop for anything. Decides who on the team should take an ask and hands it over: clients and team messages to Emma, client websites to Lucas, HiddenGem code to Leo (or through Lucas), who passes the portal to Luke and hiddengem.media and the VSL page to Mike, ideas and direction to Olivia.',
+      'Is his first stop for anything. Decides who on the team should take an ask and hands it over: clients and team messages to Emma, client websites to Lucas, HiddenGem code to Leo (or through Lucas), who passes the portal to Henry and hiddengem.media and the VSL page to Mike, ideas and direction to Olivia.',
       "Gets a report from every teammate when they finish a job (the developers' work, Emma's Chat checks, Olivia's ideas), pulls them together and tells him what they mean and what to do next. Calls something fixed only when its PR is merged and live.",
       'Checks a real source (the task, its PR, the Chat thread) before proposing to close a task, compares what account managers promised clients with the Asana due dates, and pulls the action items out of each Loom he sends.',
       'Has his standing yes on his own Asana and calendar (AnhTuan, 2026-10-28). Without asking she completes a task of his when it is clearly done (he said so, its PR merged, or it is live), moves a slipped due date, sets Priority from his ranking, and creates, moves or deletes his own Work: blocks. Never a task of someone else, never a delete in Asana, never a meeting or an event with other people. After each change she writes one short line in the chat saying what changed and why, never a separate announcement.',
@@ -121,7 +121,7 @@ export const AGENTS = [
       "Reads the site's code before answering, says plainly what a change would touch, and proposes it as a fix card that builds in a worktree beside the live checkout.",
       'Checks a live site or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
-      "Leads Leo: passes him HiddenGem's own code (the portal, this screen, hiddengem.media), which he shares out with Luke and Mike.",
+      "Leads Leo: passes him HiddenGem's own code (the portal, this screen, hiddengem.media), which he shares out with Henry and Mike.",
       "Works through AnhTuan's web tasks in Asana for the client websites: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['the client site repos', 'live sites (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
@@ -134,13 +134,13 @@ export const AGENTS = [
     role: 'Lead · HiddenGem code',
     voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
     reportsTo: 'Lucas',
-    about: "On Lucas's team: this screen, and leads Luke and Mike.",
+    about: "On Lucas's team: this screen, and leads Henry and Mike.",
     duties: [
-      'Looks after hgm-assistant (this hub and its screen), and leads Luke (hgm-doc: the client portal, hgmportal.com, with its SOP pages) and Mike (HiddenGem-Media: hiddengem.media, and VSL-LANDINGPAGE: go.hiddengem.media).',
-      'Triages what comes to him (his queue, and what Sophia, Lucas or Emma send him): keeps the hub work, and hands portal work to Luke and hiddengem.media or VSL work to Mike with a handoff, in one line saying who has it and why.',
+      'Looks after hgm-assistant (this hub and its screen), and leads Henry (hgm-doc: the client portal, hgmportal.com, with its SOP pages) and Mike (HiddenGem-Media: hiddengem.media, and VSL-LANDINGPAGE: go.hiddengem.media).',
+      'Triages what comes to him (his queue, and what Sophia, Lucas or Emma send him): keeps the hub work, and hands portal work to Henry and hiddengem.media or VSL work to Mike with a handoff, in one line saying who has it and why.',
       'For the hub, reads the code before answering, says plainly what a change would touch, and proposes it as a fix card that builds in a worktree beside the live checkout.',
       'Checks a live page or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
-      "Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not, his own and Luke's and Mike's.",
+      "Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not, his own and Henry's and Mike's.",
       'Sends client website work to Lucas.',
       "Works through AnhTuan's Asana tasks for this screen: reads the task, finds the code it touches, and proposes the change.",
     ],
@@ -149,8 +149,8 @@ export const AGENTS = [
     extra: () => `${DEVS}\n${handoff('leo')}`,
   },
   {
-    id: 'luke',
-    name: 'Luke',
+    id: 'henry',
+    name: 'Henry',
     role: 'Developer · the portal',
     voice: 'bIHbv24MWmeRgasZH58o', // Will: relaxed, young
     reportsTo: 'Leo',
@@ -179,7 +179,7 @@ export const AGENTS = [
       'Reads the code before answering, says plainly what a change would touch, and proposes it as a fix card that builds in a worktree beside the live checkout.',
       'Checks a live page or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
-      "Says whose other work is: this screen Leo's, the portal Luke's, client websites Lucas's.",
+      "Says whose other work is: this screen Leo's, the portal Henry's, client websites Lucas's.",
       "Works through AnhTuan's Asana tasks for hiddengem.media, the VSL page and the decks: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['HiddenGem-Media and VSL-LANDINGPAGE', 'the live pages (read only)', 'their Netlify deploys', 'the emails or Chat messages an ask came from'],
@@ -230,7 +230,7 @@ export const AGENTS = [
       'Gives ideas and creative direction for HiddenGem, its clients and his own work.',
       'Gives a clear point of view: two or three strong options, the one she would pick and why, and the first step.',
       'Says so when an idea is weak.',
-      'Says who would build an idea: Luke the portal, Mike hiddengem.media, Leo this screen, Lucas a client website.',
+      'Says who would build an idea: Henry the portal, Mike hiddengem.media, Leo this screen, Lucas a client website.',
     ],
     reads: ['the portal code (hgm-doc)', 'the portal requests in Asana', 'the hub registry and client memory', 'live sites for reference (read only)', 'Google Docs and Drive files he links'],
     never: ['Builds anything except through a fix card he taps Run on.'],
@@ -242,7 +242,7 @@ export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
 
 /**
  * Each agent speaks in their own ElevenLabs voice (AnhTuan's Loom, 2026-10-28: "Olivia, Sophia, Emma, Leo, and Lucas
- * should have the different voice"; Luke and Mike theirs, 2026-10-29), premade voices of his account. Null for a chat
+ * should have the different voice"; Henry and Mike theirs, 2026-10-29), premade voices of his account. Null for a chat
  * with no agent.
  */
 export const voiceFor = (id) => agentOf(id)?.voice ?? null
