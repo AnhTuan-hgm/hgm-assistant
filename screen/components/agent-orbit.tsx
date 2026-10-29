@@ -71,7 +71,7 @@ type State = 'needs' | 'working' | 'done' | ''
 // `open`: a chat to show instead of asking (the work already done on it), `mine` when it is the agent's own chat; `at`
 // for the New badge.
 // `gid`: an Asana task's, so his tick on it also ticks it done in Asana. `key` is lib/dismissed.mjs's. `of`: the chat a
-// report came from, whose state is the line's.
+// report came from, whose state is the line's. `approved`: when he approved one of Olivia's ideas.
 type Todo = {
   key: string
   title: string
@@ -84,11 +84,12 @@ type Todo = {
   gid?: string
   status?: State
   of?: { agent: string; chat: string }
+  approved?: string
 }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
 type Jobs = {
-  handed: { key: string; kind: 'fix' | 'emma'; title: string; sub: string; at: string; from: string; chat?: string; ask?: string; status?: State }[]
+  handed: { key: string; kind: 'fix' | 'emma' | 'idea'; title: string; sub: string; at: string; from: string; chat?: string; ask?: string; status?: State }[]
   worked: Record<string, string>
   workChat: string
   status: Record<string, State>
@@ -147,7 +148,7 @@ function Lines<T>({ rows, stateOf, row }: { rows: T[]; stateOf: (x: T) => State;
 }
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
-type Idea = { title: string; why: string }
+type Idea = { title: string; why: string; approved?: string }
 type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
 type Waiting = { space: string; name: string; waiting: { text: string; time: string }[] }
 
@@ -225,7 +226,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
         ask: j.ask ?? '',
         at: j.at,
         status: j.status,
-        ...(j.chat && { open: j.chat, mine: j.from === name }),
+        ...(j.chat && { open: j.chat, mine: j.from === name || j.chat === jobs?.workChat }),
       })),
       reports: reports.map((r) => {
         const name = AGENTS.find((a) => a.id === r.agent)?.name ?? r.agent
@@ -284,6 +285,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
       title: i.title,
       sub: i.why,
       ask: `Tell me more about your portal idea "${i.title}" (${i.why}): how would it work for clients, what would it take, and who would build it?`,
+      approved: i.approved,
     })),
   }
 }
@@ -562,6 +564,45 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       </button>
     </span>
   )
+  /**
+   * His Approve or Not now on one of Olivia's ideas (AnhTuan's Loom, 2026-10-29, "Approving Feature Updates with Sophia"):
+   * Approve hands it to Leo, at the top of his to-do, and marks it Approved here; Not now hides it for 30 days
+   * (lib/ideas.mjs).
+   */
+  const decideIdea = async (t: Todo, verdict: 'approve' | 'later') => {
+    try {
+      const r = await fetch('/api/agents/ideas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: t.title, verdict }) })
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Could not keep that. Try again.')
+      const at = new Date().toISOString()
+      const items = (l: Todo[]) => (verdict === 'later' ? l.filter((x) => x.key !== t.key) : l.map((x) => (x.key === t.key ? { ...x, approved: at } : x)))
+      setTodo((cur) => (cur?.list ? { ...cur, list: { ...cur.list, items: items(cur.list.items) } } : cur))
+    } catch (err) {
+      setTodo((cur) => (cur ? { ...cur, error: (err as Error).message } : cur))
+    }
+  }
+  const verdicts = (t: Todo) =>
+    !t.approved && (
+      <span className="flex gap-2 pb-2 pl-8">
+        <button
+          type="button"
+          onClick={() => decideIdea(t, 'approve')}
+          aria-label={`Approve: ${t.title}`}
+          title="Put it at the top of Leo's to-do"
+          className="h-7 cursor-pointer rounded-lg bg-brand-solid px-2.5 text-xs font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          Approve
+        </button>
+        <button
+          type="button"
+          onClick={() => decideIdea(t, 'later')}
+          aria-label={`Not now: ${t.title}`}
+          title="Hide it for 30 days"
+          className="h-7 cursor-pointer rounded-lg px-2.5 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+        >
+          Not now
+        </button>
+      </span>
+    )
 
   /**
    * His order for the open agent's lines (AnhTuan's Loom, 2026-10-28: "I just drag it ... also need the number ... so Leo
@@ -600,6 +641,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     if (!open) return null
     const rank = RANK[state]
     const movable = Boolean(section) && state !== 'done'
+    const idea = open.id === 'olivia' // her ideas take Approve and Not now in place of the tick and cross
     return (
       <li
         key={t.key}
@@ -645,7 +687,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
           }}
           aria-keyshortcuts={movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
           title={movable ? `${hint}. Drag it, or Alt+arrow, to change the order.` : hint}
-          className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+          className={cx('flex w-full cursor-pointer flex-col rounded-lg py-2 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2', idea ? 'pr-2' : 'pr-16')}
         >
           <span className="flex items-center gap-2 text-sm font-medium text-primary">
             {section && n > 0 && <span className="w-4 shrink-0 text-right text-xs text-tertiary tabular-nums">{n}</span>}
@@ -654,10 +696,16 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             )}
             <span className="min-w-0 truncate">{t.title}</span>
             <Pill state={state} />
+            {t.approved && (
+              <span className="flex shrink-0 items-center gap-1 rounded-full bg-utility-green-50 px-1.5 py-px text-[11px] font-semibold text-utility-green-700 ring-1 ring-utility-green-200 ring-inset">
+                <Check aria-hidden="true" className="size-3" />
+                Approved
+              </span>
+            )}
           </span>
           <span className={cx('line-clamp-2 text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
         </button>
-        {tools(t)}
+        {idea ? verdicts(t) : tools(t)}
       </li>
     )
   }

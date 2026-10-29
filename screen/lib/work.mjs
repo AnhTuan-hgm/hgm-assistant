@@ -9,6 +9,7 @@ import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
+import { IDEAS_DEV, approvedIdeas, ideaAsk, ideaKey, takeIdea } from './ideas.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { myTodo } from './todo.mjs'
@@ -44,17 +45,21 @@ function save(state) {
 
 /**
  * The next item on an agent's own list not tried in the last week, and what they are asked; null when none. `order` is
- * the order he dragged their lines into (lib/order.mjs): the top one comes first.
+ * the order he dragged their lines into (lib/order.mjs): the top one comes first. Leo's list also has the portal ideas
+ * he approved and Leo has not taken yet (lib/ideas.mjs), which Approve put at the top.
  */
-export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new Set(), order = [], now = Date.now() }) {
+export function pickWork(agent, { tasks = [], inbox = [], ideas = [], tried = {}, gone = new Set(), order = [], now = Date.now() }) {
   // not tried this week, and not put away by him (lib/dismissed.mjs)
   const fresh = (key) => !gone.has(key) && (!tried[key] || now - Date.parse(tried[key]) >= AGAIN_MS)
   if (agent === 'emma') {
     const item = inOrder(inbox, order, emmaKey).find((i) => i.owner !== 'team' && fresh(emmaKey(i)))
     return item ? { key: emmaKey(item), ask: emmaAsk(item) } : null
   }
-  const task = inOrder(tasks, order, (t) => `asana:${t.gid}`).find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
-  return task ? { key: `asana:${task.gid}`, ask: taskAsk(task) } : null
+  const own = [
+    ...(agent === IDEAS_DEV ? ideas.filter((i) => !i.taken).map((i) => ({ key: ideaKey(i.title), ask: ideaAsk(i), idea: i.title })) : []),
+    ...tasks.filter((t) => taskOwner(t) === agent).map((t) => ({ key: `asana:${t.gid}`, ask: taskAsk(t) })),
+  ]
+  return inOrder(own, order).find((x) => fresh(x.key)) ?? null
 }
 
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
@@ -115,6 +120,13 @@ export function agentJobs(agent, now = Date.now()) {
       return [key, workStatus(turns.slice(w.turn, end), { busy: Boolean(live?.busy), end: end === turns.length })]
     }),
   )
+  // the portal ideas he approved (lib/ideas.mjs); one Leo took opens his work on it
+  if (agent === IDEAS_DEV) {
+    for (const i of approvedIdeas(now)) {
+      const key = ideaKey(i.title)
+      handed.push({ key, kind: 'idea', title: i.title, sub: i.why, at: i.at, from: 'Olivia', ask: ideaAsk(i), status: status[key], ...(i.taken && workChat && { chat: workChat }) })
+    }
+  }
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
   return {
     handed: handed.filter((h) => !gone.has(h.key)).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')),
@@ -142,7 +154,7 @@ export function workBrain(agent, state) {
  * (lib/pause.mjs) or a card of theirs still waits for his Run or Send (lib/todo.mjs), so their cards do not pile up on
  * him (his ask to Olivia, 2026-10-28). Lines for the log.
  */
-export async function startWork({ brainFor = workBrain, tasks = null, inbox = null, now = Date.now() } = {}) {
+export async function startWork({ brainFor = workBrain, tasks = null, inbox = null, ideas = null, now = Date.now() } = {}) {
   if (pausedUntil(now)) return ['paused']
   const state = read()
   state.tried ??= {}
@@ -157,11 +169,12 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
     }
   }
   inbox ??= emmaInbox().items
+  ideas ??= approvedIdeas(now)
   const gone = dismissedKeys()
   const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
   state.turns ??= {}
   for (const agent of WORKERS) {
-    const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, order: orderOf(agent), now })
+    const job = pickWork(agent, { tasks, inbox, ideas, tried: state.tried, gone, order: orderOf(agent), now })
     if (!job) continue
     if (waiting.has(agent)) {
       lines.push(`${agent}: a card waits for his tap, skipped`)
@@ -177,6 +190,7 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
       brain.ask(`On your own, from your to-do (nobody asked yet): ${job.ask}`, { scheduled: true })
       state.tried[job.key] = new Date(now).toISOString()
       if (brain.chat) state.turns[job.key] = { chat: brain.chat.id, turn }
+      if (job.idea) takeIdea(job.idea, now)
       lines.push(`${agent}: ${job.key}`)
     } catch (err) {
       lines.push(`${agent}: ${err.message}`)

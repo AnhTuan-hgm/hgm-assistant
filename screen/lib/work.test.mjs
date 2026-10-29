@@ -10,6 +10,8 @@ process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.ORDER_FILE = path.join(dir, 'order.json')
+process.env.IDEAS_FILE = path.join(dir, 'ideas.json')
+process.env.IDEA_VERDICTS_FILE = path.join(dir, 'idea-verdicts.json')
 const { pickWork, startWork } = await import('./work.mjs')
 const { workSlotAt } = await import('./loop.mjs')
 
@@ -104,6 +106,26 @@ test('the line he dragged to the top is taken first', () => {
   assert.equal(pickWork('leo', { tasks, order: ['asana:3'], now }).key, 'asana:2', "another agent's line is not theirs")
   const two = [inbox[1], { ...inbox[1], what: 'Second.' }]
   assert.equal(pickWork('emma', { inbox: two, order: ['emma:spaces/B:Second.'], now }).key, 'emma:spaces/B:Second.')
+})
+
+test('an idea he approved is on Leo\'s plate, taken by his next slot once, before his tasks', async () => {
+  const now = Date.now()
+  const idea = { title: 'Expected-by date', why: 'Clients chase due dates in Chat.' }
+  fs.writeFileSync(process.env.IDEAS_FILE, JSON.stringify({ at: new Date(now).toISOString(), ideas: [idea] }))
+  const { decide } = await import('./ideas.mjs')
+  const { agentJobs } = await import('./work.mjs')
+  decide(idea.title, 'approve', now)
+  const line = agentJobs('leo').handed.find((j) => j.kind === 'idea')
+  assert.equal(line.key, 'idea:Expected-by date')
+  assert.equal(line.from, 'Olivia')
+  assert.match(line.ask, /^AnhTuan approved Olivia's idea for the client portal \(hgm-doc\): "Expected-by date"\. Clients chase due dates in Chat\. Read the portal code/)
+  assert.equal(agentJobs('lucas').handed.find((j) => j.kind === 'idea'), undefined, 'not Lucas')
+  const fresh = [{ gid: '51', name: 'Portal: invoices page', projects: [], url: 'u51' }]
+  const asked = []
+  const brainFor = (agent) => ({ busy: false, ask: (text) => asked.push([agent, text]) })
+  assert.deepEqual(await startWork({ brainFor, tasks: fresh, inbox: [] }), ['leo: idea:Expected-by date'])
+  assert.match(asked[0][1], /^On your own, from your to-do \(nobody asked yet\): AnhTuan approved Olivia's idea/)
+  assert.deepEqual(await startWork({ brainFor, tasks: fresh, inbox: [] }), ['leo: asana:51'], 'taken once, then his tasks')
 })
 
 test("an item's status follows its own turns in the agent's Work chat", async () => {

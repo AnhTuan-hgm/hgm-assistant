@@ -173,7 +173,11 @@ one did, runs a one-shot Emma that reads the last 3 days and keeps the
 list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
 TEAM people waiting on him, Olivia her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
-`~/.hgm-screen/ideas.json`, New ideas writes them again).
+`~/.hgm-screen/ideas.json`, New ideas writes them again). Each idea has Approve
+and Not now (2026-10-29, kept in `~/.hgm-screen/idea-verdicts.json`): Approve
+puts it at the top of Leo's to-do for 14 days, marks it Approved and reports one
+line to Sophia, and Leo's next work slot takes it once, coming back with a fix
+card or a question; Not now hides it for 30 days.
 
 In the tab row, Home is the HiddenGem gem, then four fixed tabs that never close:
 AI team, Web team, My to-do (with its count) and Summary; Calendar, Google Chat and
