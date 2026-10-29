@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { workStatus } from './agent-status.mjs'
-import { agentOf, devFor, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from './agents.mjs'
+import { DEVELOPERS, agentOf, devFor, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from './agents.mjs'
 import { groupTasks, myTasks, torontoDay } from './asana.mjs'
 import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
@@ -17,14 +17,14 @@ import { myTodo } from './todo.mjs'
 /**
  * The team works its own to-do without being asked (AnhTuan's Loom, 2026-10-28: "Leo has a to-do list, but he didn't
  * proactively take action ... everybody is proactive to find a job and get it done"), like Sophia runs the daily loop.
- * Around the clock, every 5 minutes of the working day and every 15 otherwise (lib/loop.mjs workSlotAt), an idle Leo
- * or Lucas takes the next of his Asana web
+ * Around the clock, every 5 minutes of the working day and every 15 otherwise (lib/loop.mjs workSlotAt), an idle
+ * developer (Lucas, Leo, Luke or Ethan) takes the next of his Asana web
  * tasks that is theirs (lib/agents.mjs taskOwner), and an idle Emma the next Chat item she listed that is not just for
  * the team, one at a time, in a chat of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
  */
 const file = () => process.env.WORK_FILE ?? path.join(os.homedir(), '.hgm-screen', 'work.json')
-export const WORKERS = ['leo', 'lucas', 'emma']
+export const WORKERS = [...DEVELOPERS, 'emma']
 // ponytail: an item is taken again a week after it was last tried; marking it done would be exact.
 const AGAIN_MS = 7 * 24 * 3600_000
 
@@ -62,7 +62,7 @@ const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000
 
 /**
- * What is on Lucas's or Leo's plate besides his Asana list, for their to-do on the AI page (AnhTuan's Looms, 2026-10-28:
+ * What is on a developer's plate besides his Asana list, for their to-do on the AI page (AnhTuan's Looms, 2026-10-28:
  * "send to Leo, but on the Leo to-do list I haven't seen it" and "if I click on the CRM task, I should know what he did"):
  * code changes for their repos proposed in any chat in the last 3 days (lib/agents.mjs devFor), waiting for his Run or
  * started; Emma's items for them; and when each Asana task was last worked on in their Work chat. Each line's `status`

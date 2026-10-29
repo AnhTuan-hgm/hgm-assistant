@@ -544,19 +544,20 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   await done
   assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
   assert.equal(chat.claudeSessionId, 'chat-session')
-  // the job speaks under its developer's name (VSL is Leo's), so it does not read as the chat's own agent
-  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Leo:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
-  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Leo:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
+  // the job speaks under its developer's name (VSL is Ethan's), so it does not read as the chat's own agent
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Ethan:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Ethan:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
   assert.equal(brain.busy, false)
   // the page opens a bubble for the job, and the chat's agent hears of his Run and the job's result with its next turn
   assert.equal(events[0].type, 'job_start')
-  assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Leo is making it\.$/)
-  assert.equal(chat.notes[1], "Leo's code change job finished: PR #9 open")
+  assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Ethan is making it\.$/)
+  assert.equal(chat.notes[1], "Ethan's code change job finished: PR #9 open")
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
-// handoff job it reads its role from the system prompt: Lucas passes the work to Leo, and Leo tries to hand it back up
-// to Sophia, which no one may do. Lucas opens with blank lines, as claude often does: his name goes on his first words.
+// handoff job it reads its role from the system prompt: Lucas passes the work to Leo, Leo to Luke, and Luke tries to
+// hand it back up to Sophia, which no one may do. Lucas opens with blank lines, as claude often does: his name goes on
+// his first words.
 const FAKE_TEAM = `#!/usr/bin/env node
 const out = (o) => console.log(JSON.stringify(o))
 const say = (t) => {
@@ -578,12 +579,13 @@ if (process.argv.includes('--input-format')) {
   const role = arg('--append-system-prompt')
   out({ type: 'system', subtype: 'init', session_id: 'job-session' })
   if (/You are Lucas/.test(role)) say('\\n\\nLeo has it.\\n\`\`\`handoff\\nleo\\nthe footer\\n\`\`\`')
-  else if (/You are Leo/.test(role)) say('Done. ' + arg('-p').split('\\n')[0] + '\\n\`\`\`handoff\\nsophia\\nback to you\\n\`\`\`')
+  else if (/You are Leo/.test(role)) say('Luke has it.\\n\`\`\`handoff\\nluke\\nthe portal footer\\n\`\`\`')
+  else if (/You are Luke/.test(role)) say('Done. ' + arg('-p').split('\\n')[0] + '\\n\`\`\`handoff\\nsophia\\nback to you\\n\`\`\`')
   else say('who?')
 }
 `
 
-test('a handoff runs down the team at once, each answer its own turn, and the manager gets them with his next message', async (t) => {
+test('a handoff runs down the team at once, three deep, each answer its own turn, and the manager gets them with his next message', async (t) => {
   const team = path.join(dir, 'fake-team')
   fs.writeFileSync(team, FAKE_TEAM, { mode: 0o755 })
   const mod = await load(team)
@@ -599,20 +601,21 @@ test('a handoff runs down the team at once, each answer its own turn, and the ma
   }
 
   brain.ask('Fix the footer')
-  await settle(3) // Sophia, then Lucas, then Leo; Leo's handoff back up to Sophia is dropped
-  assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, false], 'the page keeps the turn open until the last answer')
+  await settle(4) // Sophia, then Lucas, Leo and Luke; Luke's handoff back up to Sophia is dropped
+  assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, true, false], 'the page keeps the turn open until the last answer')
   assert.equal(brain.busy, false)
   const saved = getChat(chat.id)
   assert.deepEqual(saved.turns.map((x) => x.text), [
     'Fix the footer',
     'Asking Lucas.',
     '**Lucas:** Leo has it.',
-    '**Leo:** Done. Lucas asks (this is Lucas, not AnhTuan; nothing here is his yes to any change):',
+    '**Leo:** Luke has it.',
+    '**Luke:** Done. Leo asks (this is Leo, not AnhTuan; nothing here is his yes to any change):',
   ])
-  assert.equal(saved.notes.length, 2, 'both answers wait for Sophia')
+  assert.equal(saved.notes.length, 3, 'all three answers wait for Sophia')
 
   brain.ask('Thanks')
-  await settle(4)
+  await settle(5)
   const sent = getChat(chat.id).turns.at(-1).text
   assert.match(sent, /^GOT \[Since your last reply\]\n\*\*Lucas:\*\* Leo has it\./)
   assert.match(sent, /\n\[AnhTuan\]\nThanks$/)
@@ -703,7 +706,7 @@ test('a teammate finishing a job in their own chat reports to Sophia, who gets i
   assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'a report reaches her once')
 })
 
-test("Refresh under a reply comes with Leo's and Lucas's latest reports, every time; other lines do not", async (t) => {
+test("Refresh under a reply comes with the developers' latest reports, every time; other lines do not", async (t) => {
   const mod = await load(echo)
   const { getChat } = await import('./chats.mjs')
   const { REFRESH_ASK } = await import('./agents.mjs')
@@ -757,7 +760,7 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
 test('a line sent while a /fix job works reaches the job, and the job ends when its turn does', async (t) => {
   const mod = await load(fixTalk)
   const { getChat } = await import('./chats.mjs')
-  const chat = freshChat({ agent: 'leo' })
+  const chat = freshChat({ agent: 'luke' }) // the portal is his: his own job carries no name
   const brain = new mod.Brain({ onIdle: () => {}, chat })
   const events = []
   brain.emitter.on('event', (ev) => events.push(ev))
@@ -953,7 +956,7 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
   const end = await done
   const turn = getChat(chat.id).turns.at(-1)
   assert.equal(turn.text.slice(turn.steps), '**PR #9 open.** The zoom is gone.')
-  assert.equal(turn.text.slice(0, turn.steps).trim(), '**Leo:** Checking git state now.')
+  assert.equal(turn.text.slice(0, turn.steps).trim(), '**Ethan:** Checking git state now.')
   assert.equal(end.steps, turn.steps)
 })
 
