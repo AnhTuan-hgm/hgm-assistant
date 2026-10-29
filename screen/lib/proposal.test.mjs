@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, visibleText } from './proposal.mjs'
+import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, fixTitle, visibleText } from './proposal.mjs'
 
 const reply = `Here is the draft for Dustin.\n${MARK}\nspaces/AAAA_b-1\nHi Dustin,\n\nsee you at 1pm.\n\`\`\``
 
@@ -63,6 +63,14 @@ test('a long fix ask keeps its card; only one past MAX_ASK is dropped', () => {
   const long = 'step '.repeat(1000) // 5000 characters, past the old 1000 cap
   assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n${long}\n\`\`\``).draft?.ask, long.trim())
   assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n${'a'.repeat(MAX_ASK + 1)}\n\`\`\``).draft, null)
+})
+
+test('fixTitle names a fix ask by its first sentence, cut on a word past 80 characters', () => {
+  assert.equal(fixTitle('Social Media Management text on home and Services. Add the card to both pages.'), 'Social Media Management text on home and Services')
+  assert.equal(fixTitle('on /offer remove the scroll zoom\nand fix the preview on mobile'), 'on /offer remove the scroll zoom')
+  assert.equal(fixTitle('Use v1.2 of the font'), 'Use v1.2 of the font', 'a dot inside a word is no sentence end')
+  const long = fixTitle(`Make ${'the hero image '.repeat(10)}wider`)
+  assert.ok(long.length <= 81 && long.endsWith('image…'), long)
 })
 
 test('a handoff block is hidden while streaming and read as a handoff; a bad agent name or no ask gives none', () => {

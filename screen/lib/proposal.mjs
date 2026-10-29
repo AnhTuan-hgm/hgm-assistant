@@ -117,3 +117,13 @@ export function extractProposal(raw) {
 export function findProposal(chat, id) {
   return chat?.turns?.find((t) => t.proposal?.id === id)?.proposal ?? null
 }
+
+/**
+ * A fix ask, or what its job did, in a few words for a line that names it (AnhTuan, 2026-10-29: every line under Mike
+ * read "Code change in HiddenGem-Media"): its first sentence, cut on a word past 80 characters.
+ */
+// ponytail: the first sentence stands in for a summary; the brain opens its ask with one (SCREEN_PROMPT).
+export function fixTitle(text) {
+  const first = text.trim().split(/(?<=[.!?])\s|\n/)[0].replace(/[.!?]$/, '')
+  return first.length > 80 ? `${first.slice(0, 80).replace(/\s+\S*$/, '')}…` : first
+}

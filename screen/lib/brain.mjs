@@ -184,7 +184,7 @@ export const SCREEN_PROMPT = [
   'When he asks for a code change in a HiddenGem repo or site (fix, change, add, update something): you cannot change code yourself. Read the repo if it helps, say in one or two lines what the change would be, then end your reply with this block and nothing after it:',
   '```fix-run',
   '<the short repo name without its owner, e.g. hgm-assistant, not AnhTuan-hgm/hgm-assistant>',
-  '<the ask, one or two lines, including the route or page when he named one>',
+  '<the ask, one or two lines, opening with what changes in a few plain words as its own sentence (it names the work on his to-do), e.g. "Social Media Management text on home and Services.", and including the route or page when he named one>',
   '```',
   'His tap on Run starts /fix for it (branch, change, checks, a PR; never a merge) and its progress shows in this chat. Never say it was started or done: only his tap starts it.',
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
