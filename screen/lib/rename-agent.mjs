@@ -4,12 +4,13 @@ import path from 'node:path'
 import { getChat, listChats, saveChat } from './chats.mjs'
 
 /**
- * Ethan became Mike the day he joined (AnhTuan, 2026-10-29: "Change Ethan to Mike"). What the screen kept under an
+ * Ethan became Mike and Luke Henry the day they joined (AnhTuan, 2026-10-29: "Change Ethan to Mike", "change name: Luke to
+ * Henry"). What the screen kept under an
  * agent's old id moves to the new one when the server starts (instrumentation.ts): their chats, his queue and the order
  * he dragged for them, their Work chat (lib/work.mjs) and their reports to Sophia. Run again, it finds nothing to move.
  * Lines for the log, one per thing moved.
  */
-// ponytail: checks at every start; delete it, and its call, once a restart has carried any old "ethan" state over.
+// ponytail: checks at every start; delete it, and its call, once a restart has carried any old "ethan" and "luke" state over.
 const kept = (env, name) => process.env[env] ?? path.join(os.homedir(), '.hgm-screen', name)
 
 /** `change` edits the parsed file and says whether it did; only then is it written, temp file then rename. */

@@ -19,7 +19,7 @@ const LOOK: Record<string, string> = {
   sophia: FOLDER_HEX.lavender,
   lucas: FOLDER_HEX.sky,
   leo: FOLDER_HEX.sage,
-  luke: FOLDER_HEX.peach,
+  henry: FOLDER_HEX.peach,
   mike: FOLDER_HEX.slate,
   emma: FOLDER_HEX.pink,
   olivia: FOLDER_HEX.yellow,
@@ -345,7 +345,7 @@ const short = (raw: string) => {
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
- * Luke, Mike, Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
+ * Henry, Mike, Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
  * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
  * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
  */
@@ -880,7 +880,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         className={cx('shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
-            the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
+            the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Henry and Mike under Leo, who
             leads them (AnhTuan, 2026-10-29). */}
         <div className={cx('mx-auto flex w-full shrink-0 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
           {seat(byId.olivia)}
@@ -914,7 +914,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
                     {/* wider than Leo's column when the roles show: it sits below Emma and Lucas, so it may spread */}
                     <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-28' : 'w-80')}>
                       <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
-                      {(['luke', 'mike'] as const).map((dev) => (
+                      {(['henry', 'mike'] as const).map((dev) => (
                         <div key={dev} className="flex min-w-0 flex-col items-center">
                           <Link className={side ? 'h-3' : 'h-5'} />
                           {seat(byId[dev])}

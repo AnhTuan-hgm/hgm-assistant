@@ -32,7 +32,7 @@ test('summaryLines: yesterday and today only, his runs, sends, ticks and Asana, 
   assert.equal(yesterday, '2026-10-27')
   assert.equal(lines.length, 5)
   assert.match(lines[0], /^Tue 3:00 p\.m\. \| AnhTuan completed the Asana task "CRM Sync" \(Portal\)$/)
-  assert.ok(lines.some((l) => /AnhTuan ran a code change in hgm-doc \(Luke makes it\): Add the survey page/.test(l)))
+  assert.ok(lines.some((l) => /AnhTuan ran a code change in hgm-doc \(Henry makes it\): Add the survey page/.test(l)))
   assert.ok(lines.some((l) => /sent a Google Chat message: Hi Nicole, it is live/.test(l)))
   assert.ok(lines.some((l) => /ticked done on his to-do: Reply to Dustin/.test(l)))
   assert.match(lines.at(-1), /Leo reported on "Fix the footer": PR #9 open\./)

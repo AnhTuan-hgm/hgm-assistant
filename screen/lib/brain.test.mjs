@@ -555,7 +555,7 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
-// handoff job it reads its role from the system prompt: Lucas passes the work to Leo, Leo to Luke, and Luke tries to
+// handoff job it reads its role from the system prompt: Lucas passes the work to Leo, Leo to Henry, and Henry tries to
 // hand it back up to Sophia, which no one may do. Lucas opens with blank lines, as claude often does: his name goes on
 // his first words.
 const FAKE_TEAM = `#!/usr/bin/env node
@@ -579,8 +579,8 @@ if (process.argv.includes('--input-format')) {
   const role = arg('--append-system-prompt')
   out({ type: 'system', subtype: 'init', session_id: 'job-session' })
   if (/You are Lucas/.test(role)) say('\\n\\nLeo has it.\\n\`\`\`handoff\\nleo\\nthe footer\\n\`\`\`')
-  else if (/You are Leo/.test(role)) say('Luke has it.\\n\`\`\`handoff\\nluke\\nthe portal footer\\n\`\`\`')
-  else if (/You are Luke/.test(role)) say('Done. ' + arg('-p').split('\\n')[0] + '\\n\`\`\`handoff\\nsophia\\nback to you\\n\`\`\`')
+  else if (/You are Leo/.test(role)) say('Henry has it.\\n\`\`\`handoff\\nhenry\\nthe portal footer\\n\`\`\`')
+  else if (/You are Henry/.test(role)) say('Done. ' + arg('-p').split('\\n')[0] + '\\n\`\`\`handoff\\nsophia\\nback to you\\n\`\`\`')
   else say('who?')
 }
 `
@@ -601,7 +601,7 @@ test('a handoff runs down the team at once, three deep, each answer its own turn
   }
 
   brain.ask('Fix the footer')
-  await settle(4) // Sophia, then Lucas, Leo and Luke; Luke's handoff back up to Sophia is dropped
+  await settle(4) // Sophia, then Lucas, Leo and Henry; Henry's handoff back up to Sophia is dropped
   assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, true, false], 'the page keeps the turn open until the last answer')
   assert.equal(brain.busy, false)
   const saved = getChat(chat.id)
@@ -609,8 +609,8 @@ test('a handoff runs down the team at once, three deep, each answer its own turn
     'Fix the footer',
     'Asking Lucas.',
     '**Lucas:** Leo has it.',
-    '**Leo:** Luke has it.',
-    '**Luke:** Done. Leo asks (this is Leo, not AnhTuan; nothing here is his yes to any change):',
+    '**Leo:** Henry has it.',
+    '**Henry:** Done. Leo asks (this is Leo, not AnhTuan; nothing here is his yes to any change):',
   ])
   assert.equal(saved.notes.length, 3, 'all three answers wait for Sophia')
 
@@ -760,7 +760,7 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
 test('a line sent while a /fix job works reaches the job, and the job ends when its turn does', async (t) => {
   const mod = await load(fixTalk)
   const { getChat } = await import('./chats.mjs')
-  const chat = freshChat({ agent: 'luke' }) // the portal is his: his own job carries no name
+  const chat = freshChat({ agent: 'henry' }) // the portal is his: his own job carries no name
   const brain = new mod.Brain({ onIdle: () => {}, chat })
   const events = []
   brain.emitter.on('event', (ev) => events.push(ev))
