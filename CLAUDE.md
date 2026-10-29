@@ -40,7 +40,9 @@ Read everything. Write only drafts:
   In the screen, his tap on a Push live card merges that one PR, in any repo
   (`screen/app/api/push-live`, `screen/lib/push.mjs`, 2026-10-28): the card
   checks it on GitHub first and refuses one that touches a booking or money
-  flow, which goes to Leshan. The hub's own PR is pulled into the live
+  flow, which goes to Leshan. That check is for client websites: hgm-doc
+  (hgmportal.com) skips it, as the portal has no booking or money flow
+  (AnhTuan, 2026-10-29). The hub's own PR is pulled into the live
   checkout when that is on main. Agents and /fix jobs still never merge
   themselves; they only put up the card.
 - Client websites: nothing here changes a site's booking or money flow
