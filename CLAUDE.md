@@ -154,7 +154,12 @@ Asana tasks, Lucas and Leo his web tasks in Asana split by `taskOwner`, Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
 the loop timer asks Chat every 5 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
-list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
+list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it), the
+portal's open Client Requests that are new, his, due today or late, or quiet 3+
+days (same timer, read-only GETs of the HGM Reporting `tickets` table the
+portal's tab reads, kept in `~/.hgm-screen/emma-portal.json`; needs
+`REPORTING_SUPABASE_URL` and `REPORTING_SUPABASE_SERVICE_ROLE_KEY` in
+`.env.local`; booking or money ones marked for Leshan, 2026-10-28), plus the
 TEAM people waiting on him, Olivia her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
 `~/.hgm-screen/ideas.json`, New ideas writes them again).
