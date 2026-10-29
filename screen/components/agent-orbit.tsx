@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Face, useWide } from '@/components/team-orbit'
+import { TodoColumn, type Item } from '@/components/todo-column'
 import { AGENTS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
@@ -447,13 +448,25 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   // its first reply is saved, so coming back to an agent mid-answer still finds it (AnhTuan's Loom, 2026-10-28).
   const kept = useRef<Record<string, string>>({})
   const frameAgent = useRef('')
+  const asked = useRef('') // the My to-do line Emma was last asked about in the frame (openLine)
   const show = (src: string, chat: string, agent: string) => {
     frameAgent.current = agent
+    asked.current = ''
     ready.current = false
     listenNext.current = false
     setBusy(false)
     setVoice({ status: 'idle', paused: false, canPlay: false, agent: '' })
     setFrame((f) => ({ src, n: f.n + 1, chat }))
+  }
+  /** Picks an agent: someone new has their to-do read again, and what came after his last visit marked New. */
+  const pickAgent = (id: string) => {
+    if (pick !== id) {
+      loadTodo(id)
+      const before = readSeen()[id] ?? '' // read before markSeen below: what came after it is New
+      setSince((s) => ({ ...s, [id]: before }))
+    }
+    setPick(id)
+    markSeen(id)
   }
   /** Their chat, the one open here last or the latest saved, or a new one with `fresh`. */
   const choose = (a: Agent, fresh = false) => {
@@ -467,15 +480,24 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       markSeen(a.id)
       return
     }
-    if (pick !== a.id) {
-      loadTodo(a.id)
-      const before = readSeen()[a.id] ?? '' // read before markSeen below: what came after it is New
-      setSince((s) => ({ ...s, [a.id]: before }))
-    }
-    setPick(a.id)
-    markSeen(a.id)
+    pickAgent(a.id)
     if (fresh) delete kept.current[a.id]
     show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
+  }
+  /**
+   * A line of My to-do (components/todo-column.tsx), which stays while he opens agents: its agent with the chat the line
+   * came from, or Emma asked about hers in her chat, as on /todo. Pressed again, the chat is not reloaded (its voice
+   * keeps going) and Emma is not asked twice.
+   */
+  const openLine = (i: Item) => {
+    const a = AGENTS.find((x) => x.id === i.agent)
+    if (!a || (pick === a.id && (i.chat ? frame.chat === i.chat : asked.current === i.key))) return
+    pickAgent(a.id)
+    if (i.chat) return show(`/?chat=${i.chat}`, i.chat, a.id)
+    // not frame.chat when switching: that is the last agent's chat
+    const at = (pick === a.id && frame.chat) || kept.current[a.id] || chatsOf(a, chats)[0]?.id
+    show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(i.ask ?? '')}`, at ?? '', a.id)
+    asked.current = i.key
   }
   // A double-click on an agent talks to them: their chat listens as if he tapped its mic, and a click on them sends
   // (AnhTuan's Loom, 2026-10-28). A chat still loading listens once its session is open (hgm-chat).
@@ -844,6 +866,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      {/* My to-do on the left, its own scroll, so it stays while he opens agents; a phone has /todo */}
+      {wide && <TodoColumn current={frame.chat} onOpen={openLine} onPutAway={() => pick && loadTodo(pick, false, true)} />}
       <section
         aria-label="AI team"
         className={cx('shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}

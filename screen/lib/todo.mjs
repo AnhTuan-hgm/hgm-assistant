@@ -1,6 +1,6 @@
 import { agentOf, emmaAsk, emmaKey, projectOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
-import { dismissedKeys } from './dismissed.mjs'
+import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 
 /**
@@ -43,4 +43,24 @@ export function myTodo(now = Date.now()) {
   }
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
   return items.filter((i) => !gone.has(i.key)).sort((a, b) => b.at.localeCompare(a.at))
+}
+
+/**
+ * The lines of his to-do he ticked done in the last 3 days, newest first, for the Done fold of My to-do on the AI page
+ * (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29). Whose each was comes from its key: Emma's own, or the
+ * chat it came from; an agent's Asana task, report or idea is not one of his to-do lines. A step of Sophia's he ticked
+ * puts all its lines away with her text, so that text shows once.
+ */
+export function myDone(now = Date.now()) {
+  const agentOfChat = new Map(listChats().map((c) => [c.id, c.agent]))
+  const seen = new Set()
+  return doneLines()
+    .filter((d) => now - Date.parse(d.at) < RECENT_MS)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .flatMap((d) => {
+      const agent = agentOf(d.key.startsWith('emma:') ? 'emma' : agentOfChat.get(d.key.replace(/-(n\d+|card)$/, '')))
+      if (!agent || seen.has(d.text)) return []
+      seen.add(d.text)
+      return [{ key: d.key, agent: agent.id, name: agent.name, at: d.at, text: d.text }]
+    })
 }
