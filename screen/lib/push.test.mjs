@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { moneyHits, pushLive } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
-const PR = 'https://github.com/hgmwebteam/hgm-doc/pull/80'
+const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
+const PORTAL = 'https://github.com/hgmwebteam/hgm-doc/pull/80'
 const diff = (files, lines = []) => files.map((f) => `diff --git a/${f} b/${f}\n--- a/${f}\n+++ b/${f}\n${lines.join('\n')}`).join('\n')
 
 test('a push-live block becomes a push card; a link that is not a PR does not', () => {
@@ -18,7 +19,7 @@ test('moneyHits: booking or payment files and lines stop it; copy about surveys 
   assert.deepEqual(moneyHits(diff(['src/lib/api.ts'], ['--- a/x', '+++ b/x'])), [], 'file header lines are not changes')
 })
 
-test('pushLive merges an open, clear PR; refuses money, drafts and closed; a merged one is just said', async () => {
+test('pushLive merges an open, clear PR; refuses money, drafts and closed; a merged one is just said; hgm-doc is not checked', async () => {
   const calls = []
   const run = (state, d, draft = false) => async (args) => {
     calls.push(args.slice(0, 2).join(' '))
@@ -30,6 +31,9 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   assert.match(ok.said, /Netlify builds main/)
   assert.deepEqual(calls, ['pr view', 'pr diff', 'pr merge'])
   await assert.rejects(pushLive(PR, { run: run('OPEN', diff(['src/checkout.ts'])) }), /goes to Leshan/)
+  calls.length = 0
+  assert.match((await pushLive(PORTAL, { run: run('OPEN', diff(['src/cart.ts'])) })).said, /Netlify builds main/)
+  assert.deepEqual(calls, ['pr view', 'pr merge'], 'the portal has no booking or money flow, so its diff is not read')
   await assert.rejects(pushLive(PR, { run: run('OPEN', diff(['a.ts']), true) }), /draft/)
   await assert.rejects(pushLive(PR, { run: run('CLOSED', '') }), /closed/)
   assert.equal((await pushLive(PR, { run: run('MERGED', '') })).said, 'It was merged already.')
