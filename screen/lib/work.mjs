@@ -4,13 +4,14 @@ import path from 'node:path'
 import { workStatus } from './agent-status.mjs'
 import { agentOf, devFor, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from './agents.mjs'
 import { groupTasks, myTasks, torontoDay } from './asana.mjs'
-import { brainForChat, createBrain, getBrain } from './brain.mjs'
+import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { listGroups } from './groups.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
+import { queueOf } from './queue.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -140,7 +141,8 @@ export function workBrain(agent, state) {
 /**
  * One work slot: each agent with something to do and an idle Work chat starts one turn on it, unless the team is paused
  * (lib/pause.mjs) or a card of theirs still waits for his Run or Send (lib/todo.mjs), so their cards do not pile up on
- * him (his ask to Olivia, 2026-10-28). Lines for the log.
+ * him (his ask to Olivia, 2026-10-28), or they are at work in another chat or have his queue to work (lib/queue.mjs).
+ * Lines for the log.
  */
 export async function startWork({ brainFor = workBrain, tasks = null, inbox = null, now = Date.now() } = {}) {
   if (pausedUntil(now)) return ['paused']
@@ -159,12 +161,18 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
   inbox ??= emmaInbox().items
   const gone = dismissedKeys()
   const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
+  const busy = busyAgents()
   state.turns ??= {}
   for (const agent of WORKERS) {
     const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, order: orderOf(agent), now })
     if (!job) continue
     if (waiting.has(agent)) {
       lines.push(`${agent}: a card waits for his tap, skipped`)
+      continue
+    }
+    // what he queued for them comes first (lib/queue.mjs), and one turn at a time, in whichever chat it runs
+    if (queueOf(agent).length || busy.has(agent)) {
+      lines.push(`${agent}: ${busy.has(agent) ? 'busy' : 'his queue first'}, skipped`)
       continue
     }
     const brain = brainFor(agent, state)
