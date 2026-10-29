@@ -19,7 +19,7 @@ test('moneyHits: booking or payment files and lines stop it; copy about surveys 
   assert.deepEqual(moneyHits(diff(['src/lib/api.ts'], ['--- a/x', '+++ b/x'])), [], 'file header lines are not changes')
 })
 
-test('pushLive merges an open, clear PR; refuses money, drafts and closed; a merged one is just said; hgm-doc is not checked', async () => {
+test('pushLive merges an open, clear PR; refuses money, drafts and closed; a merged one is just said; hgm-doc and the hub are not checked', async () => {
   const calls = []
   const run = (state, d, draft = false) => async (args) => {
     calls.push(args.slice(0, 2).join(' '))
@@ -38,7 +38,8 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   await assert.rejects(pushLive(PR, { run: run('CLOSED', '') }), /closed/)
   assert.equal((await pushLive(PR, { run: run('MERGED', '') })).said, 'It was merged already.')
   calls.length = 0
-  const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', diff(['screen/a.ts'])), pull: async () => 'pulled' })
+  const rules = diff(['CLAUDE.md'], ['+  (booking, availability, checkout, payment, pricing, deposits, refunds)'])
+  const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', rules), pull: async () => 'pulled' })
   assert.equal(hub.said, 'pulled')
-  assert.ok(!calls.includes('pr merge') || calls.at(-1) === 'pr merge')
+  assert.deepEqual(calls, ['pr view', 'pr merge'], 'the hub has no booking or money flow, only rules that name it')
 })
