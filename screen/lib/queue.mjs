@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { agentOf } from './agents.mjs'
-import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
+import { brainForChat, busyAgents, busyChat, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
@@ -101,19 +101,57 @@ export function queueBrain(agent, chatId) {
   return getBrain(createBrain(null, agent, ai?.id ?? '').session)
 }
 
+// What the loop's looks leave for the Queue box and the log: when it last looked (0: not since the server started) and
+// the reason last logged for each agent, so a reason is logged once per change. On globalThis, like the loop's own state.
+const q = (globalThis.__hgmQueue ??= { looked: 0, said: {} })
+const VERB = { fix: 'Run', push: 'Push live' } // any other card is a Chat draft: Send
+
+/** A chat named for the line: its title, with whose it is when it is not the agent's own (a handoff in Sophia's). */
+function chatName(chat, agent) {
+  if (!chat?.title) return 'another chat'
+  const owner = chat.agent !== agent && agentOf(chat.agent)
+  return `${owner ? `${owner.name}'s chat ` : ''}"${chat.title}"`
+}
+
+/**
+ * Why each agent's top item has not started, one plain line for the Queue box under it (AnhTuan, 2026-10-30), for each
+ * agent with something queued: the checks takeQueue makes, in its order; '' for one who takes it at the next look.
+ */
+export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.now() } = {}) {
+  const agents = Object.keys(all).filter((a) => agentOf(a) && Array.isArray(all[a]) && all[a].length)
+  if (!agents.length) return {}
+  const paused = pausedUntil(now)
+  const cards = myTodo(now).filter((i) => i.card)
+  return Object.fromEntries(
+    agents.map((agent) => {
+      const name = agentOf(agent).name
+      const card = cards.find((i) => i.agent === agent)
+      let why = ''
+      if (!q.looked) why = `The loop has not run since the server started${process.env.LOOP === 'off' ? ' (LOOP=off)' : ''}.`
+      else if (paused) why = 'The team is paused.'
+      else if (busy.has(agent)) why = `${name} is busy in ${chatName(busyChat(agent), agent)}.`
+      else if (card) why = `A card of ${name}'s waits for your ${VERB[card.proposal.kind] ?? 'Send'} in ${chatName(getChat(card.chat), agent)}.`
+      return [agent, why]
+    }),
+  )
+}
+
 /**
  * One look at the queues: each agent with something queued who is not at work anywhere (lib/brain.mjs busyAgents) starts
- * their top item. Nothing while the team is paused or a card of theirs waits for his Run or Send. Lines for the log, only
- * for what started or failed, as this runs every tick.
+ * their top item. Nothing while the team is paused or a card of theirs waits for his Run or Send (queueHolds). Lines for
+ * the log: what started or failed, and why one waits each time that reason changes, as this runs every tick.
  */
 export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Date.now() } = {}) {
+  q.looked = now
   const all = readQueue()
-  const agents = Object.keys(all).filter((a) => agentOf(a) && Array.isArray(all[a]) && all[a].length)
-  if (!agents.length || pausedUntil(now)) return []
-  const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
+  const said = {}
   const lines = []
-  for (const agent of agents) {
-    if (busy.has(agent) || waiting.has(agent)) continue
+  for (const [agent, why] of Object.entries(queueHolds({ all, busy, now }))) {
+    said[agent] = why
+    if (why) {
+      if (q.said[agent] !== why) lines.push(`${agent} waits: ${why}`)
+      continue
+    }
     const [item] = all[agent]
     const brain = brainFor(agent, item.chat)
     if (brain.busy) continue
@@ -126,6 +164,7 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
     all[agent] = all[agent].slice(1)
     lines.push(`${agent}: queue item started`)
   }
+  q.said = said
   if (lines.some((l) => l.endsWith('started'))) save(all)
   return lines
 }

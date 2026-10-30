@@ -292,7 +292,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
 }
 
 /** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
-type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number }
+type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string }
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
@@ -1115,7 +1115,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             <Job key={open.id} agent={open} className="border-b border-secondary px-4 py-2 md:px-6" />
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
             {/* its own key: sharing Job's left each agent's Job behind on a switch, a column of them (AnhTuan's Loom, 2026-10-29) */}
-            <AgentQueue key={`queue-${open.id}`} agent={open.id} name={open.name} chat={frame.chat} count={status?.[open.id]?.queued ?? 0} />
+            <AgentQueue key={`queue-${open.id}`} agent={open.id} name={open.name} chat={frame.chat} count={status?.[open.id]?.queued ?? 0} why={status?.[open.id]?.why ?? ''} />
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
