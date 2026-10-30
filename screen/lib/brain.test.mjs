@@ -542,8 +542,7 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   t.after(() => brain.close())
   const proposal = { id: 'f1', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' }
   const done = until(brain, 'turn_end')
-  brain.runFix(proposal)
-  assert.throws(() => brain.runFix(proposal), /busy/)
+  assert.equal(brain.runFix(proposal), false, 'an idle chat starts it at once')
   assert.match(proposal.ran, /^\d{4}-/)
   await done
   assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
@@ -556,6 +555,34 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.equal(events[0].type, 'job_start')
   assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Mike is making it\.$/)
   assert.equal(chat.notes[1], "Mike's code change job finished: PR #9 open")
+})
+
+test('runFix() tapped mid-reply waits for the reply to end, then starts; close() drops it and offers Run again', async (t) => {
+  const mod = await load(fixJob)
+  const brain = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  brain.busy = true // a reply in flight: a video watched, a handoff, another job
+  const proposal = { id: 'f1', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' }
+  assert.equal(brain.runFix(proposal), true, 'it waits instead of refusing')
+  assert.match(proposal.ran, /^\d{4}-/, 'marked, so the card does not offer Run again')
+  assert.throws(() => brain.runFix({ id: 'f2', kind: 'fix', repo: 'hgm-doc', ask: 'x' }), /busy/, 'one waits at most')
+  assert.ok(!events.some((e) => e.type === 'job_start'))
+  brain.handle({ type: 'turn_end', result: '' }) // the reply ends
+  assert.deepEqual(events.map((e) => e.type), ['turn_end', 'job_start'])
+  assert.equal(brain.busy, true)
+  await until(brain, 'turn_end')
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
+  assert.equal(brain.busy, false)
+
+  const gone = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+  gone.busy = true
+  const parked = { id: 'f3', kind: 'fix', repo: 'hgm-doc', ask: 'y' }
+  gone.runFix(parked)
+  gone.close() // the chat was deleted mid-reply
+  assert.equal(parked.ran, undefined)
+  assert.equal(gone.waiting, null)
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a

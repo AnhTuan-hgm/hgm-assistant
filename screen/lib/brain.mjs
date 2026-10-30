@@ -317,6 +317,7 @@ export class Brain {
     this.jobIn = null // the /fix job's stdin while it listens for his lines (runFix)
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
     this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
+    this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
     this.round = [] // meeting room members still to answer him straight, an @Name or Go round, each { agent, args } (ask)
@@ -482,6 +483,11 @@ export class Brain {
     if (handoff) this.runHandoff(from, handoff)
     else if (next) this.runHandoff('', next)
     else if (held) this.#deliver(held)
+    else if (this.waiting && !this.busy) {
+      const fix = this.waiting
+      this.waiting = null
+      this.#startFix(fix)
+    }
   }
 
   /** His lines held during a handoff (ask), now the manager's next turn, with what the team answered (withNotes). */
@@ -646,15 +652,27 @@ export class Brain {
 
   /**
    * Start `/fix <repo> <ask>` for a fix proposal AnhTuan tapped Run on. Its output streams into this chat as the next
-   * assistant turn and is saved like one. Throws 'busy' while a turn or another job is running.
+   * assistant turn and is saved like one. Tapped while this chat still replies (a video watched, a handoff, another
+   * job), it is marked ran and waits: handle() starts it when that reply ends, instead of refusing (AnhTuan's Loom,
+   * 2026-10-30: "Still busy with the last turn" in Leo's chat). Returns true when it waits. Throws 'busy' when another
+   * one already waits.
    */
   runFix(proposal) {
-    if (this.busy) throw new Error('busy')
+    if (this.busy && this.waiting) throw new Error('busy')
+    proposal.ran = new Date().toISOString()
+    if (this.busy) {
+      this.waiting = proposal
+      return true
+    }
+    this.#startFix(proposal)
+    return false
+  }
+
+  #startFix(proposal) {
     this.busy = true
     this.#newTurn()
     this.reply = ''
     this.dirty = true
-    proposal.ran = new Date().toISOString()
     this.fixBy = devFor(proposal.repo)
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
@@ -749,6 +767,10 @@ export class Brain {
     this.busy = false
     this.held = []
     this.round = []
+    // A fix still waiting never started: the card offers Run again. Only a deleted chat closes a busy brain
+    // (closeChatBrains; the idle timer and releaseBrain wait), so there is nothing to save.
+    if (this.waiting) delete this.waiting.ran
+    this.waiting = null
     this.jobIn = null
     const job = this.job
     if (job) {

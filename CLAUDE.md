@@ -153,7 +153,8 @@ Office file gets a text twin), all listed in
 since each costs about 1.5 credits (2026-10-30). A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr create, npm; never
-merge or push to main), streamed into the chat (`screen/app/api/fix-run`). A visual change is checked
+merge or push to main), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
+still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
@@ -306,6 +307,10 @@ is unspoken like any turn nobody typed. The agent's dot shows how many wait. A l
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
 paused, the agent busy in which chat, a card of theirs waiting for his Run, Send or Push
 live, or the loop not run since the server started; the server log gets each reason once.
+He sends an item now by dragging it onto the chat's message box or tapping its arrow
+(`sendQueued` in `screen/app/page.tsx`, 2026-10-30): it goes as his message in that chat
+with its files, next if the agent is mid-answer, and leaves the queue; one the brain refuses
+(a video mid-answer) moves to the top instead.
 
 Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
 `screen/components/meeting-rooms.tsx`, AnhTuan's Loom and Figma sketch, 2026-10-30), kept in
