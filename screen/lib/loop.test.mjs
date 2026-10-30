@@ -15,6 +15,7 @@ before(async () => {
   process.env.PAUSE_FILE = path.join(dir, 'pause.json') // never the real ~/.hgm-screen files
   process.env.WORK_FILE = path.join(dir, 'work.json')
   process.env.EMMA_FILE = path.join(dir, 'emma.json')
+  process.env.REPORTS_FILE = path.join(dir, 'reports.json')
   // Echoes each message back and resumes any session but "gone", which it cannot reopen (dies before ready).
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
   fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node
@@ -157,6 +158,27 @@ test('a paused team (lib/pause.mjs) skips /midday, the re-plan, its own work and
   assert.equal(pause.pausedUntil(Date.parse('2026-10-16T15:35:00Z')), '')
   assert.equal(await at('2026-10-16T16:30:00Z'), '/midday started')
   assert.deepEqual(asked, ['/morning', '/midday', '/midday'])
+})
+
+test('tidyTick: the worktrees are tidied once a Toronto day, not again after a restart that day, not while a code change job runs', async () => {
+  const { recentReports } = await import('./reports.mjs')
+  let runs = 0
+  const tidy = async () => (runs++, { removed: ['site-wt-a (#1 merged)'], kept: [{ name: 'site-wt-b (#2)', why: 'PR open' }] })
+  const now = Date.now()
+  const state = { tidy: '' }
+
+  const { session } = brainMod.createBrain()
+  brainMod.getBrain(session).fixBy = 'Lucas' // a code change job is running (runFix)
+  assert.equal(await loop.tidyTick(new Date(now), state, tidy), null)
+  brainMod.closeBrain(session)
+
+  assert.equal(await loop.tidyTick(new Date(now), state, tidy), 'Removed 1 working copy whose PR is done: site-wt-a (#1 merged).\nKept 1:\n- PR open: site-wt-b (#2)')
+  assert.deepEqual([recentReports(1)[0].agent, recentReports(1)[0].asked], ['leo', 'Daily tidy of working copies'])
+  assert.equal(await loop.tidyTick(new Date(now + 60_000), state, tidy), null) // the same day
+  assert.equal(await loop.tidyTick(new Date(now + 60_000), { tidy: '' }, tidy), null) // a restart: today's report is there
+  assert.equal(runs, 1)
+  assert.match(await loop.tidyTick(new Date(now + 86_400_000), state, tidy), /^Removed 1/) // the next day
+  assert.equal(runs, 2)
 })
 
 const until = (brain, type) => new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === type && resolve(ev)))

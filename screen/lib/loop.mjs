@@ -1,11 +1,13 @@
 import { myTasks, torontoDay } from './asana.mjs'
-import { brainForChat, createBrain, getBrain } from './brain.mjs'
+import { FIX_ADD_DIRS, brainForChat, createBrain, fixRunning, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { watchEmma } from './emma.mjs'
 import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
+import { recentReports, report } from './reports.mjs'
 import { startWork } from './work.mjs'
+import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
 
 // The daily loop (docs/specs/daily-loop.md) run by the screen server itself, started from instrumentation.ts
 // (AnhTuan, 2026-10-16). Each slot is one brain turn in the Daily chat: one chat, made the first time a slot is due
@@ -124,9 +126,25 @@ export async function tick(now = new Date(), state = g.__hgmLoop, brainFor = dai
   return `${label} started`
 }
 
+/**
+ * Once a Toronto day, the first tick no code change job is running (one may be in a worktree): the worktrees whose PR is
+ * done go (lib/worktrees.mjs, AnhTuan's Loom 2026-10-30), and Sophia gets what went and what stayed as Leo's report, as
+ * he keeps this screen. A restart the same day finds that report and does not run it again. Resolves to the report, or
+ * null when not due.
+ */
+export async function tidyTick(now = new Date(), state = g.__hgmLoop, tidy = () => tidyWorktrees(FIX_ADD_DIRS)) {
+  const day = torontoDay(now.toISOString())
+  if (state.tidy === day || fixRunning()) return null
+  state.tidy = day
+  if (recentReports(500).some((r) => r.asked === TIDY_ASK && torontoDay(r.at) === day)) return null
+  const said = tidyReport(await tidy())
+  report({ agent: 'leo', asked: TIDY_ASK, said, limit: 4000 }) // every name, so 4000 not the usual 1500
+  return said
+}
+
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -158,6 +176,10 @@ export function startLoop() {
     watchEmma()
       .then((did) => did === 'reading' && console.log(`[emma] ${torontoMinute(new Date())} reading new messages`))
       .catch((err) => console.error('[emma]', err.message))
+    // Finished worktrees go once a day (lib/worktrees.mjs).
+    tidyTick()
+      .then((said) => said && console.log(`[tidy] ${torontoMinute(new Date())} ${said.split('\n')[0]}`))
+      .catch((err) => console.error('[tidy]', err.message))
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(

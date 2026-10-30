@@ -31,10 +31,13 @@ function save(list) {
   fs.renameSync(tmp, file())
 }
 
-/** A teammate finished a job: `asked` is what started it, `said` what came of it. Newest first, the last 500 kept. */
-export function report({ agent, asked = '', said = '', chat = '' }) {
+/**
+ * A teammate finished a job: `asked` is what started it, `said` what came of it, up to `limit` characters. Newest first,
+ * the last 500 kept.
+ */
+export function report({ agent, asked = '', said = '', chat = '', limit = SAID }) {
   if (!said.trim()) return
-  const entry = { id: crypto.randomUUID(), at: new Date().toISOString(), agent, chat, asked: asked.trim().slice(0, 300), said: said.trim().slice(0, SAID), read: false }
+  const entry = { id: crypto.randomUUID(), at: new Date().toISOString(), agent, chat, asked: asked.trim().slice(0, 300), said: said.trim().slice(0, limit), read: false }
   save([entry, ...readAll()].slice(0, KEEP))
 }
 
