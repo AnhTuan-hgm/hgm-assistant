@@ -933,6 +933,11 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(prompt.includes('git -C <dir>') && prompt.includes('for the PR this job opened'))
   // and drops its worktree's node_modules when it ends, with the script its Bash(node *) may run
   assert.match(prompt, /node ".*\/screen\/scripts\/drop-node-modules\.mjs" <worktree>/)
+  // reads the shared asset library, never writes there, and the daily tidy never looks in it
+  const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS } = await load(ok)
+  assert.ok(ASSETS_DIR.endsWith('Documents/For_You_Claude') && ADD_DIRS.includes(ASSETS_DIR))
+  assert.ok(args.slice(args.indexOf('--add-dir'), args.indexOf('--allowedTools')).includes(ASSETS_DIR) && !FIX_ADD_DIRS.includes(ASSETS_DIR))
+  assert.ok(FIX_DENIED.split(',').includes(`Edit(/${ASSETS_DIR}/**)`))
 })
 
 test('browserMcp(): every claude gets a browser of its own, signed in once he has run browser-login', async (t) => {
