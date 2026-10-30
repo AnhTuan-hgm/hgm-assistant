@@ -709,6 +709,27 @@ test('a teammate finishing a job in their own chat reports to Sophia, who gets i
   assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'a report reaches her once')
 })
 
+test("Olivia reviews the team's work: his message brings the others' reports since her last reply, not her own", async (t) => {
+  const mod = await load(echo)
+  const { getChat } = await import('./chats.mjs')
+  const lucas = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'lucas' }) })
+  t.after(() => lucas.close())
+  const done = until(lucas, 'turn_end')
+  lucas.ask('Fix the header on Taberg')
+  await done
+  const chat = freshChat({ agent: 'olivia' })
+  const olivia = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => olivia.close())
+  const heard = until(olivia, 'turn_end')
+  olivia.ask('How is the team working?')
+  await heard
+  assert.match(getChat(chat.id).turns.at(-1).text, /^\[Since your last reply\]\n(.|\n)*Lucas \(.+\), on "Fix the header on Taberg"(.|\n)*\[AnhTuan\]\nHow is the team working\?$/)
+  const again = until(olivia, 'turn_end')
+  olivia.ask('And now?')
+  await again
+  assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'nothing new, and her own report is not hers to review')
+})
+
 test("Refresh under a reply comes with the developers' latest reports, every time; other lines do not", async (t) => {
   const mod = await load(echo)
   const { getChat } = await import('./chats.mjs')

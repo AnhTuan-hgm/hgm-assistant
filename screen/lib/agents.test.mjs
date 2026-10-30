@@ -12,9 +12,10 @@ test("devFor: the hub is Leo's, the portal Luke's, hiddengem.media and the VSL p
 test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
   assert.deepEqual(
     AGENTS.map((a) => a.name),
-    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia'],
+    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Ava', 'Noah'],
   )
   for (const id of ['luke', 'mike']) assert.equal(agentOf(id).reportsTo, 'Leo', id)
+  for (const id of ['emma', 'olivia', 'ava', 'noah']) assert.equal(agentOf(id).reportsTo, 'Sophia', id)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
   for (const a of AGENTS) {
     // The job description he reads on the page is what the agent is told.
@@ -27,11 +28,23 @@ test('the agents AnhTuan named, each with a role prompt; no Clients section make
 })
 
 test('canDirect: Sophia directs her team and Leo, Lucas directs Leo, Leo directs Luke and Mike, nobody hands work up or sideways', () => {
-  for (const to of ['lucas', 'leo', 'emma', 'olivia']) assert.ok(canDirect('sophia', to), to)
+  for (const to of ['lucas', 'leo', 'emma', 'olivia', 'ava', 'noah']) assert.ok(canDirect('sophia', to), to)
   assert.ok(canDirect('lucas', 'leo'))
   for (const to of ['luke', 'mike']) assert.ok(canDirect('leo', to), to)
-  const never = [['leo', 'sophia'], ['leo', 'lucas'], ['luke', 'mike'], ['mike', 'leo'], ['luke', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma']]
+  const never = [['leo', 'sophia'], ['leo', 'lucas'], ['luke', 'mike'], ['mike', 'leo'], ['luke', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma'], ['ava', 'noah'], ['noah', 'lucas'], ['lucas', 'noah'], ['olivia', 'ava']]
   for (const [from, to] of never) assert.ok(!canDirect(from, to), `${from} to ${to}`)
+  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, emma, olivia, ava, noah>/)
+  for (const id of ['ava', 'noah']) assert.doesNotMatch(agentPrompt(id), /```handoff/, id)
+})
+
+test("Olivia reviews the team's work and keeps her portal ideas; the designing is Ava's and Noah's", () => {
+  const olivia = agentPrompt('olivia')
+  assert.match(olivia, /Reviews everyone's work on the team/)
+  assert.match(olivia, /Proposes improvements to how the team works/)
+  assert.match(olivia, /ideas to improve the client portal/)
+  assert.doesNotMatch(olivia, /creative direction/)
+  assert.match(agentPrompt('ava'), /logo, colours, fonts and the brand guidelines/)
+  assert.match(agentPrompt('noah'), /Noah designs when AnhTuan's review of what they built asks for design/)
 })
 
 test("Leo is told how to hand work to Luke and Mike; they hand nothing on, and their changes go through his Run", () => {
@@ -59,6 +72,8 @@ test('voiceFor: each agent has a voice of their own, a chat with no agent has no
   assert.ok(voices.every((v) => /^[A-Za-z0-9]{20}$/.test(v)), 'an ElevenLabs voice id')
   assert.equal(new Set(voices).size, AGENTS.length)
   assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL', "Sophia keeps the screen's voice")
+  assert.equal(voiceFor('ava'), 'XrExE9yKIg1WjnnlVkGX', 'Matilda')
+  assert.equal(voiceFor('noah'), 'nPczCjzI2devNBz1zQrb', 'Brian')
   assert.equal(voiceFor('nobody'), null)
 })
 

@@ -170,8 +170,15 @@ hgm-assistant and leads Luke (hgm-doc, the portal with its SOPs) and Mike
 (`DEV_REPOS`, `devFor`); Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
 DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
-(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies) and Olivia
-(ideas, direction) report to Sophia. Each agent's job description lives in
+(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (reviews
+everyone's work, reports and the PRs they name, and proposes how the team could
+work better; keeps her portal ideas; she gets the others' reports since her last
+reply with each message of his, `#news` in `screen/lib/brain.mjs`) and two
+designers, 2026-10-30, report to Sophia: Ava (brand: brand kits, moodboards,
+research, logos, colours, fonts, brand guidelines for client sites) and Noah
+(web design: design systems, tokens, components and pages for client sites and
+the portal; the developers build first, Noah designs when his review asks).
+Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all. Sophia, Lucas for Leo, and Leo for Luke
 and Mike (`MANAGES`; Leo triages what comes to him and hands portal or site work
@@ -194,12 +201,14 @@ one did, runs a one-shot Emma that reads the last 3 days and keeps the
 list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
 TEAM people waiting on him, Olivia her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
-`~/.hgm-screen/ideas.json`, New ideas writes them again).
+`~/.hgm-screen/ideas.json`, New ideas writes them again); Ava and Noah have no
+list of their own yet.
 
 In the tab row, Home is the HiddenGem gem, then four fixed tabs that never close:
 AI team, Web team, My to-do (with its count) and Summary; Calendar, Google Chat and
 Asana are icons at its right end. A page inside the app has no sidebar (in-tab,
-2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him, Sophia,
+2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
+with Ava on his left and Noah on his right on a line through his face (his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, blue at work. On a wide screen My to-do sits in a column at its left
@@ -208,8 +217,9 @@ each agent's face, a chip per agent to filter, what he ticked done folded at the
 it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
 Sophia Sarah, Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia
-Lily; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
-Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
+Lily, Ava Matilda, Noah Brian; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
+Each face is a 256px webp in `screen/public/agents/<id>.webp`; Ava's and Noah's are
+letter placeholders until their 3D faces are made. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, 2026-10-28):
