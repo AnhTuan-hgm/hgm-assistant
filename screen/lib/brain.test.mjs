@@ -801,6 +801,23 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(prompt.includes('scripts/check-server.mjs') && prompt.includes('.pr-shots'))
 })
 
+test('claudeEnv(): every claude gets a browser of its own, signed in once he has run browser-login', async (t) => {
+  const { claudeEnv } = await load(ok)
+  const state = path.join(dir, 'browser-state.json')
+  process.env.BROWSER_STATE_FILE = state
+  process.env.CLAUDECODE = '1'
+  t.after(() => delete process.env.BROWSER_STATE_FILE)
+  t.after(() => delete process.env.CLAUDECODE)
+  const env = claudeEnv({ ECC_GATEGUARD: 'off' })
+  assert.equal(env.PLAYWRIGHT_MCP_ISOLATED, 'true', 'agents side by side never share one browser profile')
+  assert.equal(env.PLAYWRIGHT_MCP_STORAGE_STATE, undefined, 'no login saved yet: it starts signed out, as before')
+  assert.equal(env.VOICE, 'off')
+  assert.equal(env.ECC_GATEGUARD, 'off')
+  assert.ok(!('CLAUDECODE' in env))
+  fs.writeFileSync(state, '{"cookies":[],"origins":[]}', { mode: 0o600 })
+  assert.equal(claudeEnv().PLAYWRIGHT_MCP_STORAGE_STATE, state, 'the next claude it starts picks it up, no restart')
+})
+
 test('an attached image reaches claude as a path to open, and the turn keeps its id', async (t) => {
   const mod = await load(echo)
   const { getChat } = await import('./chats.mjs')

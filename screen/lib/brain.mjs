@@ -19,7 +19,8 @@ import { watchVideo } from './watch.mjs'
 export const HUB_ROOT = process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
 export const CLAUDE_BIN = process.env.CLAUDE_BIN ?? 'claude'
 // Playwright MCP (user scope, ~/.claude.json): look at a live site, read only. No evaluate, type, fill or upload,
-// so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15).
+// so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15). It starts signed in only where
+// AnhTuan signed in himself with `npm run browser-login` (claudeEnv), so a click there acts as him.
 const BROWSER_TOOLS = [
   'mcp__playwright__browser_navigate',
   'mcp__playwright__browser_navigate_back',
@@ -109,6 +110,22 @@ export const ADD_DIRS = [
   // Images and videos AnhTuan drops or pastes into the screen, and what watching a video leaves (lib/media.mjs, watch.mjs).
   uploadDir(),
 ]
+// Where `npm run browser-login` keeps the signed-in browser (cookies and local storage): 0600, outside git.
+const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'browser-state.json')
+
+/**
+ * The environment of every claude this server starts. Its Playwright MCP reads PLAYWRIGHT_MCP_*: each claude gets a
+ * browser of its own, so agents at work side by side never lock one profile, and it starts signed in from browserState
+ * once AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). Checked at every start, so no restart is needed.
+ */
+export function claudeEnv(extra = {}) {
+  const env = { ...process.env, VOICE: 'off', PLAYWRIGHT_MCP_ISOLATED: 'true', ...extra }
+  if (fs.existsSync(browserState())) env.PLAYWRIGHT_MCP_STORAGE_STATE = browserState()
+  delete env.CLAUDECODE
+  delete env.CLAUDE_CODE_ENTRYPOINT
+  return env
+}
+
 const IDLE_MS = 60_000
 // Sophia to Lucas to Leo to Luke or Mike, then the chain stops: each hop is a whole brain turn, and two agents must not
 // hand work back and forth forever.
@@ -307,10 +324,7 @@ export class Brain {
 
   start() {
     fs.mkdirSync(uploadDir(), { recursive: true, mode: 0o700 }) // --add-dir needs it to exist
-    const env = { ...process.env, VOICE: 'off' }
-    delete env.CLAUDECODE
-    delete env.CLAUDE_CODE_ENTRYPOINT
-    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent), { cwd: HUB_ROOT, env, stdio: ['pipe', 'pipe', 'pipe'] })
+    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
@@ -630,9 +644,7 @@ export class Brain {
    * turn ends with nothing more to take in (handle), so it exits.
    */
   #runJob(args, tag, first = null) {
-    const env = { ...process.env, VOICE: 'off', ECC_GATEGUARD: 'off' } // the hub's first-command gate would stop a non-interactive job
-    delete env.CLAUDECODE
-    delete env.CLAUDE_CODE_ENTRYPOINT
+    const env = claudeEnv({ ECC_GATEGUARD: 'off' }) // the hub's first-command gate would stop a non-interactive job
     const job = spawn(CLAUDE_BIN, args, { cwd: HUB_ROOT, env, stdio: [first === null ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
     this.job = job
     if (first !== null) {

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { CLAUDE_BIN, HUB_ROOT, askOnceArgs } from './brain.mjs'
+import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 
 /**
  * Sophia's order for his to-do (AnhTuan's Loom, 2026-10-28: "a lot of people want to talk to me ... Sophia, can you set
@@ -73,10 +73,7 @@ g.__hgmPriorities ??= { running: null, error: '', last: 0 }
 
 function order(items) {
   return new Promise((resolve) => {
-    const env = { ...process.env, VOICE: 'off' }
-    delete env.CLAUDECODE
-    delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, askOnceArgs('sophia', prioritiesPrompt(items)), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, askOnceArgs('sophia', prioritiesPrompt(items)), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
     job.stderr.setEncoding('utf8').on('data', (d) => console.error('[priorities]', String(d).trim()))
