@@ -34,20 +34,24 @@ export default function GroupPage() {
 
   return (
     <main className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !team && !agents && 'overflow-y-auto')}>
-      <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
+      {/* the AI page has no New chat here, each agent has its own, and a tighter header so the team sits higher
+          (AnhTuan's Loom, 2026-10-30) */}
+      <header className={cx('flex items-center gap-3 px-6 md:px-10', agents ? 'pt-4 pb-2' : 'pt-8 pb-4')}>
         {group && (
           <>
             <GroupIcon name={group.name} color={group.color} className="size-7 text-2xl" />
             <h1 className="min-w-0 truncate text-display-xs font-semibold text-primary">{groupLabel(group.name)}</h1>
             {group.starred && <Star01 aria-label="Starred" className="size-5 shrink-0 text-fg-warning-primary" />}
             <GroupMenu group={group} onDeleted={() => router.push('/recents')} />
-            <a
-              href={`/?group=${group.id}`}
-              className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              New chat
-            </a>
+            {!agents && (
+              <a
+                href={`/?group=${group.id}`}
+                className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                New chat
+              </a>
+            )}
           </>
         )}
       </header>
