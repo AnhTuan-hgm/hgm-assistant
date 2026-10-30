@@ -248,7 +248,10 @@ there while they are busy, numbered, dragged or Alt+arrowed into order, crossed 
 in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
 sends the top item as a turn in the chat it was dropped under, one at a time, ahead of their
 own work; not while the team is paused or a card of theirs waits for his tap, and its reply
-is unspoken like any turn nobody typed. The agent's dot shows how many wait.
+is unspoken like any turn nobody typed. The agent's dot shows how many wait. A line under
+the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
+paused, the agent busy in which chat, a card of theirs waiting for his Run, Send or Push
+live, or the loop not run since the server started; the server log gets each reason once.
 
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks and the `/midday` and re-plan runs for an hour, counting down, and no

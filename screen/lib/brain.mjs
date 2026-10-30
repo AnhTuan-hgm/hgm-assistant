@@ -733,6 +733,12 @@ export function busyAgents() {
   return out
 }
 
+/** The chat an agent is at work in (busyAgents), for the Queue box's line on why it waits; null when they are free. */
+export function busyChat(agent) {
+  for (const brain of g.__hgmBrains.values()) if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent)) return brain.chat
+  return null
+}
+
 export function getBrain(id) {
   return g.__hgmBrains.get(id) ?? null
 }
