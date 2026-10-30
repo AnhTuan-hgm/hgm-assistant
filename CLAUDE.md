@@ -47,14 +47,18 @@ Read everything. Write only drafts:
   a row's Push live runs that same check (`screen/lib/review.mjs`, 2026-10-30). That check is for client websites: hgm-doc
   (hgmportal.com) skips it, as the portal has no booking or money flow
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
-  rules text only names those words. The hub's own PR is pulled into the live
+  rules text only names those words. Aranya-Stays skips it too (AnhTuan,
+  2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
+  comes out of `NO_MONEY_FLOW` again. The hub's own PR is pulled into the live
   checkout when that is on main. Agents and /fix jobs still never merge
   themselves; they only put up the card.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change
   that would touch it stops and goes to AnhTuan, who takes it to Leshan
-  (2026-10-28).
+  (2026-10-28). Aranya-Stays has no live booking or payment yet: its booking
+  and checkout pages are mockups the team builds and ships (AnhTuan,
+  2026-10-30), until Aranya takes real bookings or gets a Stripe key.
 - Supabase, Netlify, Drive: read only from this hub.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
