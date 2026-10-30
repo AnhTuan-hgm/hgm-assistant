@@ -219,7 +219,6 @@ test('ask() streams ready, delta and turn_end and records the session id', async
   const { brain, events } = make(t, await load(ok))
   const done = until(brain, 'turn_end')
   brain.ask('hi')
-  assert.throws(() => brain.ask('again'), /busy/)
   await done
   assert.deepEqual(events, [{ type: 'ready', sessionId: 'fake-session' }, { type: 'delta', text: 'hello' }, { type: 'turn_end', result: 'hello' }])
   assert.equal(brain.sessionId, 'fake-session')
@@ -1084,16 +1083,27 @@ test('a message claude answers as a turn of its own: the first turn_end says mor
   assert.equal(brain.busy, false)
 })
 
-test('mid-reply is not for the daily loop, a message with a video, or a claude that never echoes', async (t) => {
+test('mid-reply is not for the daily loop', async (t) => {
   const { brain } = await midReply(t, midFold)
   const first = until(brain, 'delta')
   brain.ask('one')
   await first
   assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/)
-  assert.throws(() => brain.ask('watch https://www.loom.com/share/abc'), /busy/)
-  const { brain: old } = make(t, await load(ok)) // the plain fake prints no echo
-  old.ask('hi')
-  assert.throws(() => old.ask('again'), /busy/)
+})
+
+test('a video, or a line a claude that never echoes cannot take mid-reply, waits for the reply to end and goes then, in order', async (t) => {
+  // the echo fake prints no echo of what it takes in, and answers each message with its text
+  const { brain, events, last, saved } = await midReply(t, echo)
+  brain.ask('one')
+  assert.equal(brain.ask('watch https://www.loom.com/share/abc'), true)
+  assert.equal(brain.ask('and this'), true, 'after one that waits, so it cannot jump ahead of it')
+  await last
+  const ends = events.filter((e) => e.type === 'turn_end')
+  assert.deepEqual(events.map((e) => e.type + (e.more ? '+more' : '')).filter((x) => x !== 'delta'), ['ready', 'turn_end+more', 'later_start', 'status', 'turn_end+more', 'later_start', 'turn_end'])
+  assert.match(ends[1].result, /video https:\/\/www\.loom\.com\/share\/abc: frames .*report\.md/, 'watched first')
+  assert.equal(ends[2].result, 'and this')
+  assert.deepEqual(saved().map((x) => `${x.role} ${x.text.slice(0, 9)}`), ['you one', 'you watch htt', 'you and this', 'assistant one', 'assistant watch htt', 'assistant and this'])
+  assert.equal(brain.busy, false)
 })
 
 test("a fix job's working notes are marked off from its summary, so the page can fold them", async (t) => {

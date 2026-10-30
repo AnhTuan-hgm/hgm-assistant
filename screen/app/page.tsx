@@ -18,7 +18,7 @@ import { announce, send as sendJson } from '@/lib/use-library'
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal | PushProposal
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end)
-type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number }
+type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number; later?: boolean }
 
 /** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
 const said = (iso: string) => {
@@ -240,7 +240,6 @@ export default function Page() {
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
-  const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
   const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceFor)
@@ -366,6 +365,12 @@ export default function Page() {
             }
           } else if (ev.type === 'job_start') {
             nextBubble.current = true // a code change job he ran: its own bubble, under its developer's name and voice
+          } else if (ev.type === 'later_start') {
+            // his first line that waited for the reply to end goes now (lib/brain.mjs ask)
+            setTurns((t) => {
+              const i = t.findIndex((x) => x.later)
+              return i < 0 ? t : t.map((x, j) => (j === i ? { ...x, later: false } : x))
+            })
           } else if (ev.type === 'status' && ev.text) {
             setNote(ev.text)
           } else if (ev.type === 'delta' && ev.text) {
@@ -409,7 +414,6 @@ export default function Page() {
             nextBubble.current = true
           } else if (ev.type === 'turn_end') {
             setNote('')
-            turnSeq.current += 1
             // a code change job's working notes fold now that its summary is in (Steps)
             const steps = ev.steps
             if (steps) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, steps } : x)))
@@ -432,7 +436,6 @@ export default function Page() {
           } else if (ev.type === 'error') {
             setNote('')
             nextBubble.current = false
-            turnSeq.current += 1
             setOpen(turnOpen, false)
             muted.current = false
             setBanner(ev.message ?? 'Something went wrong')
@@ -462,8 +465,8 @@ export default function Page() {
     if (el && (pinned.current || turns[turns.length - 1]?.role === 'you')) el.scrollTo({ top: el.scrollHeight })
   }, [turns, interim])
 
-  // `queued`: the files of a queue item he sent from the AI page (sendQueued), in place of the tray's; refused, its words
-  // stay in the queue rather than coming back to the box. True once the brain took it.
+  // `queued`: the files of a queue item he sent from the AI page (sendQueued), in place of the tray's; not sent, its words
+  // stay in the queue. True once the brain took it, to answer now or once the reply in flight ends.
   const send = useCallback(
     async (text: string, queued?: string[]) => {
       const clean = text.trim()
@@ -488,7 +491,6 @@ export default function Page() {
       claim.current() // he is using this page: its reply is the one spoken
       setStatus('thinking')
       setOpen(turnOpen, true)
-      const seq = turnSeq.current // a turn_end or error that arrives while the request is out changes it
       try {
         const r = await fetch('/api/say', {
           method: 'POST',
@@ -498,20 +500,11 @@ export default function Page() {
         if (r.ok) {
           muted.current = false // the brain took it: a new turn, spoken again
           if (media.length) setTray((t) => t.filter((m) => !media.includes(m.id)))
+          // One that cannot join the reply in flight (a video, AnhTuan's Loom 2026-10-30) waits on the server for it to
+          // end, and goes then even if he has left this page: his line says so until later_start.
+          const { later } = await r.json().catch(() => ({}))
+          if (later) setTurns((t) => t.map((x) => (x === mine ? { ...x, later: true } : x)))
           return true
-        }
-        if (r.status === 409) {
-          // The brain was on the last turn when our message arrived. If no turn_end or error has come since, that turn is
-          // still open (turnOpen is left alone) and its turn_end closes it; if one came while the request was out, there
-          // is nothing left to wait for. Take the line back by identity, not as "the last entry": text of that turn may
-          // have streamed in after our line while the request was out. Then hand the words back.
-          setTurns((t) => t.filter((x) => x !== mine))
-          if (!queued) setDraft(clean)
-          setBanner(queued ? 'Still answering the last one. It is first in the queue now and goes once they are free.' : 'Still answering the last one. Try again in a moment.')
-          const ended = turnSeq.current !== seq
-          if (ended) setOpen(turnOpen, false)
-          setStatus(keepListening(speaker.current?.busy ? 'speaking' : ended ? 'idle' : 'thinking'))
-          return false
         }
         setOpen(turnOpen, false)
         setBanner('Could not send that. Reload the page.')
@@ -541,7 +534,8 @@ export default function Page() {
   // A queue item from the AI page (components/agent-queue.tsx), dropped on the message box or sent with its arrow
   // (AnhTuan's Loom, 2026-10-30: "Fast Task Setup and Elite Queue Request"): his message here, with its files, as if he
   // typed it, so mid-answer it goes next. Read from the server by id, so only an item still in his queue goes. Sent, it
-  // leaves the queue; refused (a video cannot join a reply), it goes to the top, which the queue sends once they are free.
+  // leaves the queue (a video mid-answer waits on the server for the answer to end); not sent, it goes to the top, which
+  // the queue sends once they are free.
   const sendQueued = useCallback(
     async ({ agent, id }: QueuedRef) => {
       if (!session) return setBanner((b) => b || CONNECTING)
@@ -816,7 +810,12 @@ export default function Page() {
                 )}
               </div>
             )}
-            {t.role === 'you' && t.at && <span className="mt-0.5 block text-xs text-quaternary">{said(t.at)}</span>}
+            {t.role === 'you' && t.at && (
+              <span className="mt-0.5 block text-xs text-quaternary">
+                {said(t.at)}
+                {t.later && ' · goes when this reply ends'}
+              </span>
+            )}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
             {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28) */}
             {t.proposal &&
