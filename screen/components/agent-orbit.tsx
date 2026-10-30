@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentQueue } from '@/components/agent-queue'
 import { FOLDER_HEX } from '@/components/group-icon'
+import { ReviewList, useReview } from '@/components/review-list'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
@@ -415,6 +416,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   // 2026-10-28: "can we have something just like a new here indicator").
   const [since, setSince] = useState<Record<string, string>>({})
   const wide = useWide()
+  const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
 
@@ -967,6 +969,16 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             {paused ? <PlayCircle aria-hidden="true" className="size-4" /> : <PauseCircle aria-hidden="true" className="size-4" />}
             {paused ? 'Resume' : 'Pause team 1 hr'}
           </button>
+          {/* with an agent open, the Review list is a tap away: the whole-team view, as his own face gives */}
+          {side && (
+            <button
+              type="button"
+              onClick={() => setPick(null)}
+              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+            >
+              Review{reviewList.review ? ` · ${reviewList.review.items.length}` : ''}
+            </button>
+          )}
         </div>
         {head && (
           <div role="status" className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
@@ -997,6 +1009,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             </div>
           </div>
         )}
+        {!side && <ReviewList {...reviewList} className="mx-auto w-full max-w-140" />}
         {side && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
             {!!items?.list?.handed?.length && (

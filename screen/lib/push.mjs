@@ -20,9 +20,10 @@ const HUB = 'anhtuan-hgm/hgm-assistant'
 // is still checked. The hub and the portal's two remotes; any other repo gets the check.
 const NO_MONEY_FLOW = new Set([HUB, 'hgmwebteam/hgm-doc', 'anhtuanbui-design/hgm-doc'])
 
-const gh = (args) =>
+/** gh's output, as text or, with `encoding` 'buffer', as bytes (a screenshot, lib/review.mjs). */
+export const gh = (args, encoding = 'utf8') =>
   new Promise((resolve, reject) =>
-    execFile('gh', args, { timeout: 120_000, maxBuffer: 50 * 1024 * 1024 }, (err, out, errOut) =>
+    execFile('gh', args, { encoding, timeout: 120_000, maxBuffer: 50 * 1024 * 1024 }, (err, out, errOut) =>
       err ? reject(new Error(String(errOut || err.message).trim().split('\n').pop())) : resolve(out),
     ),
   )
