@@ -51,6 +51,22 @@ const extOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
 const REMOTE_MAX = 100 * 2 ** 20 // Cloudflare's request body cap on the tunnel's plan
 const src = (id: string) => `/api/upload?id=${encodeURIComponent(id)}`
 
+/** One file to the server; its Media, or why it did not go, in a few plain words. */
+export async function uploadOne(file: File): Promise<Media | string> {
+  try {
+    const r = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'content-type': file.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) },
+      body: file,
+    })
+    const j = (await r.json().catch(() => ({}))) as { id?: string; kind?: Media['kind']; error?: string }
+    if (r.ok && j.id && j.kind) return { id: j.id, kind: j.kind, name: file.name }
+    return r.status === 413 ? 'too big to send' : (j.error ?? 'could not upload it')
+  } catch {
+    return 'could not reach the server'
+  }
+}
+
 /**
  * Files AnhTuan drops, pastes or picks, uploaded at once so they are ready when he sends. `tray` is what goes with the
  * next message. Problems go to `onError` as one plain sentence. Removing a file from the tray leaves it on disk.
@@ -76,20 +92,10 @@ export function useUploads(onError: (message: string) => void) {
           continue
         }
         setUploading((n) => n + 1)
-        try {
-          const r = await fetch('/api/upload', {
-            method: 'POST',
-            headers: { 'content-type': file.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) },
-            body: file,
-          })
-          const j = (await r.json().catch(() => ({}))) as { id?: string; kind?: Media['kind']; error?: string }
-          if (r.ok && j.id && j.kind) setTray((t) => [...t, { id: j.id!, kind: j.kind!, name: file.name }])
-          else onError(`${file.name}: ${r.status === 413 ? 'too big to send' : (j.error ?? 'could not upload it')}.`)
-        } catch {
-          onError(`${file.name}: could not reach the server.`)
-        } finally {
-          setUploading((n) => n - 1)
-        }
+        const m = await uploadOne(file)
+        setUploading((n) => n - 1)
+        if (typeof m === 'string') onError(`${file.name}: ${m}.`)
+        else setTray((t) => [...t, m])
       }
     },
     [onError],

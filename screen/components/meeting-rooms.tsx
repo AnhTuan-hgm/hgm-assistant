@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, Trash01, Users01, XClose } from '@untitledui/icons'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Monitor01, Plus, Trash01, Users01, XClose } from '@untitledui/icons'
 import { Mark, type Agent } from '@/components/agent-orbit'
 import { ConfirmDialog, Frame, button, quiet } from '@/components/dialogs'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import type { ShareWindow } from '@/lib/frame'
 import { ago, send } from '@/lib/use-library'
 
 /** A meeting room (lib/rooms.mjs); its id is its chat's. */
@@ -164,11 +165,60 @@ function NewRoom({ onCreate, onClose }: { onCreate: (body: { name: string; chair
 
 /**
  * The open room's header: its name and faces, the chair first and marked, × on a member to take them out and Add to bring
- * one in; Go round, and Delete with an are-you-sure, after which its chat stays in the chair's History.
+ * one in; Share screen, Go round, and Delete with an are-you-sure, after which its chat stays in the chair's History.
  */
 export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { room: Room; busy: boolean; onChange: (method: string, body: unknown) => Promise<string | null>; onGoRound: () => void; onDeleted: () => void }) {
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [sharing, setSharing] = useState<MediaStream | null>(null)
+  const alive = useRef(true) // a picker answered after the room closed stops what it shared at once
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  // His screen shared with the room (AnhTuan's Loom, 2026-10-30: "How to Share Screen in Real Time"). Nothing is sent
+  // while it runs: each message he sends here takes one PNG of it then (ShareWindow, app/page.tsx send). Stop, Chrome's
+  // own Stop sharing, or the room closing (this header goes) ends it.
+  useEffect(() => {
+    if (!sharing) return
+    const video = document.createElement('video')
+    video.muted = true
+    video.srcObject = sharing
+    video.play().catch(() => {})
+    const page = window as ShareWindow
+    page.hgmShareFrame = async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      const draw = canvas.getContext('2d')
+      if (!draw || !canvas.width) return null // no frame yet
+      draw.drawImage(video, 0, 0)
+      return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+    }
+    const track = sharing.getVideoTracks()[0]
+    const ended = () => setSharing(null)
+    track?.addEventListener('ended', ended)
+    return () => {
+      track?.removeEventListener('ended', ended)
+      delete page.hgmShareFrame
+      sharing.getTracks().forEach((t) => t.stop())
+      video.srcObject = null
+    }
+  }, [sharing])
+  const share = async () => {
+    setError('')
+    if (!navigator.mediaDevices?.getDisplayMedia) return setError('This browser cannot share a screen.')
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true })
+      if (alive.current) setSharing(stream)
+      else stream.getTracks().forEach((t) => t.stop())
+    } catch (e) {
+      // NotAllowedError: he closed the picker, nothing to say
+      if (alive.current && (e as Error).name !== 'NotAllowedError') setError(`Could not share the screen: ${(e as Error).message}`)
+    }
+  }
   const chair = agentOf(room.chair)
   const members = (ids: string[]) => onChange('PUT', { id: room.id, members: ids }).then((e) => setError(e ?? ''))
   const out = AGENTS.filter((a) => a.id !== room.chair && !room.members.includes(a.id))
@@ -198,49 +248,76 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
           <Trash01 aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <ul aria-label="In the room" className="mt-2 flex flex-wrap items-center gap-1.5">
-        {people(room).map((a) => (
-          <li key={a.id} className="group flex items-center gap-1.5 rounded-full py-0.5 pr-1 pl-0.5 ring-1 ring-secondary ring-inset">
-            <Mark agent={a} className="size-6" />
-            <span className="text-xs font-medium text-primary">{a.name}</span>
-            {a.id === room.chair ? (
-              <span className="pr-1.5 text-[11px] text-tertiary">chair</span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => members(room.members.filter((m) => m !== a.id))}
-                aria-label={`Take ${a.name} out of the room`}
-                title={`Take ${a.name} out`}
-                className="flex size-5 cursor-pointer items-center justify-center rounded-full text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
-              >
-                <XClose aria-hidden="true" className="size-3.5" />
-              </button>
-            )}
-          </li>
-        ))}
-        {out.length > 0 && (
-          <li>
-            {/* a native select: the list of who is not in it yet, picked straight in */}
-            <label className="relative flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-secondary ring-1 ring-primary ring-inset focus-within:outline-2 focus-within:outline-focus-ring hover:bg-primary_hover hover:text-primary">
-              <Plus aria-hidden="true" className="size-3.5" />
-              Add
-              <select
-                value=""
-                onChange={(e) => e.target.value && members([...room.members, e.target.value])}
-                aria-label="Add someone to the room"
-                className="absolute inset-0 cursor-pointer opacity-0"
-              >
-                <option value="">Add someone</option>
-                {out.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} · {a.role}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </li>
+      {/* Share screen sits by the faces, which leave room, so the room's name keeps its line */}
+      <div className="mt-2 flex items-start gap-2">
+        <ul aria-label="In the room" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {people(room).map((a) => (
+            <li key={a.id} className="group flex items-center gap-1.5 rounded-full py-0.5 pr-1 pl-0.5 ring-1 ring-secondary ring-inset">
+              <Mark agent={a} className="size-6" />
+              <span className="text-xs font-medium text-primary">{a.name}</span>
+              {a.id === room.chair ? (
+                <span className="pr-1.5 text-[11px] text-tertiary">chair</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => members(room.members.filter((m) => m !== a.id))}
+                  aria-label={`Take ${a.name} out of the room`}
+                  title={`Take ${a.name} out`}
+                  className="flex size-5 cursor-pointer items-center justify-center rounded-full text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
+                >
+                  <XClose aria-hidden="true" className="size-3.5" />
+                </button>
+              )}
+            </li>
+          ))}
+          {out.length > 0 && (
+            <li>
+              {/* a native select: the list of who is not in it yet, picked straight in */}
+              <label className="relative flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-secondary ring-1 ring-primary ring-inset focus-within:outline-2 focus-within:outline-focus-ring hover:bg-primary_hover hover:text-primary">
+                <Plus aria-hidden="true" className="size-3.5" />
+                Add
+                <select
+                  value=""
+                  onChange={(e) => e.target.value && members([...room.members, e.target.value])}
+                  aria-label="Add someone to the room"
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                >
+                  <option value="">Add someone</option>
+                  {out.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} · {a.role}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </li>
+          )}
+        </ul>
+        {sharing ? (
+          <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-full pr-0.5 pl-2.5 text-xs font-semibold text-error-primary ring-1 ring-error ring-inset">
+            <span aria-hidden="true" className="size-2 rounded-full bg-error-solid motion-safe:animate-pulse" />
+            Sharing
+            <button
+              type="button"
+              onClick={() => setSharing(null)}
+              aria-label="Stop sharing your screen"
+              className="flex h-6 cursor-pointer items-center rounded-full px-2 text-xs font-semibold text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+            >
+              Stop
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={share}
+            title="Each message you send here takes a picture of the screen you share"
+            className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+          >
+            <Monitor01 aria-hidden="true" className="size-3.5" />
+            Share screen
+          </button>
         )}
-      </ul>
+      </div>
       {error && <p className="mt-1.5 text-xs text-error-primary">{error}</p>}
       {deleting && (
         <ConfirmDialog

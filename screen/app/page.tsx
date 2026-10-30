@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Image from 'next/image'
 import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
-import { Tray, TurnMedia, useUploads } from '@/components/attachments'
+import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { PushCard, type PushProposal } from '@/components/push-card'
@@ -12,7 +12,7 @@ import { inlineParts } from '@/lib/inline.mjs'
 import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
-import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef } from '@/lib/frame'
+import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef, type ShareWindow } from '@/lib/frame'
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -467,7 +467,7 @@ export default function Page() {
   const send = useCallback(
     async (text: string, queued?: string[]) => {
       const clean = text.trim()
-      const media = queued ?? trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
+      let media = queued ?? trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
       if ((!clean && !media.length) || !session) return false
       // Same rule as the press path: a reply being spoken is silenced and the rest of it stays off the speaker, so a
       // message the brain refuses cannot let the old reply resume mid-sentence. The 200 and turn_end/error lift this.
@@ -475,6 +475,14 @@ export default function Page() {
       speaker.current?.stop()
       if (speaker.current) speaker.current.agent = chatAgent.current // the answer to his line is this chat's agent
       setBanner('')
+      // A meeting room sharing his screen (ShareWindow): one picture of it as he sends goes with each message, typed or
+      // spoken (AnhTuan's Loom, 2026-10-30: "How to Share Screen in Real Time"). Nothing goes between messages.
+      const shot = await (window.parent as ShareWindow).hgmShareFrame?.()
+      if (shot) {
+        const m = await uploadOne(new File([shot], 'shared-screen.png', { type: 'image/png' }))
+        if (typeof m === 'string') setBanner(`The shared screen did not go with it: ${m}.`)
+        else media = [...media, m.id]
+      }
       const mine: Turn = { role: 'you', text: clean, at: new Date().toISOString(), ...(media.length ? { media } : {}) }
       setTurns((t) => [...t, mine])
       claim.current() // he is using this page: its reply is the one spoken

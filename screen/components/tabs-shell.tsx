@@ -388,7 +388,7 @@ export function TabsShell() {
                 }}
                 name={t.id === HOME ? 'home' : `tab-${t.id}`}
                 title={t.id === HOME ? 'Home' : label(t)}
-                allow="microphone; autoplay; clipboard-write"
+                allow="microphone; autoplay; clipboard-write; display-capture" // display-capture: a meeting room's Share screen, on the AI page
                 onLoad={() => {
                   tell(t.id)
                   // The Home tab moves between Recents and group pages on its own: keep where it is for next time.

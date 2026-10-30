@@ -321,6 +321,7 @@ export class Brain {
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
     this.round = [] // meeting room members still to answer him straight, an @Name or Go round, each { agent, args } (ask)
+    this.attached = '' // in a meeting room, the images and documents of his last message, for a member brought in (handle)
     this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
@@ -431,8 +432,10 @@ export class Brain {
       if (draft?.kind === 'handoff') {
         // No card: a manager asking a teammate changes nothing, so it runs as soon as this turn ends. One the speaker may
         // not give (lib/agents.mjs canDirect; a room's chair may bring in any member), or past MAX_HOPS, is dropped.
+        // In a room the one brought in sees what he attached too, a frame of his shared screen for one (AnhTuan's Loom,
+        // 2026-10-30: "How to Share Screen in Real Time").
         const member = room?.chair === from && room.members.includes(draft.agent)
-        if ((canDirect(from, draft.agent) || member) && this.hops < MAX_HOPS) handoff = draft
+        if ((canDirect(from, draft.agent) || member) && this.hops < MAX_HOPS) handoff = room ? { ...draft, ask: draft.ask + this.attached } : draft
         ev = { ...ev, result: text }
       } else if (draft) {
         this.proposal = { id: crypto.randomUUID(), ...draft }
@@ -610,7 +613,8 @@ export class Brain {
     // another (lib/rooms.mjs); the chair hears his line and their answers with his next message.
     const room = videos.length ? null : roomOf(this.chat?.id)
     const straight = room ? straightTo(room, text) : []
-    this.round = straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) }))
+    this.attached = room ? mediaNote(images, [], docs) : ''
+    this.round =straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) }))
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
     const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text))
