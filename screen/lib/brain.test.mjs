@@ -810,7 +810,8 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
 })
 
 // Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Ava in on his first
-// message, and echoes every later one; as a one-shot it says who it is and the first line it was asked.
+// message, and echoes every later one; as a one-shot it says who it is, the first line it was asked, and which image
+// came with it.
 const FAKE_ROOM = `#!/usr/bin/env node
 const out = (o) => console.log(JSON.stringify(o))
 const say = (t) => {
@@ -833,7 +834,8 @@ if (process.argv.includes('--input-format')) {
 } else {
   out({ type: 'system', subtype: 'init', session_id: 'job-session' })
   const role = arg('--append-system-prompt')
-  say((/You are Ava/.test(role) ? 'Ava. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0])
+  const image = arg('-p').match(/- image: .*\\/([^/\\n]+)/)?.[1]
+  say((/You are Ava/.test(role) ? 'Ava. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0] + (image ? ' Sees ' + image : ''))
 }
 `
 
@@ -856,9 +858,11 @@ test('a meeting room: the chair brings in a member, an @Name and Go round go str
   }
   const said = () => getChat(room.id).turns.map((x) => x.text)
 
-  brain.ask('We need a brand')
+  // a frame of his shared screen goes with his line (components/meeting-rooms.tsx), and to the member brought in too
+  const frame = '0a1b2c3d-0000-4000-8000-000000000001.png'
+  brain.ask('We need a brand', { media: [frame] })
   await settle(2)
-  assert.deepEqual(said().slice(1), ['**Noah:** Ava takes it.', '**Ava:** Ava. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change):'], 'Noah leads no one, but chairs this room')
+  assert.deepEqual(said().slice(1), ['**Noah:** Ava takes it.', `**Ava:** Ava. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change): Sees ${frame}`], 'Noah leads no one, but chairs this room')
   assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Ava makes the moodboard'])
 
   brain.ask('@Ava which colours?')

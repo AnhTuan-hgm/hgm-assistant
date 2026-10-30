@@ -35,6 +35,13 @@ export type QueuedRef = { agent: string; id: string }
 /** A dragged queue item's data type: its own, so the chat's file drop and the to-do lines take no queue item. */
 export const QUEUE_DRAG = 'application/x-hgm-queue'
 
+/**
+ * The AI page while its open meeting room shares his screen (components/meeting-rooms.tsx RoomHeader): `hgmShareFrame`
+ * answers a PNG of the shared surface as it is now, or null. The room's chat, in that page's frame, calls it as he sends
+ * (app/page.tsx send). A call, not a message, since it answers; same origin, so the frame may.
+ */
+export type ShareWindow = Window & { hgmShareFrame?: () => Promise<Blob | null> }
+
 /** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */
 export const ORBIT_FRAME = 'orbit-claude'
 
