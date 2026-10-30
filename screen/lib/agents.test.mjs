@@ -37,9 +37,10 @@ test('canDirect: Sophia directs her team and Leo, Lucas directs Leo, Leo directs
   for (const id of ['ava', 'noah']) assert.doesNotMatch(agentPrompt(id), /```handoff/, id)
 })
 
-test("Olivia reviews the team's work and keeps her portal ideas; the designing is Ava's and Noah's", () => {
+test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her portal ideas; the designing is Ava's and Noah's", () => {
   const olivia = agentPrompt('olivia')
-  assert.match(olivia, /Reviews everyone's work on the team/)
+  assert.match(olivia, /Watches everyone's work on the team all day/)
+  assert.match(olivia, /every weekday at 4 PM .*three biggest slowdowns.*fix card when it is code/)
   assert.match(olivia, /Proposes improvements to how the team works/)
   assert.match(olivia, /ideas to improve the client portal/)
   assert.doesNotMatch(olivia, /creative direction/)
