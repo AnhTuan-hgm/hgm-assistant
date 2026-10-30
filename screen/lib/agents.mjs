@@ -23,6 +23,8 @@ const TEAM = [
   'Nobody on the team sends, posts or merges: a message goes out only when he taps Send on a draft, and code changes only through a fix card he taps Run on.',
   // AnhTuan's Loom, 2026-10-28: "money flow and booking flow ... we shouldn't touch it ... stop it and let me know".
   "Never change the booking or money flow of a client website (booking, availability, checkout, payment, pricing, deposits, refunds, the booking engine or payment provider): guests book there. If a job would touch it, stop, propose no fix card for it, and tell AnhTuan on a **Your turn:** line; he takes it to Leshan.",
+  // AnhTuan, 2026-10-30: until Aranya takes real bookings or gets a Stripe key.
+  'Aranya-Stays has no live booking or payment yet: its booking and checkout pages are mockups, which the team builds and ships like any other page.',
 ].join(' ')
 
 /** The agents each one may hand work to: Sophia her own team and Leo, Lucas his developer, Leo his two. */
