@@ -1,6 +1,7 @@
 import { myTasks, torontoDay } from './asana.mjs'
 import { FIX_ADD_DIRS, brainForChat, createBrain, fixRunning, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
+import { startReview } from './daily-review.mjs'
 import { watchEmma } from './emma.mjs'
 import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
@@ -142,9 +143,24 @@ export async function tidyTick(now = new Date(), state = g.__hgmLoop, tidy = () 
   return said
 }
 
+/**
+ * Olivia's daily review (lib/daily-review.mjs, AnhTuan 2026-10-30): weekdays at 16:00, once, in a new chat of hers, unless
+ * the team is paused (lib/pause.mjs); skipped, like /midday, not run later. Resolves to a line for the log, or null when
+ * not due.
+ */
+export async function reviewTick(now = new Date(), state = g.__hgmLoop, start = startReview) {
+  const [weekday, hm] = torontoMinute(now).split(' ')
+  const day = torontoDay(now.toISOString())
+  if (hm !== '16:00' || weekday === 'Sat' || weekday === 'Sun' || state.review === day) return null
+  state.review = day
+  if (pausedUntil(now.getTime())) return "Olivia's daily review skipped: the team is paused"
+  await start(now.getTime())
+  return "Olivia's daily review started"
+}
+
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -180,9 +196,13 @@ export function startLoop() {
     tidyTick()
       .then((said) => said && console.log(`[tidy] ${torontoMinute(new Date())} ${said.split('\n')[0]}`))
       .catch((err) => console.error('[tidy]', err.message))
+    // Olivia reviews the team's day at 16:00 on weekdays (lib/daily-review.mjs).
+    reviewTick()
+      .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
+      .catch((err) => console.error('[review]', err.message))
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
   )
 }
