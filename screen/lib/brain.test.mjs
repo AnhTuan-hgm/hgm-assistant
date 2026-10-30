@@ -176,6 +176,7 @@ before(() => {
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
   process.env.REPORTS_FILE = path.join(dir, 'reports.json') // reports.mjs reads it per call; never the real file
   process.env.EMMA_FILE = path.join(dir, 'emma.json') // emma.mjs too (Sophia's to-do reads it); never the real file
+  process.env.ROOMS_FILE = path.join(dir, 'rooms.json') // rooms.mjs too (the brain asks it of every chat); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -779,6 +780,81 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
   assert.match(args[args.indexOf('--append-system-prompt') + 1], /You are Emma/)
   assert.equal(args[args.indexOf('--allowedTools') + 1], ALLOWED_TOOLS, 'a teammate has the same tools, no more')
   assert.ok(!args.includes('--input-format'))
+})
+
+// Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Ava in on his first
+// message, and echoes every later one; as a one-shot it says who it is and the first line it was asked.
+const FAKE_ROOM = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const say = (t) => {
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+  out({ type: 'result', subtype: 'success', result: t, session_id: 'x' })
+}
+const arg = (flag) => process.argv[process.argv.indexOf(flag) + 1]
+if (process.argv.includes('--input-format')) {
+  let buf = '', n = 0
+  process.stdin.setEncoding('utf8').on('data', (d) => {
+    const lines = (buf + d).split('\\n')
+    buf = lines.pop()
+    for (const line of lines.filter(Boolean)) {
+      if (++n === 1) out({ type: 'system', subtype: 'init', session_id: 'room-session' })
+      const text = JSON.parse(line).message.content[0].text
+      // the echo's fences go flat: the room note it was sent spells out a handoff block, which would end the reply there
+      say(n === 1 ? 'Ava takes it.\\n\`\`\`decisions\\nAva makes the moodboard\\n\`\`\`\\n\`\`\`handoff\\nava\\na moodboard\\n\`\`\`' : 'GOT ' + text.replaceAll('\`\`\`', "'''"))
+    }
+  })
+} else {
+  out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+  const role = arg('--append-system-prompt')
+  say((/You are Ava/.test(role) ? 'Ava. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0])
+}
+`
+
+test('a meeting room: the chair brings in a member, an @Name and Go round go straight to them, and the chair hears it all', async (t) => {
+  const team = path.join(dir, 'fake-room')
+  fs.writeFileSync(team, FAKE_ROOM, { mode: 0o755 })
+  const mod = await load(team)
+  const { getChat } = await import('./chats.mjs')
+  const { createRoom, roomOf } = await import('./rooms.mjs')
+  const { recentReports } = await import('./reports.mjs')
+  const { GO_ROUND } = await import('./agents.mjs')
+  const room = createRoom({ name: 'Brand', chair: 'noah', members: ['ava'] })
+  const brain = new mod.Brain({ onIdle: () => {}, chat: getChat(room.id) })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const ends = () => events.filter((e) => e.type === 'turn_end')
+  const settle = async (n) => {
+    while (ends().length < n) await new Promise((r) => setTimeout(r, 10))
+  }
+  const said = () => getChat(room.id).turns.map((x) => x.text)
+
+  brain.ask('We need a brand')
+  await settle(2)
+  assert.deepEqual(said().slice(1), ['**Noah:** Ava takes it.', '**Ava:** Ava. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change):'], 'Noah leads no one, but chairs this room')
+  assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Ava makes the moodboard'])
+
+  brain.ask('@Ava which colours?')
+  await settle(3)
+  assert.equal(said().at(-1), '**Ava:** Ava. AnhTuan asks you straight in the "Brand" meeting room on AnhTuan\'s screen. Answer him yourself, in a few lines.')
+  assert.equal(brain.busy, false)
+
+  brain.ask(GO_ROUND)
+  await settle(5)
+  assert.deepEqual(said().slice(-2), [
+    '**Noah:** Noah. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
+    '**Ava:** Ava. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
+  ])
+  assert.deepEqual(ends().slice(-2).map((e) => Boolean(e.more)), [true, false], 'the round stops after the last one')
+
+  brain.ask('Thanks all')
+  await settle(6)
+  const heard = said().at(-1)
+  assert.match(heard, /^\*\*Noah:\*\* GOT \[Meeting room "Brand"\] You chair this room/, 'the chair is told the room with each message')
+  assert.match(heard, /AnhTuan, to Ava: @Ava which colours\?/)
+  assert.match(heard, /AnhTuan, to Noah, Ava: Go round/)
+  assert.match(heard, /\[AnhTuan\]\nThanks all$/)
+  assert.equal(recentReports(50).filter((r) => r.chat === room.id).length, 0, 'a room reports nothing to Sophia')
 })
 
 test('a line sent while a /fix job works reaches the job, and the job ends when its turn does', async (t) => {

@@ -17,7 +17,14 @@ test('takeNeeds takes the needs block out, before a card, and keeps numbers that
   const { rest, needs } = takeNeeds('Four things.\n```needs\n- Pick a direction\n1. Set the Netlify vars\n2 PRs to review\n```\n```fix-run\nhgm-doc\ndo x\n```')
   assert.deepEqual(needs, ['Pick a direction', 'Set the Netlify vars', '2 PRs to review'])
   assert.equal(rest, 'Four things.\n```fix-run\nhgm-doc\ndo x\n```')
-  assert.deepEqual(takeNeeds('No block.'), { rest: 'No block.', needs: [] })
+  assert.deepEqual(takeNeeds('No block.'), { rest: 'No block.', needs: [], decisions: [] })
+})
+
+test("takeNeeds also takes a room chair's decisions block out, before a card", () => {
+  const { rest, needs, decisions } = takeNeeds('Agreed.\n```decisions\n- Ava leads the moodboard\n```\n```needs\nPick a font\n```\n```fix-run\nhgm-doc\ndo x\n```')
+  assert.deepEqual(decisions, ['Ava leads the moodboard'])
+  assert.deepEqual(needs, ['Pick a font'])
+  assert.equal(rest, 'Agreed.\n```fix-run\nhgm-doc\ndo x\n```')
 })
 
 test('his to-do: an agent last reply needs and open card, Emma items for him; not what he answered past', () => {

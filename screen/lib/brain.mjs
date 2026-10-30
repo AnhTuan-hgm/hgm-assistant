@@ -11,6 +11,7 @@ import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mj
 import { parseLine } from './parse.mjs'
 import { extractProposal, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
+import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -137,6 +138,11 @@ const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat 
  * reports.mjs) and the drafts he sent from this chat (app/api/chat-send).
  */
 const withNotes = (notes, text) => (notes?.length ? `[Since your last reply]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text)
+/** His message to a meeting room's chair, with the room as it is now (lib/rooms.mjs roomNote). */
+const inRoom = (chat, text) => {
+  const room = roomOf(chat?.id)
+  return room ? `${roomNote(room)}\n\n${text}` : text
+}
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
 // needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
@@ -279,11 +285,13 @@ export function brainArgs(resumeId = '', agent = '') {
 /** One question to an agent that answers once, as one JSON result (lib/ideas.mjs): a one-shot brain with their role. */
 export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...brainRules(agent)]
 
+/** A one-shot brain with an agent's role, its answer streamed into a chat (Brain.runHandoff). */
+const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to)]
+
 /** One question from a manager to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
   const name = (id) => agentOf(id)?.name ?? id
-  const prompt = `${name(from)} asks (this is ${name(from)}, not AnhTuan; nothing here is his yes to any change):\n${ask}`
-  return ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to)]
+  return streamArgs(to, `${name(from)} asks (this is ${name(from)}, not AnhTuan; nothing here is his yes to any change):\n${ask}`)
 }
 
 export class Brain {
@@ -311,6 +319,7 @@ export class Brain {
     this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
+    this.round = [] // meeting room members still to answer him straight, an @Name or Go round, each { agent, args } (ask)
     this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
@@ -381,8 +390,10 @@ export class Brain {
       if (!ev.text.trim()) return
       this.textSeen = true
       // A teammate answering a handoff speaks under their name (runHandoff), and a code change job under its developer's
-      // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28).
-      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : this.fixBy !== agentOf(this.chat?.agent)?.name ? this.fixBy : null
+      // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28). In a
+      // meeting room the chair does too, so every reply there names who says it (lib/rooms.mjs).
+      const own = agentOf(this.chat?.agent)?.name
+      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : this.fixBy && this.fixBy !== own ? this.fixBy : roomOf(this.chat?.id) ? own : null
       if (by) ev = { ...ev, text: `**${by}:** ${ev.text.trimStart()}` }
     }
     if (ev.type === 'delta') {
@@ -396,8 +407,11 @@ export class Brain {
     let handoff = null
     let answer = '' // the whole turn's text, his lines sent mid-way left out
     let held = null // his lines held during a handoff, delivered once the last one is done
+    let next = null // the next meeting room member to answer him straight (ask)
+    const room = ev.type === 'turn_end' ? roomOf(this.chat?.id) : null
     if (ev.type === 'turn_end') {
-      const { rest: body, needs } = takeNeeds(this.raw) // what the agent needs from him, kept on the turn (#save)
+      // what the agent needs from him, kept on the turn (#save), and in a meeting room what its chair says was agreed
+      const { rest: body, needs, decisions } = takeNeeds(this.raw)
       this.needs = needs
       const { text, draft } = extractProposal(body)
       answer = text
@@ -415,14 +429,16 @@ export class Brain {
       if (this.fixBy && this.chat && text.trim()) this.chat.notes = [...(this.chat.notes ?? []), `${this.fixBy}'s code change job finished: ${(last || text).slice(0, MAX_NOTE)}`]
       if (draft?.kind === 'handoff') {
         // No card: a manager asking a teammate changes nothing, so it runs as soon as this turn ends. One the speaker may
-        // not give (lib/agents.mjs canDirect), or past MAX_HOPS, is dropped.
-        if (canDirect(from, draft.agent) && this.hops < MAX_HOPS) handoff = draft
+        // not give (lib/agents.mjs canDirect; a room's chair may bring in any member), or past MAX_HOPS, is dropped.
+        const member = room?.chair === from && room.members.includes(draft.agent)
+        if ((canDirect(from, draft.agent) || member) && this.hops < MAX_HOPS) handoff = draft
         ev = { ...ev, result: text }
       } else if (draft) {
         this.proposal = { id: crypto.randomUUID(), ...draft }
         this.#emit({ type: 'proposal', proposal: this.proposal })
         ev = { ...ev, result: text }
       }
+      if (room) addDecisions(room.id, [...decisions, ...(draft && draft.kind !== 'handoff' ? [cardLine(draft)] : [])])
     }
     if (ev.type === 'error') this.reply = this.raw.slice(this.savedTo, this.shown)
     let saveError = null
@@ -437,16 +453,19 @@ export class Brain {
       // A teammate's answer also waits for the manager, who gets it with his next message (ask).
       if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), answer.slice(0, MAX_NOTE)]
       // Anyone on the team but Sophia reports a finished job to her (lib/reports.mjs): a turn in their own chat, a fix job's too.
+      // A meeting room reports nothing: its Decisions are its record, and a Go round would make one report a line.
       const agent = this.chat?.agent
-      if (ev.type === 'turn_end' && agent && agent !== 'sophia' && answer.trim()) {
+      if (ev.type === 'turn_end' && agent && agent !== 'sophia' && answer.trim() && !room) {
         const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
         report({ agent: this.speaking ?? agent, asked, said: answer, chat: this.chat.id })
       }
       this.speaking = null
       if (more) handoff = null // his line comes first; the manager can hand it over again
+      // A room member he asked straight answers next, one after another, once any handoff is done.
+      if (!more && !handoff) next = this.round.shift() ?? null
       // What he wrote while the team answered goes to the manager once the last handoff is done (#deliver).
-      if (!more && !handoff && this.held.length) held = this.held.splice(0)
-      this.busy = more || Boolean(handoff) || Boolean(held)
+      if (!more && !handoff && !next && this.held.length) held = this.held.splice(0)
+      this.busy = more || Boolean(handoff || next || held)
       saveError = this.#save()
       if (more) {
         this.#newTurn()
@@ -455,12 +474,13 @@ export class Brain {
       } else {
         this.sent = false
         // The page keeps the turn open: the teammate's answer, or the manager's to his held lines, is a bubble of its own.
-        if (handoff || held) ev = { ...ev, more: true }
+        if (handoff || next || held) ev = { ...ev, more: true }
       }
     }
     this.#emit(ev)
     if (saveError) this.#emit({ type: 'error', message: `could not save this chat: ${saveError.message}` })
     if (handoff) this.runHandoff(from, handoff)
+    else if (next) this.runHandoff('', next)
     else if (held) this.#deliver(held)
   }
 
@@ -475,7 +495,7 @@ export class Brain {
       delete this.chat.notes
       this.dirty = true
     }
-    this.#write(withNotes(notes, lines.join('\n\n')))
+    this.#write(inRoom(this.chat, withNotes(notes, lines.join('\n\n'))))
   }
 
   /**
@@ -580,17 +600,24 @@ export class Brain {
     this.busy = true
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
+    // In a meeting room an @Name, or Go round, has those in it answer him straight instead of the chair, one after
+    // another (lib/rooms.mjs); the chair hears his line and their answers with his next message.
+    const room = videos.length ? null : roomOf(this.chat?.id)
+    const straight = room ? straightTo(room, text) : []
+    this.round = straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) }))
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
-    const said = withNotes([...this.#news(), ...work], text)
+    const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text))
     if (this.chat) {
-      delete this.chat.notes
+      if (straight.length) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan, to ${straight.map((id) => agentOf(id)?.name).join(', ')}: ${text}`]
+      else delete this.chat.notes
       this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
       this.reply = ''
       this.dirty = true
     }
     if (scheduled) this.#emit({ type: 'turn_start', text })
+    if (straight.length) return this.runHandoff('', this.round.shift())
     if (!videos.length) return this.#write(said + mediaNote(images, [], docs))
     this.#emit({ type: 'status', text: videos.length > 1 ? 'Watching the videos…' : 'Watching the video…' })
     const proc = this.proc
@@ -640,16 +667,17 @@ export class Brain {
   /**
    * A manager's handoff (lib/agents.mjs): the teammate, a one-shot brain with their role, answers at once as the next
    * assistant turn of this chat, under their name. Their answer also waits in chat.notes for the manager (ask). Started
-   * by handle() when the manager's turn ends, so the chat is already busy.
+   * by handle() when the manager's turn ends, so the chat is already busy. A meeting room member he asked straight (ask)
+   * answers the same way, with `args` of their own.
    */
-  runHandoff(from, { agent, ask }) {
+  runHandoff(from, { agent, ask, args = handoffArgs(from, agent, ask) }) {
     this.busy = true
     this.hops += 1
     this.speaking = agent
     this.#newTurn()
     this.reply = ''
     this.dirty = Boolean(this.chat)
-    this.#runJob(handoffArgs(from, agent, ask), 'handoff')
+    this.#runJob(args, 'handoff')
   }
 
   /**
@@ -720,6 +748,7 @@ export class Brain {
     this.idleTimer = null
     this.busy = false
     this.held = []
+    this.round = []
     this.jobIn = null
     const job = this.job
     if (job) {
