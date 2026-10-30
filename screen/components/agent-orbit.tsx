@@ -177,8 +177,8 @@ async function asanaTasks() {
  * What an agent has on their list, from the data their job reads (AnhTuan's Looms, 2026-10-27): Sophia his late and
  * due-today Asana tasks; each developer his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
  * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
- * the time) and the TEAM people waiting on him; Olivia her ideas for the portal
- * (lib/ideas.mjs, `fresh` for new ones); Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
+ * the time) and the TEAM people waiting on him; Olivia, a developer for the hub, her hub tasks and then her ideas for the
+ * portal (lib/ideas.mjs, `fresh` for new ones); Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   const list = await todoOf(id, fresh)
@@ -205,8 +205,10 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
     const tasks = (await asanaTasks()).filter(({ t, sub }) =>
       id === 'sophia' ? sub.startsWith('Late') || sub === 'Due today' : taskOwner(t) === id,
     )
+    const ideas = id === 'olivia' ? await ideasOf(fresh) : null
     return {
-      items: tasks.map(({ t, late, sub }) => {
+      ...ideas,
+      items: tasks.map(({ t, late, sub }): Todo => {
         const worked = jobs?.worked[t.gid]
         return {
           key: `asana:${t.gid}`,
@@ -222,7 +224,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           // worked on already: open that work instead of asking again (AnhTuan's Loom: "I should know what he did")
           ...(worked && jobs?.workChat && { open: jobs.workChat, mine: true }),
         }
-      }),
+      }).concat(ideas?.items ?? []),
       // its status says what "Waiting for your Run" and "Started" said (AnhTuan's Loom, 2026-10-28)
       handed: (jobs?.handed ?? []).map((j) => ({
         key: j.key,
@@ -280,7 +282,11 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
     }
   }
   // the designers have no list of their own yet: their work comes from Sophia's handoffs and his asks
-  if (id !== 'olivia') return { items: [] }
+  return { items: [] }
+}
+
+/** Olivia's ideas for the portal (lib/ideas.mjs), `fresh` for new ones; under her hub tasks on her list. */
+async function ideasOf(fresh: boolean): Promise<TodoList> {
   const r = await fetch(`/api/agents/ideas${fresh ? '?fresh=1' : ''}`)
   const j: { ideas: Idea[]; at: string | null; writing: boolean; error: string } = await r.json()
   if (!r.ok) throw new Error('Could not load the ideas.')
@@ -1028,7 +1034,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="flex-1 text-sm font-semibold text-primary">
-                    {open.id === 'olivia' ? 'Ideas for the portal' : 'To-do'}{' '}
+                    {open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do'}{' '}
                     <span className="font-normal text-tertiary">· {items.list.items.length}</span>
                   </h2>
                   {(open.id === 'olivia' || open.id === 'emma') && (

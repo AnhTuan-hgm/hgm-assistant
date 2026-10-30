@@ -58,8 +58,8 @@ test("Olivia's daily review: the cards that waited on him today, then one unspok
 
   assert.deepEqual(review.cardLines(now), [
     "Thu 7:00 p.m. | in Emma's chat, code change for hgm-doc (Luke's): Survey page; he tapped Run at Fri 10:00 a.m., 15 h 0 min later",
-    "Fri 9:00 a.m. | in Leo's chat, code change for hgm-assistant (Leo's): Queue says why it waits; he tapped Run at Fri 11:30 a.m., 2 h 30 min later",
-    `Fri 2:00 p.m. | in Leo's chat, Push live on PR ${PR} (Leo's): Queue why; not tapped yet, 2 h 0 min so far`,
+    "Fri 9:00 a.m. | in Leo's chat, code change for hgm-assistant (Olivia's): Queue says why it waits; he tapped Run at Fri 11:30 a.m., 2 h 30 min later",
+    `Fri 2:00 p.m. | in Leo's chat, Push live on PR ${PR} (Olivia's): Queue why; not tapped yet, 2 h 0 min so far`,
   ])
 
   const ai = groups.createGroup('AI team')

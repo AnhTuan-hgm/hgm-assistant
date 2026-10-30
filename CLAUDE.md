@@ -173,15 +173,18 @@ talk over it.
 A group whose name has the word "AI" shows AnhTuan's AI team instead of its chats
 (`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen.
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
-leads the developers (client websites) with Leo on his team; Leo keeps
-hgm-assistant and leads Luke (hgm-doc, the portal with its SOPs) and Mike
-(hiddengem.media and VSL-LANDINGPAGE), 2026-10-29, each repo one developer's
-(`DEV_REPOS`, `devFor`); Emma (communications: client Chat spaces
+leads the developers (client websites) with Leo on his team; Leo leads Luke
+(hgm-doc, the portal with its SOPs) and Mike (hiddengem.media and
+VSL-LANDINGPAGE), 2026-10-29, and takes hub work only when handed it; each repo
+is one developer's (`DEV_REPOS`, `devFor`), and hgm-assistant is Olivia's
+(2026-10-30), so a hub fix card runs and reports as her and lands on her Handed
+to list; Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
 DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
-(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (watches
-everyone's work all day, reports and the PRs they name, and proposes how the team could
-work better; keeps her portal ideas; she gets the others' reports since her last
+(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (builds this
+hub herself, turning her own and his ideas into hub fix cards, and works its
+Asana tasks; watches everyone's work all day, reports and the PRs they name, and
+proposes how the team could work better; keeps her portal ideas; she gets the others' reports since her last
 reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
 review at 16:00, below) and two
 designers, 2026-10-30, report to Sophia: Ava (brand: brand kits, moodboards,
@@ -192,7 +195,7 @@ Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all. Sophia, Lucas for Leo, and Leo for Luke
 and Mike (`MANAGES`; Leo triages what comes to him and hands portal or site work
-down) hand work down with a `handoff` block: the teammate answers at once in
+down; the hub goes to Olivia through Sophia) hand work down with a `handoff` block: the teammate answers at once in
 the same chat as a one-shot brain, at most three hops per message of his (Sophia
 to Lucas to Leo to Luke), and the
 answer reaches the manager with his next message; a line he sends while the
@@ -204,12 +207,12 @@ when her list changes, Olivia's new ideas; she gets the unread ones with his
 next message to her, and the AI page lists them under her. Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
-Luke, hiddengem.media, VSL and decks Mike, the hub Leo, the rest Lucas), Emma
+Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
 the loop timer asks Chat every 5 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
 list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
-TEAM people waiting on him, Olivia her ideas to improve the portal
+TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
 `~/.hgm-screen/ideas.json`, New ideas writes them again); Ava and Noah have no
 list of their own yet.
@@ -279,7 +282,7 @@ what stayed, with why, is Leo's report to Sophia. The hub's own
 
 The team also works its own to-do unasked, around the clock (`screen/lib/work.mjs`,
 2026-10-28): every 5 minutes 09:00 to 17:00 on weekdays and every 15 minutes otherwise
-(the daily loop keeps its daytime schedule), an idle developer (Lucas, Leo, Luke or Mike) takes the next
+(the daily loop keeps its daytime schedule), an idle developer (Lucas, Leo, Luke, Mike, or Olivia for the hub) takes the next
 of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next Chat
 item she listed that is not only for the team, one turn at a time in their own chat
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
