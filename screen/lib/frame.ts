@@ -9,9 +9,11 @@
  *               { type: 'hgm-busy', busy }   a turn opened or closed; the row shows a working dot meanwhile
  *               { type: 'hgm-draft', space, text }  a Chat draft came; the TEAM orbit puts it in that reply box
  *               { type: 'hgm-voice', status, paused, canPlay }  the voice's state, for the TEAM orbit's Play button
+ *               { type: 'hgm-queue', agent, items }  a queue item was sent here; the AI page's Queue box shows what is left
  *   row → tab   { type: 'hgm-active', active }  only the tab in front speaks and listens
  *               { type: 'hgm-play' }  the TEAM orbit's Play/Pause, as if pressed on the page
  *               { type: 'hgm-listen', on }  the AI page's double-click on an agent: start listening, or stop and send
+ *               { type: 'hgm-queue-send', agent, id }  the AI page's Send now on a queue item: send it here, as his message
  */
 export type ToRow =
   | { type: 'hgm-open' | 'hgm-home'; url: string }
@@ -19,7 +21,19 @@ export type ToRow =
   | { type: 'hgm-busy'; busy: boolean }
   | { type: 'hgm-draft'; space: string; text: string }
   | { type: 'hgm-voice'; status: string; paused: boolean; canPlay: boolean; agent?: string }
-export type ToTab = { type: 'hgm-active'; active: boolean } | { type: 'hgm-play' } | { type: 'hgm-listen'; on: boolean }
+  | { type: 'hgm-queue'; agent: string; items: QueueItem[] }
+export type ToTab =
+  | { type: 'hgm-active'; active: boolean }
+  | { type: 'hgm-play' }
+  | { type: 'hgm-listen'; on: boolean }
+  | ({ type: 'hgm-queue-send' } & QueuedRef)
+
+/** One item of his queue for an agent (lib/queue.mjs). */
+export type QueueItem = { id: string; text: string; files: { id: string; name: string }[]; chat: string; at: string }
+/** Which item to send: the drag data of a queue item (QUEUE_DRAG), and the Send now message. */
+export type QueuedRef = { agent: string; id: string }
+/** A dragged queue item's data type: its own, so the chat's file drop and the to-do lines take no queue item. */
+export const QUEUE_DRAG = 'application/x-hgm-queue'
 
 /** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */
 export const ORBIT_FRAME = 'orbit-claude'
@@ -35,7 +49,7 @@ export function toRow(msg: ToRow) {
 export function fromRow(handle: (msg: ToTab) => void) {
   const listen = (e: MessageEvent) => {
     if (e.origin !== window.location.origin || e.source !== window.parent) return
-    if (e.data?.type === 'hgm-active' || e.data?.type === 'hgm-play' || e.data?.type === 'hgm-listen') handle(e.data as ToTab)
+    if (['hgm-active', 'hgm-play', 'hgm-listen', 'hgm-queue-send'].includes(e.data?.type)) handle(e.data as ToTab)
   }
   window.addEventListener('message', listen)
   return () => window.removeEventListener('message', listen)

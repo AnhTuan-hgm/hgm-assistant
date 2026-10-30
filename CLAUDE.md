@@ -307,6 +307,10 @@ is unspoken like any turn nobody typed. The agent's dot shows how many wait. A l
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
 paused, the agent busy in which chat, a card of theirs waiting for his Run, Send or Push
 live, or the loop not run since the server started; the server log gets each reason once.
+He sends an item now by dragging it onto the chat's message box or tapping its arrow
+(`sendQueued` in `screen/app/page.tsx`, 2026-10-30): it goes as his message in that chat
+with its files, next if the agent is mid-answer, and leaves the queue; one the brain refuses
+(a video mid-answer) moves to the top instead.
 
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no
