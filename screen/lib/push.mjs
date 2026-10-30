@@ -17,8 +17,10 @@ const MONEY_PATH = /book(ing)?|availab|check-?out|payment|stripe|paypal|price|pr
 const MONEY_LINE = /\b(payments?|payment_?intent|stripe|paypal|check-?out|pric(e|es|ing)|deposits?|refunds?|invoices?|charge[sd]?|amount_total|booking_?(engine|widget|form|url)|availability)\b/i
 const HUB = 'anhtuan-hgm/hgm-assistant'
 // ponytail: repos named as having no booking or money flow, not a list of client sites, so a client repo nobody added
-// is still checked. The hub and the portal's two remotes; any other repo gets the check.
-const NO_MONEY_FLOW = new Set([HUB, 'hgmwebteam/hgm-doc', 'anhtuanbui-design/hgm-doc'])
+// is still checked. The hub and the portal's two remotes; any other repo gets the check. Aranya-Stays takes no real
+// bookings or payments yet, so its booking and checkout pages are mockups (AnhTuan, 2026-10-30); it comes out of
+// this list once Aranya takes real bookings or gets a Stripe key.
+const NO_MONEY_FLOW = new Set([HUB, 'hgmwebteam/hgm-doc', 'anhtuanbui-design/hgm-doc', 'hgmwebteam/aranya-stays'])
 
 /** gh's output, as text or, with `encoding` 'buffer', as bytes (a screenshot, lib/review.mjs). */
 export const gh = (args, encoding = 'utf8') =>
