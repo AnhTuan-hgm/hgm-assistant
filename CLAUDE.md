@@ -314,8 +314,16 @@ paused, the agent busy in which chat, a card of theirs waiting for his Run, Send
 live, or the loop not run since the server started; the server log gets each reason once.
 He sends an item now by dragging it onto the chat's message box or tapping its arrow
 (`sendQueued` in `screen/app/page.tsx`, 2026-10-30): it goes as his message in that chat
-with its files, next if the agent is mid-answer, and leaves the queue; one the brain refuses
-(a video mid-answer) moves to the top instead.
+with its files, next if the agent is mid-answer, and leaves the queue; one that does not go
+moves to the top instead.
+
+A message he sends in any chat or meeting room while a reply is coming joins that reply when
+it can. One that cannot (it brings a video or Loom link, a video is still being watched, a
+job that does not listen), and every message after it, waits on the server instead of being
+refused (`later` in `screen/lib/brain.mjs`, AnhTuan's Loom from Noah's Design room,
+2026-10-30): the box clears, his line says "goes when this reply ends", and once the reply
+ends it goes as a turn of its own, video watched, even if he has left the page. A waiting
+message lives in the server's memory, so a screen restart before that reply ends drops it.
 
 Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
 `screen/components/meeting-rooms.tsx`, AnhTuan's Loom and Figma sketch, 2026-10-30), kept in
