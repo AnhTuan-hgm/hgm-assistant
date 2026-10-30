@@ -43,7 +43,7 @@ const run = async (args) => {
 
 test('readReview: the hub and every org repo with an open PR, oldest first, with developer and conflict; a bad repo is named', async () => {
   const { items, errors } = await readReview(run)
-  assert.deepEqual(items.map((p) => [p.number, p.dev, p.conflict, p.draft]), [[7, 'lucas', false, true], [86, 'luke', true, false], [110, 'leo', false, false]])
+  assert.deepEqual(items.map((p) => [p.number, p.dev, p.conflict, p.draft]), [[7, 'lucas', false, true], [86, 'luke', true, false], [110, 'olivia', false, false]])
   assert.deepEqual(errors, ['hgmwebteam/gone: Could not resolve to a Repository'])
 })
 

@@ -19,7 +19,7 @@ import { myTodo } from './todo.mjs'
  * The team works its own to-do without being asked (AnhTuan's Loom, 2026-10-28: "Leo has a to-do list, but he didn't
  * proactively take action ... everybody is proactive to find a job and get it done"), like Sophia runs the daily loop.
  * Around the clock, every 5 minutes of the working day and every 15 otherwise (lib/loop.mjs workSlotAt), an idle
- * developer (Lucas, Leo, Luke or Mike) takes the next of his Asana web
+ * developer (Lucas, Leo, Luke, Mike, or Olivia for the hub) takes the next of his Asana web
  * tasks that is theirs (lib/agents.mjs taskOwner), and an idle Emma the next Chat item she listed that is not just for
  * the team, one at a time, in a chat of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
