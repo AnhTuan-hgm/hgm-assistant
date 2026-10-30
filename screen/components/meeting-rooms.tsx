@@ -1,0 +1,289 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { Plus, Trash01, Users01, XClose } from '@untitledui/icons'
+import { Mark, type Agent } from '@/components/agent-orbit'
+import { ConfirmDialog, Frame, button, quiet } from '@/components/dialogs'
+import { AGENTS } from '@/lib/agents.mjs'
+import { cx } from '@/lib/cx'
+import { ago, send } from '@/lib/use-library'
+
+/** A meeting room (lib/rooms.mjs); its id is its chat's. */
+export type Room = { id: string; name: string; chair: string; members: string[]; decisions: { text: string; at: string }[] }
+
+const agentOf = (id: string) => AGENTS.find((a) => a.id === id)
+/** Everyone in the room, the chair first. */
+const people = (r: Room) => [r.chair, ...r.members].map(agentOf).filter((a): a is Agent => Boolean(a))
+
+/** The rooms: read when the AI page opens (the first read ever makes Design, Dev and Whole team) and after each change. */
+export function useRooms(group: string) {
+  const [rooms, setRooms] = useState<Room[] | null>(null)
+  const load = useCallback(() => {
+    fetch(`/api/agents/rooms?group=${encodeURIComponent(group)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setRooms(j?.rooms ?? []))
+      .catch(() => setRooms([]))
+  }, [group])
+  useEffect(load, [load])
+  /** One change; answers an error to show, or null once it is saved, after `then` has the rooms as they now stand. */
+  const change = async (method: string, body: unknown, then?: (rooms: Room[]) => void) => {
+    const r = await send('/api/agents/rooms', method, body).catch(() => null)
+    const j = await r?.json().catch(() => null)
+    if (!r?.ok || !j) return j?.error ? `Could not save that: ${j.error}.` : 'Could not save that. Try again.'
+    setRooms(j.rooms)
+    then?.(j.rooms)
+    return null
+  }
+  return { rooms, load, change }
+}
+
+const TOOL = 'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50'
+
+/**
+ * The rooms left of the org chart (AnhTuan's Loom and Figma sketch, 2026-10-30), a tile each with its name and faces, the
+ * chair first, then + New room. A phone has no room beside the chart, nor the big chart a narrow column (the @container
+ * in agent-orbit.tsx): there the tiles run across above it. `small`: beside the small chart, with an agent or room open.
+ */
+export function RoomTiles({ rooms, current, wide, small, onOpen, onCreate }: { rooms: Room[]; current: string; wide: boolean; small: boolean; onOpen: (r: Room) => void; onCreate: (body: { name: string; chair: string; members: string[] }) => Promise<string | null> }) {
+  const [making, setMaking] = useState(false)
+  // a tile's width when they run across; in the column they fill it
+  const across = !small && 'w-36 @min-[48rem]:w-auto'
+  return (
+    // its top level with the chart's (agent-orbit.tsx py-4 / py-6)
+    <nav
+      aria-label="Meeting rooms"
+      className={cx(
+        'flex shrink-0 gap-2',
+        !wide ? 'w-full overflow-x-auto pt-2 pb-1' : small ? 'w-32 flex-col pt-4' : 'flex-wrap pt-6 @min-[48rem]:w-44 @min-[48rem]:flex-col',
+      )}
+    >
+      {rooms.map((r) => {
+        const faces = people(r)
+        return (
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => onOpen(r)}
+            aria-current={current === r.id ? 'true' : undefined}
+            aria-label={`${r.name} room: ${faces.map((a) => a.name).join(', ')}`}
+            className={cx(
+              'flex shrink-0 cursor-pointer flex-col gap-1.5 rounded-xl px-3 py-2.5 text-left ring-1 outline-focus-ring ring-inset focus-visible:outline-2',
+              across,
+              current === r.id ? 'bg-primary_hover ring-brand' : 'ring-secondary hover:bg-primary_hover',
+            )}
+          >
+            <span className="truncate text-sm font-semibold text-primary">{r.name}</span>
+            <span aria-hidden="true" className="flex items-center -space-x-1.5">
+              {faces.slice(0, small ? 4 : 5).map((a) => (
+                <Mark key={a.id} agent={a} className="size-6 ring-2 ring-[color:var(--color-bg-primary)]" />
+              ))}
+              {faces.length > (small ? 4 : 5) && <span className="pl-2.5 text-xs text-tertiary">+{faces.length - (small ? 4 : 5)}</span>}
+            </span>
+          </button>
+        )
+      })}
+      <button type="button" onClick={() => setMaking(true)} className={cx(TOOL, 'justify-center', across, !small && 'h-auto self-stretch @min-[48rem]:h-8 @min-[48rem]:self-auto')}>
+        <Plus aria-hidden="true" className="size-4" />
+        New room
+      </button>
+      {making && <NewRoom onCreate={onCreate} onClose={() => setMaking(false)} />}
+    </nav>
+  )
+}
+
+/** + New room: its name, its chair and who else is in it. */
+function NewRoom({ onCreate, onClose }: { onCreate: (body: { name: string; chair: string; members: string[] }) => Promise<string | null>; onClose: () => void }) {
+  const [name, setName] = useState('')
+  const [chair, setChair] = useState(AGENTS[0].id)
+  const [members, setMembers] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const field = 'h-11 w-full rounded-lg bg-primary px-3.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
+  return (
+    <Frame title="New room" onClose={onClose}>
+      <form
+        className="mt-4 flex flex-col gap-4"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!name.trim() || busy) return
+          setBusy(true)
+          const err = await onCreate({ name, chair, members: members.filter((m) => m !== chair) })
+          setBusy(false)
+          if (err) setError(err)
+          else onClose()
+        }}
+      >
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary">
+          Name
+          <input autoFocus value={name} maxLength={40} onChange={(e) => setName(e.target.value)} className={field} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary">
+          Chair
+          <select value={chair} onChange={(e) => setChair(e.target.value)} className={field}>
+            {AGENTS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} · {a.role}
+              </option>
+            ))}
+          </select>
+        </label>
+        <fieldset>
+          <legend className="text-sm font-medium text-secondary">Members</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-0.5">
+            {AGENTS.filter((a) => a.id !== chair).map((a) => (
+              <label key={a.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-primary hover:bg-primary_hover">
+                <input
+                  type="checkbox"
+                  checked={members.includes(a.id)}
+                  onChange={(e) => setMembers((m) => (e.target.checked ? [...m, a.id] : m.filter((x) => x !== a.id)))}
+                  className="size-4 accent-[var(--color-bg-brand-solid)]"
+                />
+                <Mark agent={a} className="size-6" />
+                {a.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {error && (
+          <p role="alert" className="text-sm text-error-primary">
+            {error}
+          </p>
+        )}
+        <div className="mt-2 flex gap-3">
+          <button type="button" onClick={onClose} className={quiet}>
+            Cancel
+          </button>
+          <button type="submit" disabled={!name.trim() || busy} className={cx(button, 'bg-brand-solid text-white hover:bg-brand-solid_hover')}>
+            Create room
+          </button>
+        </div>
+      </form>
+    </Frame>
+  )
+}
+
+/**
+ * The open room's header: its name and faces, the chair first and marked, × on a member to take them out and Add to bring
+ * one in; Go round, and Delete with an are-you-sure, after which its chat stays in the chair's History.
+ */
+export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { room: Room; busy: boolean; onChange: (method: string, body: unknown) => Promise<string | null>; onGoRound: () => void; onDeleted: () => void }) {
+  const [error, setError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const chair = agentOf(room.chair)
+  const members = (ids: string[]) => onChange('PUT', { id: room.id, members: ids }).then((e) => setError(e ?? ''))
+  const out = AGENTS.filter((a) => a.id !== room.chair && !room.members.includes(a.id))
+  return (
+    <div className="border-b border-secondary px-4 py-3 md:px-6">
+      <div className="flex items-center gap-2">
+        <Users01 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
+        <h2 className="min-w-0 flex-1 truncate text-md font-semibold text-primary">
+          {room.name} <span className="font-normal text-tertiary">· {chair?.name ?? room.chair} chairs</span>
+        </h2>
+        {busy && (
+          <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
+            <span aria-hidden="true" className="size-2 rounded-full bg-claude motion-safe:animate-pulse" />
+            Thinking…
+          </span>
+        )}
+        <button type="button" disabled={busy} onClick={onGoRound} title="Everyone here gives one line, then the room stops" className={TOOL}>
+          Go round
+        </button>
+        <button
+          type="button"
+          onClick={() => setDeleting(true)}
+          aria-label={`Delete the ${room.name} room`}
+          title="Delete room"
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
+        >
+          <Trash01 aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+      <ul aria-label="In the room" className="mt-2 flex flex-wrap items-center gap-1.5">
+        {people(room).map((a) => (
+          <li key={a.id} className="group flex items-center gap-1.5 rounded-full py-0.5 pr-1 pl-0.5 ring-1 ring-secondary ring-inset">
+            <Mark agent={a} className="size-6" />
+            <span className="text-xs font-medium text-primary">{a.name}</span>
+            {a.id === room.chair ? (
+              <span className="pr-1.5 text-[11px] text-tertiary">chair</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => members(room.members.filter((m) => m !== a.id))}
+                aria-label={`Take ${a.name} out of the room`}
+                title={`Take ${a.name} out`}
+                className="flex size-5 cursor-pointer items-center justify-center rounded-full text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
+              >
+                <XClose aria-hidden="true" className="size-3.5" />
+              </button>
+            )}
+          </li>
+        ))}
+        {out.length > 0 && (
+          <li>
+            {/* a native select: the list of who is not in it yet, picked straight in */}
+            <label className="relative flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-secondary ring-1 ring-primary ring-inset focus-within:outline-2 focus-within:outline-focus-ring hover:bg-primary_hover hover:text-primary">
+              <Plus aria-hidden="true" className="size-3.5" />
+              Add
+              <select
+                value=""
+                onChange={(e) => e.target.value && members([...room.members, e.target.value])}
+                aria-label="Add someone to the room"
+                className="absolute inset-0 cursor-pointer opacity-0"
+              >
+                <option value="">Add someone</option>
+                {out.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} · {a.role}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </li>
+        )}
+      </ul>
+      {error && <p className="mt-1.5 text-xs text-error-primary">{error}</p>}
+      {deleting && (
+        <ConfirmDialog
+          title="Delete room?"
+          body={
+            <>
+              “{room.name}” goes. Its chat stays, in {chair?.name ?? 'the chair'}&apos;s History.
+            </>
+          }
+          onClose={() => setDeleting(false)}
+          onConfirm={async () => {
+            const e = await onChange('DELETE', { id: room.id })
+            if (!e) {
+              setDeleting(false)
+              onDeleted()
+            }
+            return e
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/** What the room agreed, newest first, as its chair keeps it, and the cards made there (lib/rooms.mjs addDecisions). */
+export function Decisions({ room }: { room: Room }) {
+  const list = [...room.decisions].reverse()
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
+      <h2 className="text-sm font-semibold text-primary">
+        Decisions <span className="font-normal text-tertiary">· {list.length}</span>
+      </h2>
+      {list.length === 0 && (
+        <p className="mt-2 text-sm text-tertiary">Nothing agreed yet. {agentOf(room.chair)?.name ?? 'The chair'} adds what the room agrees here, and each card made in it.</p>
+      )}
+      <ul className="mt-1 flex flex-col">
+        {list.map((d, i) => (
+          <li key={`${d.at}-${i}`} className="flex items-baseline gap-3 rounded-lg px-2 py-2">
+            <span className={cx('min-w-0 flex-1 text-sm', d.text.startsWith('Card: ') ? 'text-secondary' : 'text-primary')}>{d.text}</span>
+            <span className="shrink-0 text-xs text-tertiary">{ago(d.at)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

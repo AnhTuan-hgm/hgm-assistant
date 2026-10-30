@@ -324,6 +324,9 @@ export const projectOf = (text) => PROJECTS.find(([, re]) => re.test(text))?.[0]
 export const taskAsk = (t) =>
   `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`
 
+/** What a meeting room's Go round sends (lib/rooms.mjs): everyone in it gives one line, the chair first, then it stops. */
+export const GO_ROUND = 'Go round: one line each, then stop.'
+
 /** One of Emma's items wherever it shows (her to-do, his, the team's work, lib/dismissed.mjs): its space and what. */
 export const emmaKey = (i) => `emma:${i.space}:${i.what.slice(0, 80)}`
 

@@ -8,11 +8,12 @@ import { cx } from '@/lib/cx'
 // Render these only while open (parent keeps the target in state): each opening starts from fresh state.
 const overlay = 'fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 p-4 backdrop-blur-md'
 const panel = 'w-full max-w-100 rounded-2xl bg-primary p-6 shadow-xl ring-1 ring-secondary outline-hidden'
-const button =
+export const button =
   'flex-1 cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold shadow-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
-const quiet = cx(button, 'bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover')
+export const quiet = cx(button, 'bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover')
 
-function Frame({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+/** The dialog these share; components/meeting-rooms.tsx builds its New room on it too. */
+export function Frame({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   return (
     <ModalOverlay isOpen isDismissable onOpenChange={(open) => !open && onClose()} className={overlay}>
       <Modal className={panel}>
