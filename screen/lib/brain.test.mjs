@@ -920,13 +920,18 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
   assert.ok(FIX_DENIED.includes('Read(**/.env*)'), 'a fix job may not read .env files either')
   assert.equal(args[args.indexOf('--disallowedTools') + 1], FIX_DENIED)
-  // it checks its change in a browser, never on the live screen's port, and types nothing into a page
+  // safe commands it ran into refusals on (2026-10-30) go through; what stays off limits is denied by name
   const tools = FIX_TOOLS.split(',')
+  for (const t of ['Bash(npm *)', 'Bash(npx *)', 'Bash(gh pr view *)', 'Bash(gh pr diff *)', 'Bash(gh pr comment *)', 'Bash(head *)', 'Bash(tail *)']) assert.ok(tools.includes(t), t)
+  assert.ok(!tools.some((t) => /^Bash\((rm|cat|grep|sed|psql|netlify|supabase)\b/.test(t)), 'no delete, no other reader, no live database or Netlify CLI')
+  for (const d of ['Bash(* .env*)', 'Bash(*/.env*)', 'Bash(git push *:main*)', 'Bash(*netlify*env:*)', 'Bash(*supabase db *)']) assert.ok(FIX_DENIED.includes(d), d)
+  // it checks its change in a browser, never on the live screen's port, and types nothing into a page
   assert.ok(tools.includes('mcp__playwright__browser_resize') && tools.includes('mcp__playwright__browser_take_screenshot'))
   assert.ok(!tools.some((t) => /browser_(type|fill_form|evaluate|file_upload|run_code)/.test(t)))
   assert.ok(FIX_DENIED.includes('Bash(*:2222*)') && FIX_DENIED.includes('Bash(*-p 2222*)'))
   const prompt = args[args.indexOf('--append-system-prompt') + 1]
   assert.ok(prompt.includes('scripts/check-server.mjs') && prompt.includes('.pr-shots'))
+  assert.ok(prompt.includes('git -C <dir>') && prompt.includes('for the PR this job opened'))
   // and drops its worktree's node_modules when it ends, with the script its Bash(node *) may run
   assert.match(prompt, /node ".*\/screen\/scripts\/drop-node-modules\.mjs" <worktree>/)
 })
