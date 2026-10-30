@@ -102,10 +102,10 @@ function read(spaces, seen) {
       // An answer that is not a list keeps the last list; an empty list is a real answer: nothing waits.
       const items = result === null ? null : parseInbox(result)
       if (items && (items.length || /\[\s*\]/.test(result))) {
-        const before = JSON.stringify((readKept()?.items ?? []).map((i) => [i.space, i.what]))
+        const before = JSON.stringify((readKept()?.items ?? []).map(emmaKey))
         keep({ checked: new Date().toISOString(), seen, items })
-        // Her list changed: that is a finished job, reported to Sophia (lib/reports.mjs).
-        if (JSON.stringify(items.map((i) => [i.space, i.what])) !== before)
+        // Her list changed: that is a finished job, reported to Sophia (lib/reports.mjs). Compared by item, not wording.
+        if (JSON.stringify(items.map(emmaKey)) !== before)
           report({
             agent: 'emma',
             asked: 'Her check of client and team Chat',
