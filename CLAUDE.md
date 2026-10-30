@@ -322,7 +322,11 @@ his messages, told the room with each one, and brings members in by name with th
 round has everyone, chair first, give one line, then stops. Every reply there opens with its
 speaker's name, so each shows their face and speaks in their voice. The room's header has its
 faces with × and Add; its Decisions, under the chart, are what the chair's ```decisions block
-says was agreed and each card made there. A room reports nothing to Sophia, sends nothing
+says was agreed and each card made there. Share screen there (AnhTuan's Loom, 2026-10-30) asks
+Chrome for a screen, window or tab; while the Sharing badge shows, each message he sends in the
+room, typed or spoken, carries one PNG of it taken as he sends, uploaded like a file he attached,
+and a member the chair brings in gets it too. Nothing is sent between messages; Stop, Chrome's
+own Stop sharing or the room closing ends it. A room reports nothing to Sophia, sends nothing
 outside the screen, and code changes in it stay fix cards he taps. A phone opens a room as its
 chat page, without the header or Decisions.
 
