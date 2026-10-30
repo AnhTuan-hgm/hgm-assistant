@@ -144,7 +144,11 @@ Office file gets a text twin), all listed in
 `screen/lib/brain.mjs`, `ADD_DIRS`. A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr create, npm; never
-merge or push to main), streamed into the chat (`screen/app/api/fix-run`). The screen's brain runs with `VOICE=off`, so its replies
+merge or push to main), streamed into the chat (`screen/app/api/fix-run`). A visual change is checked
+in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
+the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
+`screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
+`~/.hgm-screen`. The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
 talk over it.
 

@@ -789,6 +789,13 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
   assert.ok(FIX_DENIED.includes('Read(**/.env*)'), 'a fix job may not read .env files either')
   assert.equal(args[args.indexOf('--disallowedTools') + 1], FIX_DENIED)
+  // it checks its change in a browser, never on the live screen's port, and types nothing into a page
+  const tools = FIX_TOOLS.split(',')
+  assert.ok(tools.includes('mcp__playwright__browser_resize') && tools.includes('mcp__playwright__browser_take_screenshot'))
+  assert.ok(!tools.some((t) => /browser_(type|fill_form|evaluate|file_upload|run_code)/.test(t)))
+  assert.ok(FIX_DENIED.includes('Bash(*:2222*)') && FIX_DENIED.includes('Bash(*-p 2222*)'))
+  const prompt = args[args.indexOf('--append-system-prompt') + 1]
+  assert.ok(prompt.includes('scripts/check-server.mjs') && prompt.includes('.pr-shots'))
 })
 
 test('an attached image reaches claude as a path to open, and the turn keeps its id', async (t) => {
