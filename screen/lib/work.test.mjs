@@ -20,6 +20,7 @@ const tasks = [
   { gid: '3', name: 'Stay on 30a footer links', projects: [], url: 'u3' }, // Lucas
   { gid: '4', name: 'CRM sync to onboarding', projects: [], url: 'u4' }, // Luke
   { gid: '5', name: 'VSL page: new hero', projects: [], url: 'u5' }, // Mike
+  { gid: '6', name: 'Hub screen: queue box', projects: [], url: 'u6' }, // Olivia
 ]
 const inbox = [
   { space: 'spaces/A', where: 'TEAM', from: 'Dustin', what: 'Lunch order', next: '', owner: 'team' },
@@ -30,7 +31,8 @@ test('each agent picks the next item of their own, skips what was tried this wee
   const now = Date.parse('2026-10-28T15:00:00Z')
   assert.equal(pickWork('luke', { tasks, now }).key, 'asana:2')
   assert.equal(pickWork('mike', { tasks, now }).key, 'asana:5')
-  assert.equal(pickWork('leo', { tasks, now }), null, 'no hub task: his queue and handoffs are his')
+  assert.equal(pickWork('leo', { tasks, now }), null, "the hub task is Olivia's: his queue and handoffs are his")
+  assert.equal(pickWork('olivia', { tasks, now }).key, 'asana:6')
   assert.equal(pickWork('lucas', { tasks, now }).key, 'asana:3')
   assert.match(pickWork('lucas', { tasks, now }).ask, /^Work on my Asana task "Stay on 30a footer links" \(u3\)/)
   assert.equal(pickWork('luke', { tasks, tried: { 'asana:2': new Date(now - 3600_000).toISOString() }, now }).key, 'asana:4')
@@ -38,21 +40,21 @@ test('each agent picks the next item of their own, skips what was tried this wee
   const emma = pickWork('emma', { inbox, now })
   assert.equal(emma.key, 'emma:spaces/B:Cannot sign in.', 'not the team-only item')
   assert.match(emma.ask, /do the next step: Reply\./)
-  assert.equal(pickWork('olivia', { tasks, inbox, now }), null)
+  assert.equal(pickWork('olivia', { tasks: tasks.slice(0, 5), inbox, now }), null, 'no hub task: nothing of hers')
 })
 
 test('a work slot starts one turn per idle agent, skips a busy one, and the next slot moves on', async () => {
   const asked = []
-  const brains = { leo: { busy: false }, lucas: { busy: true }, luke: { busy: false }, mike: { busy: false }, emma: { busy: false } }
+  const brains = { leo: { busy: false }, lucas: { busy: true }, luke: { busy: false }, mike: { busy: false }, olivia: { busy: false }, emma: { busy: false } }
   for (const [id, b] of Object.entries(brains)) b.ask = (text, opts) => asked.push([id, text, opts.scheduled])
   const brainFor = (agent) => brains[agent]
   const lines = await startWork({ brainFor, tasks, inbox })
-  assert.deepEqual(lines, ['lucas: busy, skipped', 'luke: asana:2', 'mike: asana:5', 'emma: emma:spaces/B:Cannot sign in.'])
-  assert.equal(asked.length, 3)
+  assert.deepEqual(lines, ['lucas: busy, skipped', 'luke: asana:2', 'mike: asana:5', 'olivia: asana:6', 'emma: emma:spaces/B:Cannot sign in.'])
+  assert.equal(asked.length, 4)
   assert.match(asked[0][1], /^On your own, from your to-do \(nobody asked yet\): Work on my Asana task "Portal/)
   assert.equal(asked[0][2], true)
   const next = await startWork({ brainFor, tasks, inbox })
-  assert.deepEqual(next, ['lucas: busy, skipped', 'luke: asana:4'], 'Luke moves on; Mike and Emma have nothing new')
+  assert.deepEqual(next, ['lucas: busy, skipped', 'luke: asana:4'], 'Luke moves on; Mike, Olivia and Emma have nothing new')
 })
 
 test('work checks around the clock: every 5 minutes weekdays 09:00 to 17:00 Toronto, every 15 otherwise', () => {
@@ -70,7 +72,7 @@ test('work checks around the clock: every 5 minutes weekdays 09:00 to 17:00 Toro
   assert.equal(at('2026-11-02T14:05:00Z'), true) // Mon 09:05 after the clocks went back (EST)
 })
 
-test("a developer's plate: code changes for their repos from any chat, Emma's items for Leo to share out, and the tasks worked on", async () => {
+test("a developer's plate: code changes for their repos from any chat (the hub's for Olivia), Emma's items for Leo to share out, and the tasks worked on", async () => {
   const { saveChat } = await import('./chats.mjs')
   const { agentJobs } = await import('./work.mjs')
   const now = new Date().toISOString()
@@ -79,12 +81,13 @@ test("a developer's plate: code changes for their repos from any chat, Emma's it
   saveChat({ id: '33333333-3333-4333-8333-333333333333', title: 'Ask Claude · Nicole', createdAt: now, updatedAt: now, claudeSessionId: '', turns })
   fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ space: 'spaces/C', where: 'Portal', from: 'Gillian', when: now, what: 'Recipients list.', next: 'Ship it.', owner: 'Leo' }] }))
   const leo = agentJobs('leo')
-  assert.deepEqual(leo.handed.map((j) => j.title).sort(), ['Fix hgm-assistant', 'Gillian · Portal'])
-  const fix = leo.handed.find((j) => j.kind === 'fix')
-  assert.equal(fix.ran, now)
-  assert.equal(fix.from, 'Ask Claude · Nicole')
-  assert.match(leo.handed.find((j) => j.kind === 'emma').ask, /^Emma flagged this for you: Gillian in Portal/)
-  assert.deepEqual(Object.keys(leo.worked), ['2', '4', '5'], 'from the work slots above')
+  assert.deepEqual(leo.handed.map((j) => j.title), ['Gillian · Portal'])
+  assert.match(leo.handed[0].ask, /^Emma flagged this for you: Gillian in Portal/)
+  const olivia = agentJobs('olivia')
+  assert.deepEqual(olivia.handed.map((j) => j.title), ['Fix hgm-assistant'], 'the hub is hers')
+  assert.equal(olivia.handed[0].ran, now)
+  assert.equal(olivia.handed[0].from, 'Ask Claude · Nicole')
+  assert.deepEqual(Object.keys(leo.worked), ['2', '4', '5', '6'], 'from the work slots above')
   assert.deepEqual(agentJobs('luke').handed.map((j) => j.title), ['Fix hgm-doc'])
   assert.deepEqual(agentJobs('mike').handed.map((j) => j.title), ['Fix HiddenGem-Media'])
   assert.deepEqual(agentJobs('lucas').handed.map((j) => j.title), ['Fix stay-on-30a'])

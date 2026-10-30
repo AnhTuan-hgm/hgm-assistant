@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
 
-test("devFor: the hub is Leo's, the portal Luke's, hiddengem.media and the VSL page Mike's, any other repo Lucas's", () => {
-  assert.equal(devFor('hgm-assistant'), 'Leo')
+test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, any other repo Lucas's", () => {
+  assert.equal(devFor('hgm-assistant'), 'Olivia')
   assert.equal(devFor('hgm-doc'), 'Luke')
   for (const repo of ['HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Mike', repo)
   for (const repo of ['stay-on-30a', 'awayframes', 'Little-River-Landing']) assert.equal(devFor(repo), 'Lucas', repo)
@@ -43,6 +43,8 @@ test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her p
   assert.match(olivia, /every weekday at 4 PM .*three biggest slowdowns.*fix card when it is code/)
   assert.match(olivia, /Proposes improvements to how the team works/)
   assert.match(olivia, /ideas to improve the client portal/)
+  assert.match(olivia, /Builds this hub herself .*turns her own ideas and AnhTuan's into hub fix cards/)
+  assert.match(olivia, /Asana tasks for this screen/)
   assert.doesNotMatch(olivia, /creative direction/)
   assert.match(agentPrompt('ava'), /logo, colours, fonts and the brand guidelines/)
   assert.match(agentPrompt('noah'), /Noah designs when AnhTuan's review of what they built asks for design/)
@@ -50,19 +52,21 @@ test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her p
 
 test("Leo is told how to hand work to Luke and Mike; they hand nothing on, and their changes go through his Run", () => {
   assert.match(agentPrompt('leo'), /```handoff\n<one of: luke, mike>/)
+  assert.match(agentPrompt('leo'), /takes hub work only when Sophia or Lucas hands it to him/)
+  assert.doesNotMatch(agentPrompt('leo'), /Asana tasks for this screen/, "the hub's Asana tasks are Olivia's")
   for (const id of ['luke', 'mike']) {
     assert.doesNotMatch(agentPrompt(id), /```handoff/, id)
     assert.match(agentPrompt(id), /A change runs only when AnhTuan taps Run on the card, and it ends as a PR\./, id)
   }
 })
 
-test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub Leo, other web work Lucas, the rest nobody', () => {
+test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub Olivia, other web work Lucas, the rest nobody', () => {
   assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'SOP pages: portal sidebar', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'Portal: menu covers the screen on phones', projects: [] }), 'luke', 'the portal before the screen')
   assert.equal(taskOwner({ name: 'Deck: The Preserve custom proposal', projects: [] }), 'mike')
   assert.equal(taskOwner({ name: 'VSL page: new hero', projects: [] }), 'mike')
-  assert.equal(taskOwner({ name: 'Hub screen: queue box', projects: [] }), 'leo')
+  assert.equal(taskOwner({ name: 'Hub screen: queue box', projects: [] }), 'olivia')
   assert.equal(taskOwner({ name: 'Holiday homes page - RedSky API', projects: ['WebTeam | Stay on 30a - Management'] }), 'lucas')
   assert.equal(taskOwner({ name: 'Roll out Admin Dashboard for all AI Website', projects: [] }), 'lucas')
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
