@@ -8,6 +8,7 @@ import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
+import { jobMinutes } from './estimate.mjs'
 import { listGroups } from './groups.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
@@ -102,7 +103,21 @@ export function agentJobs(agent, now = Date.now()) {
       const status = workStatus(turns.slice(i, end), { busy, end: end === turns.length })
       // what it changes, and once its job is done, what it did
       const done = p.ran && status !== 'working' ? jobDone(turns.slice(i + 1, end), name) : ''
-      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: fixTitle(done || p.ask), sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id, status })
+      // how long its job took once it ended, and how long their jobs usually take (lib/estimate.mjs), for its time
+      const took = p.ran && (p.done || status !== 'working') ? jobMinutes(turns, i) : null
+      handed.push({
+        key: `${chat.id}-${i}`,
+        kind: 'fix',
+        title: fixTitle(done || p.ask),
+        sub: p.ask,
+        at: p.ran || chat.updatedAt,
+        ran: p.ran || '',
+        from,
+        chat: chat.id,
+        status,
+        ...(took !== null && { took: Math.max(1, Math.round(took)) }),
+        ...(p.usual && { usual: p.usual }),
+      })
     }
   }
   for (const x of emmaInbox().items) {

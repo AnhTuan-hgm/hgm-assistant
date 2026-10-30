@@ -295,6 +295,12 @@ live), Working (blue), Done (PR merged or draft sent; dimmed at the bottom, fold
 3); lines that need him come first. He drags Handed to and To-do lines, or moves them
 with Alt+arrow, into a numbered order kept in `~/.hgm-screen/order.json`
 (`screen/lib/order.mjs`), and the team's own work takes the agent's top line first.
+Each code change carries a size, simple, medium or complex, on its fix-run head line after the repo
+(the brain gives the size, never minutes), and its card says how long that developer's jobs usually
+take (`screen/lib/estimate.mjs`, 2026-10-30): the middle half of their last 20 job times, from Run to
+the job's end (`proposal.done`), of that size when there are 3, else of all, else nothing. The card
+shows "usually done by" after Run, and its Handed to line minutes so far, "over" past the range, then
+what it took.
 
 Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
 `screen/components/agent-queue.tsx`, 2026-10-29): a message, Loom link or file he drops
