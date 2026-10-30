@@ -151,15 +151,17 @@ stay denied; `/fix` jobs may write there), images it
 downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
 videos and documents AnhTuan drops, pastes or links in the screen
 (`~/.hgm-screen/uploads`; a video is watched first with the /watch skill's script, an
-Office file gets a text twin), all listed in
+Office file gets a text twin), and AnhTuan's shared asset library `~/Documents/For_You_Claude`
+(read only, `ASSETS_DIR`, 2026-10-30), all listed in
 `screen/lib/brain.mjs`, `ADD_DIRS`. It makes an image with Higgsfield (`generate_image`,
 `generate_image_batch`, `jobs_wait` in `ALLOWED_TOOLS`) only when AnhTuan asks for one,
 since each costs about 1.5 credits (2026-10-30). A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
-list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr create, and gh pr
+list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, reads of `~/Documents/For_You_Claude`
+(copies go into the project's own asset folder), git, gh pr create, and gh pr
 view, diff and comment on its own PR, npm, npx and node for builds, type checks and tests, head and
-tail for their output; `FIX_DENIED`: never merge, push to main, read .env files, change Netlify env
-or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
+tail for their output; `FIX_DENIED`: never merge, push to main, read .env files, write in
+For_You_Claude, change Netlify env or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
 still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is

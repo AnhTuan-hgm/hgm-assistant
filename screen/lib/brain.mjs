@@ -94,6 +94,12 @@ export const ALLOWED_TOOLS = [
 // memory, and the hub's own memory. Change this list together with that section.
 /** The AI client sites folder (registry/projects.md canonical paths). The brain reads it; a /fix job may write in it. */
 export const AI_SITES_DIR = path.join(os.homedir(), 'Documents/Client Websites 🚀/🧠 Ai Websites 💎')
+/**
+ * AnhTuan's shared asset library (~/.claude/CLAUDE.md), read only for the brain and for /fix jobs (AnhTuan in the Whole
+ * team room, 2026-10-30, after Sophia was refused it for the Aranya hero video). A job copies what a project needs into
+ * that project's own asset folder and never writes here (FIX_DENIED).
+ */
+export const ASSETS_DIR = path.join(os.homedir(), 'Documents/For_You_Claude')
 export const ADD_DIRS = [
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory'),
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-Me-Tuan-Anh/memory'),
@@ -110,6 +116,7 @@ export const ADD_DIRS = [
   path.join(os.homedir(), '.workspace-mcp/attachments'),
   // Images and videos AnhTuan drops or pastes into the screen, and what watching a video leaves (lib/media.mjs, watch.mjs).
   uploadDir(),
+  ASSETS_DIR,
 ]
 // Where `npm run browser-login` keeps the signed-in browser (cookies and local storage): 0600, outside git.
 const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'browser-state.json')
@@ -153,10 +160,11 @@ const inRoom = (chat, text) => {
 }
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
-// needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
+// needs and no more: files anywhere under the HiddenGem folder, reads of the shared asset library, git, gh for the PR, npm/npx/node for build, lint, tests
 // and the dev server on a free port, curl and the browser to check it (desktop and phone shots for the PR body,
 // FIX_CHECK, AnhTuan's Loom 2026-10-30). No merge, no push to main, no other shell. Nothing prompts; anything outside the
 // list is denied. Deny rules win over allow rules in claude's permission check.
+// The folders a job writes in. ASSETS_DIR is added in fixArgs, not here: the daily tidy removes worktrees under these.
 export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem 💎'), AI_SITES_DIR]
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
@@ -188,6 +196,8 @@ export const FIX_DENIED = [
   'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)',
   'Bash(*netlify*env:*)', 'Bash(*supabase db *)', 'Bash(*supabase migration *)',
   'Bash(*:2222*)', 'Bash(*-p 2222*)',
+  // the shared asset library is read only; an Edit rule covers Write too, and the leading // makes the path absolute
+  `Edit(/${ASSETS_DIR}/**)`,
 ].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
@@ -223,7 +233,7 @@ export function fixArgs() {
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--mcp-config', browserMcp(),
-    '--add-dir', ...FIX_ADD_DIRS,
+    '--add-dir', ...FIX_ADD_DIRS, ASSETS_DIR,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
