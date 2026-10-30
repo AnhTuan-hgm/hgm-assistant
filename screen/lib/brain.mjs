@@ -160,10 +160,15 @@ const inRoom = (chat, text) => {
 export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem 💎'), AI_SITES_DIR]
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
-  // cd and ls so a job's usual `cd <repo> && git …` is not refused before it can branch (AnhTuan, 2026-10-16).
+  // cd and ls so a job's usual `cd <repo> && npm …` is not refused (AnhTuan, 2026-10-16); a cd before git claude refuses
+  // anyway, so FIX_SHELL says `git -C`.
   'Bash(cd *)', 'Bash(ls *)',
-  'Bash(git *)', 'Bash(gh pr create *)', 'Bash(gh pr view *)', 'Bash(gh pr checks *)',
+  // view, diff and comment for the job's own PR (FIX_SHELL); gh cannot be scoped to one PR here (AnhTuan, 2026-10-30).
+  'Bash(git *)', 'Bash(gh pr create *)', 'Bash(gh pr view *)', 'Bash(gh pr diff *)', 'Bash(gh pr comment *)', 'Bash(gh pr checks *)',
   'Bash(npm *)', 'Bash(npx *)', 'Bash(node *)', 'Bash(curl *)', 'Bash(sleep *)', 'Bash(lsof *)', 'Bash(kill *)',
+  // head and tail because jobs pipe `npm test 2>&1 | tail -40`: without them the whole line was refused, which is what
+  // Leo's, Olivia's and Luke's jobs hit on 2026-10-30. Their reads of .env files stay denied (FIX_DENIED).
+  'Bash(head *)', 'Bash(tail *)',
   // Read only, so /fix can read the email or Chat message an ask came from (AnhTuan, 2026-10-16).
   'mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread',
   'mcp__google-chat__get_messages', 'mcp__google-chat__search_messages',
@@ -172,8 +177,18 @@ export const FIX_TOOLS = [
 // Secrets in the hub folder (.env.local holds the Asana token since 2026-10-16) stay out of reach of the brain and of
 // fix jobs: both can read the hub, and a planted instruction could ask for them. Read rules also cover Grep and Glob.
 export const SECRET_READS = 'Read(**/.env*)'
-// Port 2222 is the live screen: a job never starts a server on it, calls it or kills what listens there.
-export const FIX_DENIED = [SECRET_READS, 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)', 'Bash(*:2222*)', 'Bash(*-p 2222*)'].join(',')
+// Port 2222 is the live screen: a job never starts a server on it, calls it or kills what listens there. No .env read by
+// head or tail, no push to main by refspec either (HEAD:main), no Netlify env change, no Supabase SQL or migration.
+// ponytail: node and npx run any code, so these stop the usual commands, not a script written to get round them.
+export const FIX_DENIED = [
+  SECRET_READS, 'Bash(* .env*)', 'Bash(*/.env*)',
+  'Bash(gh pr merge *)', 'Bash(gh api *)',
+  'Bash(git push * main*)', 'Bash(git push *:main*)', 'Bash(git push *heads/main*)',
+  'Bash(git push * master*)', 'Bash(git push *:master*)', 'Bash(git push *heads/master*)',
+  'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)',
+  'Bash(*netlify*env:*)', 'Bash(*supabase db *)', 'Bash(*supabase migration *)',
+  'Bash(*:2222*)', 'Bash(*-p 2222*)',
+].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
 // The job takes its /fix as its first message and keeps listening, so what he says while it works reaches it at its next
@@ -196,6 +211,12 @@ const FIX_TIDY = [
   `\`node "${path.join(HUB_ROOT, 'screen/scripts/drop-node-modules.mjs')}" <worktree>\` (it refuses a LIVE checkout).`,
   'Back in that worktree for another change to its PR, run `npm ci` there first.',
 ].join(' ')
+// How a job's shell commands get through FIX_TOOLS without a refusal (AnhTuan to Olivia, 2026-10-30).
+const FIX_SHELL = [
+  'Run git as `git -C <dir> …`, never after a cd: claude refuses a cd before git.',
+  'Pipe long output only to head or tail; any other command in a pipe is refused.',
+  'gh pr view, gh pr diff and gh pr comment are for the PR this job opened, never another.',
+].join(' ')
 export function fixArgs() {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
@@ -206,7 +227,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
-    '--append-system-prompt', `${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
