@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { doneSince, myTasks, torontoDay } from './asana.mjs'
-import { CLAUDE_BIN, HUB_ROOT, askOnceArgs } from './brain.mjs'
+import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { describeSpace, sendDraft } from './gchat.mjs'
 import { MAX_TEXT } from './proposal.mjs'
 import { summaryLines } from './summary.mjs'
@@ -93,10 +93,7 @@ g.__hgmDaily ??= { running: null, error: '' }
 
 function ask(prompt) {
   return new Promise((resolve) => {
-    const env = { ...process.env, VOICE: 'off' }
-    delete env.CLAUDECODE
-    delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, askOnceArgs('sophia', prompt), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, askOnceArgs('sophia', prompt), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
     job.stderr.setEncoding('utf8').on('data', (d) => console.error('[daily]', String(d).trim()))

@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { agentOf, devFor } from './agents.mjs'
 import { doneSince, torontoDay } from './asana.mjs'
-import { CLAUDE_BIN, HUB_ROOT, askOnceArgs } from './brain.mjs'
+import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { doneLines } from './dismissed.mjs'
 import { recentReports } from './reports.mjs'
@@ -137,10 +137,7 @@ g.__hgmSummary ??= { running: null, error: '' }
 
 function ask(prompt) {
   return new Promise((resolve) => {
-    const env = { ...process.env, VOICE: 'off' }
-    delete env.CLAUDECODE
-    delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, askOnceArgs('sophia', prompt), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, askOnceArgs('sophia', prompt), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
     job.stderr.setEncoding('utf8').on('data', (d) => console.error('[summary]', String(d).trim()))

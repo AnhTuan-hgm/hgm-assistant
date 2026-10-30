@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { AI_SITES_DIR, CLAUDE_BIN, HUB_ROOT, askOnceArgs } from './brain.mjs'
+import { AI_SITES_DIR, CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { report } from './reports.mjs'
 
 /**
@@ -62,10 +62,7 @@ g.__hgmIdeas ??= { running: null, error: '' }
 
 function write() {
   return new Promise((resolve) => {
-    const env = { ...process.env, VOICE: 'off' }
-    delete env.CLAUDECODE
-    delete env.CLAUDE_CODE_ENTRYPOINT
-    const job = spawn(CLAUDE_BIN, askOnceArgs('olivia', IDEAS_PROMPT), { cwd: HUB_ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const job = spawn(CLAUDE_BIN, askOnceArgs('olivia', IDEAS_PROMPT), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
     job.stderr.setEncoding('utf8').on('data', (d) => console.error('[ideas]', String(d).trim()))
