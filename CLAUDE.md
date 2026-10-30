@@ -143,7 +143,9 @@ downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
 videos and documents AnhTuan drops, pastes or links in the screen
 (`~/.hgm-screen/uploads`; a video is watched first with the /watch skill's script, an
 Office file gets a text twin), all listed in
-`screen/lib/brain.mjs`, `ADD_DIRS`. A code change it proposes shows as a fix card;
+`screen/lib/brain.mjs`, `ADD_DIRS`. It makes an image with Higgsfield (`generate_image`,
+`generate_image_batch`, `jobs_wait` in `ALLOWED_TOOLS`) only when AnhTuan asks for one,
+since each costs about 1.5 credits (2026-10-30). A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr create, npm; never
 merge or push to main), streamed into the chat (`screen/app/api/fix-run`). A visual change is checked
