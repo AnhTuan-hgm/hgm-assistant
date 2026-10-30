@@ -18,6 +18,21 @@ import { watchVideo } from './watch.mjs'
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
 export const HUB_ROOT = process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
 export const CLAUDE_BIN = process.env.CLAUDE_BIN ?? 'claude'
+// Playwright MCP (user scope, ~/.claude.json): look at a live site, read only. No evaluate, type, fill or upload,
+// so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15).
+const BROWSER_TOOLS = [
+  'mcp__playwright__browser_navigate',
+  'mcp__playwright__browser_navigate_back',
+  'mcp__playwright__browser_snapshot',
+  'mcp__playwright__browser_take_screenshot',
+  'mcp__playwright__browser_find',
+  'mcp__playwright__browser_click',
+  'mcp__playwright__browser_wait_for',
+  'mcp__playwright__browser_console_messages',
+  'mcp__playwright__browser_network_requests',
+  'mcp__playwright__browser_tabs',
+  'mcp__playwright__browser_close',
+]
 export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Google_Calendar__list_calendars',
   'mcp__claude_ai_Google_Calendar__list_events',
@@ -62,19 +77,7 @@ export const ALLOWED_TOOLS = [
   // Read a Google Doc, Sheet, Slides deck or Drive file AnhTuan links (2026-10-16); read only, as the hub's Drive rule says.
   'mcp__claude_ai_Google_Drive__read_file_content',
   'mcp__claude_ai_Google_Drive__get_file_metadata',
-  // Playwright MCP (user scope, ~/.claude.json): look at a live site, read only. No evaluate, type, fill or upload,
-  // so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15).
-  'mcp__playwright__browser_navigate',
-  'mcp__playwright__browser_navigate_back',
-  'mcp__playwright__browser_snapshot',
-  'mcp__playwright__browser_take_screenshot',
-  'mcp__playwright__browser_find',
-  'mcp__playwright__browser_click',
-  'mcp__playwright__browser_wait_for',
-  'mcp__playwright__browser_console_messages',
-  'mcp__playwright__browser_network_requests',
-  'mcp__playwright__browser_tabs',
-  'mcp__playwright__browser_close',
+  ...BROWSER_TOOLS,
   // No bare Read, Grep or Glob here: a bare name pre-approves every path. They exist through --tools and by default
   // work only inside the hub root and --add-dir.
   'Skill',
@@ -115,7 +118,8 @@ const withNotes = (notes, text) => (notes?.length ? `[Since your last reply]\n${
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
 // needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
-// and the dev server, curl to check it. No merge, no push to main, no other shell. Nothing prompts; anything outside the
+// and the dev server on a free port, curl and the browser to check it (desktop and phone shots for the PR body,
+// FIX_CHECK, AnhTuan's Loom 2026-10-30). No merge, no push to main, no other shell. Nothing prompts; anything outside the
 // list is denied. Deny rules win over allow rules in claude's permission check.
 export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem 💎'), AI_SITES_DIR]
 export const FIX_TOOLS = [
@@ -127,16 +131,28 @@ export const FIX_TOOLS = [
   // Read only, so /fix can read the email or Chat message an ask came from (AnhTuan, 2026-10-16).
   'mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread',
   'mcp__google-chat__get_messages', 'mcp__google-chat__search_messages',
+  ...BROWSER_TOOLS, 'mcp__playwright__browser_resize',
 ].join(',')
 // Secrets in the hub folder (.env.local holds the Asana token since 2026-10-16) stay out of reach of the brain and of
 // fix jobs: both can read the hub, and a planted instruction could ask for them. Read rules also cover Grep and Glob.
 export const SECRET_READS = 'Read(**/.env*)'
-export const FIX_DENIED = [SECRET_READS, 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)'].join(',')
+// Port 2222 is the live screen: a job never starts a server on it, calls it or kills what listens there.
+export const FIX_DENIED = [SECRET_READS, 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)', 'Bash(*:2222*)', 'Bash(*-p 2222*)'].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
 // The job takes its /fix as its first message and keeps listening, so what he says while it works reaches it at its next
 // step (AnhTuan's Loom, 2026-10-28: "Leo is doing something but I cannot tell him what I want to say to help him").
 export const fixPrompt = (repo, ask) => `/fix ${repo} ${ask}`
+// How a job checks a visual change before its PR (AnhTuan's Loom, 2026-10-30). Here, not in the /fix skill: a job may not
+// edit .claude/skills, and this wins over the skill's "the project's port".
+const FIX_CHECK = [
+  'When the change is visual, check it in a browser before you commit:',
+  '- Start the dev server in the background on a free port, never 2222 (the live screen), e.g. `npm run dev -- -p 3456`; `lsof -i :<port>` first.',
+  "- In the hub's own screen/, never `npm run dev` or `npm start`: run `npm ci` in the worktree's screen/, then `node <worktree>/screen/scripts/check-server.mjs` in the background. It picks a free port, with a scratch HOME and LOOP=off, so no second server reads or writes ~/.hgm-screen; its pages show without data.",
+  "- Open each changed page with the Playwright tools at desktop (browser_resize 1440x900) and phone (390x844) and save a screenshot of each (browser_take_screenshot, an absolute filename in the repo's .pr-shots/). Stop the server with kill <pid> when done.",
+  '- Commit .pr-shots/ on its own and push; note that commit\'s sha; then `git rm -r .pr-shots`, commit and push again, so the shots never reach main.',
+  '- Open the PR with `gh pr create --title … --body …` (not --fill): what changed, then each shot as ![<page>, desktop](https://github.com/<owner>/<repo>/blob/<sha>/.pr-shots/<file>?raw=true).',
+].join('\n')
 export function fixArgs() {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
@@ -146,7 +162,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
-    '--append-system-prompt', `Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_CHECK}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
