@@ -23,6 +23,8 @@ const LOOK: Record<string, string> = {
   mike: FOLDER_HEX.slate,
   emma: FOLDER_HEX.pink,
   olivia: FOLDER_HEX.yellow,
+  ava: FOLDER_HEX.violet,
+  noah: FOLDER_HEX.slate,
 }
 
 /** Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads. */
@@ -175,7 +177,7 @@ async function asanaTasks() {
  * due-today Asana tasks; each developer his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
  * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
  * the time) and the TEAM people waiting on him; Olivia her ideas for the portal
- * (lib/ideas.mjs, `fresh` for new ones). Tapping a line asks that agent about it in their chat.
+ * (lib/ideas.mjs, `fresh` for new ones); Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   const list = await todoOf(id, fresh)
@@ -276,6 +278,8 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
       ],
     }
   }
+  // the designers have no list of their own yet: their work comes from Sophia's handoffs and his asks
+  if (id !== 'olivia') return { items: [] }
   const r = await fetch(`/api/agents/ideas${fresh ? '?fresh=1' : ''}`)
   const j: { ideas: Idea[]; at: string | null; writing: boolean; error: string } = await r.json()
   if (!r.ok) throw new Error('Could not load the ideas.')
@@ -345,7 +349,7 @@ const short = (raw: string) => {
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
- * Luke, Mike, Emma and Olivia, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
+ * Luke, Mike, Emma, Olivia, Ava and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
  * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
  * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
  */
@@ -881,23 +885,34 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
             the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
-            leads them (AnhTuan, 2026-10-29). */}
+            leads them (AnhTuan, 2026-10-29); the designers beside him, Ava on his left and Noah on his right, on a line
+            through his face, as his Figma sketch has them (AnhTuan's Loom, 2026-10-30). */}
         <div className={cx('mx-auto flex w-full shrink-0 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
           {seat(byId.olivia)}
           <Link className={side ? 'h-4' : 'h-6'} />
-          <button
-            type="button"
-            onClick={() => setPick(null)}
-            aria-label="You: the whole team"
-            className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
-          >
-            <Face
-              src={me?.avatar ?? null}
-              name={me?.name ?? 'AnhTuan'}
-              className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick ? 'ring-transparent' : 'ring-brand')}
+          {/* the faces sit lower by half the difference to his, so all three centres are on the line */}
+          <div className={cx('relative grid shrink-0 grid-cols-3 items-start justify-items-center', side ? 'w-44' : 'w-72 sm:w-80')}>
+            <span
+              aria-hidden="true"
+              className={cx('absolute right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
             />
-            <span className="text-sm font-semibold text-primary">You</span>
-          </button>
+            <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.ava)}</div>
+            <button
+              type="button"
+              onClick={() => setPick(null)}
+              aria-label="You: the whole team"
+              // relative so his face paints over the line, as the agents' faces do
+              className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+            >
+              <Face
+                src={me?.avatar ?? null}
+                name={me?.name ?? 'AnhTuan'}
+                className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick ? 'ring-transparent' : 'ring-brand')}
+              />
+              <span className="text-sm font-semibold text-primary">You</span>
+            </button>
+            <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.noah)}</div>
+          </div>
           <Link className={side ? 'h-4' : 'h-6'} />
           {seat(byId.sophia)}
           <Link className={side ? 'h-4' : 'h-6'} />

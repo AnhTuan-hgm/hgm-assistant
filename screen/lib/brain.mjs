@@ -471,9 +471,16 @@ export class Brain {
     this.#write(withNotes(notes, lines.join('\n\n')))
   }
 
-  /** What the team answered here since the manager's last turn, and for Sophia every report she has not had yet. */
+  /**
+   * What the team answered here since the manager's last turn, for Sophia every report she has not had yet, and for
+   * Olivia, who reviews the team's work (AnhTuan's Loom, 2026-10-30), the others' reports since her last reply here.
+   */
   #news() {
     const notes = this.chat?.notes ?? []
+    if (this.chat?.agent === 'olivia') {
+      const since = this.chat.turns.findLast((t) => t.role === 'assistant')?.at ?? ''
+      return [...notes, ...recentReports(30).filter((r) => r.agent !== 'olivia' && r.at > since).slice(0, 8).reverse().map(reportLine)]
+    }
     if (this.chat?.agent !== 'sophia') return notes
     // His to-do from the team too, so she can tell him what Emma, Leo and Lucas wait on him for (AnhTuan's Loom,
     // 2026-10-28: "Sophia, please let me know whatever in my to-do list").
