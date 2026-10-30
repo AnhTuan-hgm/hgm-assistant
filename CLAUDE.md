@@ -159,12 +159,13 @@ in the Playwright browser at desktop and phone width on a dev server on a free p
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
 `~/.hgm-screen`. Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
-Playwright browser (`PLAYWRIGHT_MCP_ISOLATED`, `claudeEnv` in `screen/lib/brain.mjs`, 2026-10-30), so
+Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
+2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
 agents at work side by side never lock one profile. They start signed in where AnhTuan signed in with
 `npm run browser-login` in screen/: a Chrome window opens on hgmportal.com, he signs in there and in any
 other site in new tabs, then closes the window, and the session is saved to
 `~/.hgm-screen/browser-state.json` (0600, never in git), which each new claude loads
-(`PLAYWRIGHT_MCP_STORAGE_STATE`). He runs it again when a site signs them out. A click on a site they are
+(`--storage-state`; no file, no login). He runs it again when a site signs them out. A click on a site they are
 signed in to acts as him. The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
 talk over it.

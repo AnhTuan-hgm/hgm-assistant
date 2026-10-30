@@ -19,9 +19,9 @@ import { watchVideo } from './watch.mjs'
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
 export const HUB_ROOT = process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
 export const CLAUDE_BIN = process.env.CLAUDE_BIN ?? 'claude'
-// Playwright MCP (user scope, ~/.claude.json): look at a live site, read only. No evaluate, type, fill or upload,
-// so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15). It starts signed in only where
-// AnhTuan signed in himself with `npm run browser-login` (claudeEnv), so a click there acts as him.
+// Playwright MCP (browserMcp, in place of the user-scope one): look at a live site, read only. No evaluate, type, fill or
+// upload, so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15). It starts signed in only
+// where AnhTuan signed in himself with `npm run browser-login`, so a click there acts as him.
 const BROWSER_TOOLS = [
   'mcp__playwright__browser_navigate',
   'mcp__playwright__browser_navigate_back',
@@ -115,13 +115,21 @@ export const ADD_DIRS = [
 const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'browser-state.json')
 
 /**
- * The environment of every claude this server starts. Its Playwright MCP reads PLAYWRIGHT_MCP_*: each claude gets a
- * browser of its own, so agents at work side by side never lock one profile, and it starts signed in from browserState
- * once AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). Checked at every start, so no restart is needed.
+ * The Playwright MCP of every claude this server starts, as its --mcp-config. Named "playwright", it takes the place of
+ * the user-scope server of that name, so the tools keep their mcp__playwright__ names. Each claude gets a browser of its
+ * own (--isolated), so agents at work side by side never lock one profile, and it starts signed in from browserState once
+ * AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). Its own config, so it no longer leans on the user-scope
+ * entry or on its env reaching the server. Checked at every start, so no restart is needed.
  */
+export function browserMcp() {
+  const args = ['-y', '@playwright/mcp@latest', '--isolated']
+  if (fs.existsSync(browserState())) args.push('--storage-state', browserState())
+  return JSON.stringify({ mcpServers: { playwright: { type: 'stdio', command: 'npx', args } } })
+}
+
+/** The environment of every claude this server starts. */
 export function claudeEnv(extra = {}) {
-  const env = { ...process.env, VOICE: 'off', PLAYWRIGHT_MCP_ISOLATED: 'true', ...extra }
-  if (fs.existsSync(browserState())) env.PLAYWRIGHT_MCP_STORAGE_STATE = browserState()
+  const env = { ...process.env, VOICE: 'off', ...extra }
   delete env.CLAUDECODE
   delete env.CLAUDE_CODE_ENTRYPOINT
   return env
@@ -193,6 +201,7 @@ export function fixArgs() {
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+    '--mcp-config', browserMcp(),
     '--add-dir', ...FIX_ADD_DIRS,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
@@ -265,6 +274,7 @@ function brainRules(agent) {
   return [
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
+    '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
