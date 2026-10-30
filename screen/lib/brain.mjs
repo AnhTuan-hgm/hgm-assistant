@@ -351,6 +351,7 @@ export class Brain {
     this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
+    this.later = [] // his messages that wait for this reply to end, each { text, media }, then go as turns of their own (ask)
     this.round = [] // meeting room members still to answer him straight, an @Name or Go round, each { agent, args } (ask)
     this.attached = '' // in a meeting room, the images and documents of his last message, for a member brought in (handle)
     this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
@@ -441,6 +442,7 @@ export class Brain {
     let answer = '' // the whole turn's text, his lines sent mid-way left out
     let held = null // his lines held during a handoff, delivered once the last one is done
     let next = null // the next meeting room member to answer him straight (ask)
+    let later = null // his next message that waited for this reply to end (ask)
     const room = ev.type === 'turn_end' ? roomOf(this.chat?.id) : null
     if (ev.type === 'turn_end') {
       // what the agent needs from him, kept on the turn (#save), and in a meeting room what its chair says was agreed
@@ -500,7 +502,9 @@ export class Brain {
       if (!more && !handoff) next = this.round.shift() ?? null
       // What he wrote while the team answered goes to the manager once the last handoff is done (#deliver).
       if (!more && !handoff && !next && this.held.length) held = this.held.splice(0)
-      this.busy = more || Boolean(handoff || next || held)
+      // A message he sent that could not join this reply goes once all of that is done, one per turn (ask).
+      if (!more && !handoff && !next && !held) later = this.later.shift() ?? null
+      this.busy = more || Boolean(handoff || next || held || later)
       saveError = this.#save()
       if (more) {
         this.#newTurn()
@@ -509,7 +513,7 @@ export class Brain {
       } else {
         this.sent = false
         // The page keeps the turn open: the teammate's answer, or the manager's to his held lines, is a bubble of its own.
-        if (handoff || next || held) ev = { ...ev, more: true }
+        if (handoff || next || held || later) ev = { ...ev, more: true }
       }
     }
     this.#emit(ev)
@@ -517,7 +521,10 @@ export class Brain {
     if (handoff) this.runHandoff(from, handoff)
     else if (next) this.runHandoff('', next)
     else if (held) this.#deliver(held)
-    else if (this.waiting && !this.busy) {
+    else if (later) {
+      this.#emit({ type: 'later_start' }) // the page takes "goes when this reply ends" off his line
+      this.ask(later.text, { media: later.media, waited: true })
+    } else if (this.waiting && !this.busy) {
       const fix = this.waiting
       this.waiting = null
       this.#startFix(fix)
@@ -605,10 +612,14 @@ export class Brain {
    * lib/loop.mjs) also goes out as a turn_start event, so the page shows the You line nobody typed.
    *
    * Sent while a reply is still coming, the message goes to claude at once, which takes it in at its next tool step or
-   * answers it right after this turn (then that turn_end says more: true). Throws 'busy' instead for the daily loop, a
-   * /fix job, a video still being watched, or a message that brings a video of its own.
+   * answers it right after this turn (then that turn_end says more: true). One that cannot join the reply (it brings a
+   * video, a video is still being watched, a /fix job that does not listen) waits instead, and so does every message
+   * after it, to keep his order: it goes as a turn of its own once the reply ends (handle), video watched, even if no
+   * page is open by then (AnhTuan's Loom, 2026-10-30: "Still answering the last one" in Noah's Design room). Returns
+   * true when it waits. Throws 'busy' only for a scheduled turn, which the daily loop skips. `waited`: handle() sends
+   * it now, its You line in the chat already.
    */
-  ask(text, { media = [], scheduled = false } = {}) {
+  ask(text, { media = [], scheduled = false, waited = false } = {}) {
     if (!this.proc) {
       // A resume that never reached ready (claude could not reopen that session) is not tried again: the next turn
       // starts a fresh session in the same chat, so the Daily chat (lib/loop.mjs) cannot fail every slot for good.
@@ -619,12 +630,13 @@ export class Brain {
     // An Office file's text twin was made at upload (lib/convert.mjs); a PDF or text file is read as it is.
     const docs = media.filter((id) => kindOf(id) === 'doc').map((id) => uploadPath(id)).map((file) => ({ file, text: fs.existsSync(`${file}.txt`) ? `${file}.txt` : null }))
     const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
-    if (this.busy) {
+    if (this.busy && !waited) {
       // While a teammate answers a handoff (runHandoff) the manager's own turn is over: his line is held and reaches the
       // manager with their answer once it is done (handle, #deliver), instead of being refused (AnhTuan's Loom,
       // 2026-10-27: "it's not allow me to add more context"). On the page it sits where he sent it, as mid-reply.
       const handing = Boolean(this.speaking)
-      if (scheduled || videos.length || (!handing && (!this.sent || !this.echoes))) throw new Error('busy')
+      if (scheduled) throw new Error('busy')
+      const wait = videos.length > 0 || this.later.length > 0 || (!handing && (!this.sent || !this.echoes))
       // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
       const said = this.raw.slice(this.savedTo, this.shown)
       if (this.chat) {
@@ -634,6 +646,10 @@ export class Brain {
       }
       this.savedTo = this.shown
       this.textSeen = false // the text after his line starts without a leading break
+      if (wait) {
+        this.later.push({ text, media })
+        return true
+      }
       if (handing) return void this.held.push(text + mediaNote(images, [], docs))
       return this.#write(text + mediaNote(images, [], docs))
     }
@@ -652,7 +668,7 @@ export class Brain {
     if (this.chat) {
       if (straight.length) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan, to ${straight.map((id) => agentOf(id)?.name).join(', ')}: ${text}`]
       else delete this.chat.notes
-      this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
+      if (!waited) this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
       this.reply = ''
       this.dirty = true
@@ -801,6 +817,7 @@ export class Brain {
     this.idleTimer = null
     this.busy = false
     this.held = []
+    this.later = []
     this.round = []
     // A fix still waiting never started: the card offers Run again. Only a deleted chat closes a busy brain
     // (closeChatBrains; the idle timer and releaseBrain wait), so there is nothing to save.

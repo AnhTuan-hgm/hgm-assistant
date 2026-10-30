@@ -27,10 +27,11 @@ export async function POST(req: Request) {
   }
   if (ids.length > 10 || !ids.every(known)) return NextResponse.json({ error: 'unknown attachment' }, { status: 400 })
   if (typeof text !== 'string' || (!text.trim() && !ids.length)) return NextResponse.json({ error: 'empty text' }, { status: 400 })
+  let later = false // it waits for the reply in flight to end (lib/brain.mjs ask)
   try {
-    brain.ask(text.trim(), { media: ids as string[] })
+    later = brain.ask(text.trim(), { media: ids as string[] }) === true
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 })
   }
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, later })
 }
