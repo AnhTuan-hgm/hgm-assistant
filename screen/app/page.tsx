@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Image from 'next/image'
 import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, useUploads } from '@/components/attachments'
@@ -46,6 +46,23 @@ const ORBIT_LABEL: Partial<Record<Status, string>> = {
 
 // Outside the tab row, a reply that lands while this Chrome tab is hidden marks the tab's title until he comes back.
 const DONE = '🟢 '
+
+/** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */
+const speakerOf = (text: string) => {
+  const name = /^\*\*(\w+):\*\*/.exec(text)?.[1]
+  return AGENTS.find((a) => a.name === name) ?? null
+}
+
+/** Their face beside a reply that opens with their name, so each one speaks in their own face as well as voice. */
+function WithFace({ who, children }: { who: (typeof AGENTS)[number] | null; children: ReactNode }) {
+  if (!who) return <>{children}</>
+  return (
+    <div className="flex items-end gap-2">
+      <img src={`/agents/${who.id}.webp`} alt="" className="mb-0.5 size-7 shrink-0 rounded-full object-cover" />
+      {children}
+    </div>
+  )
+}
 
 // The ring around the avatar says what the screen is doing.
 const RING: Record<Status, string> = {
@@ -356,11 +373,10 @@ export default function Page() {
             const own = nextBubble.current
             nextBubble.current = false
             // A bubble of its own is in its speaker's voice: a teammate answering a handoff opens with "**Emma:**"
-            // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent).
-            if (own && speaker.current) {
-              const name = /^\*\*(\w+):\*\*/.exec(ev.text)?.[1]
-              speaker.current.agent = AGENTS.find((a) => a.name === name)?.id ?? chatAgent.current
-            }
+            // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent). In a
+            // meeting room the first answer to his line can be a member's (an @Name, Go round): its name counts too.
+            const who = speakerOf(ev.text)?.id
+            if (speaker.current && (own || who)) speaker.current.agent = who ?? chatAgent.current
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
@@ -743,21 +759,23 @@ export default function Page() {
           <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
             <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
-              <div
-                className={cx(
-                  'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
-                  t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
-                )}
-              >
-                {t.role === 'you' ? (
-                  t.text
-                ) : (
-                  <>
-                    {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
-                    <Reply text={summaryOf(t)} />
-                  </>
-                )}
-              </div>
+              <WithFace who={t.role === 'assistant' ? speakerOf(t.text) : null}>
+                <div
+                  className={cx(
+                    'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
+                    t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
+                  )}
+                >
+                  {t.role === 'you' ? (
+                    t.text
+                  ) : (
+                    <>
+                      {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
+                      <Reply text={summaryOf(t)} />
+                    </>
+                  )}
+                </div>
+              </WithFace>
             )}
             {t.role === 'assistant' && t.text && (
               <div className="mt-1 flex gap-1">

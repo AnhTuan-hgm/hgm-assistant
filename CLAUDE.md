@@ -314,6 +314,20 @@ He sends an item now by dragging it onto the chat's message box or tapping its a
 with its files, next if the agent is mid-answer, and leaves the queue; one the brain refuses
 (a video mid-answer) moves to the top instead.
 
+Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
+`screen/components/meeting-rooms.tsx`, AnhTuan's Loom and Figma sketch, 2026-10-30), kept in
+`~/.hgm-screen/rooms.json`: a tile each with its name and faces, + New room (name, chair,
+members; his newest goes first and opens) and a delete with an are-you-sure, after which its
+chat stays in the chair's History. A room is a chat of the chair's: the chair answers each of
+his messages, told the room with each one, and brings members in by name with the handoff
+(any member, not only those they manage); "@Name" has that member answer him straight, and Go
+round has everyone, chair first, give one line, then stops. Every reply there opens with its
+speaker's name, so each shows their face and speaks in their voice. The room's header has its
+faces with × and Add; its Decisions, under the chart, are what the chair's ```decisions block
+says was agreed and each card made there. A room reports nothing to Sophia, sends nothing
+outside the screen, and code changes in it stay fix cards he taps. A phone opens a room as its
+chat page, without the header or Decisions.
+
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no
 agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,

@@ -8,6 +8,7 @@ import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
 import { pausedUntil } from './pause.mjs'
+import { roomOf } from './rooms.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -92,10 +93,12 @@ export function orderQueue(agent, ids) {
 
 /**
  * The brain an item runs in: the chat it was dropped under when that is still theirs, else their latest chat (a new one
- * he had open is saved by the time they are idle), else a new chat in the AI group.
+ * he had open is saved by the time they are idle; never a meeting room they chair, lib/rooms.mjs), else a new chat in the
+ * AI group.
  */
 export function queueBrain(agent, chatId) {
-  const saved = [getChat(chatId), getChat(listChats().find((c) => c.agent === agent)?.id)].find((c) => c?.agent === agent)
+  const latest = listChats().find((c) => c.agent === agent && !roomOf(c.id))
+  const saved = [getChat(chatId), getChat(latest?.id)].find((c) => c?.agent === agent)
   if (saved) return brainForChat(saved.id) ?? getBrain(createBrain(saved).session)
   const ai = listGroups().find((g) => /\bai\b/i.test(g.name.replace(/_/g, ' ')))
   return getBrain(createBrain(null, agent, ai?.id ?? '').session)
