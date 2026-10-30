@@ -181,6 +181,23 @@ test('tidyTick: the worktrees are tidied once a Toronto day, not again after a r
   assert.equal(runs, 2)
 })
 
+test("reviewTick: Olivia's daily review once at 16:00 on weekdays, skipped while the team is paused", async (t) => {
+  t.after(() => fs.rmSync(process.env.PAUSE_FILE, { force: true }))
+  const pause = await import('./pause.mjs')
+  const started = []
+  const start = async (now) => started.push(now)
+  const state = { review: '' }
+  const at = (iso) => loop.reviewTick(new Date(iso), state, start)
+  assert.equal(await at('2026-10-16T19:59:00Z'), null) // 15:59
+  assert.equal(await at('2026-10-16T20:00:10Z'), "Olivia's daily review started") // Fri 16:00 EDT
+  assert.equal(await at('2026-10-16T20:00:50Z'), null) // once a day
+  assert.equal(await at('2026-10-17T20:00:00Z'), null) // Saturday
+  pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-10-19T19:30:00Z'))
+  assert.equal(await at('2026-10-19T20:00:00Z'), "Olivia's daily review skipped: the team is paused")
+  assert.equal(await at('2026-11-02T21:00:00Z'), "Olivia's daily review started") // Mon 16:00 EST
+  assert.deepEqual(started, [Date.parse('2026-10-16T20:00:10Z'), Date.parse('2026-11-02T21:00:00Z')])
+})
+
 const until = (brain, type) => new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === type && resolve(ev)))
 const daily = () => brainMod.brainForChat(chats.dailyChatId())
 

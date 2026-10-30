@@ -179,10 +179,11 @@ hgm-assistant and leads Luke (hgm-doc, the portal with its SOPs) and Mike
 (`DEV_REPOS`, `devFor`); Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
 DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
-(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (reviews
-everyone's work, reports and the PRs they name, and proposes how the team could
+(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (watches
+everyone's work all day, reports and the PRs they name, and proposes how the team could
 work better; keeps her portal ideas; she gets the others' reports since her last
-reply with each message of his, `#news` in `screen/lib/brain.mjs`) and two
+reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
+review at 16:00, below) and two
 designers, 2026-10-30, report to Sophia: Ava (brand: brand kits, moodboards,
 research, logos, colours, fonts, brand guidelines for client sites) and Noah
 (web design: design systems, tokens, components and pages for client sites and
@@ -250,7 +251,18 @@ and holds the team update for 09:00, since nothing goes out after 17:00. Each
 run is one brain turn in the one chat titled "Daily" (made once, its id kept in
 `~/.hgm-screen/chats/daily`, reused since; a fresh one if he deletes it), never
 in a chat he opened himself, so the reply and its chat-send card show there. A
-run is skipped, not queued, while a Daily turn is in progress. `LOOP=off` in the server's environment
+run is skipped, not queued, while a Daily turn is in progress. At 16:00 on weekdays
+the loop also starts Olivia's daily review (`screen/lib/daily-review.mjs`,
+`reviewTick` in `loop.mjs`, 2026-10-30): one turn of hers in a new chat titled
+"Daily review" in the AI group, handed the day's reports and the code changes he
+ran, each card that waited on him with when it showed and when he tapped it (a
+Push live card is a PR opened, its tap the PR pushed live), and those PRs as
+GitHub has them now. She answers with the day's three biggest slowdowns, each with
+its evidence, and at most three fixes naming who does each, the top one as a fix
+card when it is code. Its reply is unspoken like any loop turn, reports to Sophia
+like any turn of hers, and the run is skipped, not run later, while the team is
+paused. It sees only what the screen recorded: a PR made or merged outside it
+counts only when a report names it. `LOOP=off` in the server's environment
 turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
@@ -295,7 +307,7 @@ paused, the agent busy in which chat, a card of theirs waiting for his Run, Send
 live, or the loop not run since the server started; the server log gets each reason once.
 
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
-Emma's own Chat checks and the `/midday` and re-plan runs for an hour, counting down, and no
+Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no
 agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,
 `/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
 so a restart keeps it; Resume ends it early.

@@ -226,11 +226,12 @@ export const AGENTS = [
     role: 'Reviews the team · ideas',
     voice: 'pFZP5JQG7iQjIQuC4Bku', // Lily: British, velvety
     reportsTo: 'Sophia',
-    about: "Reviews everyone's work and proposes how the team could work better; ideas for the portal.",
+    about: "Watches everyone's work all day, reviews it at 4 PM and proposes how the team could work better; ideas for the portal.",
     // AnhTuan's Loom, 2026-10-30: "let her just like see everybody work and just come up with ... a better idea of
-    // improvement"; the designing she did goes to Ava and Noah.
+    // improvement"; the designing she did goes to Ava and Noah. The 4 PM review: lib/daily-review.mjs.
     duties: [
-      "Reviews everyone's work on the team: the reports they send Sophia (the ones since her last reply come with his message), the PRs those reports name, and the code and live pages behind them.",
+      "Watches everyone's work on the team all day: the reports they send Sophia (the ones since her last reply come with his message), the PRs those reports name, and the code and live pages behind them.",
+      'Reviews the day every weekday at 4 PM (AnhTuan, 2026-10-30), in a chat of her own titled "Daily review": the screen hands her the day\'s reports, code change jobs, PRs opened and pushed live, and the cards that waited on him. She answers with the three biggest slowdowns, each with its evidence, and at most three fixes naming who does each, the top one as a fix card when it is code.',
       'Checks what a report claims against a real source (the PR, its preview, the live page) before she calls work done, wrong or half done.',
       'Proposes improvements to how the team works: work that stalled, was done twice or went to the wrong person, a check that was skipped, a job description that is unclear or a step that could go. For each she names the agent and the job, and gives the one change she would make first.',
       "Keeps a list of ideas to improve the client portal (hgmportal.com): what clients struggle with, what is missing, and what new it could do. She builds it from the portal's code, the requests clients send through it and his open work, and ties each idea to a real request or person.",
