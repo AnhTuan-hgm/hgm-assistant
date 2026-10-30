@@ -102,6 +102,9 @@ Read everything. Write only drafts:
   id, Netlify sites, repos. Generated from `registry/data/clients.json`.
 - `registry/people.md`: team, roles, calendar ids.
 - `registry/connectors.md`: what works, what is broken, what needs sign-in.
+- `registry/ai-sites.md`: each AI client site's PMS, payments, booking and
+  money rules with file:line, webhooks, crons, admin auth, tables, template
+  lineage and drift. Hand-written 2026-10-30; line numbers drift.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
