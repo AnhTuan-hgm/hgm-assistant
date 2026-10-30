@@ -12,7 +12,7 @@ import { inlineParts } from '@/lib/inline.mjs'
 import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
-import { fromRow, inTab, toRow } from '@/lib/frame'
+import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef } from '@/lib/frame'
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -205,6 +205,7 @@ export default function Page() {
   const lastReply = last ? summaryOf(last) : '' // what Play reads again when idle
   const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
   const listen = useRef((on: boolean) => void on) // the AI page's double-click on an agent (hgm-listen)
+  const queueSend = useRef<(q: QueuedRef) => Promise<void>>(async () => {}) // the AI page's Send now on a queue item (hgm-queue-send)
   const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
   const lastIndex = turns.findLastIndex((t) => t.role === 'assistant' && t.text)
   const [draft, setDraft] = useState('')
@@ -255,6 +256,7 @@ export default function Page() {
     const offRow = fromRow((m) => {
       if (m.type === 'hgm-play') return play.current()
       if (m.type === 'hgm-listen') return listen.current(m.on)
+      if (m.type === 'hgm-queue-send') return void queueSend.current(m)
       const active = m.active
       const was = rowFront.current
       rowFront.current = active
@@ -444,11 +446,13 @@ export default function Page() {
     if (el && (pinned.current || turns[turns.length - 1]?.role === 'you')) el.scrollTo({ top: el.scrollHeight })
   }, [turns, interim])
 
+  // `queued`: the files of a queue item he sent from the AI page (sendQueued), in place of the tray's; refused, its words
+  // stay in the queue rather than coming back to the box. True once the brain took it.
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, queued?: string[]) => {
       const clean = text.trim()
-      const media = trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
-      if ((!clean && !media.length) || !session) return
+      const media = queued ?? trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
+      if ((!clean && !media.length) || !session) return false
       // Same rule as the press path: a reply being spoken is silenced and the rest of it stays off the speaker, so a
       // message the brain refuses cannot let the old reply resume mid-sentence. The 200 and turn_end/error lift this.
       if (speaker.current?.busy) muted.current = true
@@ -470,7 +474,7 @@ export default function Page() {
         if (r.ok) {
           muted.current = false // the brain took it: a new turn, spoken again
           if (media.length) setTray((t) => t.filter((m) => !media.includes(m.id)))
-          return
+          return true
         }
         if (r.status === 409) {
           // The brain was on the last turn when our message arrived. If no turn_end or error has come since, that turn is
@@ -478,12 +482,12 @@ export default function Page() {
           // is nothing left to wait for. Take the line back by identity, not as "the last entry": text of that turn may
           // have streamed in after our line while the request was out. Then hand the words back.
           setTurns((t) => t.filter((x) => x !== mine))
-          setDraft(clean)
-          setBanner('Still answering the last one. Try again in a moment.')
+          if (!queued) setDraft(clean)
+          setBanner(queued ? 'Still answering the last one. It is first in the queue now and goes once they are free.' : 'Still answering the last one. Try again in a moment.')
           const ended = turnSeq.current !== seq
           if (ended) setOpen(turnOpen, false)
           setStatus(keepListening(speaker.current?.busy ? 'speaking' : ended ? 'idle' : 'thinking'))
-          return
+          return false
         }
         setOpen(turnOpen, false)
         setBanner('Could not send that. Reload the page.')
@@ -492,6 +496,7 @@ export default function Page() {
         setBanner('Could not reach the server. Reload the page.')
       }
       setStatus(keepListening('idle'))
+      return false
     },
     [session, setTray, trayRef],
   )
@@ -508,6 +513,33 @@ export default function Page() {
     window.history.replaceState(null, '', url.pathname + url.search)
     send(ask)
   }, [session, send])
+
+  // A queue item from the AI page (components/agent-queue.tsx), dropped on the message box or sent with its arrow
+  // (AnhTuan's Loom, 2026-10-30: "Fast Task Setup and Elite Queue Request"): his message here, with its files, as if he
+  // typed it, so mid-answer it goes next. Read from the server by id, so only an item still in his queue goes. Sent, it
+  // leaves the queue; refused (a video cannot join a reply), it goes to the top, which the queue sends once they are free.
+  const sendQueued = useCallback(
+    async ({ agent, id }: QueuedRef) => {
+      if (!session) return setBanner((b) => b || CONNECTING)
+      const items: QueueItem[] = await fetch(`/api/agents/queue?agent=${encodeURIComponent(agent)}`)
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .then((j) => j.items)
+        .catch(() => [])
+      const item = items.find((x) => x.id === id)
+      if (!item) {
+        setBanner('That one has left the queue already.')
+        return toRow({ type: 'hgm-queue', agent, items })
+      }
+      const sent = await send(item.text, item.files.map((f) => f.id))
+      const r = await sendJson('/api/agents/queue', sent ? 'DELETE' : 'PUT', sent ? { agent, id } : { agent, ids: [id] }).catch(() => null)
+      const left = await r?.json().catch(() => null)
+      if (left?.items) toRow({ type: 'hgm-queue', agent, items: left.items }) // the Queue box shows what is left
+    },
+    [session, send],
+  )
+  useEffect(() => {
+    queueSend.current = sendQueued
+  })
 
   const startListening = useCallback(() => {
     if (!voiceOk || status === 'listening') return
@@ -784,9 +816,23 @@ export default function Page() {
         )}
       </div>
 
-      {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge. */}
+      {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge.
+          A queue item dragged here from the AI page's Queue box is sent at once (sendQueued). */}
       <form
         className="mx-auto w-full max-w-180 px-4 pt-4 pb-6 md:px-8 md:pb-24"
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(QUEUE_DRAG)) return
+          e.preventDefault()
+          setDropping(true)
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDropping(false)}
+        onDrop={(e) => {
+          const data = e.dataTransfer.getData(QUEUE_DRAG)
+          if (!data) return
+          e.preventDefault()
+          setDropping(false)
+          sendQueued(JSON.parse(data))
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           if (!draft.trim() && !tray.length) return
