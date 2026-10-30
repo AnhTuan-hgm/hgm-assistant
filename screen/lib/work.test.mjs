@@ -131,6 +131,16 @@ test('an agent takes nothing new while a card of theirs waits for his Run or Sen
   assert.deepEqual(asked, ['luke', 'emma'])
 })
 
+test("Emma's item keeps its key when she rewords it, so once tried it is not taken again", async () => {
+  const { emmaKey } = await import('./agents.mjs')
+  const one = { ...inbox[1], when: '2026-10-30T18:15:22.885967Z', what: 'Guest Relations cannot sign in to the portal.' }
+  const again = { ...inbox[1], when: '2026-10-30T18:15:22Z', what: 'FLOHOM guest relations still locked out of sign-in.' }
+  assert.equal(emmaKey(one), 'emma:spaces/B:2026-10-30T18:15:22')
+  assert.equal(emmaKey(again), emmaKey(one))
+  const now = Date.parse('2026-10-30T19:00:00Z')
+  assert.equal(pickWork('emma', { inbox: [again], tried: { [emmaKey(one)]: new Date(now - 3600_000).toISOString() }, now }), null)
+})
+
 test('the line he dragged to the top is taken first', () => {
   const now = Date.parse('2026-10-28T15:00:00Z')
   assert.equal(pickWork('luke', { tasks, order: ['asana:4', 'asana:2'], now }).key, 'asana:4')

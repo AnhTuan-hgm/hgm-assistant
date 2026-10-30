@@ -327,8 +327,12 @@ export const taskAsk = (t) =>
 /** What a meeting room's Go round sends (lib/rooms.mjs): everyone in it gives one line, the chair first, then it stops. */
 export const GO_ROUND = 'Go round: one line each, then stop.'
 
-/** One of Emma's items wherever it shows (her to-do, his, the team's work, lib/dismissed.mjs): its space and what. */
-export const emmaKey = (i) => `emma:${i.space}:${i.what.slice(0, 80)}`
+/**
+ * One of Emma's items wherever it shows (her to-do, his, the team's work, lib/dismissed.mjs): its space and its message's
+ * time to the second. She rewords `what` on every read and writes `when` with and without microseconds, so a key on
+ * `what` let the same items come back 18 times on 2026-10-30; `what` only when she gave no time.
+ */
+export const emmaKey = (i) => `emma:${i.space}:${i.when ? i.when.slice(0, 19) : i.what.slice(0, 80)}`
 
 /**
  * `list` in the order he dragged it into on the AI page (lib/order.mjs `keys`): the lines he placed first, top first, then
