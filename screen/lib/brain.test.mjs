@@ -820,6 +820,8 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(FIX_DENIED.includes('Bash(*:2222*)') && FIX_DENIED.includes('Bash(*-p 2222*)'))
   const prompt = args[args.indexOf('--append-system-prompt') + 1]
   assert.ok(prompt.includes('scripts/check-server.mjs') && prompt.includes('.pr-shots'))
+  // and drops its worktree's node_modules when it ends, with the script its Bash(node *) may run
+  assert.match(prompt, /node ".*\/screen\/scripts\/drop-node-modules\.mjs" <worktree>/)
 })
 
 test('claudeEnv(): every claude gets a browser of its own, signed in once he has run browser-login', async (t) => {

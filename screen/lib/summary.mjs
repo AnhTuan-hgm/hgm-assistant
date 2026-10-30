@@ -9,6 +9,7 @@ import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { doneLines } from './dismissed.mjs'
 import { recentReports } from './reports.mjs'
+import { TIDY_ASK } from './worktrees.mjs'
 
 /**
  * His work summary under My to-do (AnhTuan's Loom, 2026-10-28: "under my to-do ... a type of summary ... what we have
@@ -22,7 +23,7 @@ const file = () => process.env.SUMMARY_FILE ?? path.join(os.homedir(), '.hgm-scr
 const GAP_MS = 5 * 60_000
 const DAY_MS = 24 * 3600_000
 const MAX_LINES = 200
-const NOISE = new Set(['Her check of client and team Chat', 'Her ideas for the portal']) // lists, not work done
+const NOISE = new Set(['Her check of client and team Chat', 'Her ideas for the portal', TIDY_ASK]) // lists, not work done
 const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const flat = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 

@@ -247,6 +247,17 @@ run is skipped, not queued, while a Daily turn is in progress. `LOOP=off` in the
 turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
+Working copies stop filling the disk (`screen/lib/worktrees.mjs`, AnhTuan's Loom
+2026-10-30): a /fix job deletes its worktree's node_modules when it ends
+(`screen/scripts/drop-node-modules.mjs`, told in `fixArgs`; `npm ci` again for
+another change), and once a Toronto day, when no /fix job is running, the loop runs
+`git worktree remove` on each linked worktree under the HiddenGem and AI sites
+folders whose PR is merged or closed, with nothing uncommitted (Finder's
+`.DS_Store` aside) and every commit in the PR on GitHub. A LIVE checkout is never
+touched: a main checkout is never a candidate, nor a folder named LIVE. What went and
+what stayed, with why, is Leo's report to Sophia. The hub's own
+`.claude/worktrees` are not covered.
+
 The team also works its own to-do unasked, around the clock (`screen/lib/work.mjs`,
 2026-10-28): every 5 minutes 09:00 to 17:00 on weekdays and every 15 minutes otherwise
 (the daily loop keeps its daytime schedule), an idle developer (Lucas, Leo, Luke or Mike) takes the next

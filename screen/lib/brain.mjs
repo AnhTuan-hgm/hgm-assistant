@@ -175,6 +175,13 @@ const FIX_CHECK = [
   '- Commit .pr-shots/ on its own and push; note that commit\'s sha; then `git rm -r .pr-shots`, commit and push again, so the shots never reach main.',
   '- Open the PR with `gh pr create --title … --body …` (not --fill): what changed, then each shot as ![<page>, desktop](https://github.com/<owner>/<repo>/blob/<sha>/.pr-shots/<file>?raw=true).',
 ].join('\n')
+// Working copies stop filling the disk (AnhTuan's Loom, 2026-10-30): a job's worktree loses its node_modules when the job
+// ends, and the loop removes the worktree once its PR is done (lib/worktrees.mjs). Here for the same reason as FIX_CHECK.
+const FIX_TIDY = [
+  'Last, once the PR is open, if you worked in a worktree: stop any server you started there, then delete its node_modules with',
+  `\`node "${path.join(HUB_ROOT, 'screen/scripts/drop-node-modules.mjs')}" <worktree>\` (it refuses a LIVE checkout).`,
+  'Back in that worktree for another change to its PR, run `npm ci` there first.',
+].join(' ')
 export function fixArgs() {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
@@ -184,7 +191,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
-    '--append-system-prompt', `${FIX_CHECK}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
@@ -779,6 +786,9 @@ export function busyChat(agent) {
   for (const brain of g.__hgmBrains.values()) if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent)) return brain.chat
   return null
 }
+
+/** A code change job running in any chat (runFix); the daily tidy of worktrees waits for it (lib/loop.mjs). */
+export const fixRunning = () => [...g.__hgmBrains.values()].some((b) => b.fixBy)
 
 export function getBrain(id) {
   return g.__hgmBrains.get(id) ?? null
