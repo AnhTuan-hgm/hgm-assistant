@@ -40,7 +40,11 @@ Read everything. Write only drafts:
   In the screen, his tap on a Push live card merges that one PR, in any repo
   (`screen/app/api/push-live`, `screen/lib/push.mjs`, 2026-10-28): the card
   checks it on GitHub first and refuses one that touches a booking or money
-  flow, which goes to Leshan. That check is for client websites: hgm-doc
+  flow, which goes to Leshan. The Review list on the AI page does the same
+  for one listed PR: every open PR in the hub and the hgmwebteam repos,
+  oldest first, read with gh on the server, each with its developer's face,
+  age, a line from its body, its screenshots and a Conflict flag; his tap on
+  a row's Push live runs that same check (`screen/lib/review.mjs`, 2026-10-30). That check is for client websites: hgm-doc
   (hgmportal.com) skips it, as the portal has no booking or money flow
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
   rules text only names those words. The hub's own PR is pulled into the live
