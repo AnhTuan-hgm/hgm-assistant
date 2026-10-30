@@ -14,7 +14,7 @@ process.env.WORK_FILE = path.join(dir, 'work.json')
 process.env.ORDER_FILE = path.join(dir, 'order.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
-const { addToQueue, orderQueue, queueOf, removeFromQueue, takeQueue } = await import('./queue.mjs')
+const { addToQueue, orderQueue, queueHolds, queueOf, removeFromQueue, takeQueue } = await import('./queue.mjs')
 const { pauseTeam } = await import('./pause.mjs')
 const { saveChat } = await import('./chats.mjs')
 const { startWork } = await import('./work.mjs')
@@ -45,7 +45,11 @@ test('the agent takes the top item only when idle, one at a time, as a scheduled
   const asked = []
   const brain = { busy: false, ask: (text, opts) => asked.push({ text, ...opts }) }
   const [top, next] = queueOf('leo')
-  assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set(['leo']) }), [], 'busy in some chat: waits')
+  assert.deepEqual(queueHolds({ busy: new Set() }), { leo: 'The loop has not run since the server started.' })
+  const busy = ['leo waits: Leo is busy in another chat.']
+  assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set(['leo']) }), busy, 'busy in some chat: waits, says why')
+  assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set(['leo']) }), [], 'the same reason is logged once')
+  assert.deepEqual(queueHolds({ busy: new Set(['leo']) }), { leo: 'Leo is busy in another chat.' }, 'the line under his top item')
   assert.deepEqual(takeQueue({ brainFor: () => ({ busy: true, ask: () => assert.fail() }), busy: new Set() }), [], 'its chat mid-turn')
   assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), ['leo: queue item started'])
   assert.deepEqual(asked, [{ text: top.text, media: [file], scheduled: true }])
@@ -58,12 +62,13 @@ test('a refused turn stays queued; nothing starts while paused or while a card o
   assert.equal(queueOf('leo').length, 1)
   const brain = { busy: false, ask: () => assert.fail('should wait') }
   pauseTeam()
+  assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), ['leo waits: The team is paused.'])
   assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), [])
   pauseTeam(0)
   const now = new Date().toISOString()
   const card = { role: 'assistant', text: 'x', proposal: { id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x' } }
-  saveChat({ id: '77777777-7777-4777-8777-777777777777', agent: 'leo', title: 'x', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [card] })
-  assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), [])
+  saveChat({ id: '77777777-7777-4777-8777-777777777777', agent: 'leo', title: 'SOP sidebar', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [card] })
+  assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), [`leo waits: A card of Leo's waits for your Run in "SOP sidebar".`])
   assert.equal(queueOf('leo').length, 1)
 })
 

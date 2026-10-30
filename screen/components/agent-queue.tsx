@@ -12,9 +12,9 @@ const ITEM_DRAG = 'application/x-hgm-queue' // its own type, so the chat and the
  * His queue under an agent's chat on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"): a message,
  * Loom link or file dropped in while they are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server
  * sends the top one as a turn in this chat once they are free (lib/queue.mjs). `count` is the agent's queue length from
- * the 15 s status read, so a taken item drops off here too.
+ * the 15 s status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
  */
-export function AgentQueue({ agent, name, chat, count }: { agent: string; name: string; chat: string; count: number }) {
+export function AgentQueue({ agent, name, chat, count, why }: { agent: string; name: string; chat: string; count: number; why: string }) {
   const [items, setItems] = useState<QueueItem[]>([])
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -147,6 +147,7 @@ export function AgentQueue({ agent, name, chat, count }: { agent: string; name: 
                     ))}
                   </span>
                 )}
+                {i === 0 && why && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
               </span>
               <button
                 type="button"
