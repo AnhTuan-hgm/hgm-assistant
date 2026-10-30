@@ -323,14 +323,17 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
   assert.equal(after('--disallowedTools'), 'Read(**/.env*)', 'no .env file may be read: the hub keeps the Asana token in one')
 })
 
-// The only connector writes the brain may make: calendar adds AnhTuan asks for (2026-10-07) and what the daily loop
-// skills do to his own tasks and Work: blocks (2026-10-16). Never Gmail, Chat, Drive or Supabase.
+// The only connector writes the brain may make: calendar adds AnhTuan asks for (2026-10-07), what the daily loop
+// skills do to his own tasks and Work: blocks (2026-10-16) and images he asks for, which spend credits (2026-10-30).
+// Never Gmail, Chat, Drive or Supabase.
 const BRAIN_WRITES = [
   'mcp__claude_ai_Google_Calendar__create_event',
   'mcp__claude_ai_Google_Calendar__update_event',
   'mcp__claude_ai_Google_Calendar__delete_event',
   'mcp__claude_ai_Asana__create_tasks',
   'mcp__claude_ai_Asana__update_tasks',
+  'mcp__claude_ai_Higgsfield__generate_image',
+  'mcp__claude_ai_Higgsfield__generate_image_batch',
 ]
 
 test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file tool and no whole-server MCP grant', async () => {
@@ -340,7 +343,7 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   for (const tool of tools) {
     assert.doesNotMatch(tool, /^(Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task)$/i, tool)
     assert.doesNotMatch(tool, /^(Read|Grep|Glob)$/i, `${tool}: a bare file tool pre-approves every path`)
-    if (!BRAIN_WRITES.includes(tool)) assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest/i, tool)
+    if (!BRAIN_WRITES.includes(tool)) assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest|generate/i, tool)
     if (tool.startsWith('mcp__')) assert.equal(tool.split('__').filter(Boolean).length, 3, `${tool} must name one tool, not a whole server`)
   }
 })
