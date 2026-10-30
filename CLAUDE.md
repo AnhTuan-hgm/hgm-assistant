@@ -155,7 +155,8 @@ Office file gets a text twin), all listed in
 since each costs about 1.5 credits (2026-10-30). A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr create, npm; never
-merge or push to main), streamed into the chat (`screen/app/api/fix-run`). A visual change is checked
+merge or push to main), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
+still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
