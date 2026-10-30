@@ -209,8 +209,7 @@ it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
 Sophia Sarah, Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia
 Lily; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
-Each face is a 256px webp in `screen/public/agents/<id>.webp`; Luke's and Mike's are
-initial placeholders until 3D ones like the others' replace them. Mike's id was
+Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, 2026-10-28):
