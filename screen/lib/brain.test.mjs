@@ -935,6 +935,39 @@ test('a line sent while a /fix job works reaches the job, and the job ends when 
   assert.equal(brain.busy, false)
 })
 
+test("the chat's own agent answers under no one's name while a finished /fix job is still exiting", async (t) => {
+  // The job lingers 500 ms after its stdin closes; the chat's brain answers "hello", as Lucas did after a hub job (2026-10-30).
+  const bin = path.join(dir, 'fake-fix-linger')
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const say = (t) => {
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+  out({ type: 'result', subtype: 'success', result: t, session_id: 'fake-session' })
+}
+const job = process.argv.includes('acceptEdits')
+process.stdin.setEncoding('utf8').on('data', () => say(job ? 'PR #9 open' : 'hello'))
+process.stdin.on('end', () => setTimeout(() => process.exit(0), 500))
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const chat = freshChat({ agent: 'lucas' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const jobDone = until(brain, 'turn_end')
+  brain.runFix({ id: 'f1', kind: 'fix', repo: 'hgm-assistant', ask: 'x' })
+  await jobDone
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Olivia:** PR #9 open', "the job is Olivia's")
+  assert.equal(brain.fixBy, 'Olivia', 'the job process has not exited yet')
+  events.length = 0
+  const replied = until(brain, 'turn_end')
+  brain.ask('thanks')
+  await replied
+  assert.equal(brain.fixBy, 'Olivia', 'still exiting while Lucas answered')
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'hello')
+  assert.ok(!(chat.notes ?? []).some((n) => n.includes('code change job finished')), 'his own reply is not the job finishing')
+})
+
 test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', async () => {
   const { fixArgs, FIX_TOOLS, FIX_DENIED } = await load(ok)
   const { fixPrompt } = await load(ok)
