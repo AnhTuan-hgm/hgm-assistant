@@ -10,7 +10,7 @@ import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
-import { extractProposal, takeNeeds, visibleText } from './proposal.mjs'
+import { extractProposal, fixTitle, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
@@ -533,9 +533,10 @@ export class Brain {
       }
       // A fix job or work turn that ends: its reply shows as one Done line with the rest folded (app/page.tsx).
       const job = this.run && (!more || ev.type === 'error') ? (ev.type === 'error' ? 'stopped' : 'done') : ''
+      const title = job ? (this.run.title ?? '') : ''
       if (job) {
         this.run = null
-        ev = { ...ev, job }
+        ev = { ...ev, job, ...(title && { title }) }
       }
       // A listening /fix job with nothing more to take in is done: its stdin closes and it exits (#runJob).
       if (!more && this.jobIn) {
@@ -560,7 +561,7 @@ export class Brain {
       // A message he sent that could not join this reply goes once all of that is done, one per turn (ask).
       if (!more && !handoff && !next && !held) later = this.later.shift() ?? null
       this.busy = more || Boolean(handoff || next || held || later)
-      saveError = this.#save(job)
+      saveError = this.#save(job, title)
       if (more) {
         this.#newTurn()
         this.dirty = Boolean(this.chat)
@@ -635,13 +636,13 @@ export class Brain {
 
   /**
    * Store the finished turn on the server, so it lands even if the tab closed mid-reply. Returns the error, if any. `job`:
-   * how the fix job or work turn it ends went, 'done' or 'stopped'.
+   * how the fix job or work turn it ends went, 'done' or 'stopped'; `title`: a fix job's, kept for its Done line.
    */
-  #save(job = '') {
+  #save(job = '', title = '') {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
       // `at`: when the reply landed, shown beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply")
-      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.steps && { steps: this.steps }), ...(job && { job }) })
+      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.steps && { steps: this.steps }), ...(job && { job }), ...(title && { title }) })
     }
     this.reply = ''
     this.steps = 0
@@ -787,7 +788,9 @@ export class Brain {
     this.dirty = true
     this.fixBy = devFor(proposal.repo)
     this.fix = proposal
-    this.run = { since: proposal.ran, usual: proposal.usual ?? null } // its card's estimate (lib/estimate.mjs)
+    // its card's estimate (lib/estimate.mjs), and its title as his to-do names it, over its bar and on its Done line
+    // (AnhTuan's Loom, 2026-10-30: the bar said only "58%" and "About 51 min")
+    this.run = { since: proposal.ran, usual: proposal.usual ?? null, title: fixTitle(proposal.ask) }
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
     const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })

@@ -587,12 +587,14 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.equal(chat.claudeSessionId, 'chat-session')
   // the job speaks under its developer's name (VSL is Mike's), so it does not read as the chat's own agent
   assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
-  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom', job: 'done' })
+  // its title, as his to-do names it, stays on its Done line
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom', job: 'done', title: 'drop the zoom' })
   assert.equal(brain.busy, false)
   assert.ok(proposal.done >= proposal.ran, 'its last turn stamps when the job ended (lib/estimate.mjs)')
   // the page opens a bubble for the job, a progress bar from his Run, which ends as one Done line (app/page.tsx Job)
-  assert.deepEqual(events[0], { type: 'job_start', run: { since: proposal.ran, usual: null } })
+  assert.deepEqual(events[0], { type: 'job_start', run: { since: proposal.ran, usual: null, title: 'drop the zoom' } })
   assert.equal(events.findLast((e) => e.type === 'turn_end').job, 'done')
+  assert.equal(events.findLast((e) => e.type === 'turn_end').title, 'drop the zoom')
   assert.equal(brain.run, null)
   // the chat's agent hears of his Run and the job's result with its next turn
   assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Mike is making it\.$/)
