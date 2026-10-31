@@ -35,9 +35,10 @@ const CHIP = 'flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-
  * My to-do down the AI page's left side (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29): the lines of
  * /todo (lib/todo.mjs) in Sophia's order, each with its agent's face, staying put while he opens one agent after
  * another. A chip per agent shows only theirs; what he ticked done is folded at the bottom. A line opens its agent with
- * the chat it came from, or asks Emma about hers (`onOpen`); `current` is the chat open on the right.
+ * the chat it came from, or asks Emma about hers (`onOpen`); `current` is the chat open on the right. `width`: what he
+ * dragged it to with an agent or room open (agent-orbit.tsx), else its own.
  */
-export function TodoColumn({ current, onOpen, onPutAway }: { current: string; onOpen: (i: Item) => void; onPutAway: () => void }) {
+export function TodoColumn({ current, width, onOpen, onPutAway }: { current: string; width: number | null; onOpen: (i: Item) => void; onPutAway: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null)
   const [done, setDone] = useState<Done[]>([])
   const [order, setOrder] = useState<{ groups: { keys: string[] }[]; working: boolean } | null>(null)
@@ -78,7 +79,7 @@ export function TodoColumn({ current, onOpen, onPutAway }: { current: string; on
   const doneShown = who === 'all' ? done : done.filter((d) => d.agent === who)
   const whoName = AGENTS.find((a) => a.id === who)?.name
   return (
-    <aside aria-label="My to-do" className="flex min-h-0 w-72 shrink-0 flex-col border-r border-secondary xl:w-80">
+    <aside aria-label="My to-do" style={width ? { width } : undefined} className="flex min-h-0 w-72 shrink-0 flex-col border-r border-secondary xl:w-80">
       <div className="flex items-center gap-2 px-4 pt-4 pb-2">
         <CheckDone01 aria-hidden="true" className="size-5 text-fg-quaternary" />
         <h2 className="text-md font-semibold text-primary">My to-do</h2>
