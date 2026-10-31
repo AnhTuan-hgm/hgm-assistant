@@ -249,8 +249,8 @@ has not opened, blue at work. On a wide screen My to-do sits in a column at its 
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
 it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
-Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda,
-Noah Brian; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
+Lucas Chris, Leo Brian, Luke Will, Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda,
+Noah Liam; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
 Sophia speaks in "Alex", AnhTuan's own voice profile in the Voicebox app on this Mac
 (Qwen3-TTS 1.7B, English, 2026-10-30; `voiceboxFor`): `/api/tts` asks the app's local
 server (`127.0.0.1:17493`, `POST /generate/stream`, profile found by name) and falls back

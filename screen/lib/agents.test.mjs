@@ -92,7 +92,8 @@ test('voiceFor: each agent has a voice of their own, a chat with no agent has no
   assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah')
   assert.equal(voiceboxFor('olivia'), null)
   assert.equal(voiceFor('ava'), 'XrExE9yKIg1WjnnlVkGX', 'Matilda')
-  assert.equal(voiceFor('noah'), 'nPczCjzI2devNBz1zQrb', 'Brian')
+  assert.equal(voiceFor('noah'), 'TX3LPaxmHKxFdv7VOQHJ', 'Liam')
+  assert.equal(voiceFor('leo'), 'nPczCjzI2devNBz1zQrb', 'Brian')
   assert.equal(voiceFor('nobody'), null)
 })
 

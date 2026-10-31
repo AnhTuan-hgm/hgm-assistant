@@ -155,7 +155,7 @@ export const AGENTS = [
     id: 'leo',
     name: 'Leo',
     role: 'Lead · HiddenGem code',
-    voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
+    voice: 'nPczCjzI2devNBz1zQrb', // Brian: deep, resonant
     reportsTo: 'Lucas',
     about: "On Lucas's team: leads Luke and Mike, triages and reviews their work.",
     duties: [
@@ -296,7 +296,7 @@ export const AGENTS = [
     id: 'noah',
     name: 'Noah',
     role: 'Web designer',
-    voice: 'nPczCjzI2devNBz1zQrb', // Brian: deep, resonant
+    voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
     reportsTo: 'Sophia',
     about: 'Design systems and page design for the client sites and the portal.',
     // AnhTuan's Loom, 2026-10-30: "who's taking care of ... design system ... component and website design".
