@@ -12,11 +12,11 @@ export const button =
   'flex-1 cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold shadow-xs outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
 export const quiet = cx(button, 'bg-primary text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover')
 
-/** The dialog these share; components/meeting-rooms.tsx builds its New room on it too. */
-export function Frame({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+/** The dialog these share; components/meeting-rooms.tsx builds its New room on it too, agent-orbit.tsx a job's details. */
+export function Frame({ title, children, onClose, className }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
   return (
     <ModalOverlay isOpen isDismissable onOpenChange={(open) => !open && onClose()} className={overlay}>
-      <Modal className={panel}>
+      <Modal className={cx(panel, className)}>
         <Dialog className="outline-hidden">
           <Heading slot="title" className="text-lg font-semibold text-primary">
             {title}

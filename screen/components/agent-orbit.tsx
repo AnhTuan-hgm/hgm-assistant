@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentQueue } from '@/components/agent-queue'
-import { useMinutes, type Usual } from '@/components/fix-card'
+import { Frame, button, quiet } from '@/components/dialogs'
+import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Decisions, RoomHeader, RoomTiles, useRooms, type Room } from '@/components/meeting-rooms'
 import { ReviewList, useReview } from '@/components/review-list'
@@ -98,7 +99,15 @@ type Todo = {
   took?: number
   usual?: Usual
   more?: string // a report's whole text, folded under Details; its `sub` is one line
+  // for its row in the table (TaskTable): its website (lib/sites.mjs) or Asana project, who handed it ('me' for him or an
+  // agent id), and for a code change its job's plan and PR (lib/work.mjs agentJobs)
+  site?: Site
+  by?: string
+  kind?: 'fix' | 'emma'
+  plan?: string[]
+  pr?: string
 }
+type Site = { name: string; domain: string }
 
 /**
  * The one line a team report shows (AnhTuan's Loom, 2026-10-30: the reports give him too much): its first line without
@@ -128,6 +137,10 @@ type Jobs = {
     ran?: string
     took?: number
     usual?: Usual
+    by: string
+    site?: Site
+    plan?: string[]
+    pr?: string
   }[]
   worked: Record<string, string>
   workChat: string
@@ -147,26 +160,120 @@ function Pill({ state }: { state: State }) {
   if (!state) return null
   const p = PILL[state]
   return (
-    <span className={cx('flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-semibold ring-1 ring-inset', p.className)}>
+    <span className={cx('flex w-fit shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset', p.className)}>
       {p.dot ? <span aria-hidden="true" className={cx('size-1.5 rounded-full', p.dot)} /> : <Check aria-hidden="true" className="size-3" />}
       {p.label}
     </span>
   )
 }
-/**
- * A code change's time on its line (AnhTuan, 2026-10-30: how long someone will work on it): while its job runs, the
- * minutes since his Run, the same number as its bar in the chat (useMinutes), against how long their jobs usually take
- * (lib/estimate.mjs) and "N min over" past the top of that; then what it took.
- */
-function JobTime({ t, state, className }: { t: Todo; state: State; className: string }) {
-  const so = useMinutes(t.ran ?? '')
-  if (t.took) return <span className={cx(className, 'text-tertiary')}>Took {t.took} min</span>
-  if (state !== 'working' || !t.ran) return null
-  const over = minutesOver(so, t.usual)
+/** A website as Untitled UI's tables show a company: its icon, name and domain (lib/sites.mjs); an Asana project has no domain. */
+function SiteCell({ site }: { site?: Site }) {
+  const [broken, setBroken] = useState(false)
+  if (!site?.name) return <span className="text-sm text-quaternary">—</span>
   return (
-    <span className={cx(className, over ? 'text-warning-primary' : 'text-tertiary')}>
-      {so} min{t.usual && ` · ${over ? `${over} min over, ` : ''}usually ${usualRange(t.usual)}`}
+    <span className="flex min-w-0 items-center gap-3">
+      {site.domain && !broken ? (
+        <img
+          src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(site.domain)}&sz=64`}
+          alt=""
+          onError={() => setBroken(true)}
+          className="size-8 shrink-0 rounded-full bg-white object-contain p-1.5 ring-1 ring-secondary"
+        />
+      ) : (
+        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tertiary text-xs font-semibold text-secondary">
+          {site.name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium text-primary">{site.name}</span>
+        {site.domain && <span className="block truncate text-sm text-tertiary">{site.domain}</span>}
+      </span>
     </span>
+  )
+}
+
+/**
+ * A code change's progress in its row (AnhTuan, 2026-10-30: how long someone will work on it): while its job runs, the
+ * same bar as in the chat, by the minutes since his Run (useMinutes); once it ended, a full bar with what it took.
+ */
+function JobProgress({ t, state }: { t: Todo; state: State }) {
+  if (t.took)
+    return (
+      <div className="w-36 py-1">
+        <div className="h-2 rounded-md bg-fg-brand-primary" />
+        <p className="mt-1.5 text-xs font-medium text-tertiary">Took {t.took} min</p>
+      </div>
+    )
+  if (state === 'working' && t.ran) return <Progress run={{ since: t.ran, usual: t.usual }} className="w-36" />
+  if (t.kind === 'fix' && !t.ran) return <span className="text-xs text-tertiary">Waits for your Run</span>
+  return <span className="text-sm text-quaternary @max-[40rem]:hidden">—</span>
+}
+
+/**
+ * A row's details (AnhTuan's Loom, 2026-10-31): a double-click or Enter on it opens them. For a code change, the numbered
+ * plan its job opened with (lib/sites.mjs planOf), where it stands, its PR, and the minutes it took against how long that
+ * developer's jobs usually take (lib/estimate.mjs).
+ */
+function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: State; by: ReactNode; name: string; onAsk: () => void; onClose: () => void }) {
+  const so = useMinutes(t.ran ?? '')
+  const running = state === 'working' && Boolean(t.ran)
+  const minutes = t.took ?? (running ? so : 0)
+  const over = minutesOver(minutes, t.usual)
+  const where =
+    state === 'done'
+      ? 'Done.'
+      : running
+        ? 'Working on it now.'
+        : t.took
+          ? t.pr
+            ? 'Its job finished; the PR waits for your Push live.'
+            : 'Its job finished.'
+          : t.kind === 'fix'
+            ? 'Not started: it waits for your Run on its card.'
+            : 'Not started.'
+  return (
+    <Frame title={t.title} onClose={onClose} className="max-w-140">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-tertiary">
+        <Pill state={state} />
+        {t.site?.name && <span>{[t.site.name, t.site.domain].filter(Boolean).join(' · ')}</span>}
+        {by}
+      </div>
+      {t.sub && <p className="mt-3 max-h-32 overflow-y-auto text-sm whitespace-pre-wrap text-secondary">{t.sub}</p>}
+      <h3 className="mt-5 text-sm font-semibold text-primary">Plan</h3>
+      {t.plan?.length ? (
+        <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-sm text-secondary marker:text-tertiary">
+          {t.plan.map((step, i) => (
+            <li key={i}>{step}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-1 text-sm text-tertiary">
+          {t.kind !== 'fix' ? 'No code change job on this line.' : t.ran ? 'Its job has not written a plan.' : 'Its job writes one when you tap Run.'}
+        </p>
+      )}
+      <h3 className="mt-5 text-sm font-semibold text-primary">Progress</h3>
+      <p className="mt-1 text-sm text-secondary">{where}</p>
+      {running && <Progress run={{ since: t.ran ?? '', usual: t.usual }} className="w-full" />}
+      {minutes > 0 && (
+        <p className={cx('mt-1 text-sm tabular-nums', over ? 'text-warning-primary' : 'text-tertiary')}>
+          {t.took ? `Took ${t.took} min` : `${so} min so far`}
+          {t.usual ? `, usually ${usualRange(t.usual)}${over ? `: ${over} min over` : ''}` : ', no usual time yet (fewer than 3 past jobs)'}
+        </p>
+      )}
+      {t.pr && (
+        <a href={t.pr} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-brand-secondary underline underline-offset-2">
+          PR #{t.pr.split('/').pop()} on GitHub
+        </a>
+      )}
+      <div className="mt-6 flex gap-3">
+        <button type="button" onClick={onClose} className={quiet}>
+          Close
+        </button>
+        <button type="button" onClick={onAsk} className={cx(button, 'bg-brand-solid text-white hover:bg-brand-solid_hover')}>
+          {t.open ? 'Open its chat' : `Ask ${name}`}
+        </button>
+      </div>
+    </Frame>
   )
 }
 
@@ -266,6 +373,8 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           gid: t.gid,
           title: t.name,
           sub: worked ? `${sub} · ${name} worked on it ${ago(worked)}` : sub,
+          site: t.projects[0] ? { name: t.projects[0], domain: '' } : undefined,
+          by: 'me',
           late,
           status: jobs?.status[`asana:${t.gid}`],
           ask:
@@ -277,16 +386,22 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
         }
       }).concat(ideas?.items ?? []),
       // its status says what "Waiting for your Run" and "Started" said (AnhTuan's Loom, 2026-10-28)
+      // who handed it shows as a face in its row, so its line is the ask alone
       handed: (jobs?.handed ?? []).map((j) => ({
         key: j.key,
         title: j.title,
-        sub: `${j.from}: ${j.sub}`,
+        sub: j.sub,
         ask: j.ask ?? '',
         at: j.at,
         status: j.status,
         ran: j.ran,
         took: j.took,
         usual: j.usual,
+        kind: j.kind,
+        by: j.by,
+        site: j.site,
+        plan: j.plan,
+        pr: j.pr,
         ...(j.chat && { open: j.chat, mine: j.from === name }),
       })),
       reports: reports.map((r) => {
@@ -324,6 +439,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
           late: i.owner === 'AnhTuan',
           ask: emmaAsk(i),
           status: jobs?.status[emmaKey(i)],
+          by: 'emma',
         })),
         ...(team.people as Waiting[])
           .filter((p) => p.waiting.length && !listed.has(p.space))
@@ -331,6 +447,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
             key: `team:${p.space}`,
             title: p.name,
             sub: p.waiting.at(-1)?.text ?? '',
+            by: 'emma',
             ask: `Read my Google Chat direct message with ${p.name} (${p.space}). What do they need from me, and what should I do? If a reply would help, draft it for me to send.`,
           })),
       ],
@@ -352,6 +469,7 @@ async function ideasOf(fresh: boolean): Promise<TodoList> {
       key: `idea:${i.title}`,
       title: i.title,
       sub: i.why,
+      by: 'olivia',
       ask: `Tell me more about your portal idea "${i.title}" (${i.why}): how would it work for clients, what would it take, and who would build it?`,
     })),
   }
@@ -630,8 +748,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       setTodo((cur) => (cur ? { ...cur, error: (err as Error).message } : cur))
     }
   }
-  const tools = (t: Todo) => (
-    <span className="absolute top-1.5 right-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+  const tools = (t: Todo, place = 'absolute top-1.5 right-1') => (
+    <span className={cx(place, 'flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100')}>
       <button
         type="button"
         onClick={() => putAway(t, true)}
@@ -682,20 +800,68 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   }
   /** Where one of their chats stands (lib/agent-status.mjs), for its History line and Sophia's report from it. */
   const chatState = (agent: string, chat: string): State => status?.[agent]?.chats?.[chat] ?? ''
-  /**
-   * One line of the open agent's lists, with its status (AnhTuan's Loom, 2026-10-28: "so hard for me to understand what's
-   * going on for each person"); numbered and movable in a `section` he orders, dimmed once done.
-   */
-  const line = (t: Todo, n: number, { section, state = t.status ?? '', hint }: { section?: Section; state?: State; hint: string }) => {
+  /** One team report under Sophia, with where its chat stands (AnhTuan's Loom, 2026-10-28), dimmed once done. */
+  const line = (t: Todo, { state, hint }: { state: State; hint: string }) => {
     if (!open) return null
-    const rank = RANK[state]
-    const movable = Boolean(section) && state !== 'done'
     return (
-      <li
+      <li key={t.key} className={cx('group relative rounded-lg', state === 'done' && 'opacity-60')}>
+        <button
+          type="button"
+          onClick={() => ask(open, t)}
+          title={hint}
+          className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
+        >
+          <span className="flex items-center gap-2 text-sm font-medium text-primary">
+            <span className="min-w-0 truncate">{t.title}</span>
+            <Pill state={state} />
+          </span>
+          <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+        </button>
+        {t.more && (
+          <details className="px-2 pb-1 text-xs text-tertiary">
+            <summary className="cursor-pointer rounded font-semibold outline-focus-ring select-none hover:text-secondary focus-visible:outline-2">Details</summary>
+            <p className="mt-1 border-l-2 border-secondary pl-3 whitespace-pre-wrap">{t.more}</p>
+          </details>
+        )}
+        {tools(t)}
+      </li>
+    )
+  }
+
+  /** Who handed a row: his photo for 'me', an agent's face, with their name for the screen reader and the pointer. */
+  const handedBy = (by?: string, withName = false) => {
+    const a = by && by !== 'me' ? byId[by] : null
+    if (by !== 'me' && !a) return null
+    const name = a ? a.name : (me?.name ?? 'AnhTuan')
+    return (
+      <span title={`Handed by ${name}`} className="flex items-center gap-1.5">
+        {a ? <Mark agent={a} className="size-7 shrink-0" /> : <Face src={me?.avatar ?? null} name={name} className="size-7 shrink-0 text-xs" />}
+        <span className={withName ? 'text-sm text-tertiary' : 'sr-only'}>{withName ? `Handed by ${name}` : name}</span>
+      </span>
+    )
+  }
+  // A row's details (JobDialog); a click waits a moment, so the first click of a double-click does not ask too.
+  const [detail, setDetail] = useState<Todo | null>(null)
+  const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [allDone, setAllDone] = useState<Record<string, boolean>>({}) // a section whose done rows are all unfolded
+  /**
+   * One row of the open agent's table, with its status (AnhTuan's Loom, 2026-10-28: "so hard for me to understand what's
+   * going on for each person"); numbered and movable in its section, dimmed once done, every other one filled.
+   */
+  const row = (t: Todo, n: number, i: number, section: Section) => {
+    if (!open) return null
+    const state = t.status ?? ''
+    const rank = RANK[state]
+    const movable = state !== 'done'
+    const hint = section === 'handed' ? (t.open ? 'Click to open the chat it is in' : `Click to ask ${open.name} to work it`) : `Click to ask ${open.name} about this`
+    // Too narrow for columns (the panel is about 300px beside a chat at 1440), a row stacks: website, status and face,
+    // then the task, then its progress
+    const cell = 'px-3 py-3 align-middle @max-[40rem]:p-0'
+    return (
+      <tr
         key={t.key}
         draggable={movable}
         onDragStart={(e) => {
-          if (!section) return
           dragging.current = { section, key: t.key, rank }
           e.dataTransfer.setData(LINE_DRAG, t.key)
           e.dataTransfer.effectAllowed = 'move'
@@ -710,7 +876,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         onDrop={(e) => {
           const d = dragging.current
           setOver('')
-          if (!d || !section) return
+          if (!d) return
           e.preventDefault()
           move(section, d.key, t.key)
         }}
@@ -718,48 +884,101 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           dragging.current = null
           setOver('')
         }}
-        className={cx('group relative rounded-lg', state === 'done' && 'opacity-60', over === t.key && 'ring-2 ring-brand ring-inset')}
-      >
-        <button
-          type="button"
-          data-line={t.key}
-          onClick={() => ask(open, t)}
-          onKeyDown={(e) => {
-            if (!section || !movable || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
-            e.preventDefault()
-            const peers = (todo?.list?.[section] ?? []).filter((x) => RANK[x.status ?? ''] === rank)
-            const to = peers[peers.findIndex((x) => x.key === t.key) + (e.key === 'ArrowUp' ? -1 : 1)]
-            if (!to) return
-            move(section, t.key, to.key)
-            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${CSS.escape(t.key)}"]`)?.focus())
-          }}
-          aria-keyshortcuts={movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-          title={movable ? `${hint}. Drag it, or Alt+arrow, to change the order.` : hint}
-          className="flex w-full cursor-pointer flex-col rounded-lg py-2 pr-16 pl-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
-        >
-          <span className="flex items-center gap-2 text-sm font-medium text-primary">
-            {section && n > 0 && <span className="w-4 shrink-0 text-right text-xs text-tertiary tabular-nums">{n}</span>}
-            {t.at && t.at > (since[open.id] ?? '') && (
-              <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">New</span>
-            )}
-            <span className="min-w-0 truncate">{t.title}</span>
-            <Pill state={state} />
-          </span>
-          <JobTime t={t} state={state} className={cx('text-xs font-medium tabular-nums', section && n > 0 && 'pl-6')} />
-          <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>
-            {t.sub}
-          </span>
-        </button>
-        {t.more && (
-          <details className="px-2 pb-1 text-xs text-tertiary">
-            <summary className="cursor-pointer rounded font-semibold outline-focus-ring select-none hover:text-secondary focus-visible:outline-2">Details</summary>
-            <p className="mt-1 border-l-2 border-secondary pl-3 whitespace-pre-wrap">{t.more}</p>
-          </details>
+        // a click asks them, as a line did; a double-click, or Enter on its task (a click with no detail), opens its details
+        onClick={(e) => {
+          clearTimeout(clickTimer.current)
+          if (e.detail === 0) return setDetail(t)
+          if (e.detail === 1) clickTimer.current = setTimeout(() => ask(open, t), 250)
+        }}
+        onDoubleClick={() => {
+          clearTimeout(clickTimer.current)
+          setDetail(t)
+        }}
+        className={cx(
+          'group cursor-pointer hover:bg-primary_hover @max-[40rem]:flex @max-[40rem]:flex-wrap @max-[40rem]:items-center @max-[40rem]:gap-x-3 @max-[40rem]:gap-y-2 @max-[40rem]:px-4 @max-[40rem]:py-3',
+          i % 2 === 1 && 'bg-white/[0.03]', // not bg-secondary: here that is the blue of a selected item (globals.css)
+          state === 'done' && 'opacity-60',
+          over === t.key && 'outline-2 -outline-offset-2 outline-brand',
         )}
-        {tools(t)}
-      </li>
+      >
+        <td className={cx(cell, 'pl-4 @max-[40rem]:order-1 @max-[40rem]:min-w-0 @max-[40rem]:flex-1')}>
+          <SiteCell site={t.site} />
+        </td>
+        <td className={cx(cell, '@max-[40rem]:order-2')}>{state ? <Pill state={state} /> : <span className="text-sm text-quaternary @max-[40rem]:hidden">—</span>}</td>
+        <td className={cx(cell, 'max-w-80 @max-[40rem]:order-4 @max-[40rem]:max-w-none @max-[40rem]:min-w-0 @max-[40rem]:basis-full')}>
+          <button
+            type="button"
+            data-line={t.key}
+            onKeyDown={(e) => {
+              if (!movable || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+              e.preventDefault()
+              const peers = (todo?.list?.[section] ?? []).filter((x) => RANK[x.status ?? ''] === rank)
+              const to = peers[peers.findIndex((x) => x.key === t.key) + (e.key === 'ArrowUp' ? -1 : 1)]
+              if (!to) return
+              move(section, t.key, to.key)
+              requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${CSS.escape(t.key)}"]`)?.focus())
+            }}
+            aria-keyshortcuts={movable ? 'Enter Alt+ArrowUp Alt+ArrowDown' : 'Enter'}
+            title={`${hint}, double-click or Enter for its details.${movable ? ' Drag it, or Alt+arrow, to change the order.' : ''}`}
+            className="flex w-full min-w-0 cursor-pointer flex-col rounded text-left outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-primary">
+              {n > 0 && <span className="shrink-0 text-xs text-tertiary tabular-nums">{n}</span>}
+              {t.at && t.at > (since[open.id] ?? '') && (
+                <span className="shrink-0 rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">New</span>
+              )}
+              <span className="min-w-0 truncate">{t.title}</span>
+            </span>
+            <span className={cx('truncate text-sm', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+          </button>
+        </td>
+        <td className={cx(cell, '@max-[40rem]:order-3')}>{handedBy(t.by)}</td>
+        <td className={cx(cell, '@max-[40rem]:order-5 @max-[40rem]:flex-1')}>
+          <JobProgress t={t} state={state} />
+        </td>
+        {/* his tick and cross; their clicks are not the row's */}
+        <td
+          className="py-3 pr-2 align-middle @max-[40rem]:order-6 @max-[40rem]:p-0"
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
+          {tools(t, 'relative')}
+        </td>
+      </tr>
     )
   }
+  /** One section's rows in RANK order, its done ones dimmed at the bottom with all but 3 folded away, as Lines does. */
+  const rows = (list: Todo[], section: Section) => {
+    const live = list.filter((x) => x.status !== 'done').sort((a, b) => RANK[a.status ?? ''] - RANK[b.status ?? ''])
+    const done = list.filter((x) => x.status === 'done')
+    const shown = [...live, ...(allDone[section] ? done : done.slice(0, 3))]
+    return (
+      <>
+        {shown.map((t, i) => row(t, i < live.length ? i + 1 : 0, i, section))}
+        {done.length > 3 && (
+          <tr className="@max-[40rem]:block">
+            <td colSpan={6} className="px-4 py-2 @max-[40rem]:block">
+              <button
+                type="button"
+                onClick={() => setAllDone((s) => ({ ...s, [section]: !s[section] }))}
+                className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
+              >
+                {allDone[section] ? 'Fold the done ones' : `${done.length - 3} more done`}
+              </button>
+            </td>
+          </tr>
+        )}
+      </>
+    )
+  }
+  /** A section's name across the table, as Untitled UI groups a table's rows. */
+  const sectionRow = (label: string, count: number) => (
+    <tr className="@max-[40rem]:block">
+      <th colSpan={6} scope="colgroup" className="border-y border-secondary px-4 py-2 text-left text-xs font-semibold text-secondary @max-[40rem]:block">
+        {label} <span className="font-normal text-tertiary">· {count}</span>
+      </th>
+    </tr>
+  )
 
   // Sophia tells him when someone finished a job in their own chat while he was not watching it, one at a time, oldest
   // first, and offers to pull them in (AnhTuan's Loom, 2026-10-28: "Lucas finished the job ... do you want to hear from
@@ -901,6 +1120,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // the chart is small, with the agent's work or the room's Decisions under it and their chat beside it
   const side = Boolean((open || room) && wide)
   const items = todo?.id === pick ? todo : null
+  // the open details follow the row as its status moves on, and close when the row goes
+  const current = detail && [...(items?.list?.handed ?? []), ...(items?.list?.items ?? [])].find((x) => x.key === detail.key)
   const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
   /** One agent on the chart: their mark, name and, when there is room, their role. */
   const dotFor = (id: string) => {
@@ -1125,24 +1346,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         {side && room && <Decisions room={room} />}
         {side && open && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
-            {!!items?.list?.handed?.length && (
-              <div>
-                <h2 className="text-sm font-semibold text-primary">
-                  Handed to {open.name} <span className="font-normal text-tertiary">· {items.list.handed.length}</span>
-                </h2>
-                <Lines
-                  rows={items.list.handed}
-                  stateOf={(t) => t.status ?? ''}
-                  row={(t, n) => line(t, n, { section: 'handed', hint: t.open ? 'Open the chat it is in' : `Ask ${open.name} to work it` })}
-                />
-              </div>
-            )}
+            {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
+                double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). */}
             {items?.list && (
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="flex-1 text-sm font-semibold text-primary">
-                    {open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do'}{' '}
-                    <span className="font-normal text-tertiary">· {items.list.items.length}</span>
+                    {open.name}&apos;s work{' '}
+                    <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
                   </h2>
                   {(open.id === 'olivia' || open.id === 'emma') && (
                     <button
@@ -1160,15 +1371,53 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                     {items.list.note}
                   </p>
                 )}
-                {items.list.items.length === 0 && !items.list.writing && (
-                  <p className="mt-2 text-sm text-tertiary">Nothing on {open.name}&apos;s list right now.</p>
-                )}
-                <Lines
-                  rows={items.list.items}
-                  stateOf={(t) => t.status ?? ''}
-                  row={(t, n) => line(t, n, { section: 'items', hint: `Ask ${open.name} about this` })}
-                />
+                <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
+                  <table className="w-full border-collapse text-left @max-[40rem]:block">
+                    <thead className="@max-[40rem]:hidden">
+                      <tr className="text-xs font-semibold text-tertiary">
+                        <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
+                        <th scope="col" className="px-3 py-3 font-semibold">Status</th>
+                        <th scope="col" className="px-3 py-3 font-semibold">Task</th>
+                        <th scope="col" className="px-3 py-3 font-semibold">Handed by</th>
+                        <th scope="col" className="px-3 py-3 font-semibold">Progress</th>
+                        <th scope="col" className="w-0 py-3 pr-2">
+                          <span className="sr-only">Done or remove</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    {!!items.list.handed?.length && (
+                      <tbody className="@max-[40rem]:block">
+                        {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
+                        {rows(items.list.handed, 'handed')}
+                      </tbody>
+                    )}
+                    <tbody className="@max-[40rem]:block">
+                      {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
+                      {items.list.items.length === 0 && !items.list.writing && (
+                        <tr className="@max-[40rem]:block">
+                          <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
+                            Nothing on {open.name}&apos;s list right now.
+                          </td>
+                        </tr>
+                      )}
+                      {rows(items.list.items, 'items')}
+                    </tbody>
+                  </table>
+                </div>
               </div>
+            )}
+            {current && (
+              <JobDialog
+                t={current}
+                state={current.status ?? ''}
+                by={handedBy(current.by, true)}
+                name={open.name}
+                onAsk={() => {
+                  setDetail(null)
+                  ask(open, current)
+                }}
+                onClose={() => setDetail(null)}
+              />
             )}
             {!!items?.list?.reports?.length && (
               <div>
@@ -1178,7 +1427,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 <Lines
                   rows={items.list.reports}
                   stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
-                  row={(t, n) => line(t, n, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
+                  row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
                 />
               </div>
             )}
