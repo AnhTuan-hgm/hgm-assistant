@@ -124,6 +124,12 @@ Read everything. Write only drafts:
 - `docs/design-playbook.md`: AnhTuan's design lessons (homepage structure,
   luxury feel, UI psychology). Ava and Noah read it before any design job; Noah
   adds each session's lessons as one fix card (2026-10-30).
+- `docs/design-system/`: the one design system every AI client site shares
+  (`README.md` + `tokens.css`): Untitled UI PRO v8 type pairs, 4px spacing,
+  radius, shadows, a brand slot for each client's colours and fonts, components,
+  homepage section order, phone rules, do and don't. Flohom and CoHost are its
+  worked examples. Noah reads it before any AI site design job; it lives only
+  here, never in a client repo (AnhTuan to Noah, 2026-10-30).
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
