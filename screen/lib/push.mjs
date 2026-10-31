@@ -12,9 +12,10 @@ import { HUB_ROOT } from './brain.mjs'
  */
 export const PR_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/
 // ponytail: words, not meaning. A file whose path names a booking or money flow, or a changed line that names payment,
-// checkout, pricing, deposits or refunds, stops the merge; a false alarm sends a safe PR to Leshan, the cheap side.
-const MONEY_PATH = /book(ing)?|availab|check-?out|payment|stripe|paypal|price|pricing|deposit|refund|invoice|coupon|discount|cart|reserv/i
-const MONEY_LINE = /\b(payments?|payment_?intent|stripe|paypal|check-?out|pric(e|es|ing)|deposits?|refunds?|invoices?|charge[sd]?|amount_total|booking_?(engine|widget|form|url)|availability)\b/i
+// checkout, pricing, deposits or refunds, stops the merge; a false alarm sends a safe PR to Leshan, the cheap side. A Run
+// step card (lib/steps.mjs) is checked against both.
+export const MONEY_PATH = /book(ing)?|availab|check-?out|payment|stripe|paypal|price|pricing|deposit|refund|invoice|coupon|discount|cart|reserv/i
+export const MONEY_LINE = /\b(payments?|payment_?intent|stripe|paypal|check-?out|pric(e|es|ing)|deposits?|refunds?|invoices?|charge[sd]?|amount_total|booking_?(engine|widget|form|url)|availability)\b/i
 const HUB = 'anhtuan-hgm/hgm-assistant'
 // ponytail: repos named as having no booking or money flow, not a list of client sites, so a client repo nobody added
 // is still checked. The hub and the portal's two remotes; any other repo gets the check. Aranya-Stays takes no real

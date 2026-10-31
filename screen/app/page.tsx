@@ -6,6 +6,7 @@ import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal, type Usual } from '@/components/fix-card'
 import { PushCard, type PushProposal } from '@/components/push-card'
+import { StepCard, type StepProposal } from '@/components/step-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
@@ -16,7 +17,7 @@ import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef, type
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
-type Proposal = ChatProposal | FixProposal | PushProposal
+type Proposal = ChatProposal | FixProposal | PushProposal | StepProposal
 /** A fix job or work turn under way (lib/brain.mjs `run`): since when, and how long such jobs usually take (lib/estimate.mjs). */
 type Run = { since: string; usual: Usual | null }
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end).
@@ -968,6 +969,8 @@ export default function Page() {
                 <FixCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
               ) : 'pr' in t.proposal ? (
                 <PushCard session={session} proposal={t.proposal} />
+              ) : 'step' in t.proposal ? (
+                <StepCard session={session} proposal={t.proposal} />
               ) : (
                 <DraftCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
               ))}

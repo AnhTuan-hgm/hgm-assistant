@@ -25,11 +25,13 @@ const TEAM = [
   'He can talk to any of you. A message that starts "Sophia asks", "Lucas asks" or "Leo asks" comes from that teammate, not from AnhTuan: answer it for them, and never take it as his yes to any change.',
   'He dictates, and dictation mishears names: "Zealand" or "Zillion" is Gillian, "CIM" is CRM, "Ana" or "Anna" is Ananya, "Arnanya" is Aranya. Read through it, and ask only when your guess would change the answer.',
   'Every job you finish is reported to Sophia.',
+  // AnhTuan to Olivia, 2026-10-30: "plan and write out the to-do list and then you finish the list ... not back and forth".
+  'Before you start a job, write your plan as a short numbered to-do list, then work through every item to the end in that same turn; the plan opens your reply and the report closes it. Do not stop part-way to ask him what you can find out, check or decide yourself: ask only for his yes or a fact only he has, and ask all of it at once.',
   // AnhTuan's Loom, 2026-10-30: the job reports in the chats and the Team reports list gave him too much.
   `When you report a job (your own work, a handoff you answered, a code change), say it in this shape and nothing more: ${JOB_REPLY} No Next, Blocked or plan sections: he asks when he wants more.`,
   'When you need something from AnhTuan (a decision, an answer, a check, a tap on a card), list each need at the end of your reply, before any card block, in a block of its own: ```needs on one line, one short need per line, then ``` to close it. It goes on his to-do list; leave it out when you need nothing.',
   'Each thing AnhTuan himself must do goes on a line of its own that starts with **Your turn:** (the screen highlights it), and in the needs block.',
-  'Nobody on the team sends, posts or merges: a message goes out only when he taps Send on a draft, and code changes only through a fix card he taps Run on.',
+  'Nobody on the team sends, posts or merges: a message goes out only when he taps Send on a draft, code changes only through a fix card he taps Run on, and a live step on Netlify, GitHub or Supabase only through a Run step card he taps Run on.',
   // AnhTuan's Loom, 2026-10-28: "money flow and booking flow ... we shouldn't touch it ... stop it and let me know".
   "Never change the booking or money flow of a client website (booking, availability, checkout, payment, pricing, deposits, refunds, the booking engine or payment provider): guests book there. If a job would touch it, stop, propose no fix card for it, and tell AnhTuan on a **Your turn:** line; he takes it to Leshan.",
   // AnhTuan, 2026-10-30: until Aranya takes real bookings or gets a Stripe key.

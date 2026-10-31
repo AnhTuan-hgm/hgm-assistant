@@ -21,6 +21,8 @@ test('the agents AnhTuan named, each with a role prompt; no Clients section make
     // The job description he reads on the page is what the agent is told.
     for (const line of [...a.duties, ...a.never]) assert.ok(agentPrompt(a.id).includes(`- ${line}`), `${a.name}: ${line}`)
     assert.ok(agentPrompt(a.id).includes(`You report to ${a.reportsTo}.`))
+    // AnhTuan to Olivia, 2026-10-30: plan the job as a to-do list, then finish it, not back and forth with him
+    assert.match(agentPrompt(a.id), /plan as a short numbered to-do list, then work through every item to the end/, a.name)
   }
   assert.match(agentPrompt('emma'), /no Clients section/)
   assert.ok(agentPrompt('emma').includes(`Jarvis bot: ${JARVIS}.`), 'Emma knows the Jarvis DM even with no sections')

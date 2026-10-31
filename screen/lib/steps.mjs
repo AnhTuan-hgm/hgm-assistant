@@ -1,0 +1,157 @@
+import { execFile, spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { CLAUDE_BIN, HUB_ROOT, claudeEnv } from './brain.mjs'
+import { MONEY_LINE, MONEY_PATH, gh } from './push.mjs'
+
+/**
+ * Run step cards (AnhTuan's Loom, 2026-10-30, 9:30 PM; his yes at 2:47 PM): so he is not sent to GitHub or Netlify for a
+ * live step, an agent puts the exact step on a card (lib/proposal.mjs STEPS), and his tap on Run carries it out once,
+ * here on the server, and the card shows what came back (app/api/run-step). Four steps and nothing else: trigger a
+ * Netlify deploy, set a Netlify env value, create a hgmwebteam GitHub repo with a README, run one SQL statement on a
+ * named Supabase project. Never a delete or a drop, never unasked (only his tap runs one), and like Push live (lib/
+ * push.mjs) never one that names a booking or money flow, which goes to Leshan.
+ *
+ * GitHub goes through gh, signed in on this Mac, and the deploy through the Netlify CLI, which needs `netlify login` once
+ * (not checked when this was written, 2026-10-30): the connector has no build trigger. The env value and the SQL
+ * go through the claude.ai connectors, so a one-shot claude makes that one call, and a hook (scripts/tool-guard.mjs,
+ * toolRefusal) lets through only the call the card shows, once.
+ */
+export const NETLIFY_ENV_TOOL = 'mcp__claude_ai_Netlify__netlify-project-services-updater'
+export const SQL_TOOL = 'mcp__claude_ai_Supabase__execute_sql'
+const STEP_TOOLS = { 'netlify-env': NETLIFY_ENV_TOOL, 'supabase-sql': SQL_TOOL }
+const DESTROY = /\b(drop|delete|truncate)\b/i
+
+/** Why this step may not run from the screen, or ''. */
+export function stepRefusal(step) {
+  // a site id or project ref is opaque and could spell a word by chance; a repo name is read like a path
+  const text = [step.step === 'github-repo' && step.target, step.key, step.value].filter(Boolean).join('\n')
+  const money = text.match(MONEY_LINE) ?? text.match(MONEY_PATH)
+  if (money) return `It names a booking or money flow ("${money[0]}"), so it goes to Leshan, not run from here.`
+  if (step.step === 'supabase-sql' && DESTROY.test(step.value)) return 'It deletes or drops something, which a Run step never does.'
+  if (step.step === 'supabase-sql' && sql(step.value).includes(';')) return 'It is more than one SQL statement; a Run step runs one.'
+  return ''
+}
+
+// The brain's own SQL (lib/brain.mjs ALLOWED_TOOLS): one statement that starts as a read and names no write.
+// ponytail: words, not a parser. A function with side effects not in SIDE_EFFECTS gets through; a read-only database
+// role for the connector is the upgrade.
+const READ = /^\s*(select|with|explain|show|values|table)\b/i
+const WRITE = /\b(insert|update|delete|merge|into|drop|alter|create|truncate|grant|revoke|copy|vacuum|lock)\b/i
+const SIDE_EFFECTS = /\b(pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_read_\w+|pg_ls_\w+|pg_stat_file|pg_file_\w+|lo_\w+|dblink\w*|set_config|nextval|setval|pg_advisory\w*|pg_notify|http\w*)\s*\(/i
+const sql = (q) => String(q ?? '').trim().replace(/;\s*$/, '').trim()
+
+/** Why the brain may not run this SQL, or '': it runs SELECT only. */
+export function readOnlySql(query) {
+  const q = sql(query)
+  return READ.test(q) && !q.includes(';') && !WRITE.test(q) && !SIDE_EFFECTS.test(q)
+    ? ''
+    : 'From the screen, SQL is SELECT only: one read statement, no write. A change goes on a run-step card for AnhTuan.'
+}
+
+/** Is this tool call exactly the step on the card? */
+function sameCall(step, name, input) {
+  if (step.step === 'supabase-sql') return name === SQL_TOOL && input.project_id === step.target && sql(input.query) === sql(step.value)
+  const s = input.selectSchema ?? {}
+  const p = s.params ?? {}
+  return (
+    step.step === 'netlify-env' && name === NETLIFY_ENV_TOOL && s.operation === 'manage-env-vars' && p.siteId === step.target &&
+    p.upsertEnvVar === true && !p.deleteEnvVar && !p.getAllEnvVars && p.envVarKey === step.key && p.envVarValue === step.value
+  )
+}
+
+/**
+ * The PreToolUse hook's answer for one MCP call (scripts/tool-guard.mjs), '' to let it run. Without `dir`, a call of the
+ * brain's: its SQL is read only. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only
+ * once, which the file dir/ran marks.
+ */
+export function toolRefusal(name, input = {}, dir = '') {
+  if (!dir) return name === SQL_TOOL ? readOnlySql(input.query) : ''
+  const step = JSON.parse(fs.readFileSync(path.join(dir, 'step.json'), 'utf8'))
+  if (!sameCall(step, name, input)) return 'Only the exact step on the card may run, nothing else.'
+  try {
+    fs.writeFileSync(path.join(dir, 'ran'), new Date().toISOString(), { flag: 'wx' })
+  } catch {
+    return 'This step already ran once.'
+  }
+  return ''
+}
+
+/** --settings for a claude whose MCP calls `matcher` names go through the hook first; `dir` for a Run step job. */
+export const guardSettings = (matcher, dir = '') => {
+  const command = `node "${path.join(HUB_ROOT, 'screen/scripts/tool-guard.mjs')}"${dir ? ` "${dir}"` : ''}`
+  return JSON.stringify({ hooks: { PreToolUse: [{ matcher, hooks: [{ type: 'command', command }] }] } })
+}
+
+const STEP_RULES = [
+  "This is AnhTuan's tap on Run for one live step. Make that one tool call, exactly as given, and nothing else:",
+  'a check refuses any other call and a second one, so do not retry.',
+  'Then answer in one line: "Done: " and what came back, or "Failed: " and the error.',
+].join(' ')
+const stepAsk = (s) =>
+  s.step === 'supabase-sql'
+    ? `Run this one SQL statement on Supabase project ${s.target} with ${SQL_TOOL}, project_id "${s.target}", the query exactly as below:\n${s.value}`
+    : `Set an environment variable with ${NETLIFY_ENV_TOOL}: operation "manage-env-vars", params ${JSON.stringify({ siteId: s.target, envVarKey: s.key, envVarValue: s.value, upsertEnvVar: true })}.`
+
+/** Arguments for the one-shot claude that makes a connector step's one call. */
+export function stepArgs(step, dir) {
+  return [
+    '-p', stepAsk(step), '--output-format', 'json', '--no-session-persistence',
+    '--tools', 'ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+    '--settings', guardSettings('mcp__.*', dir),
+    '--allowedTools', `${STEP_TOOLS[step.step]},ToolSearch`,
+    '--append-system-prompt', STEP_RULES,
+  ]
+}
+
+/** A connector step: the one-shot claude (stepArgs), then what came back. It ran only if the hook let its call through. */
+function stepJob(step) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-step-')) // 0700; the value may be a secret
+  fs.writeFileSync(path.join(dir, 'step.json'), JSON.stringify(step), { mode: 0o600 })
+  return new Promise((resolve) => {
+    const job = spawn(CLAUDE_BIN, stepArgs(step, dir), { cwd: HUB_ROOT, env: claudeEnv({ ECC_GATEGUARD: 'off' }), stdio: ['ignore', 'pipe', 'pipe'] })
+    let out = ''
+    job.stdout.setEncoding('utf8').on('data', (d) => (out += d))
+    job.stderr.setEncoding('utf8').on('data', (d) => console.error('[step]', String(d).trim()))
+    const stop = setTimeout(() => job.kill(), 3 * 60_000)
+    let ended = false
+    const done = (why) => {
+      if (ended) return
+      ended = true
+      clearTimeout(stop)
+      let said = why
+      try {
+        said ||= String(JSON.parse(out).result ?? '').trim()
+      } catch {}
+      const ran = fs.existsSync(path.join(dir, 'ran'))
+      fs.rmSync(dir, { recursive: true, force: true })
+      resolve(ran ? { ok: /^done\b/i.test(said), said: said || 'It ran; nothing came back.' } : { ok: false, said: `Not run: ${said || 'no call was made.'}` })
+    }
+    job.on('error', (err) => done(`the step job could not start: ${err.message}`))
+    job.on('exit', (code) => done(code ? `the step job stopped (${code}).` : ''))
+  })
+}
+
+const netlify = (args) =>
+  new Promise((resolve, reject) =>
+    execFile('netlify', args, { timeout: 120_000 }, (err, out, errOut) =>
+      err ? reject(new Error(String(errOut || err.message).trim().split('\n').pop())) : resolve(out),
+    ),
+  )
+
+/** Carry out one step he tapped Run on: { ok, said }. One the screen may not run throws (stepRefusal). */
+export async function runStep(step, { run = gh, cli = netlify, job = stepJob } = {}) {
+  const why = stepRefusal(step)
+  if (why) throw new Error(why)
+  if (step.step === 'github-repo') {
+    const description = step.value ? ['--description', step.value.split('\n')[0].slice(0, 300)] : []
+    const url = String(await run(['repo', 'create', step.target, '--private', '--add-readme', ...description])).trim()
+    return { ok: true, said: `Created ${url || step.target}, private, with a README.` }
+  }
+  if (step.step === 'netlify-deploy') {
+    const build = JSON.parse(await cli(['api', 'createSiteBuild', '--data', JSON.stringify({ site_id: step.target })]))
+    return { ok: true, said: `Netlify started a build of the site's production branch (deploy ${build.deploy_id ?? build.id}); it is live once that deploy finishes.` }
+  }
+  return job(step)
+}

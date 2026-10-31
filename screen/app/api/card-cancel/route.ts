@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { cardChat } from '@/lib/cards'
 import { saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
-import { findProposal } from '@/lib/proposal.mjs'
+import { findProposal, stepTitle } from '@/lib/proposal.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -22,7 +22,11 @@ export async function POST(req: Request) {
   if (p.ran || p.sent || p.pushed) return NextResponse.json({ error: 'It already went, so it cannot be cancelled.' }, { status: 409 })
   if (!p.cancelled) {
     p.cancelled = new Date().toISOString()
-    const what = p.kind === 'fix' ? `code change for ${p.repo}` : p.kind === 'push' ? `Push live card for ${p.pr}` : 'Chat draft'
+    const what =
+      p.kind === 'fix' ? `code change for ${p.repo}`
+      : p.kind === 'push' ? `Push live card for ${p.pr}`
+      : p.kind === 'step' ? `live step "${stepTitle(p)}"`
+      : 'Chat draft'
     chat.notes = [...(chat.notes ?? []), `AnhTuan cancelled your ${what}; do not offer it again unless he asks.`]
     saveChat(chat)
   }
