@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, taskOwner, voiceFor } from './agents.mjs'
+import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
 
 test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, any other repo Lucas's", () => {
   assert.equal(devFor('hgm-assistant'), 'Olivia')
@@ -84,8 +84,13 @@ test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub
 test('voiceFor: each agent has a voice of their own, a chat with no agent has none', () => {
   const voices = AGENTS.map((a) => voiceFor(a.id))
   assert.ok(voices.every((v) => /^[A-Za-z0-9]{20}$/.test(v)), 'an ElevenLabs voice id')
-  assert.equal(new Set(voices).size, AGENTS.length)
-  assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL', "Sophia keeps the screen's voice")
+  // Sophia is heard in Voicebox Alex; Sarah is only her fallback, so Olivia can have it
+  const heard = AGENTS.map((a) => voiceboxFor(a.id) ?? voiceFor(a.id))
+  assert.equal(new Set(heard).size, AGENTS.length)
+  assert.equal(voiceboxFor('sophia'), 'Alex', 'his Voicebox profile')
+  assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah when Voicebox is closed')
+  assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah')
+  assert.equal(voiceboxFor('olivia'), null)
   assert.equal(voiceFor('ava'), 'XrExE9yKIg1WjnnlVkGX', 'Matilda')
   assert.equal(voiceFor('noah'), 'nPczCjzI2devNBz1zQrb', 'Brian')
   assert.equal(voiceFor('nobody'), null)

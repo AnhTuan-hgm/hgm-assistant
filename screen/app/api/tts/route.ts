@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { rejectForeign } from '@/lib/guard.mjs'
-import { voiceFor } from '@/lib/agents.mjs'
+import { voiceFor, voiceboxFor } from '@/lib/agents.mjs'
 import { pausedUntil } from '@/lib/pause.mjs'
-import { streamSpeech } from '@/lib/tts'
+import { streamSpeech, voiceboxSpeech } from '@/lib/tts'
 
 export const runtime = 'nodejs'
 
@@ -24,5 +24,8 @@ export async function POST(req: Request) {
   const voice = (typeof agent === 'string' && voiceFor(agent)) || undefined
   // While the team is paused (lib/pause.mjs) no agent is heard: 204, and the page skips the sentence (lib/speaker.ts).
   if (voice && pausedUntil()) return new Response(null, { status: 204 })
-  return streamSpeech(text.trim(), voice)
+  // Sophia speaks in his Voicebox profile first (lib/agents.mjs voiceboxFor), her ElevenLabs voice when it fails.
+  const profile = typeof agent === 'string' && voiceboxFor(agent)
+  const local = profile ? await voiceboxSpeech(text.trim(), profile) : null
+  return local ?? streamSpeech(text.trim(), voice)
 }
