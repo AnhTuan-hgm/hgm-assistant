@@ -1,0 +1,1718 @@
+<!doctype html>
+<!--
+  Stay components: the stay layer of the AI sites design system, on tokens.css.
+  Specs, sources and the booking-flow rule are in stays.md beside this file.
+
+  Each component is written once in a <template> and shown twice: in a desktop
+  frame and a 390px phone frame. The frames are CSS size containers, so the
+  @container rules below stand for the @media rules a site uses at the same
+  widths (768 and 1024), and fixed parts (sheets, bars, the lightbox) stay
+  inside their frame. Opened on a phone, each component shows once.
+
+  Front end only: nothing here calls a PMS, prices, books or pays. Names,
+  prices, ratings and booked nights are samples; photos are gradients.
+  Taken from Flohom LIVE (origin/main 3495214: HeroSearch, RangeCalendar,
+  MobileStickySearch, SiteChrome, StaysMegaMenu, FeaturedListings,
+  StaysExplorer, PropertyMap, PropertyViewLive, CheckoutFlow) and the Aranya
+  mockup (Aranya-Stays main 991b77c, public/mockup: search.html, mockup.js,
+  cabin.html), set on the shared tokens.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Stay components · AI sites design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Space+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* The brand slot names next/font variables; a static page sets them itself. */
+:root { --font-source-serif: 'Source Serif 4'; --font-space-grotesk: 'Space Grotesk'; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg-soft); color: var(--ink); font: 400 var(--text-md)/var(--text-md--lh) var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+img, svg { display: block; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; text-align: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sm { width: 16px; height: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ══ This page: the frames ══════════════════════════════════════════════ */
+.ds-wrap { max-width: 1760px; margin: 0 auto; padding: 0 32px; }
+.ds-head { padding: 64px 0 40px; }
+.ds-head h1 { font: 400 var(--display-md)/var(--display-md--lh) var(--font-display); letter-spacing: var(--display-tracking); }
+.ds-head > p { max-width: var(--paragraph-max); margin-top: 12px; color: var(--ink-soft); font-size: var(--text-lg); line-height: var(--text-lg--lh); }
+.ds-toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.ds-sec { padding: 56px 0; border-top: 1px solid var(--line); }
+.ds-sec > h2 { font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); }
+.ds-sec > p { max-width: var(--paragraph-max); margin-top: 8px; color: var(--ink-soft); }
+.ds-note { max-width: var(--paragraph-max); margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--error-bg); color: var(--error); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; }
+.ds-states { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; margin-top: 16px; padding: 4px; border-radius: var(--radius-md); background: var(--bg-inset); }
+.ds-states button { min-height: 36px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
+.ds-states [aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: var(--shadow-xs); }
+.ds-frames { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; margin-top: 24px; }
+.ds-frames figure { display: grid; gap: 8px; min-width: 0; }
+.ds-frames figcaption { color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.fig-desktop { flex: 1 1 1024px; max-width: 1280px; }
+.fig-phone { flex: none; width: 390px; }
+/* a size container: @container rules read its width, and it is the
+   containing block for the fixed parts inside it */
+.frame { container-type: inline-size; contain: layout paint; position: relative; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
+.frame.is-tall > .screen { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.cap-n { display: none; }
+@media (max-width: 1023px) { .fig-phone, .cap-d { display: none; } .cap-n { display: inline; } .fig-desktop { flex-basis: 100%; } }
+@media (max-width: 767px) { .ds-wrap { padding: 0 16px; } }
+
+/* tokens.css switches these by viewport; a frame switches them by its width */
+@container (max-width: 767px) {
+  .screen {
+    --container-pad: 16px; --section-y: 64px; --header-h: 64px;
+    --text-xs: 1rem; --text-xs--lh: 1.375rem;
+    --text-sm: 1rem; --text-sm--lh: 1.5rem;
+  }
+}
+@container (min-width: 768px) { .screen { --container-pad: 32px; } }
+@container (min-width: 1024px) { .screen { --section-y: 96px; } }
+
+/* ══ Shared parts (README: buttons, type) ═══════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--button-h-md); padding: 0 16px;
+  border: 1px solid transparent; border-radius: var(--radius-button);
+  font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600;
+  text-transform: var(--button-case); letter-spacing: var(--button-tracking); white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.btn-lg { min-height: var(--button-h-lg); padding: 0 20px; font-size: var(--text-md); line-height: var(--text-md--lh); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--bg); border-color: var(--line-strong); color: var(--ink); }
+.btn-secondary:hover { background: var(--bg-soft); }
+.btn-block { width: 100%; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary:disabled:hover { background: var(--accent); }
+.icon-btn { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--bg); color: var(--ink); }
+.icon-btn:hover { background: var(--bg-soft); }
+.icon-btn:disabled, .icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; background: var(--bg); }
+.icon-btn-lg { width: 44px; height: 44px; }
+.link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; position: relative;
+  min-height: 40px; padding: 0 16px; background: var(--bg);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-full);
+  font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.chip:hover { border-color: var(--ink-soft); }
+.chip[aria-pressed="true"], .chip:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* phones: every tap target 44px at least (README, phone rules) */
+@container (max-width: 767px) {
+  .icon-btn { width: 44px; height: 44px; }
+  .chip { min-height: 44px; }
+}
+.eyebrow { font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.h-sm { font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); }
+.h-xs { font: 400 var(--display-xs)/var(--display-xs--lh) var(--font-display); }
+.t-sm { font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.t-soft { color: var(--ink-soft); }
+.logo { font: 600 var(--display-xs)/var(--display-xs--lh) var(--font-display); letter-spacing: -0.01em; }
+.badge { padding: 2px 10px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); box-shadow: var(--shadow-xs); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; white-space: nowrap; }
+.alert { display: flex; gap: 12px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--error-bg); color: var(--error); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.alert-ok { background: var(--success-bg); color: var(--success); }
+.alert b { display: block; font-weight: 600; }
+/* photo stand-ins */
+.ph { background: linear-gradient(160deg, var(--brand-200), var(--brand-600)); }
+.ph-2 { background: linear-gradient(200deg, var(--secondary-200), var(--secondary-600)); }
+.ph-3 { background: linear-gradient(140deg, var(--brand-100), var(--secondary-500)); }
+.ph-4 { background: linear-gradient(180deg, var(--brand-400), var(--brand-900)); }
+/* loading */
+.sk { display: block; height: 16px; border-radius: var(--radius-sm); background: var(--skeleton); animation: sk 1.4s ease-in-out infinite; }
+@keyframes sk { 50% { opacity: 0.45; } }
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes pop-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes sheet-in { from { opacity: 0; translate: 0 16px; } }
+
+/* ══ Header: desktop, with the stays mega menu ══════════════════════════ */
+.hdr {
+  position: sticky; top: 0; z-index: var(--z-header);
+  display: flex; align-items: center; gap: 24px; height: var(--header-h); padding: 0 var(--container-pad);
+  background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line);
+  transition: background 0.3s var(--ease), color 0.3s var(--ease), box-shadow 0.3s var(--ease), transform 0.35s var(--ease);
+}
+/* over a hero: transparent with white ink, solid once the page scrolls */
+.hdr-over { margin-bottom: calc(-1 * var(--header-h)); background: transparent; color: #fff; border-bottom-color: transparent; }
+.hdr-over.is-solid, .hdr-over:has(.mega:not([hidden])) { background: var(--bg); color: var(--ink); border-bottom-color: var(--line); }
+.hdr.is-solid { box-shadow: var(--shadow-sm); }
+.hdr.is-hidden { transform: translateY(-100%); }
+.hdr-nav { display: flex; gap: 4px; margin-inline: auto; }
+.hdr-nav > a, .hdr-nav > button {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px;
+  border-radius: var(--radius-md); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500;
+}
+.hdr-nav > a:hover, .hdr-nav > button:hover, .hdr-nav > [aria-expanded="true"] { background: color-mix(in srgb, currentColor 8%, transparent); }
+.hdr-nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+.hdr-nav [aria-expanded] .icon { transition: rotate 0.2s var(--ease); }
+.hdr-nav [aria-expanded="true"] .icon { rotate: 180deg; }
+.hdr-menu, .hdr-search { display: none; }
+.mega {
+  position: absolute; top: 100%; left: 0; right: 0;
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px;
+  padding: 32px var(--container-pad) 40px;
+  background: var(--bg); color: var(--ink); border-top: 1px solid var(--line); box-shadow: var(--shadow-lg);
+  animation: pop-in 0.25s var(--ease);
+}
+.mega-groups { display: grid; align-content: start; gap: 4px; }
+.mega-groups .eyebrow { margin-bottom: 8px; color: var(--ink-faint); }
+.mega-groups a { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; margin-inline: -12px; border-radius: var(--radius-md); font-weight: 500; }
+.mega-groups a:hover { background: var(--bg-soft); }
+.mega-groups a span { color: var(--ink-faint); font-weight: 400; }
+.mega-groups .link { justify-content: flex-start; gap: 6px; margin-top: 12px; }
+.mega-stays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.mega-stays > li { display: grid; }
+.mega-stay { display: grid; gap: 4px; }
+.mega-stay .ph { aspect-ratio: 4 / 3; margin-bottom: 8px; border-radius: var(--radius-xl); transition: filter 0.2s; }
+.mega-stay:hover .ph { filter: brightness(0.9); }
+.mega-stay b { font-weight: 600; }
+.mega-promo { display: grid; align-content: end; gap: 4px; padding: 24px; border-radius: var(--radius-xl); background: var(--bg-deep); color: var(--on-deep); text-align: left; }
+.mega-promo .eyebrow { color: var(--on-deep-soft); }
+.mega-promo strong { font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); color: #fff; }
+.mega-promo .link { margin-top: 12px; color: #fff; }
+
+/* ══ Header: phone, with the menu sheet ═════════════════════════════════ */
+@container (max-width: 1023px) {
+  .hdr:has(.hdr-menu) { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; }
+  .hdr .logo { justify-self: center; }
+  .hdr-nav, .hdr .hdr-book, .mega { display: none; }
+  .hdr-menu { display: grid; order: -1; border: 0; background: none; color: inherit; }
+  .hdr-search { display: grid; border: 0; background: none; color: inherit; }
+}
+.sheet {
+  position: fixed; inset: 0; z-index: var(--z-sheet);
+  display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  animation: sheet-in 0.3s var(--ease);
+}
+.sheet-head { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; flex: none; height: var(--header-h); padding: 0 var(--container-pad); border-bottom: 1px solid var(--line); }
+.sheet-head .logo { justify-self: center; }
+.sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 24px var(--container-pad); }
+.sheet-body > .eyebrow { margin: 0 0 12px; color: var(--ink-faint); }
+.sheet-body > .eyebrow:not(:first-child) { margin-top: 32px; }
+.sheet-foot { flex: none; display: grid; gap: 8px; padding: 16px var(--container-pad) calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.quick a { display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); font-weight: 500; }
+.place { border-bottom: 1px solid var(--line); }
+.place summary { display: flex; align-items: center; gap: 8px; min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
+.place summary::-webkit-details-marker { display: none; }
+.place summary span { margin-left: auto; color: var(--ink-faint); font-weight: 400; }
+.place summary .icon { transition: rotate 0.2s var(--ease); }
+.place[open] summary .icon { rotate: 180deg; }
+.minis { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; padding-bottom: 20px; }
+.mini { position: relative; display: grid; gap: 2px; align-content: start; }
+.mini .ph { aspect-ratio: 1; margin-bottom: 6px; border-radius: var(--radius-xl); }
+.mini .badge { position: absolute; top: 8px; left: 8px; }
+.mini b { font-weight: 600; }
+.mini span { color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.sheet-body > .btn { margin-top: 24px; }
+
+/* ══ Hero (the search pill's setting) ═══════════════════════════════════ */
+.hero { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 560px; padding: calc(var(--header-h) + 48px) var(--container-pad) 64px; color: #fff; text-align: center; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.15) 40%, rgb(0 0 0 / 0.45)); }
+.hero-in { display: grid; justify-items: center; gap: 16px; width: 100%; max-width: 880px; }
+.hero-in > h1 { font: 400 var(--display-xl)/var(--display-xl--lh) var(--font-display); letter-spacing: var(--display-tracking); }
+.hero-in > p { font-size: var(--text-xl); line-height: var(--text-xl--lh); }
+@container (max-width: 1023px) { .hero-in > h1 { font-size: var(--display-lg); line-height: var(--display-lg--lh); } }
+@container (max-width: 767px) {
+  .hero { min-height: 520px; padding-bottom: 40px; }
+  .hero-in > h1 { font-size: var(--display-md); line-height: var(--display-md--lh); }
+  .hero-in > p { font-size: var(--text-lg); line-height: var(--text-lg--lh); }
+}
+
+/* ══ Search pill ════════════════════════════════════════════════════════ */
+.pill-form { position: relative; width: 100%; max-width: 800px; }
+/* this page only: room under the pill for its popovers */
+.hero-pill { min-height: 800px; align-content: start; }
+.pill { width: 100%; padding: 8px; border-radius: var(--radius-full); background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--shadow-xl); text-align: left; }
+.pill-row { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); transition: background 0.2s; }
+.pill-f { position: relative; display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; height: var(--field-h); padding: 0 20px; border-radius: var(--radius-full); transition: background 0.2s, box-shadow 0.2s; }
+.pill-f[data-open="where"] { flex-grow: 1.35; }
+.pill-f:hover { background: var(--bg-soft); }
+.pill-f[aria-expanded="true"] { background: var(--bg); box-shadow: var(--shadow-md); }
+.pill-row:has([aria-expanded="true"]) { background: var(--bg-inset); }
+.pill-f + .pill-f::before { content: ""; position: absolute; left: -2px; top: 50%; translate: 0 -50%; width: 1px; height: 24px; background: var(--line-strong); }
+.pill-f:hover::before, .pill-f:hover + .pill-f::before, .pill-row:has([aria-expanded="true"]) .pill-f::before { opacity: 0; }
+.fld-label { display: block; color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; }
+.fld-val { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.fld-val.is-empty { color: var(--ink-faint); font-weight: 400; }
+.pill-go { flex: none; height: var(--field-h); }
+.pill-start { display: none; }
+.pop { position: absolute; z-index: var(--z-popover); top: calc(100% + 12px); left: 0; }
+.pop-center { position: fixed; top: 50%; left: 50%; translate: -50% -50%; }
+.pill-form > .pop-cal { left: 50%; translate: -50% 0; }
+.pill-form > .pop-guests { left: auto; right: 0; }
+@container (max-width: 767px) {
+  .hero-pill { min-height: 100%; align-content: center; }
+  .pill { padding: 6px; }
+  .pill-row { display: none; }
+  .pill-start { display: flex; width: 100%; height: var(--field-h); border-radius: var(--radius-full); }
+}
+/* the place picker */
+.where { width: 320px; max-height: 360px; overflow-y: auto; padding: 8px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); animation: pop-in 0.2s var(--ease); }
+.where label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-md); cursor: pointer; }
+.where label:hover { background: var(--bg-soft); }
+.where label span { margin-left: auto; color: var(--ink-faint); }
+.where input { width: 20px; height: 20px; accent-color: var(--accent); }
+.where label:first-child { border-bottom: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; margin-bottom: 4px; }
+/* phones: the search sheet, Where, When and Who as cards */
+.ssheet { position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; flex-direction: column; background: var(--bg-soft); color: var(--ink); text-align: left; animation: sheet-in 0.3s var(--ease); }
+.ssheet-head { display: flex; align-items: center; justify-content: space-between; flex: none; height: var(--header-h); padding: 0 var(--container-pad); }
+.ssheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; padding: 0 12px 24px; }
+.ssheet-card { padding: 20px 16px; border-radius: var(--radius-3xl); background: var(--bg); box-shadow: var(--shadow-md); }
+.ssheet-card > .h-xs { margin-bottom: 12px; }
+.ssheet-card .where, .ssheet-card .guests, .ssheet-card .cal { width: 100%; max-height: none; padding: 0; border: 0; box-shadow: none; animation: none; }
+.ssheet-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; padding: 12px var(--container-pad) calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+
+/* ══ Range calendar ═════════════════════════════════════════════════════ */
+.cal { width: max-content; padding: 24px 24px 16px; background: var(--bg); color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); }
+.pop .cal { animation: pop-in 0.2s var(--ease); }
+.cal-head, .cal-chips, .cal-done { display: none; }
+.cal-body { position: relative; }
+.cal-nav { position: absolute; top: 0; }
+.cal-prev { left: 0; }
+.cal-next { right: 0; }
+.cal-months { display: flex; gap: 48px; }
+.cal-month { width: 280px; }
+.cal-title { display: grid; place-items: center; min-height: 40px; font-weight: 600; }
+.cal table { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
+.cal th { height: 32px; color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 500; }
+.cal td { padding: 1px 0; text-align: center; }
+.cal td button { position: relative; width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: var(--radius-full); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; transition: background 0.15s; }
+.cal td button:hover { background: var(--bg-inset); }
+.cal .is-today button::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; translate: -50% 0; border-radius: 50%; background: currentColor; }
+.cal td button[aria-disabled] { color: var(--ink-faint); opacity: 0.55; background: none; cursor: default; }
+.cal .is-booked button { text-decoration: line-through; }
+.cal .is-in { background: var(--range-band); }
+.cal .is-from:not(:last-child) { background: linear-gradient(90deg, transparent 50%, var(--range-band) 50%); }
+.cal .is-to:not(:first-child) { background: linear-gradient(90deg, var(--range-band) 50%, transparent 50%); }
+.cal .is-from.is-to { background: none; }
+.cal .is-from button, .cal .is-to button { background: var(--accent); color: var(--accent-ink); font-weight: 600; opacity: 1; }
+.cal-foot { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.cal-hint { flex: 1; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.cal-clear { min-height: 40px; font-size: var(--text-sm); }
+/* phones: one month at a time with month chips; a popover becomes a full sheet */
+@container (max-width: 767px) {
+  .cal { width: 100%; padding: 16px var(--container-pad); border: 0; border-radius: 0; box-shadow: none; }
+  .pop-cal { position: fixed; inset: 0; translate: none; z-index: var(--z-sheet); }
+  .pill-form > .pop-cal { left: 0; translate: none; }
+  .pop-cal .cal, .cal.is-inline { display: flex; flex-direction: column; height: 100%; overflow-y: auto; animation: sheet-in 0.3s var(--ease); }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cal-chips { display: flex; gap: 8px; flex: none; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--container-pad)) 16px; padding: 0 var(--container-pad); }
+  .cal-months, .cal-month { width: 100%; }
+  .cal-month + .cal-month { display: none; }
+  .cal td button { max-width: 48px; font-size: var(--text-md); }
+  .cal-foot { position: sticky; bottom: 0; flex-wrap: wrap; margin: auto calc(-1 * var(--container-pad)) -16px; padding: 12px var(--container-pad) calc(16px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .cal-hint { flex-basis: 100%; }
+  .cal-done { display: inline-flex; margin-left: auto; }
+  /* inside the search sheet's card: chips and one month, no head or foot */
+  .ssheet-card .cal { display: block; height: auto; overflow: visible; }
+  .ssheet-card .cal-head, .ssheet-card .cal-clear, .ssheet-card .cal-done { display: none; }
+  .ssheet-card .cal-foot { position: static; margin: 12px 0 0; padding: 12px 0 0; }
+  .ssheet-card .cal-chips { margin-inline: -16px; padding-inline: 16px; }
+}
+/* this page only: the calendar section shows the sheet as the whole frame */
+.cal-demo { height: 100%; padding: 24px var(--container-pad); }
+@container (max-width: 767px) { .cal-demo { padding: 0; } }
+
+/* ══ Guest picker ═══════════════════════════════════════════════════════ */
+.guests { width: 360px; padding: 8px 24px 16px; background: var(--bg); color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); }
+.pop .guests { animation: pop-in 0.2s var(--ease); }
+.g-head { display: none; }
+.g-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; border-bottom: 1px solid var(--line); }
+.g-row b { display: block; font-weight: 600; }
+.g-row small { display: block; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper output { min-width: 24px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.g-note { padding-top: 12px; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.g-foot { display: flex; justify-content: flex-end; padding-top: 12px; }
+.ssheet-card .g-foot { display: none; }
+@container (max-width: 767px) {
+  .guests { width: 100%; }
+  .pop-guests { position: fixed; inset: auto 0 0; z-index: var(--z-sheet); }
+  .pop-guests::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scrim); }
+  .pop-guests .guests { padding: 8px var(--container-pad) calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-3xl) var(--radius-3xl) 0 0; box-shadow: var(--shadow-2xl); animation: sheet-in 0.3s var(--ease); }
+  .pop-guests .g-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+  .g-foot .btn { width: 100%; min-height: var(--button-h-lg); }
+}
+
+/* ══ Phone sticky search ════════════════════════════════════════════════ */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+  padding: var(--bar-pad) var(--container-pad) calc(var(--bar-pad) + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06);
+  animation: dock-in 0.4s var(--ease);
+}
+@keyframes dock-in { from { translate: 0 100%; } }
+.dock .btn { width: 100%; height: var(--field-h); }
+.dock .btn span { overflow: hidden; text-overflow: ellipsis; }
+@container (min-width: 768px) { .dock { display: none; } }
+.page-copy { display: grid; gap: 16px; max-width: var(--paragraph-max); padding: var(--section-y) var(--container-pad) 160px; }
+.page-copy .ph { aspect-ratio: 4 / 3; border-radius: var(--radius-card); }
+
+/* ══ Listing card ═══════════════════════════════════════════════════════ */
+.cards { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 32px 24px; padding: 32px var(--container-pad); }
+.cards-4 { --cols: 4; }
+.card {
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-xs); overflow: hidden;
+  transition: translate 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.card:has(.card-name a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.card-track { display: flex; height: 100%; transition: transform 0.5s var(--ease); }
+.card-track > i { flex: none; width: 100%; height: 100%; }
+.card-nav { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--scrim); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity 0.2s; }
+.card-nav .icon { width: 16px; height: 16px; }
+.card-prev { left: 12px; }
+.card-next { right: 12px; }
+.card-dots { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.card-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.6); transition: all 0.2s; }
+.card-dots i.is-on { width: 8px; height: 8px; background: #fff; }
+.card .badge { position: absolute; z-index: 2; top: 12px; left: 12px; }
+.card-body { display: grid; gap: 4px; padding: 16px 20px 20px; }
+.card-name { font: 600 var(--text-lg)/var(--text-lg--lh) var(--font-display); transition: color 0.2s; }
+/* the whole card is the link: the name's link stretches over it */
+.card-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card-name a:focus-visible { outline: none; }
+.card-price b { font-weight: 600; }
+.card-price small { color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.card-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.card-facts b { flex-basis: 100%; color: var(--ink); font-weight: 600; }
+.card-facts span { display: inline-flex; align-items: center; gap: 6px; }
+.card.is-off .card-photo { filter: grayscale(0.7); opacity: 0.7; }
+.card.is-off .card-price { color: var(--ink-faint); }
+.card.is-loading { box-shadow: none; }
+.card.is-loading .card-photo { background: var(--skeleton); animation: sk 1.4s ease-in-out infinite; }
+/* compact: rails and "You may also like" */
+.card.is-compact { max-width: 210px; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.card.is-compact .card-photo { aspect-ratio: 1; border-radius: var(--radius-xl); }
+.card.is-compact .card-body { padding: 12px 0 0; gap: 2px; }
+.card.is-compact .card-name { font: 600 var(--text-md)/var(--text-md--lh) var(--font-body); }
+.card.is-compact .card-price, .card.is-compact .card-meta { font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.card-meta { color: var(--ink-soft); }
+@media (hover: hover) {
+  .card:not(.is-compact, .is-loading):hover, .card.is-hot { translate: 0 -4px; box-shadow: var(--shadow-lg); }
+  .card:hover .card-name { color: var(--accent); }
+  .card-nav { opacity: 0; }
+  .card:hover .card-nav, .card-nav:focus-visible { opacity: 1; }
+}
+@container (max-width: 1023px) { .cards { --cols: 2; } }
+/* phones: a rail, one card and the edge of the next */
+@container (max-width: 767px) {
+  .cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--container-pad); scrollbar-width: none; padding-block: 24px; }
+  .cards > * { scroll-snap-align: start; }
+}
+.card-state { margin-bottom: 8px; color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ══ Search results page ════════════════════════════════════════════════ */
+.res { display: flex; height: calc(100% - var(--header-h)); }
+.res-list { position: relative; display: flex; flex-direction: column; flex: 0 0 50%; min-width: 0; background: var(--bg-soft); border-right: 1px solid var(--line); }
+.res-title { padding: 24px var(--container-pad) 0; font: 400 var(--display-xs)/var(--display-xs--lh) var(--font-display); }
+.res-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px var(--container-pad) 0; }
+.res-f { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--bg); transition: border-color 0.2s; }
+.res-f:hover, .res-f[aria-expanded="true"] { border-color: var(--ink-soft); }
+.res-f-filters { flex: none; }
+.res-f .fld-val { font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.res-f-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1; font-weight: 600; }
+.res-bar .btn { height: 48px; }
+.res-bar > .pop { top: calc(100% + 8px); left: var(--container-pad); }
+.res-chips { display: flex; align-items: center; gap: 8px; padding: 12px var(--container-pad); border-bottom: 1px solid var(--line); }
+.res-chips > div { display: flex; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; margin: -4px; padding: 4px 24px 4px 4px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+.res-reset { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.res-meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px var(--container-pad) 0; }
+.res-meta p { font-weight: 600; }
+.res-sort { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
+.res-sort select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.res-sort:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-xs); }
+.res-scroll { flex: 1; overflow-y: auto; }
+.res .cards { --cols: 2; padding-top: 16px; }
+.res-empty { display: grid; justify-items: center; gap: 8px; padding: 64px var(--container-pad); text-align: center; }
+.res-empty-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 50%; background: var(--bg-inset); color: var(--ink-soft); }
+.res-empty .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
+.map { position: relative; flex: 1; overflow: hidden; background: repeating-radial-gradient(circle at 30% 40%, transparent 0 28px, color-mix(in srgb, var(--brand-500) 18%, transparent) 28px 29px), repeating-radial-gradient(circle at 75% 70%, transparent 0 22px, color-mix(in srgb, var(--brand-500) 14%, transparent) 22px 23px), var(--secondary-50); }
+.map-tools { position: absolute; z-index: 4; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
+.map-tools > * { pointer-events: auto; }
+.map-move { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: var(--radius-full); background: var(--bg); box-shadow: var(--shadow-md); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; cursor: pointer; }
+.map-move input { width: 16px; height: 16px; accent-color: var(--accent); }
+.map-zoom { display: grid; overflow: hidden; border-radius: var(--radius-md); background: var(--bg); box-shadow: var(--shadow-md); }
+.map-zoom button { display: grid; place-items: center; width: 40px; height: 40px; }
+.map-zoom button + button { border-top: 1px solid var(--line); }
+.pin {
+  position: absolute; left: var(--x); top: var(--y); translate: -50% -50%;
+  padding: 4px 12px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); box-shadow: var(--shadow-md);
+  font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; white-space: nowrap; text-align: center;
+  transition: background 0.2s, color 0.2s, scale 0.2s var(--ease);
+}
+.pin:hover, .pin.is-hot, .pin[aria-pressed="true"] { z-index: 2; scale: 1.08; background: var(--ink); color: var(--bg); }
+.pin-cluster { display: grid; padding: 6px 14px; border-radius: var(--radius-xl); }
+.pin-cluster small { font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 500; }
+.pin-card { position: absolute; z-index: 3; left: var(--x); top: var(--y); translate: -50% calc(-100% - 24px); display: grid; width: 272px; overflow: hidden; border-radius: var(--radius-xl); background: var(--bg); box-shadow: var(--shadow-xl); }
+.pin-card .ph { aspect-ratio: 16 / 9; }
+.pin-card div { display: grid; gap: 2px; padding: 12px 16px; }
+.pin-card b { font-weight: 600; }
+.res-toggle { display: none; }
+@container (max-width: 1023px) {
+  .res { display: block; height: auto; }
+  .res-list { border-right: 0; }
+  .res .map { display: none; }
+  .res-toggle { position: fixed; z-index: var(--z-bar); left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50% 0; display: inline-flex; background: var(--ink); color: var(--bg); box-shadow: var(--shadow-xl); }
+  .res-toggle:hover { background: var(--ink-soft); }
+  .res[data-view="map"] .res-scroll { display: none; }
+  .res[data-view="map"] .map { display: block; position: fixed; inset: var(--header-h) 0 0; }
+}
+@container (max-width: 767px) {
+  .res .cards { grid-template-columns: 1fr; grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; padding-bottom: 96px; }
+  .res-bar .btn { flex: 1 1 100%; }
+  .pin-card { width: 240px; }
+}
+/* filters: a dialog on desktop, a full sheet on phones */
+.dlg { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 24px; border: 0; background: var(--scrim); color: var(--ink); }
+.dlg:not([open]) { display: none; }
+.dlg-box { display: flex; flex-direction: column; width: min(100%, 600px); max-height: 100%; overflow: hidden; border-radius: var(--radius-2xl); background: var(--bg); box-shadow: var(--shadow-3xl); animation: pop-in 0.2s var(--ease); }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; min-height: 64px; padding: 0 16px 0 24px; border-bottom: 1px solid var(--line); }
+.dlg-body { flex: 1; overflow-y: auto; padding: 8px 24px 24px; }
+.dlg-body section { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.dlg-body section:last-child { border-bottom: 0; }
+.dlg-body h3 { margin-bottom: 12px; font-weight: 600; }
+.dlg-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; padding: 16px 24px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.price-in { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.price-in label { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
+.price-in label:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--range-band); }
+.price-in small { color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 500; }
+.price-in input { width: 100%; border: 0; outline: 0; font-size: 16px; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+.checks label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.checks input { width: 20px; height: 20px; accent-color: var(--accent); }
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; }
+@container (max-width: 767px) {
+  .dlg { padding: 0; }
+  .dlg-box { width: 100%; height: 100%; border-radius: 0; animation: sheet-in 0.3s var(--ease); }
+  .dlg-head { padding: 0 8px 0 var(--container-pad); }
+  .dlg-body, .dlg-foot { padding-inline: var(--container-pad); }
+  .checks { grid-template-columns: 1fr; }
+}
+
+/* ══ Listing page ═══════════════════════════════════════════════════════ */
+.lst { max-width: var(--container-max); margin: 0 auto; padding: 24px var(--container-pad) var(--section-y); }
+.crumbs { color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.crumbs a { text-decoration: underline; text-underline-offset: 3px; }
+.gallery-wrap { position: relative; margin-top: 16px; }
+.gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; aspect-ratio: 2 / 1; max-height: 480px; width: 100%; overflow: hidden; border-radius: var(--radius-card); }
+.gallery > button { min-width: 0; min-height: 0; transition: filter 0.2s; }
+.gallery > button:hover { filter: brightness(0.9); }
+.gallery > button:first-child { grid-row: span 2; }
+.gallery-all { position: absolute; right: 16px; bottom: 16px; box-shadow: var(--shadow-sm); }
+.gallery-count { display: none; }
+.lst-head { margin-top: 32px; }
+.lst-head h1 { margin-top: 4px; font: 400 var(--display-md)/var(--display-md--lh) var(--font-display); letter-spacing: var(--display-tracking); }
+.lst-head .eyebrow { color: var(--ink-faint); }
+.lst-sub { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; color: var(--ink-soft); }
+.lst-sub li { display: inline-flex; align-items: center; gap: 8px; }
+.lst-sub a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.star { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.lst-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start; margin-top: 32px; }
+.lst-block { padding: 40px 0; border-top: 1px solid var(--line); }
+.lst-block > h2 { margin-bottom: 20px; font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); }
+.lst-block-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.lst-block-head h2 { font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); }
+.lst-block-head div { display: flex; gap: 8px; }
+.amen { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; }
+.amen li { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.lst-block .amen li:nth-child(n + 9) { display: none; }
+.lst-block > .btn { margin-top: 24px; }
+.dlg .amen + h3 { margin-top: 24px; }
+.rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 24px; }
+.rating b { font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); }
+.stars { display: flex; gap: 2px; }
+.reviews { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 24px) / 2); gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+.review { display: grid; gap: 12px; align-content: start; min-height: 220px; padding: 24px; border-radius: var(--radius-3xl); background: var(--bg-soft); scroll-snap-align: start; }
+.review-who { display: flex; align-items: center; gap: 12px; }
+.review-who > i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--bg-inset); color: var(--ink-soft); font-style: normal; font-weight: 600; }
+.review-who b { display: block; font-weight: 600; }
+.review-who small { color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.review p { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.know details { border-bottom: 1px solid var(--line); }
+.know summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
+.know summary::-webkit-details-marker { display: none; }
+.know summary .icon { transition: rotate 0.2s var(--ease); }
+.know details[open] summary .icon { rotate: 180deg; }
+.know p { padding-bottom: 20px; color: var(--ink-soft); }
+/* the booking card */
+.book { position: sticky; top: calc(var(--header-h) + 24px); display: grid; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--bg); box-shadow: var(--shadow-xl); }
+.book-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.book-price b { font: 600 var(--display-xs)/var(--display-xs--lh) var(--font-display); }
+.book-price span { color: var(--ink-soft); }
+.book-fields { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-strong); border-radius: var(--radius-xl); }
+.book-fields > button { display: grid; align-content: center; min-height: var(--field-h); padding: 8px 14px; text-align: left; }
+.book-fields > button:nth-child(2) { border-left: 1px solid var(--line-strong); }
+.book-fields > button:nth-child(3) { grid-column: 1 / -1; border-top: 1px solid var(--line-strong); }
+.book-fields > button:hover { background: var(--bg-soft); }
+.book-fields > button:nth-child(1) { border-radius: var(--radius-xl) 0 0 0; }
+.book-fields > button:nth-child(2) { border-radius: 0 var(--radius-xl) 0 0; }
+.book-fields > button:nth-child(3) { border-radius: 0 0 var(--radius-xl) var(--radius-xl); }
+.book > .pop { position: static; }
+.book .cal, .book .guests { width: 100%; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; animation: none; }
+.book .cal-month + .cal-month { display: none; }
+.book .cal-done { display: inline-flex; margin-left: auto; }
+.book .cal-foot { flex-wrap: wrap; }
+.book .cal-hint { flex-basis: 100%; }
+.book .cal-months, .book .cal-month { width: 100%; }
+.book-note { color: var(--ink-soft); text-align: center; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.promo { display: flex; gap: 8px; }
+.promo input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); font-size: 16px; }
+.lines { display: grid; gap: 12px; }
+.lines div { display: flex; justify-content: space-between; gap: 16px; }
+.lines dt { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.lines .total { padding-top: 16px; border-top: 1px solid var(--line); font-weight: 600; }
+.lines .total dt { text-decoration: none; }
+.lines-sk { display: grid; gap: 14px; }
+.book-bar { display: none; }
+/* the photo tour: every photo in a full-screen dialog, a photo opens the viewer */
+.lightbox { position: fixed; inset: 0; z-index: var(--z-sheet); width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0 var(--container-pad) 40px; overflow-y: auto; overscroll-behavior: contain; border: 0; background: var(--bg); color: var(--ink); }
+.lightbox:not([open]) { display: none; }
+.lightbox-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 960px; min-height: var(--header-h); margin-inline: auto; background: var(--bg); }
+.lightbox ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 960px; margin-inline: auto; }
+.lightbox li button { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: var(--radius-md); }
+.lightbox li:nth-child(5n + 1) { grid-column: 1 / -1; }
+.lightbox li:nth-child(5n + 1) button { aspect-ratio: 16 / 9; }
+.viewer { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; background: rgb(0 0 0 / 0.95); color: #fff; }
+.viewer-img { justify-self: center; width: min(100%, 1100px); max-height: 85%; aspect-ratio: 3 / 2; border-radius: var(--radius-md); }
+.viewer .icon-btn { justify-self: center; width: 48px; height: 48px; border-color: rgb(255 255 255 / 0.3); background: rgb(255 255 255 / 0.1); color: #fff; }
+.viewer-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; height: var(--header-h); padding: 0 var(--container-pad); }
+@container (max-width: 1023px) {
+  .lst-body { grid-template-columns: 1fr; gap: 0; }
+  .book { display: none; }
+  .book-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: var(--bar-pad) var(--container-pad) calc(var(--bar-pad) + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06);
+  }
+  .book-bar b { font-weight: 600; }
+  .book-bar .link { display: block; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; }
+  .lst { padding-bottom: 120px; }
+}
+/* phones: the gallery is a swipe row with a counter, the title card overlaps it */
+@container (max-width: 767px) {
+  .lst { padding-top: 0; }
+  .crumbs { display: none; }
+  .gallery-wrap { margin: 0 calc(-1 * var(--container-pad)); }
+  .gallery { display: flex; aspect-ratio: auto; max-height: none; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 0; }
+  .gallery > button { flex: none; width: 100%; aspect-ratio: 1 / 1.1; scroll-snap-align: start; }
+  .gallery-all { display: none; }
+  .gallery-count { display: block; position: absolute; right: 12px; bottom: 36px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--scrim); color: #fff; font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
+  .lst-head { position: relative; margin: -24px calc(-1 * var(--container-pad)) 0; padding: 24px var(--container-pad) 0; border-radius: var(--radius-4xl) var(--radius-4xl) 0 0; background: var(--bg); text-align: center; }
+  .lst-head h1 { font-size: var(--display-sm); line-height: var(--display-sm--lh); }
+  .lst-sub { justify-content: center; }
+  .lst-block > h2, .lst-block-head h2 { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+  .amen { grid-template-columns: 1fr; }
+  .lst-block .amen li:nth-child(n + 7) { display: none; }
+  .lst-block > .btn { width: 100%; }
+  .reviews { grid-auto-columns: 86%; gap: 12px; margin-inline: calc(-1 * var(--container-pad)); padding-inline: var(--container-pad); scroll-padding-inline: var(--container-pad); }
+  .lightbox ul { grid-template-columns: 1fr; }
+  .lightbox li:nth-child(5n + 1) { grid-column: auto; }
+  .viewer { grid-template-columns: 1fr; }
+  .viewer .viewer-prev, .viewer .viewer-next { position: absolute; bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .viewer .viewer-prev { left: 25%; }
+  .viewer .viewer-next { right: 25%; }
+}
+
+/* ══ Checkout and confirmation (reference only) ═════════════════════════ */
+.co-hdr { display: grid; grid-template-columns: 1fr auto 1fr; }
+.co-hdr > :last-child { justify-self: end; }
+.co-hdr a, .co-hdr span:last-child { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
+.co { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 72px; align-items: start; max-width: var(--container-max); margin: 0 auto; padding: 40px var(--container-pad) var(--section-y); }
+.co h1 { font: 400 var(--display-md)/var(--display-md--lh) var(--font-display); letter-spacing: var(--display-tracking); }
+.co-step { padding: 32px 0; border-bottom: 1px solid var(--line); }
+.co-step h2 { margin-bottom: 16px; }
+.trip { display: grid; border: 1px solid var(--line); border-radius: var(--radius-xl); }
+.trip div { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px; }
+.trip div + div { border-top: 1px solid var(--line); }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form label { display: grid; gap: 6px; font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; }
+.form .full { grid-column: 1 / -1; }
+.form input, .form textarea { min-height: 44px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); font: inherit; font-size: 16px; }
+.form textarea { min-height: 96px; resize: vertical; }
+.form input:focus, .form textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 4px var(--range-band); }
+.pay-slot { display: grid; place-items: center; gap: 4px; min-height: 160px; padding: 24px; border: 1px dashed var(--line-strong); border-radius: var(--radius-xl); background: var(--bg-soft); color: var(--ink-soft); text-align: center; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.co-policy { margin-top: 24px; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.co-go { margin-top: 24px; }
+.sum { position: sticky; top: calc(var(--header-h) + 32px); display: grid; gap: 20px; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-md); background: var(--bg); }
+.sum-stay { display: flex; align-items: center; gap: 16px; }
+.sum-stay .ph { flex: none; width: 64px; height: 64px; border-radius: var(--radius-xl); }
+.sum-stay b { display: block; font-weight: 600; }
+.sum-strip { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: var(--radius-xl); }
+.sum-strip div { padding: 12px; }
+.sum-strip div + div { border-left: 1px solid var(--line); }
+.sum-strip dd { font-weight: 600; }
+.sum .eyebrow { color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); }
+@container (max-width: 1023px) {
+  .co { grid-template-columns: 1fr; gap: 0; }
+  .sum { position: static; order: -1; margin-bottom: 32px; }
+}
+@container (max-width: 767px) {
+  .co { padding-top: 24px; }
+  .co h1 { font-size: var(--display-sm); line-height: var(--display-sm--lh); }
+  .form { grid-template-columns: 1fr; }
+  .sum { padding: 16px; }
+}
+.done { display: grid; justify-items: center; gap: 12px; max-width: 640px; margin: 0 auto; padding: var(--section-y) var(--container-pad); text-align: center; }
+.done .eyebrow { color: var(--accent); }
+.done h1 { font: 400 var(--display-md)/var(--display-md--lh) var(--font-display); letter-spacing: var(--display-tracking); }
+.done-table { width: 100%; max-width: 560px; margin-top: 24px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); text-align: left; }
+.done-cap { padding: 12px 20px; background: var(--bg-deep); color: var(--on-deep); font-weight: 600; text-align: left; }
+.done-table div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 20px; }
+.done-table div + div { border-top: 1px solid var(--line); }
+.done-table dt { color: var(--ink-soft); }
+.done-table dd { font-weight: 500; text-align: right; }
+.done-table .total { background: var(--bg-inset); font-weight: 600; }
+.done-table .total dt { color: var(--ink); }
+.done-help { display: grid; justify-items: center; gap: 12px; margin-top: 32px; }
+@container (max-width: 767px) {
+  .done h1 { font-size: var(--display-sm); line-height: var(--display-sm--lh); }
+  .done-table div { display: grid; gap: 2px; }
+  .done-table dd { text-align: left; }
+  .done-help .btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .card:hover, .card.is-hot { translate: none; }
+}
+</style>
+</head>
+<body>
+<!-- Lucide icons (stroke 1.75, 20px) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></symbol>
+  <symbol id="i-bath" viewBox="0 0 24 24"><path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="i-waves" viewBox="0 0 24 24"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></symbol>
+  <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+</svg>
+
+<div class="ds-wrap">
+  <header class="ds-head">
+    <p class="eyebrow t-soft">AI sites design system · stay layer</p>
+    <h1>Stay components</h1>
+    <p>What Untitled UI does not have: the parts a stay site needs to search, compare and choose a stay. Each is shown at desktop and at 390px. Specs in <a class="link" href="stays.md">stays.md</a>; tokens in <a class="link" href="tokens.css">tokens.css</a>, here with Flohom's brand slot.</p>
+    <nav class="ds-toc" aria-label="Components">
+      <a class="chip" href="#search-pill">Search pill</a>
+      <a class="chip" href="#calendar">Range calendar</a>
+      <a class="chip" href="#guests">Guest picker</a>
+      <a class="chip" href="#sticky-search">Phone sticky search</a>
+      <a class="chip" href="#header-desktop">Desktop header</a>
+      <a class="chip" href="#header-phone">Phone header</a>
+      <a class="chip" href="#card">Listing card</a>
+      <a class="chip" href="#results">Search results</a>
+      <a class="chip" href="#listing">Listing page</a>
+      <a class="chip" href="#checkout">Checkout</a>
+      <a class="chip" href="#confirmation">Confirmation</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="ds-sec" id="search-pill">
+      <h2>Search pill</h2>
+      <p>Where, dates, guests and Search on a frosted ring over the hero. Each field opens its popover under the pill. On phones the pill is one "Start your search" button that opens the search sheet: Where, When and Who as cards, Clear all and Search along the bottom. A single-property site drops Where.</p>
+      <div class="ds-frames" data-tpl="tpl-pill" data-frames="desktop phone" data-h-phone="700"></div>
+    </section>
+
+    <section class="ds-sec" id="calendar">
+      <h2>Range calendar</h2>
+      <p>Two months in a popover; on phones a full-screen sheet, one month at a time with month chips, Clear dates and Done. Struck-through days are booked; once a check-in is picked, days under the minimum stay and past the next booked night can't be picked. Arrows, Page Up and Down, Home, End and Esc work.</p>
+      <div class="ds-frames" data-tpl="tpl-cal" data-frames="desktop phone" data-h-phone="760"></div>
+    </section>
+
+    <section class="ds-sec" id="guests">
+      <h2>Guest picker</h2>
+      <p>Steppers held to the stay's limits: adults and children count toward its guests, infants don't, pets have their own cap. A site keeps only the rows its PMS takes; one Guests row is the least. A popover under the field; a bottom sheet on phones.</p>
+      <div class="ds-frames" data-tpl="tpl-guests" data-frames="desktop phone" data-h-phone="560"></div>
+    </section>
+
+    <section class="ds-sec" id="sticky-search">
+      <h2>Phone sticky search</h2>
+      <p>Phones and tablets. A bar along the bottom once the hero's pill has scrolled away, gone again when it is back (and while the stays section is on screen). It opens the same search sheet. Scroll the frame.</p>
+      <div class="ds-frames" data-tpl="tpl-sticky" data-frames="phone" data-h-phone="720"></div>
+    </section>
+
+    <section class="ds-sec" id="header-desktop">
+      <h2>Desktop header with the stays mega menu</h2>
+      <p>Transparent over the hero, solid with a shadow once the page scrolls, hidden on the way down past 140px and back on the way up. Stays opens the mega menu on click or hover: places on the left, featured stays and the direct-booking offer on the right. Esc, a click outside, the pointer leaving or a scroll closes it. Scroll the frame.</p>
+      <div class="ds-frames" data-tpl="tpl-hdr" data-frames="desktop" data-h-desktop="620"></div>
+    </section>
+
+    <section class="ds-sec" id="header-phone">
+      <h2>Phone header with the menu sheet</h2>
+      <p>Menu on the left, logo in the middle, search on the right, each 44px. The menu is a full-screen sheet: the quick menu in two columns, the stays folded by place, Book now along the bottom.</p>
+      <div class="ds-frames" data-tpl="tpl-hdr-phone" data-frames="phone" data-h-phone="720"></div>
+    </section>
+
+    <section class="ds-sec" id="card">
+      <h2>Listing card</h2>
+      <p>One photo ratio for every card, photos that slide, the name, one price line, then the place and the facts under a hairline. The whole card is the link. Its states, then the compact card for rails; on phones the cards become a rail.</p>
+      <div class="ds-frames" data-tpl="tpl-cards" data-frames="desktop phone"></div>
+    </section>
+
+    <section class="ds-sec" id="results">
+      <h2>Search results page</h2>
+      <p>The bar and place chips over the count, sort and cards; the map with price pins on the right. A card and its pin light up together; a pin opens its preview. On phones the map is one tap away and Filters opens a full sheet.</p>
+      <div class="ds-states" role="group" aria-label="State">
+        <button type="button" data-state="results" aria-pressed="true">Results</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="error" aria-pressed="false">Error</button>
+      </div>
+      <div class="ds-frames" data-tpl="tpl-results" data-frames="desktop phone" data-h-desktop="800" data-h-phone="800"></div>
+    </section>
+
+    <section class="ds-sec" id="listing">
+      <h2>Listing page</h2>
+      <p>Gallery, title and facts, then about, amenities, reviews and things to know on the left and the booking card sticky on the right. Below 1024px the card becomes the book bar. Try Show all photos (a photo opens the viewer) and Show all amenities.</p>
+      <div class="ds-states" role="group" aria-label="Booking card state">
+        <button type="button" data-state="none" aria-pressed="true">No dates</button>
+        <button type="button" data-state="dates" aria-pressed="false">Available</button>
+        <button type="button" data-state="loading" aria-pressed="false">Pricing</button>
+        <button type="button" data-state="unavailable" aria-pressed="false">Not available</button>
+        <button type="button" data-state="error" aria-pressed="false">Error</button>
+      </div>
+      <div class="ds-frames" data-tpl="tpl-listing" data-frames="desktop phone" data-h-desktop="900" data-h-phone="800"></div>
+    </section>
+
+    <section class="ds-sec" id="checkout">
+      <h2>Checkout</h2>
+      <p class="ds-note">Reference only. Checkout is a client's booking and money flow: on a live site it changes only through AnhTuan and Leshan, never from this system. This is the layout a new site's mockup follows.</p>
+      <div class="ds-frames" data-tpl="tpl-checkout" data-frames="desktop phone" data-h-desktop="880" data-h-phone="800"></div>
+    </section>
+
+    <section class="ds-sec" id="confirmation">
+      <h2>Confirmation</h2>
+      <p class="ds-note">Reference only, as checkout.</p>
+      <div class="ds-frames" data-tpl="tpl-done" data-frames="desktop phone" data-h-phone="800"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ══ Templates: each is cloned into its frames. data-cal, data-guests and
+     data-where are filled by the script. ══════════════════════════════════ -->
+
+<template id="tpl-pill">
+  <div class="hero hero-pill ph-4">
+    <div class="hero-in">
+      <h1>Stay by the water</h1>
+      <p>Cabins and lake houses, booked direct.</p>
+      <!-- the pops sit beside the pill, not in it: its backdrop blur would
+           hold a fixed sheet inside its own box -->
+      <form class="pill-form" data-trip aria-label="Search stays">
+        <div class="pill">
+        <div class="pill-row">
+          <button class="pill-f" type="button" data-open="where" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-pin"/></svg><span><span class="fld-label">Where</span><span class="fld-val" data-show="where"></span></span></button>
+          <button class="pill-f" type="button" data-open="cal" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-calendar"/></svg><span><span class="fld-label">Dates</span><span class="fld-val" data-show="dates"></span></span></button>
+          <button class="pill-f" type="button" data-open="guests" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-users"/></svg><span><span class="fld-label">Guests</span><span class="fld-val" data-show="guests"></span></span></button>
+          <button class="btn btn-primary btn-lg pill-go" type="submit"><svg class="icon"><use href="#i-search"/></svg>Search</button>
+        </div>
+        <button class="btn btn-primary btn-lg pill-start" type="button" data-open="sheet" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg>Start your search</button>
+        </div>
+        <div class="pop pop-where" hidden><div data-where></div></div>
+        <div class="pop pop-cal" hidden><div data-cal></div></div>
+        <div class="pop pop-guests" hidden><div data-guests></div></div>
+        <div class="pop pop-sheet ssheet" hidden role="dialog" aria-label="Search">
+          <div class="ssheet-head"><p class="h-xs">Search</p><button class="icon-btn icon-btn-lg" type="button" data-close-pop aria-label="Close search"><svg class="icon"><use href="#i-x"/></svg></button></div>
+          <div class="ssheet-body">
+            <section class="ssheet-card"><h3 class="h-xs">Where</h3><div data-where></div></section>
+            <section class="ssheet-card"><h3 class="h-xs">When</h3><div data-cal class="is-inline"></div></section>
+            <section class="ssheet-card"><h3 class="h-xs">Who</h3><div data-guests></div></section>
+          </div>
+          <div class="ssheet-foot"><button class="link" type="button" data-clear>Clear all</button><button class="btn btn-primary btn-lg" type="submit"><svg class="icon"><use href="#i-search"/></svg>Search</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-cal">
+  <form class="cal-demo" data-trip data-in="14" data-out="18">
+    <div data-cal class="is-inline"></div>
+  </form>
+</template>
+
+<template id="tpl-guests">
+  <form data-trip style="display: grid; gap: 12px; justify-items: start; padding: 24px var(--container-pad); min-height: 520px">
+    <button class="res-f" type="button" style="flex: none" data-open="guests" aria-haspopup="dialog" aria-expanded="true"><svg class="icon"><use href="#i-users"/></svg><span class="fld-val" data-show="guests"></span><svg class="icon icon-sm"><use href="#i-chev-d"/></svg></button>
+    <div class="pop-guests"><div data-guests></div></div>
+  </form>
+</template>
+
+<template id="tpl-sticky">
+  <header class="hdr hdr-over" data-scrolls>
+    <span class="logo">Logo</span>
+    <button class="icon-btn icon-btn-lg hdr-menu" type="button" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <button class="icon-btn icon-btn-lg hdr-search" type="button" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
+  </header>
+  <form data-trip data-sticky aria-label="Search stays">
+    <div class="hero ph-4">
+      <div class="hero-in">
+        <h1>Stay by the water</h1>
+        <div class="pill"><button class="btn btn-primary btn-lg pill-start" type="button" data-open="sheet" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg>Start your search</button></div>
+      </div>
+    </div>
+    <div class="page-copy">
+      <p class="eyebrow t-soft">Our story</p>
+      <h2 class="h-sm">A lake, six cabins and nothing to do.</h2>
+      <p>Section copy stands in for the rest of the homepage. Scroll on: the bar comes up once the pill is gone, and goes again when it is back.</p>
+      <div class="ph"></div>
+      <div class="ph ph-2"></div>
+    </div>
+    <div class="dock" hidden>
+      <button class="btn btn-primary" type="button" data-open="sheet" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg><span data-show="summary"></span></button>
+    </div>
+    <div class="pop pop-sheet ssheet" hidden role="dialog" aria-label="Search">
+      <div class="ssheet-head"><p class="h-xs">Search</p><button class="icon-btn icon-btn-lg" type="button" data-close-pop aria-label="Close search"><svg class="icon"><use href="#i-x"/></svg></button></div>
+      <div class="ssheet-body">
+        <section class="ssheet-card"><h3 class="h-xs">Where</h3><div data-where></div></section>
+        <section class="ssheet-card"><h3 class="h-xs">When</h3><div data-cal class="is-inline"></div></section>
+        <section class="ssheet-card"><h3 class="h-xs">Who</h3><div data-guests></div></section>
+      </div>
+      <div class="ssheet-foot"><button class="link" type="button" data-clear>Clear all</button><button class="btn btn-primary btn-lg" type="submit"><svg class="icon"><use href="#i-search"/></svg>Search</button></div>
+    </div>
+  </form>
+</template>
+
+<template id="tpl-hdr">
+  <header class="hdr hdr-over" data-scrolls>
+    <span class="logo">Logo</span>
+    <nav class="hdr-nav" aria-label="Main">
+      <button type="button" data-mega aria-expanded="false">Stays<svg class="icon icon-sm"><use href="#i-chev-d"/></svg></button>
+      <a href="#">Experiences</a><a href="#">About</a><a href="#">Journal</a><a href="#">Contact</a>
+    </nav>
+    <a class="btn btn-primary hdr-book" href="#">Book now</a>
+    <div class="mega" hidden>
+      <div class="mega-groups">
+        <p class="eyebrow">Stays by place</p>
+        <a href="#">Lakeside<span>6</span></a>
+        <a href="#">Riverbend<span>4</span></a>
+        <a href="#">Ridge top<span>3</span></a>
+        <a href="#">In town<span>2</span></a>
+        <a class="link" href="#">View all stays<svg class="icon icon-sm"><use href="#i-arrow-r"/></svg></a>
+      </div>
+      <ul class="mega-stays">
+        <li><a class="mega-stay" href="#"><i class="ph"></i><b>Lakeside A-Frame</b><span class="t-sm t-soft">4 guests · 2 bedrooms</span><span class="t-sm">From <b>$289</b> / night</span></a></li>
+        <li><a class="mega-stay" href="#"><i class="ph ph-2"></i><b>The Boathouse</b><span class="t-sm t-soft">6 guests · 3 bedrooms</span><span class="t-sm">From <b>$349</b> / night</span></a></li>
+        <li><a class="mega-stay" href="#"><i class="ph ph-3"></i><b>Pine Cabin</b><span class="t-sm t-soft">2 guests · 1 bedroom</span><span class="t-sm">From <b>$219</b> / night</span></a></li>
+        <li><button class="mega-promo" type="button"><span class="eyebrow">Book direct and save</span><strong>$100 off</strong><span>your first stay with us</span><span class="link">Claim your offer</span></button></li>
+      </ul>
+    </div>
+  </header>
+  <div class="hero ph-4"><div class="hero-in"><h1>Stay by the water</h1><p>Scroll this frame: the header turns solid, hides going down and comes back going up.</p></div></div>
+  <div class="page-copy"><h2 class="h-sm">The rest of the page</h2><p>Copy to scroll past.</p><div class="ph"></div><div class="ph ph-2"></div></div>
+</template>
+
+<template id="tpl-hdr-phone">
+  <header class="hdr hdr-over" data-scrolls>
+    <span class="logo">Logo</span>
+    <button class="icon-btn icon-btn-lg hdr-menu" type="button" data-sheet-open aria-label="Menu" aria-expanded="true"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <button class="icon-btn icon-btn-lg hdr-search" type="button" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
+  </header>
+  <div class="hero ph-4"><div class="hero-in"><h1>Stay by the water</h1></div></div>
+  <div class="sheet" role="dialog" aria-label="Menu">
+    <div class="sheet-head"><button class="icon-btn icon-btn-lg" type="button" data-sheet-close aria-label="Close menu"><svg class="icon"><use href="#i-x"/></svg></button><span class="logo">Logo</span></div>
+    <div class="sheet-body">
+      <p class="eyebrow">Quick menu</p>
+      <nav class="quick" aria-label="Main"><a href="#">Home</a><a href="#">Stays</a><a href="#">Experiences</a><a href="#">About</a><a href="#">Journal</a><a href="#">Contact</a></nav>
+      <p class="eyebrow">Book your stay</p>
+      <details class="place" open><summary>Lakeside<span>3 stays</span><svg class="icon"><use href="#i-chev-d"/></svg></summary>
+        <div class="minis">
+          <a class="mini" href="#"><i class="ph"></i><span class="badge">Guest favorite</span><b>Lakeside A-Frame</b><span>From $289 / night</span><span>4 guests · 2 beds · 1 bath</span></a>
+          <a class="mini" href="#"><i class="ph ph-2"></i><span class="badge">New</span><b>The Boathouse</b><span>From $349 / night</span><span>6 guests · 4 beds · 2 baths</span></a>
+        </div>
+      </details>
+      <details class="place"><summary>Ridge top<span>2 stays</span><svg class="icon"><use href="#i-chev-d"/></svg></summary>
+        <div class="minis">
+          <a class="mini" href="#"><i class="ph ph-3"></i><b>Pine Cabin</b><span>From $219 / night</span><span>2 guests · 1 bed · 1 bath</span></a>
+          <a class="mini" href="#"><i class="ph ph-4"></i><b>Hilltop Dome</b><span>From $259 / night</span><span>2 guests · 1 bed · 1 bath</span></a>
+        </div>
+      </details>
+      <a class="btn btn-secondary btn-lg btn-block" href="#">View all stays</a>
+    </div>
+    <div class="sheet-foot"><a class="btn btn-primary btn-lg btn-block" href="#">Book now</a></div>
+  </div>
+</template>
+
+<template id="tpl-cards">
+  <ul class="cards cards-4" aria-label="Listing card states">
+    <li><p class="card-state">Rest</p>
+      <article class="card">
+        <div class="card-photo"><span class="card-track"><i class="ph"></i><i class="ph ph-2"></i><i class="ph ph-3"></i></span>
+          <button class="card-nav card-prev" type="button" aria-label="Previous photo of Lakeside A-Frame"><svg class="icon"><use href="#i-chev-l"/></svg></button>
+          <button class="card-nav card-next" type="button" aria-label="Next photo of Lakeside A-Frame"><svg class="icon"><use href="#i-chev-r"/></svg></button>
+          <span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>
+          <span class="badge">Guest favorite</span></div>
+        <div class="card-body">
+          <h3 class="card-name"><a href="#">Lakeside A-Frame</a></h3>
+          <p class="card-price">From <b>$289</b> <small>/ night</small></p>
+          <p class="card-facts"><b>Lakeside</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>4<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>2<span class="sr"> bedrooms</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>1<span class="sr"> bath</span></span></p>
+        </div>
+      </article></li>
+    <li><p class="card-state">Dates picked</p>
+      <article class="card">
+        <div class="card-photo"><span class="card-track"><i class="ph ph-2"></i><i class="ph"></i><i class="ph ph-4"></i></span>
+          <button class="card-nav card-prev" type="button" aria-label="Previous photo of The Boathouse"><svg class="icon"><use href="#i-chev-l"/></svg></button>
+          <button class="card-nav card-next" type="button" aria-label="Next photo of The Boathouse"><svg class="icon"><use href="#i-chev-r"/></svg></button>
+          <span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span></div>
+        <div class="card-body">
+          <h3 class="card-name"><a href="#">The Boathouse</a></h3>
+          <p class="card-price"><b>$1,701</b> <small>total · 4 nights</small></p>
+          <p class="card-facts"><b>Lakeside</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>6<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>3<span class="sr"> bedrooms</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>2<span class="sr"> baths</span></span></p>
+        </div>
+      </article></li>
+    <li><p class="card-state">Not open on those dates</p>
+      <article class="card is-off">
+        <div class="card-photo"><span class="card-track"><i class="ph ph-3"></i><i class="ph"></i><i class="ph ph-2"></i></span>
+          <button class="card-nav card-prev" type="button" aria-label="Previous photo of Pine Cabin"><svg class="icon"><use href="#i-chev-l"/></svg></button>
+          <button class="card-nav card-next" type="button" aria-label="Next photo of Pine Cabin"><svg class="icon"><use href="#i-chev-r"/></svg></button>
+          <span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span></div>
+        <div class="card-body">
+          <h3 class="card-name"><a href="#">Pine Cabin</a></h3>
+          <p class="card-price">Booked on those dates</p>
+          <p class="card-facts"><b>Ridge top</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>2<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>1<span class="sr"> bedroom</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>1<span class="sr"> bath</span></span></p>
+        </div>
+      </article></li>
+    <li><p class="card-state">Loading</p>
+      <div class="card is-loading" aria-busy="true" aria-label="Loading a stay">
+        <div class="card-photo"></div>
+        <div class="card-body"><span class="sk" style="width: 70%; height: 20px"></span><span class="sk" style="width: 40%"></span><span class="sk" style="width: 55%; margin-top: 16px"></span></div>
+      </div></li>
+    <li><p class="card-state">Compact (rails)</p>
+      <article class="card is-compact">
+        <div class="card-photo ph-4"></div>
+        <div class="card-body">
+          <h3 class="card-name"><a href="#">Hilltop Dome</a></h3>
+          <p class="card-meta">2 guests · 1 bed · 1 bath</p>
+          <p class="card-price">From <b>$259</b> / night</p>
+        </div>
+      </article></li>
+  </ul>
+</template>
+
+<template id="tpl-results">
+  <header class="hdr">
+    <span class="logo">Logo</span>
+    <nav class="hdr-nav" aria-label="Main"><a href="#" aria-current="page">Stays</a><a href="#">Experiences</a><a href="#">About</a><a href="#">Contact</a></nav>
+    <a class="btn btn-primary hdr-book" href="#">Book now</a>
+    <button class="icon-btn icon-btn-lg hdr-menu" type="button" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <button class="icon-btn icon-btn-lg hdr-search" type="button" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
+  </header>
+  <form class="res" data-trip data-in="14" data-out="18" data-view="list" aria-label="Search stays">
+    <div class="res-list">
+      <h1 class="res-title">Find your stay</h1>
+      <div class="res-bar" data-pops>
+        <button class="res-f" type="button" data-open="where" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-pin"/></svg><span class="fld-val" data-show="where"></span></button>
+        <button class="res-f" type="button" data-open="cal" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-calendar"/></svg><span class="fld-val" data-show="dates"></span></button>
+        <button class="res-f" type="button" data-open="guests" aria-haspopup="dialog" aria-expanded="false"><svg class="icon"><use href="#i-users"/></svg><span class="fld-val" data-show="guests"></span></button>
+        <button class="res-f res-f-filters" type="button" data-dialog="filters" aria-haspopup="dialog"><svg class="icon"><use href="#i-sliders"/></svg><span class="fld-val">Filters</span><span class="res-f-count">2</span></button>
+        <button class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-search"/></svg>Search</button>
+        <div class="pop pop-where" hidden><div data-where></div></div>
+        <div class="pop pop-cal" hidden><div data-cal></div></div>
+        <div class="pop pop-guests" hidden><div data-guests></div></div>
+      </div>
+      <div class="res-chips">
+        <div role="radiogroup" aria-label="Place">
+          <label class="chip"><input type="radio" name="place" checked>All (4)</label>
+          <label class="chip"><input type="radio" name="place">Lakeside (2)</label>
+          <label class="chip"><input type="radio" name="place">Riverbend (1)</label>
+          <label class="chip"><input type="radio" name="place">Ridge top (1)</label>
+        </div>
+        <a class="link res-reset" href="#">Start over</a>
+      </div>
+      <div class="res-scroll">
+        <div class="res-meta">
+          <p data-when="results">4 stays</p><p data-when="loading">Looking for stays…</p><p data-when="empty">0 stays</p><p data-when="error">&nbsp;</p>
+          <label class="res-sort" data-when="results">Featured<svg class="icon icon-sm"><use href="#i-chev-d"/></svg><select aria-label="Sort"><option>Featured</option><option>Price: low to high</option><option>Price: high to low</option><option>Most guests</option></select></label>
+        </div>
+        <ul class="cards" data-when="results" aria-label="Stays">
+          <li><article class="card" data-stay="a"><div class="card-photo"><span class="card-track"><i class="ph"></i><i class="ph ph-2"></i><i class="ph ph-3"></i></span><button class="card-nav card-prev" type="button" aria-label="Previous photo of Lakeside A-Frame"><svg class="icon"><use href="#i-chev-l"/></svg></button><button class="card-nav card-next" type="button" aria-label="Next photo of Lakeside A-Frame"><svg class="icon"><use href="#i-chev-r"/></svg></button><span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span><span class="badge">Guest favorite</span></div>
+            <div class="card-body"><h3 class="card-name"><a href="#">Lakeside A-Frame</a></h3><p class="card-price"><b>$1,437</b> <small>total · 4 nights</small></p><p class="card-facts"><b>Lakeside</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>4<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>2<span class="sr"> bedrooms</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>1<span class="sr"> bath</span></span></p></div></article></li>
+          <li><article class="card" data-stay="b"><div class="card-photo"><span class="card-track"><i class="ph ph-2"></i><i class="ph"></i><i class="ph ph-4"></i></span><button class="card-nav card-prev" type="button" aria-label="Previous photo of The Boathouse"><svg class="icon"><use href="#i-chev-l"/></svg></button><button class="card-nav card-next" type="button" aria-label="Next photo of The Boathouse"><svg class="icon"><use href="#i-chev-r"/></svg></button><span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span></div>
+            <div class="card-body"><h3 class="card-name"><a href="#">The Boathouse</a></h3><p class="card-price"><b>$1,701</b> <small>total · 4 nights</small></p><p class="card-facts"><b>Lakeside</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>6<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>3<span class="sr"> bedrooms</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>2<span class="sr"> baths</span></span></p></div></article></li>
+          <li><article class="card" data-stay="c"><div class="card-photo"><span class="card-track"><i class="ph ph-4"></i><i class="ph ph-3"></i><i class="ph"></i></span><button class="card-nav card-prev" type="button" aria-label="Previous photo of Hilltop Dome"><svg class="icon"><use href="#i-chev-l"/></svg></button><button class="card-nav card-next" type="button" aria-label="Next photo of Hilltop Dome"><svg class="icon"><use href="#i-chev-r"/></svg></button><span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span></div>
+            <div class="card-body"><h3 class="card-name"><a href="#">Hilltop Dome</a></h3><p class="card-price"><b>$1,305</b> <small>total · 4 nights</small></p><p class="card-facts"><b>Ridge top</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>2<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>1<span class="sr"> bedroom</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>1<span class="sr"> bath</span></span></p></div></article></li>
+          <li><article class="card" data-stay="d"><div class="card-photo"><span class="card-track"><i class="ph ph-3"></i><i class="ph ph-2"></i><i class="ph"></i></span><button class="card-nav card-prev" type="button" aria-label="Previous photo of Cedar House"><svg class="icon"><use href="#i-chev-l"/></svg></button><button class="card-nav card-next" type="button" aria-label="Next photo of Cedar House"><svg class="icon"><use href="#i-chev-r"/></svg></button><span class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span></div>
+            <div class="card-body"><h3 class="card-name"><a href="#">Cedar House</a></h3><p class="card-price"><b>$2,317</b> <small>total · 4 nights</small></p><p class="card-facts"><b>Riverbend</b><span><svg class="icon icon-sm"><use href="#i-users"/></svg>8<span class="sr"> guests</span></span><span><svg class="icon icon-sm"><use href="#i-bed"/></svg>4<span class="sr"> bedrooms</span></span><span><svg class="icon icon-sm"><use href="#i-bath"/></svg>3<span class="sr"> baths</span></span></p></div></article></li>
+        </ul>
+        <ul class="cards" data-when="loading" aria-busy="true" aria-label="Loading stays">
+          <li class="card is-loading"><div class="card-photo"></div><div class="card-body"><span class="sk" style="width: 70%; height: 20px"></span><span class="sk" style="width: 40%"></span><span class="sk" style="width: 55%; margin-top: 16px"></span></div></li>
+          <li class="card is-loading"><div class="card-photo"></div><div class="card-body"><span class="sk" style="width: 60%; height: 20px"></span><span class="sk" style="width: 45%"></span><span class="sk" style="width: 50%; margin-top: 16px"></span></div></li>
+          <li class="card is-loading"><div class="card-photo"></div><div class="card-body"><span class="sk" style="width: 65%; height: 20px"></span><span class="sk" style="width: 35%"></span><span class="sk" style="width: 55%; margin-top: 16px"></span></div></li>
+          <li class="card is-loading"><div class="card-photo"></div><div class="card-body"><span class="sk" style="width: 55%; height: 20px"></span><span class="sk" style="width: 40%"></span><span class="sk" style="width: 50%; margin-top: 16px"></span></div></li>
+        </ul>
+        <div class="res-empty" data-when="empty">
+          <span class="res-empty-mark"><svg class="icon"><use href="#i-search"/></svg></span>
+          <p class="h-xs">No stays are open for those dates</p>
+          <p class="t-soft">Every stay in Lakeside is booked then. Try other dates, or show stays anywhere.</p>
+          <div class="row"><button class="btn btn-secondary" type="button">Clear all filters</button><button class="btn btn-primary" type="button" data-open="cal">Try other dates</button></div>
+        </div>
+        <div class="res-empty" data-when="error" role="alert">
+          <span class="res-empty-mark"><svg class="icon"><use href="#i-alert"/></svg></span>
+          <p class="h-xs">We couldn't load the stays</p>
+          <p class="t-soft">Something went wrong on our side. Your search is kept.</p>
+          <div class="row"><button class="btn btn-primary" type="button">Try again</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="map" aria-label="Map of the stays">
+      <div class="map-tools">
+        <label class="map-move"><input type="checkbox" checked>Search as I move the map</label>
+        <div class="map-zoom"><button type="button" aria-label="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button><button type="button" aria-label="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button></div>
+      </div>
+      <span data-when="results loading">
+        <button class="pin" type="button" data-stay="a" style="--x: 20%; --y: 56%">$1,437</button>
+        <button class="pin" type="button" data-stay="b" style="--x: 54%; --y: 50%" aria-pressed="true">$1,701</button>
+        <button class="pin" type="button" data-stay="c" style="--x: 44%; --y: 70%">$1,305</button>
+        <button class="pin" type="button" data-stay="d" style="--x: 78%; --y: 62%">$2,317</button>
+        <button class="pin pin-cluster" type="button" style="--x: 22%; --y: 84%" aria-label="2 more stays here, from $1,129; zoom in">$1,129+<small>2 stays</small></button>
+        <a class="pin-card" href="#" style="--x: 54%; --y: 50%"><i class="ph ph-2"></i><div><b>The Boathouse</b><span class="t-sm t-soft">6 guests · 3 bedrooms</span><span class="t-sm"><b>$1,701</b> total</span></div></a>
+      </span>
+    </div>
+    <button class="btn btn-lg res-toggle" type="button" data-view-toggle><svg class="icon"><use href="#i-map"/></svg><span>Map</span></button>
+    <dialog class="dlg" data-name="filters" aria-label="Filters">
+      <div class="dlg-box">
+        <div class="dlg-head"><p class="h-xs">Filters</p><button class="icon-btn icon-btn-lg" type="button" data-close aria-label="Close filters"><svg class="icon"><use href="#i-x"/></svg></button></div>
+        <div class="dlg-body">
+          <section><h3>Price per night</h3><div class="price-in"><label><small>Minimum</small><input inputmode="numeric" value="$100"></label><label><small>Maximum</small><input inputmode="numeric" value="$600+"></label></div></section>
+          <section><h3>Bedrooms</h3><div class="chips-row" role="radiogroup" aria-label="Bedrooms"><label class="chip"><input type="radio" name="beds" checked>Any</label><label class="chip"><input type="radio" name="beds">1</label><label class="chip"><input type="radio" name="beds">2</label><label class="chip"><input type="radio" name="beds">3</label><label class="chip"><input type="radio" name="beds">4+</label></div></section>
+          <section><h3>Amenities</h3><div class="checks"><label><input type="checkbox" checked>Hot tub</label><label><input type="checkbox" checked>Pet friendly</label><label><input type="checkbox">Waterfront</label><label><input type="checkbox">Wi-Fi</label><label><input type="checkbox">Fireplace</label><label><input type="checkbox">EV charger</label></div></section>
+          <section><h3>Sort</h3><div class="chips-row" role="radiogroup" aria-label="Sort"><label class="chip"><input type="radio" name="sort" checked>Featured</label><label class="chip"><input type="radio" name="sort">Price: low to high</label><label class="chip"><input type="radio" name="sort">Price: high to low</label><label class="chip"><input type="radio" name="sort">Most guests</label></div></section>
+        </div>
+        <div class="dlg-foot"><button class="link" type="button">Reset</button><button class="btn btn-primary btn-lg" type="button" data-close>Show 4 stays</button></div>
+      </div>
+    </dialog>
+  </form>
+</template>
+
+<template id="tpl-listing">
+  <header class="hdr">
+    <span class="logo">Logo</span>
+    <nav class="hdr-nav" aria-label="Main"><a href="#" aria-current="page">Stays</a><a href="#">Experiences</a><a href="#">About</a><a href="#">Contact</a></nav>
+    <button class="icon-btn icon-btn-lg hdr-menu" type="button" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+    <button class="icon-btn icon-btn-lg hdr-search" type="button" aria-label="Search"><svg class="icon"><use href="#i-search"/></svg></button>
+  </header>
+  <form class="lst" data-trip aria-label="The Boathouse">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Stays</a> / <a href="#">Lakeside</a> / <span aria-current="page">The Boathouse</span></nav>
+    <div class="gallery-wrap">
+      <div class="gallery">
+        <button class="ph" type="button" data-dialog="photos" aria-label="Photo 1 of 12, open the photo tour"></button>
+        <button class="ph ph-2" type="button" data-dialog="photos" aria-label="Photo 2 of 12, open the photo tour"></button>
+        <button class="ph ph-3" type="button" data-dialog="photos" aria-label="Photo 3 of 12, open the photo tour"></button>
+        <button class="ph ph-4" type="button" data-dialog="photos" aria-label="Photo 4 of 12, open the photo tour"></button>
+        <button class="ph ph-2" type="button" data-dialog="photos" aria-label="Photo 5 of 12, open the photo tour"></button>
+      </div>
+      <button class="btn btn-secondary gallery-all" type="button" data-dialog="photos"><svg class="icon"><use href="#i-grid"/></svg>Show all photos</button>
+      <span class="gallery-count" aria-hidden="true">1 / 12</span>
+    </div>
+    <div class="lst-head">
+      <p class="eyebrow">Boathouse in Lakeside</p>
+      <h1>The Boathouse</h1>
+      <ul class="lst-sub">
+        <li><svg class="icon"><use href="#i-users"/></svg>6 guests</li><li><svg class="icon"><use href="#i-bed"/></svg>4 beds</li><li><svg class="icon"><use href="#i-bath"/></svg>2 baths</li>
+        <li><a href="#"><svg class="star"><use href="#i-star"/></svg>4.9 · 128 reviews</a></li>
+      </ul>
+    </div>
+    <div class="lst-body">
+      <div>
+        <section class="lst-block">
+          <h2>About this stay</h2>
+          <p>A two-storey boathouse on the marina, with its own dock and a deck over the water. Sample copy: a site fills this from its PMS listing, about 520 characters, then Show more.</p>
+        </section>
+        <section class="lst-block">
+          <h2>Amenities</h2>
+          <ul class="amen">
+            <li><svg class="icon"><use href="#i-waves"/></svg>Waterfront</li><li><svg class="icon"><use href="#i-flame"/></svg>Hot tub</li>
+            <li><svg class="icon"><use href="#i-wifi"/></svg>Wi-Fi</li><li><svg class="icon"><use href="#i-utensils"/></svg>Full kitchen</li>
+            <li><svg class="icon"><use href="#i-car"/></svg>Free parking</li><li><svg class="icon"><use href="#i-paw"/></svg>Pets allowed</li>
+            <li><svg class="icon"><use href="#i-flame"/></svg>Fireplace</li><li><svg class="icon"><use href="#i-waves"/></svg>Private dock</li>
+            <li><svg class="icon"><use href="#i-bed"/></svg>Linens</li>
+          </ul>
+          <button class="btn btn-secondary" type="button" data-dialog="amenities">Show all 32 amenities</button>
+        </section>
+        <section class="lst-block">
+          <div class="lst-block-head"><h2>Reviews</h2><div><button class="icon-btn" type="button" data-rev="-1" aria-label="Previous reviews"><svg class="icon"><use href="#i-chev-l"/></svg></button><button class="icon-btn" type="button" data-rev="1" aria-label="Next reviews"><svg class="icon"><use href="#i-chev-r"/></svg></button></div></div>
+          <div class="rating"><span class="stars" aria-hidden="true"><svg class="star" style="width: 20px; height: 20px"><use href="#i-star"/></svg><svg class="star" style="width: 20px; height: 20px"><use href="#i-star"/></svg><svg class="star" style="width: 20px; height: 20px"><use href="#i-star"/></svg><svg class="star" style="width: 20px; height: 20px"><use href="#i-star"/></svg><svg class="star" style="width: 20px; height: 20px"><use href="#i-star"/></svg></span><b>4.9</b><span class="t-soft">Overall rating · 128 reviews</span></div>
+          <ul class="reviews">
+            <li class="review"><div class="review-who"><i>M</i><span><b>Maya</b><small>October 2026 · Verified stay</small></span></div><p>Coffee on the deck with the boats coming in. The hot tub after dark was the best part. Spotless, and the dock was ours.</p></li>
+            <li class="review"><div class="review-who"><i>J</i><span><b>James</b><small>September 2026 · Google</small></span></div><p>Easy check-in, a kitchen we actually cooked in, and the quietest nights we have had in years.</p></li>
+            <li class="review"><div class="review-who"><i>A</i><span><b>Ana</b><small>September 2026 · Verified stay</small></span></div><p>Brought the dog, who loved the dock as much as we did. The hosts answered within minutes.</p></li>
+            <li class="review"><div class="review-who"><i>T</i><span><b>Tom</b><small>August 2026 · Google</small></span></div><p>Six of us, three bedrooms, no one fighting for the shower. We have already booked next summer.</p></li>
+          </ul>
+        </section>
+        <section class="lst-block know">
+          <h2>Things to know</h2>
+          <details open><summary>Cancellation<svg class="icon"><use href="#i-chev-d"/></svg></summary><p>Sample policy text from the PMS: full refund up to 30 days before check-in.</p></details>
+          <details><summary>House rules<svg class="icon"><use href="#i-chev-d"/></svg></summary><p>Check-in after 4 PM, check-out before 10 AM. No parties.</p></details>
+          <details><summary>Safety<svg class="icon"><use href="#i-chev-d"/></svg></summary><p>Smoke and carbon monoxide alarms, life jackets on the dock.</p></details>
+        </section>
+      </div>
+
+      <aside class="book" data-pops aria-label="Book The Boathouse">
+        <p class="book-price" data-when="none loading unavailable error"><span>From</span><b>$349</b><span>/ night</span></p>
+        <p class="book-price" data-when="dates"><b>$1,701</b><span>total for 4 nights</span></p>
+        <div class="book-fields">
+          <button type="button" data-open="cal"><span class="fld-label">Check in</span><span class="fld-val is-empty" data-when="none">Add date</span><span class="fld-val" data-when="dates loading unavailable error">Nov 13</span></button>
+          <button type="button" data-open="cal"><span class="fld-label">Check out</span><span class="fld-val is-empty" data-when="none">Add date</span><span class="fld-val" data-when="dates loading unavailable error">Nov 17</span></button>
+          <button type="button" data-open="guests"><span class="fld-label">Guests</span><span class="fld-val" data-show="guests"></span></button>
+        </div>
+        <div class="pop pop-cal" hidden><div data-cal></div></div>
+        <div class="pop pop-guests" hidden><div data-guests></div></div>
+        <div class="alert alert-ok" data-when="dates"><svg class="icon"><use href="#i-check"/></svg><b>Available for your dates</b></div>
+        <div class="alert" role="alert" data-when="unavailable"><svg class="icon"><use href="#i-alert"/></svg><span><b>Minimum stay is 5 nights</b>Add a night, or pick other dates.</span></div>
+        <div class="alert" role="alert" data-when="error"><svg class="icon"><use href="#i-alert"/></svg><span><b>We couldn't check those dates.</b>Try again in a moment.</span></div>
+        <button class="btn btn-primary btn-lg btn-block" type="button" data-open="cal" data-when="none">Check availability</button>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" data-when="dates">Reserve</button>
+        <button class="btn btn-primary btn-lg btn-block" type="button" disabled data-when="loading"><svg class="icon spin"><use href="#i-loader"/></svg>Getting your price</button>
+        <button class="btn btn-primary btn-lg btn-block" type="button" disabled data-when="unavailable">Reserve</button>
+        <button class="btn btn-secondary btn-lg btn-block" type="button" data-when="error">Try again</button>
+        <dl class="lines" data-when="dates">
+          <div><dt>$349 × 4 nights</dt><dd>$1,396</dd></div>
+          <div><dt>Cleaning fee</dt><dd>$150</dd></div>
+          <div><dt>Taxes</dt><dd>$155</dd></div>
+          <div class="total"><dt>Total</dt><dd>$1,701</dd></div>
+        </dl>
+        <div class="lines-sk" data-when="loading" aria-hidden="true"><span class="sk" style="width: 100%"></span><span class="sk" style="width: 100%"></span><span class="sk" style="width: 100%"></span><span class="sk" style="width: 100%; height: 24px"></span></div>
+        <div class="promo" data-when="dates"><input aria-label="Promo code" placeholder="Promo code"><button class="btn btn-secondary" type="button">Apply</button></div>
+        <p class="book-note" data-when="dates">50% due today, 50% the day before check-in.</p>
+        <p class="book-note" data-when="none loading unavailable error">Best rate guaranteed. Book direct and save.</p>
+      </aside>
+    </div>
+
+    <div class="book-bar">
+      <div>
+        <p data-when="none loading unavailable error"><b>$349</b> / night</p>
+        <p data-when="dates"><b>$1,701</b> total</p>
+        <button class="link" type="button" data-open="cal" data-when="none unavailable error">Add your dates</button>
+        <button class="link" type="button" data-open="cal" data-when="dates loading">Nov 13 to 17 · 4 nights</button>
+      </div>
+      <button class="btn btn-primary" type="button" data-open="cal" data-when="none unavailable error">Check availability</button>
+      <button class="btn btn-primary" type="submit" data-when="dates">Reserve</button>
+      <button class="btn btn-primary" type="button" disabled data-when="loading"><svg class="icon spin"><use href="#i-loader"/></svg>Pricing</button>
+    </div>
+    <div class="pop pop-cal pop-center" hidden><div data-cal></div></div>
+
+    <dialog class="lightbox" data-name="photos" aria-label="The Boathouse, photo tour">
+      <div class="lightbox-bar"><button class="link" type="button" data-close><span aria-hidden="true">‹ </span>Back</button><p>12 photos</p></div>
+      <ul>
+        <li><button class="ph" type="button" data-view="0" aria-label="Photo 1"></button></li><li><button class="ph ph-2" type="button" data-view="1" aria-label="Photo 2"></button></li>
+        <li><button class="ph ph-3" type="button" data-view="2" aria-label="Photo 3"></button></li><li><button class="ph ph-4" type="button" data-view="3" aria-label="Photo 4"></button></li>
+        <li><button class="ph ph-2" type="button" data-view="4" aria-label="Photo 5"></button></li><li><button class="ph" type="button" data-view="5" aria-label="Photo 6"></button></li>
+        <li><button class="ph ph-3" type="button" data-view="6" aria-label="Photo 7"></button></li><li><button class="ph ph-4" type="button" data-view="7" aria-label="Photo 8"></button></li>
+        <li><button class="ph ph-2" type="button" data-view="8" aria-label="Photo 9"></button></li><li><button class="ph" type="button" data-view="9" aria-label="Photo 10"></button></li>
+        <li><button class="ph ph-3" type="button" data-view="10" aria-label="Photo 11"></button></li><li><button class="ph ph-4" type="button" data-view="11" aria-label="Photo 12"></button></li>
+      </ul>
+      <div class="viewer" hidden role="dialog" aria-label="Photo">
+        <div class="viewer-top"><span class="viewer-n" aria-live="polite">1 / 12</span><button class="icon-btn icon-btn-lg" type="button" data-viewer-close aria-label="Close photo" style="background: none; color: #fff; border-color: rgb(255 255 255 / 0.3)"><svg class="icon"><use href="#i-x"/></svg></button></div>
+        <button class="icon-btn viewer-prev" type="button" data-viewer="-1" aria-label="Previous photo"><svg class="icon"><use href="#i-chev-l"/></svg></button>
+        <div class="viewer-img ph"></div>
+        <button class="icon-btn viewer-next" type="button" data-viewer="1" aria-label="Next photo"><svg class="icon"><use href="#i-chev-r"/></svg></button>
+      </div>
+    </dialog>
+    <dialog class="dlg" data-name="amenities" aria-label="All amenities">
+      <div class="dlg-box">
+        <div class="dlg-head"><p class="h-xs">Amenities</p><button class="icon-btn icon-btn-lg" type="button" data-close aria-label="Close amenities"><svg class="icon"><use href="#i-x"/></svg></button></div>
+        <div class="dlg-body">
+          <h3 style="margin-top: 16px">Outside</h3>
+          <ul class="amen"><li><svg class="icon"><use href="#i-waves"/></svg>Waterfront</li><li><svg class="icon"><use href="#i-waves"/></svg>Private dock</li><li><svg class="icon"><use href="#i-flame"/></svg>Hot tub</li><li><svg class="icon"><use href="#i-car"/></svg>Free parking</li></ul>
+          <h3>Inside</h3>
+          <ul class="amen"><li><svg class="icon"><use href="#i-wifi"/></svg>Wi-Fi</li><li><svg class="icon"><use href="#i-utensils"/></svg>Full kitchen</li><li><svg class="icon"><use href="#i-flame"/></svg>Fireplace</li><li><svg class="icon"><use href="#i-bed"/></svg>Linens</li></ul>
+        </div>
+      </div>
+    </dialog>
+  </form>
+</template>
+
+<template id="tpl-checkout">
+  <header class="hdr co-hdr"><a href="#"><svg class="icon icon-sm"><use href="#i-arrow-l"/></svg>Back</a><span class="logo">Logo</span><span><svg class="icon icon-sm"><use href="#i-lock"/></svg>Secure</span></header>
+  <div class="co">
+    <div>
+      <h1>Confirm and pay</h1>
+      <section class="co-step"><h2 class="h-xs">Contact information</h2>
+        <div class="form">
+          <label>First name<input autocomplete="given-name"></label><label>Last name<input autocomplete="family-name"></label>
+          <label>Email<input type="email" autocomplete="email"></label><label>Phone<input type="tel" autocomplete="tel"></label>
+        </div>
+      </section>
+      <section class="co-step"><h2 class="h-xs">Trip details</h2>
+        <div class="trip"><div><span><b>Dates</b><br><span class="t-soft">Nov 13 to 17, 2026</span></span><button class="link" type="button">Edit</button></div><div><span><b>Guests</b><br><span class="t-soft">4 guests</span></span><button class="link" type="button">Edit</button></div></div>
+      </section>
+      <section class="co-step"><h2 class="h-xs">Special requests</h2>
+        <div class="form"><label class="full"><span class="sr">Special requests</span><textarea placeholder="Arriving late, a crib, anything we should know"></textarea></label></div>
+      </section>
+      <section class="co-step"><h2 class="h-xs">Payment details</h2>
+        <div class="pay-slot"><b>The payment provider's own fields go here</b><span>Each site's provider draws them. This system does not style or change them.</span></div>
+        <p class="co-policy">Sample policy line: full refund up to 30 days before check-in.</p>
+      </section>
+      <div class="co-go"><button class="btn btn-primary btn-lg btn-block" type="button">Pay $850.50</button></div>
+    </div>
+    <aside class="sum" aria-label="Your stay">
+      <div class="sum-stay"><i class="ph ph-2"></i><span><span class="eyebrow">Boathouse</span><b>The Boathouse</b><span class="t-sm t-soft">Lakeside</span></span></div>
+      <dl class="sum-strip"><div><dt class="fld-label">Check-in</dt><dd>Nov 13</dd></div><div><dt class="fld-label">Check-out</dt><dd>Nov 17</dd></div><div><dt class="fld-label">Guests</dt><dd>4</dd></div></dl>
+      <p class="eyebrow">Price breakdown</p>
+      <dl class="lines"><div><dt>$349 × 4 nights</dt><dd>$1,396</dd></div><div><dt>Cleaning fee</dt><dd>$150</dd></div><div><dt>Taxes</dt><dd>$155</dd></div><div class="total"><dt>Total</dt><dd>$1,701</dd></div></dl>
+      <p class="eyebrow">Payment schedule</p>
+      <dl class="lines"><div><dt>Due today</dt><dd>$850.50</dd></div><div><dt>Nov 12</dt><dd>$850.50</dd></div></dl>
+    </aside>
+  </div>
+</template>
+
+<template id="tpl-done">
+  <header class="hdr" style="justify-content: center; background: var(--bg-deep); color: var(--on-deep); border: 0"><span class="logo">Logo</span></header>
+  <div class="done">
+    <p class="eyebrow">Reservation confirmed</p>
+    <h1>See you on the water</h1>
+    <p class="t-soft">Your confirmation is on its way to your email.</p>
+    <section class="done-table" aria-label="Reservation details">
+      <p class="done-cap">Reservation details</p>
+      <dl>
+        <div><dt>Reference</dt><dd>HG-48213</dd></div>
+        <div><dt>Stay</dt><dd>The Boathouse, Lakeside</dd></div>
+        <div><dt>Check-in</dt><dd>Fri, Nov 13, 2026, after 4 PM</dd></div>
+        <div><dt>Check-out</dt><dd>Tue, Nov 17, 2026, before 10 AM</dd></div>
+        <div><dt>Guests</dt><dd>4</dd></div>
+        <div class="total"><dt>Total</dt><dd>$1,701</dd></div>
+      </dl>
+    </section>
+    <div class="done-help">
+      <p class="h-xs">We're here, anytime.</p>
+      <a class="btn btn-primary btn-lg" href="#">Message your hosts</a>
+      <a class="link" href="#">Back to the stays</a>
+    </div>
+  </div>
+</template>
+
+<script>
+// Only what makes the frames move. A site wires the same parts to its PMS.
+document.addEventListener('submit', (e) => e.preventDefault())
+
+// each template into its frames
+document.querySelectorAll('[data-tpl]').forEach((box) => {
+  const tpl = document.getElementById(box.dataset.tpl)
+  for (const kind of box.dataset.frames.split(' ')) {
+    const h = box.dataset[kind === 'phone' ? 'hPhone' : 'hDesktop']
+    const fig = document.createElement('figure')
+    fig.className = 'fig-' + kind
+    fig.innerHTML = `<figcaption>${kind === 'phone' ? 'Phone · 390px' : '<span class="cap-d">Desktop</span><span class="cap-n">At this window\'s width</span>'}</figcaption><div class="frame${h ? ' is-tall' : ''}"${h ? ` style="height: ${h}px"` : ''}><div class="screen"></div></div>`
+    fig.querySelector('.screen').append(tpl.content.cloneNode(true))
+    box.append(fig)
+  }
+})
+
+// ── dates ──
+const iso = (d) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
+const parse = (v) => new Date(v + 'T00:00')
+const addDays = (v, n) => { const d = parse(v); d.setDate(d.getDate() + n); return iso(d) }
+const addMonths = (m, n) => { const d = parse(m); d.setMonth(d.getMonth() + n); return iso(d) }  // m: a month's 1st
+const fmt = (v, o = { month: 'short', day: 'numeric' }) => parse(v).toLocaleDateString('en-US', o)
+const nightsOf = (a, b) => Math.round((parse(b) - parse(a)) / 864e5)
+const today = iso(new Date())
+const thisMonth = today.slice(0, 8) + '01'
+// sample availability and places: a site gets these from its PMS
+const BOOKED = new Set([6, 7, 8, 23, 24].map((n) => addDays(today, n)))
+const MIN_NIGHTS = 2
+const PLACES = [['Lakeside', 3], ['Riverbend', 1], ['Ridge top', 2]]
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  .map((w) => `<th scope="col" abbr="${w}">${w.slice(0, 2)}</th>`).join('')
+const icon = (id) => `<svg class="icon"><use href="#i-${id}"/></svg>`
+
+// ── a form's trip, shown in every [data-show] in it ──
+const GUESTS = [
+  { key: 'adults', name: 'Adults', note: 'Ages 13 or above', min: 1 },
+  { key: 'children', name: 'Children', note: 'Ages 2 to 12', min: 0 },
+  { key: 'infants', name: 'Infants', note: 'Under 2', min: 0, max: 3 },
+  { key: 'pets', name: 'Pets', note: 'Two at most', min: 0, max: 2 },
+]
+const MAX_GUESTS = 6  // the stay's limit for adults and children together
+const guestText = (t) => {
+  const n = t.adults + t.children
+  return [`${n} guest${n > 1 ? 's' : ''}`, t.infants && `${t.infants} infant${t.infants > 1 ? 's' : ''}`, t.pets && `${t.pets} pet${t.pets > 1 ? 's' : ''}`].filter(Boolean).join(', ')
+}
+const show = (form) => {
+  const t = form.trip
+  // "Nov 13 to 17" in one month, "Nov 28 to Dec 2" across two
+  const dates = t.in && t.out ? `${fmt(t.in)} to ${t.in.slice(0, 7) === t.out.slice(0, 7) ? +t.out.slice(8) : fmt(t.out)}` : t.in ? `${fmt(t.in)} to …` : ''
+  const where = t.where.length === 0 ? '' : t.where.length === 1 ? t.where[0] : `${t.where.length} places`
+  const text = { dates: dates || 'Add dates', where: where || 'Anywhere', guests: guestText(t), summary: [where || 'Anywhere', dates || 'Add dates', guestText(t)].join(' · ') }
+  form.querySelectorAll('[data-show]').forEach((el) => {
+    const k = el.dataset.show
+    el.textContent = text[k]
+    el.classList.toggle('is-empty', (k === 'dates' && !dates) || (k === 'where' && !where))
+  })
+}
+
+// ── range calendar ──
+function calendar(cal, form) {
+  const t = form.trip
+  cal.classList.add('cal')
+  cal.setAttribute('role', 'group')
+  cal.setAttribute('aria-label', 'Choose your dates')
+  cal.innerHTML = `
+    <div class="cal-head"><p class="h-xs">Add dates</p><button class="icon-btn icon-btn-lg" type="button" data-close-pop aria-label="Close">${icon('x')}</button></div>
+    <div class="cal-chips" role="group" aria-label="Months">${Array.from({ length: 12 }, (_, k) => {
+      const m = addMonths(thisMonth, k)
+      return `<button class="chip" type="button" data-m="${m}" aria-label="${fmt(m, { month: 'long', year: 'numeric' })}">${fmt(m, { month: 'short' })}</button>`
+    }).join('')}</div>
+    <div class="cal-body">
+      <button class="icon-btn cal-nav cal-prev" type="button" aria-label="Previous month">${icon('chev-l')}</button>
+      <button class="icon-btn cal-nav cal-next" type="button" aria-label="Next month">${icon('chev-r')}</button>
+      <div class="cal-months"></div>
+    </div>
+    <div class="cal-foot"><p class="cal-hint" aria-live="polite"></p><button class="link cal-clear" type="button">Clear dates</button><button class="btn btn-primary btn-lg cal-done" type="button" data-close-pop>Done</button></div>`
+  const $ = (s) => cal.querySelector(s)
+  const months = $('.cal-months'), prev = $('.cal-prev'), chips = $('.cal-chips')
+  let view = (t.in || today).slice(0, 8) + '01', focus = t.in || today, phase = 'in'
+  const nextBooked = (a) => { for (let d = addDays(a, 1), i = 0; i < 400; d = addDays(d, 1), i++) if (BOOKED.has(d)) return d; return '9999' }
+  // why a day can't be picked: past, booked, or (picking check-out) too short or across a booked night
+  const why = (d) => {
+    if (d < today) return 'past'
+    if (phase === 'out' && t.in && d > t.in) {
+      if (nightsOf(t.in, d) < MIN_NIGHTS) return 'short'
+      return d > nextBooked(t.in) ? 'booked' : ''
+    }
+    return BOOKED.has(d) ? 'booked' : ''
+  }
+  const month = (first) => {
+    let rows = '', row = '<td></td>'.repeat(parse(first).getDay())
+    for (let d = first; d.slice(0, 7) === first.slice(0, 7); d = addDays(d, 1)) {
+      const w = why(d), a = t.in, b = t.out
+      const cls = [d === a && 'is-from', d === b && 'is-to', a && b && d > a && d < b && 'is-in', d === today && 'is-today', w && 'is-' + w].filter(Boolean).join(' ')
+      const label = fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }) + (d === a ? ', check-in' : d === b ? ', check-out' : w === 'booked' ? ', booked' : w === 'short' ? `, under the ${MIN_NIGHTS}-night minimum` : '')
+      row += `<td${cls ? ` class="${cls}"` : ''}><button type="button" data-d="${d}" tabindex="${d === focus ? 0 : -1}" aria-label="${label}"${w ? ' aria-disabled="true"' : ''}${d === a || d === b ? ' aria-pressed="true"' : ''}>${+d.slice(8)}</button></td>`
+      if (parse(d).getDay() === 6) { rows += `<tr>${row}</tr>`; row = '' }
+    }
+    if (row) rows += `<tr>${row}</tr>`
+    const title = fmt(first, { month: 'long', year: 'numeric' })
+    return `<div class="cal-month"><p class="cal-title" aria-hidden="true">${title}</p><table role="grid" aria-label="${title}"><thead><tr>${WEEK}</tr></thead><tbody>${rows}</tbody></table></div>`
+  }
+  const twoShown = () => months.lastElementChild?.getClientRects().length > 0
+  const render = () => {
+    months.innerHTML = month(view) + month(addMonths(view, 1))
+    prev.disabled = view <= thisMonth
+    chips.querySelectorAll('[data-m]').forEach((c) => c.setAttribute('aria-pressed', c.dataset.m === view))
+    const n = t.in && t.out && nightsOf(t.in, t.out)
+    $('.cal-hint').textContent = phase === 'out' ? `Pick your check-out · ${MIN_NIGHTS}-night minimum` : n ? `${fmt(t.in)} to ${fmt(t.out)} · ${n} nights` : 'Pick your check-in'
+    show(form)
+  }
+  const focusDay = () => months.querySelector(`[data-d="${focus}"]`)?.focus()
+  // first pick check-in, second check-out; a day on or before check-in starts again
+  const pick = (d) => {
+    if (why(d)) return
+    focus = d
+    if (phase === 'in' || d <= t.in) { t.in = d; t.out = ''; phase = 'out' } else { t.out = d; phase = 'in' }
+    render()
+    // a desktop popover closes once both dates are in; a sheet or an inline calendar stays
+    if (phase === 'in' && twoShown() && cal.parentElement.classList.contains('pop')) closePops(form, true)
+    else focusDay()
+  }
+  months.addEventListener('click', (e) => { const d = e.target.closest('[data-d]')?.dataset.d; if (d) pick(d) })
+  months.addEventListener('keydown', (e) => {
+    const d = e.target.dataset.d
+    if (!d) return
+    const wd = parse(d).getDay(), first = d.slice(0, 8) + '01'
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -wd, End: 6 - wd }[e.key]
+    const to = step !== undefined ? addDays(d, step) : e.key === 'PageUp' ? addMonths(first, -1) : e.key === 'PageDown' ? addMonths(first, 1) : ''
+    if (!to) return
+    e.preventDefault()
+    focus = to < today ? today : to
+    const m = focus.slice(0, 8) + '01', last = addMonths(view, twoShown() ? 1 : 0)
+    if (m < view) view = m; else if (m > last) view = addMonths(m, twoShown() ? -1 : 0)
+    render(); focusDay()
+  })
+  prev.addEventListener('click', () => { view = addMonths(view, -1); render() })
+  $('.cal-next').addEventListener('click', () => { view = addMonths(view, 1); render() })
+  chips.addEventListener('click', (e) => { const m = e.target.closest('[data-m]')?.dataset.m; if (m) { view = m; render() } })
+  $('.cal-clear').addEventListener('click', () => { t.in = t.out = ''; phase = 'in'; render() })
+  cal.reopen = () => { phase = t.in && !t.out ? 'out' : 'in'; focus = (phase === 'out' ? addDays(t.in, MIN_NIGHTS) : t.in) || today; view = focus.slice(0, 8) + '01'; render() }
+  render()
+}
+
+// ── guest picker ──
+function guestPicker(box, form) {
+  const t = form.trip
+  box.className = 'guests'
+  box.setAttribute('role', 'group')
+  box.setAttribute('aria-label', 'Guests')
+  box.innerHTML = `<div class="g-head"><p class="h-xs">Guests</p><button class="icon-btn icon-btn-lg" type="button" data-close-pop aria-label="Close">${icon('x')}</button></div>`
+    + GUESTS.map((g) => `<div class="g-row" data-key="${g.key}"><span><b>${g.name}</b><small>${g.note}</small></span><span class="stepper">`
+      + `<button class="icon-btn" type="button" data-step="-1" aria-label="Fewer ${g.name.toLowerCase()}">${icon('minus')}</button>`
+      + `<output aria-live="polite" aria-label="${g.name}"></output>`
+      + `<button class="icon-btn" type="button" data-step="1" aria-label="More ${g.name.toLowerCase()}">${icon('plus')}</button></span></div>`).join('')
+    + `<p class="g-note">This stay fits ${MAX_GUESTS} guests. Infants don't count.</p><div class="g-foot"><button class="btn btn-primary" type="button" data-close-pop>Done</button></div>`
+  const draw = () => {
+    for (const g of GUESTS) {
+      const row = box.querySelector(`[data-key="${g.key}"]`), n = t[g.key]
+      row.querySelector('output').textContent = n
+      row.querySelector('[data-step="-1"]').disabled = n <= g.min
+      row.querySelector('[data-step="1"]').disabled = g.max === undefined ? t.adults + t.children >= MAX_GUESTS : n >= g.max
+    }
+    show(form)
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-step]')
+    if (!b) return
+    t[b.closest('[data-key]').dataset.key] += +b.dataset.step
+    draw()
+  })
+  box.reopen = draw
+  draw()
+}
+
+// ── place picker: several places, or Anywhere ──
+function wherePicker(box, form) {
+  const t = form.trip
+  box.className = 'where'
+  box.setAttribute('role', 'group')
+  box.setAttribute('aria-label', 'Where')
+  box.innerHTML = `<label><input type="checkbox" data-all>Anywhere<span>${PLACES.reduce((n, p) => n + p[1], 0)}</span></label>`
+    + PLACES.map(([name, n]) => `<label><input type="checkbox" value="${name}">${name}<span>${n}</span></label>`).join('')
+  const draw = () => {
+    box.querySelectorAll('input[value]').forEach((i) => { i.checked = t.where.includes(i.value) })
+    box.querySelector('[data-all]').checked = !t.where.length
+    show(form)
+  }
+  box.addEventListener('change', (e) => {
+    t.where = e.target.dataset.all !== undefined ? [] : [...box.querySelectorAll('input[value]:checked')].map((i) => i.value)
+    draw()
+  })
+  box.reopen = draw
+  draw()
+}
+
+// ── popovers and sheets in a form ──
+function closePops(form, refocus) {
+  form.querySelectorAll('.pop').forEach((p) => { p.hidden = true })
+  form.querySelectorAll('[data-open][aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'))
+  if (refocus && form.opener?.isConnected) form.opener.focus()
+}
+function openPop(form, opener) {
+  // the pop beside its opener: in the booking card, the results bar, else the form's own
+  const pop = (opener.closest('[data-pops]') ?? form).querySelector(':scope > .pop-' + opener.dataset.open)
+  if (!pop) return
+  const wasOpen = !pop.hidden && form.opener === opener
+  closePops(form)
+  if (wasOpen) return
+  form.opener = opener
+  pop.hidden = false
+  opener.setAttribute('aria-expanded', 'true')
+  pop.querySelectorAll('.cal, .guests, .where').forEach((p) => p.reopen())
+  pop.querySelector('input, .cal [data-d][tabindex="0"], [data-step]:not(:disabled)')?.focus()
+}
+document.querySelectorAll('form[data-trip]').forEach((form) => {
+  const d = form.dataset
+  form.trip = { where: [], in: d.in ? addDays(today, +d.in) : '', out: d.out ? addDays(today, +d.out) : '', adults: 2, children: 0, infants: 0, pets: 0 }
+  form.querySelectorAll('[data-cal]').forEach((c) => calendar(c, form))
+  form.querySelectorAll('[data-guests]').forEach((g) => guestPicker(g, form))
+  form.querySelectorAll('[data-where]').forEach((w) => wherePicker(w, form))
+  form.addEventListener('click', (e) => {
+    const o = e.target.closest('[data-open]')
+    if (o) openPop(form, o)
+    if (e.target.closest('[data-close-pop]')) closePops(form, true)
+    if (e.target.closest('[data-clear]')) {
+      Object.assign(form.trip, { where: [], in: '', out: '', adults: 2, children: 0, infants: 0, pets: 0 })
+      form.querySelectorAll('.cal, .guests, .where').forEach((p) => p.reopen())
+    }
+  })
+  show(form)
+})
+// a click outside a desktop popover closes it (sheets close with their own buttons)
+document.addEventListener('pointerdown', (e) => {
+  document.querySelectorAll('form[data-trip]').forEach((form) => {
+    const open = [...form.querySelectorAll('.pop:not([hidden])')], opener = e.target.closest('[data-open]')
+    if (open.length && !open.some((p) => p.contains(e.target)) && !(opener && form.contains(opener))) closePops(form)
+  })
+})
+
+// ── phone sticky search: up once the hero's pill has gone ──
+document.querySelectorAll('[data-sticky]').forEach((form) => {
+  const dock = form.querySelector('.dock')
+  new IntersectionObserver(([e]) => { dock.hidden = e.isIntersecting }, { root: form.closest('.screen') }).observe(form.querySelector('.pill'))
+})
+
+// ── desktop header: solid once scrolled, hidden going down past 140px ──
+function toggleMega(hdr, on) {
+  const mega = hdr.querySelector('.mega')
+  if (!mega) return
+  mega.hidden = !on
+  hdr.querySelector('[data-mega]').setAttribute('aria-expanded', on)
+}
+document.querySelectorAll('.hdr[data-scrolls]').forEach((hdr) => {
+  const screen = hdr.closest('.screen')
+  let lastY = 0
+  screen.addEventListener('scroll', () => {
+    const y = screen.scrollTop
+    hdr.classList.toggle('is-solid', y > 8)
+    if (Math.abs(y - lastY) < 6) return
+    toggleMega(hdr, false)
+    hdr.classList.toggle('is-hidden', y > lastY && y > 140)
+    lastY = y
+  }, { passive: true })
+})
+// the mega menu opens on click or hover and closes 120ms after the pointer leaves
+document.querySelectorAll('.hdr:has(.mega)').forEach((hdr) => {
+  const btn = hdr.querySelector('[data-mega]'), mega = hdr.querySelector('.mega')
+  let shut
+  const open = () => { clearTimeout(shut); toggleMega(hdr, true) }
+  const leave = () => { shut = setTimeout(() => toggleMega(hdr, false), 120) }
+  btn.addEventListener('click', open)
+  for (const el of [btn, mega]) { el.addEventListener('pointerenter', open); el.addEventListener('pointerleave', leave) }
+  toggleMega(hdr, true)  // the frame starts with it open
+})
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.hdr:has(.mega)').forEach((hdr) => { if (!hdr.contains(e.target)) toggleMega(hdr, false) })
+})
+
+// ── phone menu sheet ──
+document.addEventListener('click', (e) => {
+  const screen = e.target.closest('.screen'), opener = screen?.querySelector('[data-sheet-open]')
+  if (!opener) return
+  if (e.target.closest('[data-sheet-open]')) { screen.querySelector('.sheet').hidden = false; opener.setAttribute('aria-expanded', 'true') }
+  if (e.target.closest('[data-sheet-close]')) { screen.querySelector('.sheet').hidden = true; opener.setAttribute('aria-expanded', 'false'); opener.focus() }
+})
+
+// ── dialogs inside a frame (photo tour, amenities, filters). A site uses
+// showModal(); show() here keeps each inside its frame. ──
+document.addEventListener('click', (e) => {
+  const opener = e.target.closest('[data-dialog]')
+  if (opener) opener.closest('.screen').querySelector(`dialog[data-name="${opener.dataset.dialog}"]`).show()
+  if (e.target.closest('[data-close]')) e.target.closest('dialog').close()
+})
+
+// ── the photo viewer: one photo, arrows, the count; ←/→ and Esc ──
+const SHADES = ['ph', 'ph ph-2', 'ph ph-3', 'ph ph-4']
+const view = (viewer, i) => {
+  const n = viewer.closest('dialog').querySelectorAll('[data-view]').length
+  viewer.dataset.at = (i + n) % n
+  viewer.querySelector('.viewer-img').className = 'viewer-img ' + SHADES[viewer.dataset.at % 4]
+  viewer.querySelector('.viewer-n').textContent = `${+viewer.dataset.at + 1} / ${n}`
+}
+document.addEventListener('click', (e) => {
+  const tile = e.target.closest('.lightbox [data-view]'), step = e.target.closest('[data-viewer]')
+  const viewer = e.target.closest('dialog')?.querySelector('.viewer')
+  if (tile) { viewer.hidden = false; view(viewer, +tile.dataset.view); viewer.querySelector('.viewer-next').focus() }
+  if (step) view(viewer, +viewer.dataset.at + +step.dataset.viewer)
+  if (e.target.closest('[data-viewer-close]')) viewer.hidden = true
+})
+document.addEventListener('keydown', (e) => {
+  const viewer = document.querySelector('.viewer:not([hidden])')
+  if (viewer && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) view(viewer, +viewer.dataset.at + (e.key === 'ArrowRight' ? 1 : -1))
+  if (e.key !== 'Escape') return
+  // the innermost thing open closes first
+  if (viewer) { viewer.hidden = true; return }
+  const dlg = document.querySelector('dialog[open]')
+  if (dlg) { dlg.close(); return }
+  document.querySelectorAll('form[data-trip]').forEach((f) => { if (f.querySelector('.pop:not([hidden])')) closePops(f, true) })
+  document.querySelectorAll('.hdr:has(.mega)').forEach((hdr) => toggleMega(hdr, false))
+  document.querySelectorAll('.sheet:not([hidden])').forEach((s) => { s.hidden = true })
+})
+
+// ── phone gallery counter ──
+document.querySelectorAll('.gallery').forEach((g) => {
+  const count = g.parentElement.querySelector('.gallery-count')
+  g.addEventListener('scroll', () => { count.textContent = `${Math.round(g.scrollLeft / g.clientWidth) + 1} / 12` }, { passive: true })
+})
+
+// ── listing card photos: arrows and dots ──
+document.addEventListener('click', (e) => {
+  const nav = e.target.closest('.card-nav')
+  if (!nav) return
+  const photo = nav.closest('.card-photo'), dots = photo.querySelectorAll('.card-dots i')
+  const at = ((+photo.dataset.at || 0) + (nav.classList.contains('card-next') ? 1 : -1) + dots.length) % dots.length
+  photo.dataset.at = at
+  photo.querySelector('.card-track').style.transform = `translateX(${-100 * at}%)`
+  dots.forEach((d, j) => d.classList.toggle('is-on', j === at))
+})
+
+// ── reviews rail arrows ──
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rev]')
+  if (!b) return
+  const rail = b.closest('.lst-block').querySelector('.reviews')
+  rail.scrollBy({ left: +b.dataset.rev * rail.clientWidth })
+})
+
+// ── results: a card and its pin light up together; a pin opens its preview;
+// phones switch between the list and the map ──
+document.addEventListener('pointerover', (e) => {
+  const screen = e.target.closest('.screen'), el = e.target.closest('[data-stay]')
+  if (!screen?.querySelector('.res')) return
+  screen.querySelectorAll('[data-stay].is-hot').forEach((x) => x.classList.remove('is-hot'))
+  if (el) screen.querySelectorAll(`[data-stay="${el.dataset.stay}"]`).forEach((x) => x.classList.add('is-hot'))
+})
+document.addEventListener('click', (e) => {
+  const pin = e.target.closest('.pin[data-stay]')
+  if (pin) {
+    const map = pin.closest('.map'), card = map.querySelector('.pin-card')
+    const src = pin.closest('.screen').querySelector(`.card[data-stay="${pin.dataset.stay}"]`)
+    map.querySelectorAll('.pin').forEach((p) => p.setAttribute('aria-pressed', p === pin))
+    card.style.cssText = pin.style.cssText
+    card.querySelector('b').textContent = src.querySelector('.card-name').textContent
+    card.querySelector('.t-soft').textContent = src.querySelector('.card-facts b').textContent
+    card.querySelector('span:last-child b').textContent = pin.textContent
+  }
+  const tog = e.target.closest('[data-view-toggle]')
+  if (tog) {
+    const res = tog.closest('.res'), map = res.dataset.view !== 'map'
+    res.dataset.view = map ? 'map' : 'list'
+    tog.innerHTML = map ? `${icon('list')}<span>List</span>` : `${icon('map')}<span>Map</span>`
+  }
+})
+
+// ── this page's state switches ──
+const setState = (sec, state) => {
+  sec.querySelectorAll('.ds-states [data-state]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.state === state))
+  sec.querySelectorAll('[data-when]').forEach((el) => { el.hidden = !el.dataset.when.split(' ').includes(state) })
+}
+document.querySelectorAll('.ds-states').forEach((group) => {
+  const sec = group.closest('.ds-sec')
+  group.addEventListener('click', (e) => { const b = e.target.closest('[data-state]'); if (b) setState(sec, b.dataset.state) })
+  setState(sec, group.querySelector('[aria-pressed="true"]').dataset.state)
+})
+</script>
+</body>
+</html>
