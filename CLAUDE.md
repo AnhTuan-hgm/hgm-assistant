@@ -251,8 +251,13 @@ has not opened, blue at work. On a wide screen My to-do sits in a column at its 
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
 it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
-Sophia Sarah, Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia
-Lily, Ava Matilda, Noah Brian; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
+Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda,
+Noah Brian; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
+Sophia speaks in "Alex", AnhTuan's own voice profile in the Voicebox app on this Mac
+(Qwen3-TTS 1.7B, English, 2026-10-30; `voiceboxFor`): `/api/tts` asks the app's local
+server (`127.0.0.1:17493`, `POST /generate/stream`, profile found by name) and falls back
+to ElevenLabs Sarah when Voicebox is closed, lacks the model or errors (`voiceboxSpeech`
+in `screen/lib/tts.ts`), so she is never silent.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.

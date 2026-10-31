@@ -100,7 +100,8 @@ export const AGENTS = [
     id: 'sophia',
     name: 'Sophia',
     role: 'Assistant · runs the team',
-    voice: 'EXAVITQu4vr4xnSDxMaL', // ElevenLabs Sarah: mature, reassuring (the screen's voice before the team)
+    voicebox: 'Alex', // his Voicebox profile (Qwen3-TTS 1.7B, English; his Loom in the Whole team room, 2026-10-30)
+    voice: 'EXAVITQu4vr4xnSDxMaL', // ElevenLabs Sarah, only when Voicebox is closed or fails, so she is never silent
     reportsTo: 'AnhTuan',
     about: 'Talk to her first: she runs your day and directs the team.',
     duties: [
@@ -238,7 +239,7 @@ export const AGENTS = [
     id: 'olivia',
     name: 'Olivia',
     role: 'Builds the hub · reviews the team',
-    voice: 'pFZP5JQG7iQjIQuC4Bku', // Lily: British, velvety
+    voice: 'EXAVITQu4vr4xnSDxMaL', // Sarah: mature, reassuring (Sophia's before she took Alex, 2026-10-30)
     reportsTo: 'Sophia',
     about: "Builds this hub and its screen, watches everyone's work all day, reviews it at 4 PM and fixes what slows the team down; ideas for the portal.",
     // AnhTuan's Loom, 2026-10-30: "let her just like see everybody work and just come up with ... a better idea of
@@ -314,6 +315,12 @@ export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
  * account. Null for a chat with no agent.
  */
 export const voiceFor = (id) => agentOf(id)?.voice ?? null
+
+/**
+ * The Voicebox profile an agent speaks in first (lib/tts.ts voiceboxSpeech), their ElevenLabs voice the fallback:
+ * Sophia in his "Alex" (AnhTuan, 2026-10-30). Null for everyone else.
+ */
+export const voiceboxFor = (id) => agentOf(id)?.voicebox ?? null
 
 /**
  * The Refresh under a chat's last reply (app/page.tsx): is it still right? (AnhTuan's Loom, 2026-10-28: "I might already
