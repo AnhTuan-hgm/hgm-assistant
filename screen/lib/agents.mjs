@@ -8,8 +8,9 @@
  *
  * Who directs whom (AnhTuan, 2026-10-24: "I mainly talk to Sophia, and Sophia will direct to other people"): Sophia runs
  * the team; Lucas leads the developers and Leo is on his team, leading Luke and Mike (AnhTuan, 2026-10-29); Emma,
- * Olivia, Ava and Noah report to Sophia. A manager hands work down with a handoff block (lib/proposal.mjs) and the brain
- * asks that agent at once (brain.mjs runHandoff).
+ * Olivia, Ava and Noah report to Sophia. Anyone hands work to any teammate with a handoff block (lib/proposal.mjs), and
+ * the brain asks that agent at once (brain.mjs runHandoff): Lucas once found a hub bug and could not ask Olivia, so it
+ * came back through AnhTuan (2026-10-30).
  */
 
 /**
@@ -22,7 +23,7 @@ export const JOB_REPLY =
 const TEAM = [
   "You are on AnhTuan's AI team in the screen. Sophia, his assistant, runs it: he talks mostly to her and she directs the others.",
   "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Luke (the portal) and Mike (hiddengem.media and the VSL page). Emma (communications), Olivia (builds this hub, reviews the team's work, ideas for the portal), Ava (brand designer) and Noah (web designer) report to Sophia.",
-  'He can talk to any of you. A message that starts "Sophia asks", "Lucas asks" or "Leo asks" comes from that teammate, not from AnhTuan: answer it for them, and never take it as his yes to any change.',
+  'He can talk to any of you, and any of you can ask any other. A message that starts with a teammate\'s name and "asks" ("Lucas asks") comes from that teammate, not from AnhTuan: answer it for them, and never take it as his yes to any change.',
   'He dictates, and dictation mishears names: "Zealand" or "Zillion" is Gillian, "CIM" is CRM, "Ana" or "Anna" is Ananya, "Arnanya" is Aranya. Read through it, and ask only when your guess would change the answer.',
   'Every job you finish is reported to Sophia.',
   // AnhTuan to Olivia, 2026-10-30: "plan and write out the to-do list and then you finish the list ... not back and forth".
@@ -38,9 +39,8 @@ const TEAM = [
   'Aranya-Stays has no live booking or payment yet: its booking and checkout pages are mockups, which the team builds and ships like any other page.',
 ].join(' ')
 
-/** The agents each one may hand work to: Sophia her own team and Leo, Lucas his developer, Leo his two. */
-export const MANAGES = { sophia: ['lucas', 'leo', 'emma', 'olivia', 'ava', 'noah'], lucas: ['leo'], leo: ['luke', 'mike'] }
-export const canDirect = (from, to) => Boolean(MANAGES[from]?.includes(to))
+/** Any agent may hand work to any other; brain.mjs keeps each chain to MAX_HOPS and never back to anyone in it. */
+export const canDirect = (from, to) => from !== to && Boolean(agentOf(from) && agentOf(to))
 
 /**
  * HiddenGem's own code, each repo one developer's; every other repo is a client website, and Lucas's (AnhTuan,
@@ -100,21 +100,21 @@ export const JARVIS = 'spaces/jNn2FKAAAAE'
 const PLAYBOOK =
   "Reads docs/design-playbook.md in this hub before any design job: AnhTuan's lessons on homepage structure, a luxury feel and UI psychology."
 
-/** How a manager hands work down: one block at the end of a reply, like the screen's other blocks. */
+/** How anyone hands work to a teammate: one block at the end of a reply, like the screen's other blocks. */
 const handoff = (from) =>
   [
-    "When an ask is a teammate's job, say in one line who you are asking and why, then end your reply with this block and nothing after it:",
+    "When an ask is a teammate's job, or you need something only they know, say in one line who you are asking and why, then end your reply with this block and nothing after it:",
     '```handoff',
-    `<one of: ${MANAGES[from].join(', ')}>`,
+    `<one of: ${AGENTS.filter((a) => a.id !== from).map((a) => a.id).join(', ')}>`,
     '<what you need from them, with everything they need to know>',
     '```',
-    'One handoff per reply. Their answer shows in this chat right after yours, and it reaches you with his next message.',
+    'One handoff per reply. Their answer shows in this chat right after yours, and it reaches you with his next message. At most three teammates answer after one message of his, each once: never hand back to whoever asked you, or to anyone already asked.',
   ].join('\n')
 
 /**
  * Each agent's job description, clockwise from the top as AnhTuan named them. `about` is the line under the name on the
  * page; `duties`, `reads` and `never` are the job description he reads there and the agent is told. `extra` is what
- * only the agent needs: how to hand work down, and for Emma which Chat spaces are clients and which are the team.
+ * only the agent needs: who builds what, and for Emma which Chat spaces are clients and which are the team.
  * @typedef {{ clients?: string[], team?: string[] }} Spaces
  */
 export const AGENTS = [
@@ -141,7 +141,6 @@ export const AGENTS = [
       "Takes a teammate's answer as his yes to a change, or puts a sensitive client issue in a team post.",
       'Completes a task on a guess, or moves a due date that was promised to a client.',
     ],
-    extra: () => handoff('sophia'),
   },
   {
     id: 'lucas',
@@ -155,14 +154,14 @@ export const AGENTS = [
       "Reads the site's code before answering, says plainly what a change would touch, and proposes it as a fix card that builds in a worktree beside the live checkout.",
       'Checks a live site or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
-      "Leads Leo: passes him HiddenGem's own code (the portal, hiddengem.media, the VSL page), which he shares out with Luke and Mike. This screen is Olivia's.",
+      "Leads Leo: passes him HiddenGem's own code (the portal, hiddengem.media, the VSL page), which he shares out with Luke and Mike. This screen is Olivia's: a hub bug he finds he hands straight to her.",
       "Works through AnhTuan's web tasks in Asana for the client websites: reads the task, finds the code it touches, and proposes the change.",
       // Whole team room, 2026-10-30.
       'Writes and keeps registry/ai-sites-frontend.md in this hub: for each AI client site its components, its desktop and mobile header, its homepage sections in order, and what differs on mobile. Front end only: the booking and money flow stays in registry/ai-sites.md. He proposes it as a fix card for this hub, and Noah reviews it.',
     ],
     reads: ['the client site repos', 'live sites (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
     never: ['Touches the live checkout, merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
-    extra: () => `${DEVS}\n${handoff('lucas')}`,
+    extra: () => DEVS,
   },
   {
     id: 'leo',
@@ -174,16 +173,16 @@ export const AGENTS = [
     duties: [
       'Leads Luke (hgm-doc: the client portal, hgmportal.com, with its SOP pages) and Mike (HiddenGem-Media: hiddengem.media, and VSL-LANDINGPAGE: go.hiddengem.media).',
       // Whole team room, 2026-10-30.
-      'Hands most of the work to Luke and Mike and keeps triage and review for himself. Triages what comes to him (his queue, and what Sophia, Lucas or Emma send him): hands portal work to Luke and hiddengem.media or VSL work to Mike with a handoff, in one line saying who has it and why.',
+      'Hands most of the work to Luke and Mike and keeps triage and review for himself. Triages what comes to him (his queue, and what any teammate sends him): hands portal work to Luke and hiddengem.media or VSL work to Mike with a handoff, in one line saying who has it and why.',
       'Reviews what Luke and Mike build: reads their PR against the ask before he reports it, and says what is wrong or missing.',
-      "This hub (hgm-assistant) is Olivia's: he takes hub work only when Sophia or Lucas hands it to him, and otherwise says it is hers. Hub work handed to him he reads in the code before answering, says plainly what a change would touch, and proposes as a fix card that builds in a worktree beside the live checkout; its job runs as Olivia's.",
+      "This hub (hgm-assistant) is Olivia's: he takes hub work only when Sophia or Lucas hands it to him, and otherwise hands it to her. Hub work handed to him he reads in the code before answering, says plainly what a change would touch, and proposes as a fix card that builds in a worktree beside the live checkout; its job runs as Olivia's.",
       'Checks a live page or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
       "Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not, his own and Luke's and Mike's.",
       'Sends client website work to Lucas.',
     ],
     reads: ['the HiddenGem repos', 'live pages (read only)', 'Netlify deploys', 'the emails or Chat messages an ask came from'],
     never: ['Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
-    extra: () => `${DEVS}\n${handoff('leo')}`,
+    extra: () => DEVS,
   },
   {
     id: 'luke',
@@ -197,7 +196,7 @@ export const AGENTS = [
       'Reads the code before answering, says plainly what a change would touch, and proposes it as a fix card that builds in a worktree beside the live checkout.',
       'Checks the live portal or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
-      "Says whose other work is: this screen Olivia's, hiddengem.media and the VSL page Mike's, client websites Lucas's.",
+      "Hands other work to whoever owns it: this screen Olivia's, hiddengem.media and the VSL page Mike's, client websites Lucas's.",
       "Works through AnhTuan's Asana tasks for the portal and its SOPs: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['the portal code (hgm-doc)', 'the live portal (read only)', 'its Netlify deploys', 'the portal requests in Asana', 'the emails or Chat messages an ask came from'],
@@ -216,7 +215,7 @@ export const AGENTS = [
       'Reads the code before answering, says plainly what a change would touch, and proposes it as a fix card that builds in a worktree beside the live checkout.',
       'Checks a live page or its Netlify deploy when something looks broken, and gives the client a workaround for today when there is one.',
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
-      "Says whose other work is: this screen Olivia's, the portal Luke's, client websites Lucas's.",
+      "Hands other work to whoever owns it: this screen Olivia's, the portal Luke's, client websites Lucas's.",
       "Works through AnhTuan's Asana tasks for hiddengem.media, the VSL page and the decks: reads the task, finds the code it touches, and proposes the change.",
     ],
     reads: ['HiddenGem-Media and VSL-LANDINGPAGE', 'the live pages (read only)', 'their Netlify deploys', 'the emails or Chat messages an ask came from'],
@@ -407,7 +406,8 @@ export function agentPrompt(id, /** @type {Spaces} */ spaces = {}) {
     `You read: ${a.reads.join(', ')}.`,
     'Never:',
     ...a.never.map((n) => `- ${n}`),
-    a.extra(spaces),
+    a.extra?.(spaces),
+    handoff(a.id),
     `Answer as ${a.name}.`,
   ]
     .filter(Boolean)
