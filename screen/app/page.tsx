@@ -18,10 +18,13 @@ import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal | PushProposal | StepProposal
-/** A fix job or work turn under way (lib/brain.mjs `run`): since when, and how long such jobs usually take (lib/estimate.mjs). */
-type Run = { since: string; usual: Usual | null }
+/**
+ * A fix job or work turn under way (lib/brain.mjs `run`): since when, how long such jobs usually take (lib/estimate.mjs),
+ * and a fix job's title, its ask as his to-do names it (lib/proposal.mjs fixTitle).
+ */
+type Run = { since: string; usual: Usual | null; title?: string }
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end).
-// `run`: the fix job or work turn this bubble is, while it runs; `job`: how it ended (Job).
+// `run`: the fix job or work turn this bubble is, while it runs; `job`: how it ended, `title` what it was (Job).
 type Turn = {
   role: 'you' | 'assistant'
   text: string
@@ -32,6 +35,7 @@ type Turn = {
   later?: boolean
   run?: Run
   job?: 'done' | 'stopped'
+  title?: string
 }
 
 /** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
@@ -249,8 +253,11 @@ const yourTurns = (text: string) =>
 /**
  * A fix job or work turn (AnhTuan's Loom, 2026-10-30): a progress bar while it runs; once it ends, one line, Done and its
  * PR, then his Your turn lines. The rest of the report folds under Details, closed; its cards show under it as always.
+ * A fix job's title heads its bar and sits on its Done line before the PR, one line cut short (AnhTuan's Loom, 2026-10-30:
+ * the bar said only "58%" and "About 51 min").
  */
 function Job({ turn }: { turn: Turn }) {
+  const title = turn.run?.title ?? turn.title
   const body = turn.text.replace(LABEL_MARK, '').trim()
   const details = body && (
     <details className="mt-1 text-sm text-tertiary">
@@ -263,6 +270,11 @@ function Job({ turn }: { turn: Turn }) {
   if (turn.run)
     return (
       <>
+        {title && (
+          <p title={title} className="truncate pt-1 font-semibold text-primary">
+            {title}
+          </p>
+        )}
         <Progress run={turn.run} />
         {details}
       </>
@@ -271,12 +283,20 @@ function Job({ turn }: { turn: Turn }) {
   const asks = yourTurns(body)
   return (
     <>
-      <p className="font-semibold text-primary">
-        {headOf(turn)}
+      <p className="flex gap-1.5 font-semibold text-primary">
+        <span className="shrink-0">{headOf(turn)}</span>
+        {title && (
+          <>
+            <span className="shrink-0">·</span>
+            <span title={title} className="truncate">
+              {title}
+            </span>
+          </>
+        )}
         {pr && (
           <>
-            {' · '}
-            <a href={pr} target="_blank" rel="noreferrer" className="text-brand-secondary underline underline-offset-2 hover:text-brand-secondary_hover">
+            <span className="shrink-0">·</span>
+            <a href={pr} target="_blank" rel="noreferrer" className="shrink-0 text-brand-secondary underline underline-offset-2 hover:text-brand-secondary_hover">
               PR #{pr.split('/').pop()}
             </a>
           </>
@@ -463,6 +483,7 @@ export default function Page() {
             steps?: number
             run?: Run | null
             job?: 'done' | 'stopped'
+            title?: string
           }
           const job = ev.job
           if (job) {
@@ -471,7 +492,7 @@ export default function Page() {
             running.current = null
             setTurns((t) => {
               const i = t.findLastIndex((y) => y.role === 'assistant')
-              return t.map((x, j) => (j === i || x.run ? { ...x, run: undefined, ...(j === i && { job }) } : x))
+              return t.map((x, j) => (j === i || x.run ? { ...x, run: undefined, ...(j === i && { job, title: ev.title }) } : x))
             })
             if (job === 'done' && !muted.current && rowFront.current && owner.current) speaker.current?.push('Done.')
           }
