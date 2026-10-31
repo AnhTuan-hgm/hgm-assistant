@@ -159,6 +159,25 @@
 
   /* ── Motion ────────────────────────────────────────────────────────────── */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Stay layer: what the stay components share (stays.md) ────────────── */
+  --header-h:   72px;   /* 64px on phones; sticky parts sit under it */
+  --field-h:    56px;   /* search pill fields, Start your search, booking card fields */
+  --bar-pad:    12px;   /* phone sticky search and book bar, plus the safe area */
+  --range-band: var(--brand-100);     /* the nights between check-in and check-out */
+  --scrim:      rgba(0, 0, 0, 0.4);   /* photo arrows and counters, behind a bottom sheet */
+  --skeleton:   var(--bg-inset);
+  /* Untitled UI's published success and error 700 / 50 (from its palette,
+     not read from a repo here): 700 clears 4.5:1 on white and on its 50 */
+  --success:    #067647;
+  --success-bg: #ECFDF3;
+  --error:      #B42318;
+  --error-bg:   #FEF3F2;
+  /* layers, low to high */
+  --z-bar:     10;      /* sticky search, book bar, list/map toggle */
+  --z-header:  20;
+  --z-popover: 30;      /* calendar, guests, where, mega menu */
+  --z-sheet:   40;      /* phone sheets, dialogs, the photo tour */
 }
 
 @media (min-width: 768px) {
@@ -175,5 +194,6 @@
   :root {
     --text-xs: 1rem; --text-xs--lh: 1.375rem;  /* 16 / 22 */
     --text-sm: 1rem; --text-sm--lh: 1.5rem;    /* 16 / 24 */
+    --header-h: 64px;
   }
 }

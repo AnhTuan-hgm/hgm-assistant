@@ -129,7 +129,11 @@ Read everything. Write only drafts:
   radius, shadows, a brand slot for each client's colours and fonts, components,
   homepage section order, phone rules, do and don't. Flohom and CoHost are its
   worked examples. Noah reads it before any AI site design job; it lives only
-  here, never in a client repo (AnhTuan to Noah, 2026-10-30).
+  here, never in a client repo (AnhTuan to Noah, 2026-10-30). Its stay layer
+  (`stays.md` + `components.html`, 2026-10-30) adds what Untitled UI lacks:
+  search pill, range calendar, guest picker, headers, listing card, search
+  results, listing page, with checkout and confirmation as reference only;
+  front end only, a site wires its own PMS.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.

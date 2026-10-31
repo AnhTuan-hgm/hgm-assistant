@@ -13,6 +13,11 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
   the example.
 - This file: how to use them, the components, the homepage order, phone rules,
   do and don't, and where each site stands today.
+- `stays.md`: the stay layer Untitled UI lacks (search pill, range calendar,
+  guest picker, headers, listing card, search results, listing page; checkout
+  and confirmation as reference only), front end only.
+- `components.html`: every stay component live at desktop and 390px, on
+  `tokens.css`. Open it in a browser from this folder.
 
 ## Sources and as-of
 
@@ -33,9 +38,10 @@ Read 2026-10-30 (evening, America/Toronto):
   `theme.css` (type pairs, shadows "verbatim"), and Stay on 30a's `@theme` for
   12/18 and 14/20. UUI's own `theme.css` is not in any repo read here.
 
-Not covered: booking, availability, checkout and payment pages and the booking
-widget. Restyling those is a change to a client's booking flow, which goes to
-AnhTuan and Leshan, never through this system (`CLAUDE.md`, Write policy).
+Booking, availability, checkout and payment pages and the booking widget are
+in `stays.md` as front end and reference only. Restyling them on a live site
+is a change to a client's booking flow, which goes to AnhTuan and Leshan,
+never through this system (`CLAUDE.md`, Write policy).
 
 ## Using it on a site
 
@@ -132,8 +138,9 @@ Every AI homepage is built from these. Names are what the sites call them.
 - **Hero.** Full-bleed photo or video under a scrim dark enough for white text,
   the H1, a one-line lead, the search pill, and the Featured In row at its base.
 - **Search pill.** Dates, guests and the Search button (the primary style) on a
-  white or frosted panel with `--shadow-xl`. On phones it becomes the sticky
-  bottom bar.
+  white or frosted panel with `--shadow-xl`. On phones it becomes one "Start
+  your search" button and a sheet, and the sticky bottom bar once it scrolls
+  away (`stays.md`).
 - **Featured In.** A `--text-xs` label and press logos 24px high, one colour.
 - **Stay card.** One photo ratio for every card on the site, name, location,
   guests, beds and baths at `--text-sm`, a "from" price, the whole card a

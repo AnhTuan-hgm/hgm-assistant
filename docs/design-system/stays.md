@@ -1,0 +1,431 @@
+# Stay layer
+
+Untitled UI is the base of the AI sites design system (`README.md`), and it
+has no parts for a stay site: nothing to search dates, pick guests, compare
+stays on a map or choose one. This file adds them, on the same tokens. Each
+component has its parts, states, desktop and phone behaviour, and the tokens
+it uses. `components.html` beside this shows every one at desktop and at
+390px, live; open it in a browser from this folder.
+
+Front end only (AnhTuan, 2026-10-30): HTML, CSS and the little script that
+makes them move. Nothing here calls a PMS, prices a stay, books or pays.
+Whoever builds a site (Lucas and his team) wires these parts to that site's
+PMS (Guesty, Hostaway or another) when they build it.
+
+## Booking and money flow
+
+Checkout and confirmation are here as reference only: the layout a new site's
+mockup follows. On a live client site, the booking card, checkout, payment,
+pricing, availability and the booking engine are the client's booking and
+money flow. Restyling or rewiring them there goes to AnhTuan, who takes it to
+Leshan; never through this system or a fix card (`CLAUDE.md`, Write policy).
+The search pill, calendar, guest picker, cards and results only send a guest
+to a stay with their dates and guests; adopting them on a live site still
+starts with that question, because they feed availability.
+
+## Sources and as-of
+
+Read 2026-10-30 (evening, America/Toronto):
+
+- Flohom LIVE, `origin/main` at `3495214` (2026-10-29; the local checkout was
+  74 commits behind, so every file was read from `origin/main`):
+  `components/HeroSearch.tsx`, `RangeCalendar.tsx`, `GuestList.tsx`,
+  `MobileStickySearch.tsx`, `SiteChrome.tsx`, `StaysMegaMenu.tsx`,
+  `FeaturedListings.tsx`, `app/listings/StaysExplorer.tsx` and
+  `PropertyMap.tsx`, `app/property/[slug]/PropertyViewLive.tsx`,
+  `components/CheckoutFlow.tsx`, `app/confirmation/page.tsx`.
+- Aranya mockup, `Aranya-Stays` `main` at `991b77c`: `public/mockup/search.html`,
+  `mockup.js` (the calendar, the trip in the address, the card photos,
+  the lightbox), `mockup.css`, `cabin.html` (gallery, booking card, dock).
+- Live pages were not measured. Values below are what the code sets.
+
+Where Flohom and Aranya differ, or where Flohom's value is off the shared
+scale, the system takes one rule and says so under "From the sources".
+
+## Shared rules
+
+- Breakpoints: phone below 768px, tablet 768 to 1023px, desktop from 1024px.
+  Flohom switches at 860, 1023, 1040 and 1041 in different files; one set
+  replaces them.
+- Every popover becomes a sheet on phones: full screen for the calendar, the
+  search sheet, filters and the menu; a bottom sheet for guests.
+- A popover closes on Esc (focus back to its field), a click outside, or its
+  own Done; a sheet closes on its close button, Done or Esc. Sheets lock the
+  page's scroll and keep Tab inside.
+- The trip travels in the address: `?checkin=YYYY-MM-DD&checkout=YYYY-MM-DD&guests=N`
+  (Flohom's names), plus `location`, `sort` and filters on the results page.
+  Every link from search to a stay to checkout carries it. Aranya's mockup
+  uses `in`, `out`, `guests`; a site uses Flohom's.
+- Prices: "From $289 / night" without dates, "$1,437 total · 4 nights" with
+  them. The total is the PMS quote, never a sum the page makes up.
+- Photos are real `<img>` with `alt`; the cards and gallery here use
+  gradients only because the hub has no photos.
+- Motion: popovers rise 8px and fade over 0.2s, sheets 16px over 0.3s, all on
+  `--ease`; none under `prefers-reduced-motion`.
+
+## Tokens it adds
+
+In `tokens.css`, "Stay layer". Everything else is the README's.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--header-h` | 72px, 64px on phones | header height; sticky parts sit under it |
+| `--field-h` | 56px | pill fields, Start your search, booking card fields |
+| `--bar-pad` | 12px | phone sticky search and book bar, plus the safe area |
+| `--range-band` | `--brand-100` | the nights between check-in and check-out |
+| `--scrim` | black 40% | arrows and counters on photos, behind a bottom sheet |
+| `--skeleton` | `--bg-inset` | loading shapes |
+| `--success`, `--success-bg` | UUI success 700 / 50 | "Available for your dates" |
+| `--error`, `--error-bg` | UUI error 700 / 50 | not available, couldn't load |
+| `--z-bar`, `--z-header`, `--z-popover`, `--z-sheet` | 10, 20, 30, 40 | layers, low to high |
+
+The success and error hexes are Untitled UI's published palette; no repo read
+here carries them, so check them against the UUI file when it is to hand.
+
+## Search pill
+
+The search over the homepage hero.
+
+- **Parts.** A frosted ring (8px padding, white 16% with a 12px blur,
+  `--shadow-xl`) round a white row (4px padding, full radius). In it: Where
+  (place icon, "Anywhere" or the place, or "3 places"), Dates ("Add dates",
+  "Nov 13 to …", "Nov 13 to 17"), Guests ("2 guests, 1 pet"), and Search
+  (primary, large, `--field-h` tall). Fields are buttons: a
+  `--text-xs` 600 label in `--ink-soft` over the value at `--text-md` 500;
+  an empty value is `--ink-faint`. Hairline dividers 24px high in
+  `--line-strong`. Where takes 1.35 of the width, the others 1.
+- **States.** Rest; field hover (`--bg-soft`); field open (white with
+  `--shadow-md`, the row behind turns `--bg-inset`, dividers hide); filled;
+  focus ring.
+- **Desktop.** One row, max 800px wide. Where opens the place list (320px,
+  a checkbox per place with its count, Anywhere on top; several places at
+  once). Dates opens the range calendar centred under the pill. Guests opens
+  the guest picker under its field, right-aligned. A popover opens upward
+  when there is no room below (Flohom needs 470px for dates, 340 for guests).
+- **Phone.** The row is replaced by one "Start your search" button, primary,
+  full width, `--field-h`. It opens the search sheet: `--bg-soft` behind three
+  white cards (`--radius-3xl`, `--shadow-md`): Where (the place list), When
+  (one month with month chips) and Who (the guest steppers); along the
+  bottom Clear all and Search.
+- **Single-property sites** (Aranya) drop Where.
+- **Search** opens the results page with the trip in the address.
+- **Tokens.** `--field-h`, `--radius-full`, `--shadow-xl`, `--shadow-md`,
+  `--bg`, `--bg-soft`, `--bg-inset`, `--line-strong`, `--ink-soft`,
+  `--ink-faint`, `--accent`, `--radius-3xl`.
+
+## Range calendar
+
+- **Parts.** Prev and next (40px round, outline) at the top corners, month
+  titles (`--text-md` 600), weekday letters (`--text-xs` 500, `--ink-faint`),
+  day buttons 40px round (48px on phones) at `--text-sm` 500, a footer line
+  with the hint ("Pick your check-in", "Pick your check-out · 2-night
+  minimum", "Nov 13 to Nov 17 · 4 nights") and Clear dates.
+- **Day states.** Today (a 4px dot under the number); hover (`--bg-inset`);
+  past (`--ink-faint` at 55%, can't be picked); booked (the same, struck
+  through); under the minimum stay or past the next booked night, once a
+  check-in is picked (faint, can't be picked); check-in and check-out
+  (`--accent` circle, `--accent-ink`, 600); nights between (`--range-band`,
+  half bands on the end days).
+- **Picking.** First tap check-in, second check-out; a day on or before
+  check-in starts again. A check-out can fall on a booked day's morning, not
+  past it. The popover closes once both are in; a sheet waits for Done.
+- **Keys.** Arrows a day or a week, Home and End the week's ends, Page Up and
+  Down a month, Esc closes. The grid is a `role="grid"` table; each day's
+  label is its full date plus check-in, check-out, booked or "under the
+  minimum".
+- **Desktop.** Two months side by side, 280px each, 48px apart; a popover at
+  `--radius-2xl` with `--shadow-lg` and a `--line` border.
+- **Phone.** A full-screen sheet: "Add dates" and a 44px close at the top,
+  a row of month chips (twelve months, the shown one filled `--ink`), one
+  month, and a sticky footer with the hint, Clear dates and Done (primary,
+  large). A sideways swipe of 50px changes the month (Flohom).
+- **In the booking card** it opens inside the card, one month, with Done.
+- **Price calendar** (Flohom's listing Availability block): the same grid
+  with each night's rate under the date ("$330", "1.2k"); booked and past
+  days struck through. Not in `components.html` yet.
+- **Tokens.** `--accent`, `--accent-ink`, `--range-band`, `--bg-inset`,
+  `--ink-faint`, `--line`, `--radius-2xl`, `--radius-full`, `--shadow-lg`.
+
+## Guest picker
+
+- **Parts.** One row per kind: name (600) and its note (`--text-sm`,
+  `--ink-soft`), then a stepper: minus, the count (600, tabular figures),
+  plus; 40px round outline buttons (44px on phones). Rows: Adults (13 and
+  over, at least 1), Children (2 to 12), Infants (under 2), Pets. A note
+  under them: "This stay fits 6 guests. Infants don't count." Done.
+- **Limits.** Adults plus children stop at the stay's (or, in search, the
+  largest stay's) guest limit; infants and pets have their own caps. A
+  button at its limit is disabled at 40%.
+- **Rows a site keeps.** Only those its PMS and house rules take. One row,
+  "Guests", 1 to the limit, is the least, and is what Flohom has everywhere.
+- **Summary text.** "2 guests", "3 guests, 1 infant, 1 pet".
+- **Desktop.** A 360px popover under the field (`--radius-2xl`,
+  `--shadow-lg`), rows 72px tall.
+- **Phone.** A bottom sheet: `--radius-3xl` top corners, `--shadow-2xl`,
+  `--scrim` behind, a "Guests" title with a close, Done full width.
+- **Tokens.** `--line`, `--line-strong`, `--ink-soft`, `--radius-2xl`,
+  `--radius-3xl`, `--shadow-lg`, `--shadow-2xl`, `--scrim`.
+
+## Phone sticky search
+
+- **Parts.** A bar fixed to the bottom: `--bg`, a `--line` top border and a
+  soft shadow upward, `--bar-pad` above and below plus
+  `env(safe-area-inset-bottom)`, and one primary button at `--field-h`
+  showing the trip ("Anywhere · Add dates · 2 guests").
+- **When it shows.** Homepage, phones and tablets (below 1024px), once the
+  hero's pill has scrolled away; gone again while the pill or the stays
+  section is on screen, and before the footer. It slides up from below over
+  0.4s and is `inert` while hidden (Flohom).
+- **Tap.** Opens the same search sheet as the pill.
+- **Page.** `html` gets `scroll-padding-bottom` of the bar's height plus
+  16px (README phone rule 5); `viewport-fit=cover` for the safe area.
+- **Tokens.** `--bar-pad`, `--field-h`, `--z-bar`, `--bg`, `--line`.
+
+## Desktop header with the stays mega menu
+
+- **Parts.** Logo; nav centred (`--text-sm` 500, 40px tall, 12px sides,
+  `--radius-md`; hover a light tint of the text colour); Book now (primary,
+  `--button-h-md`) on the right. Stays is a button with a chevron. Listing
+  pages drop Book now: the booking card is the action there.
+- **States.** Over a hero: transparent with white text. Scrolled past 8px:
+  `--bg`, `--ink`, `--shadow-sm` (or `--bg-deep` on a dark-headed site).
+  Scrolling down past 140px hides it (up 100% over 0.35s); scrolling up
+  brings it back. While the mega menu is open it is solid and stays.
+- **Mega menu.** Opens on click of Stays, or on hover, and closes 120ms after
+  the pointer leaves, on Esc (focus back to Stays), a click outside, a scroll
+  or a link. Full width under the header: `--bg`, a `--line` top rule,
+  `--shadow-lg`, 32px top padding. Left, 200px: "Stays by place", each place
+  with its count, then "View all stays". Right, four columns: three featured
+  stays (4:3 photo at `--radius-xl`, name 600, guests and bedrooms, "From
+  $X / night") and the direct-booking offer card (`--bg-deep`, the offer at
+  `--display-sm`, "Claim your offer" opens the lead popup).
+- **Loading.** Three pulsing photo blocks.
+- **Tokens.** `--header-h`, `--z-header`, `--z-popover`, `--bg`, `--bg-deep`,
+  `--on-deep`, `--ink`, `--line`, `--shadow-sm`, `--shadow-lg`, `--radius-md`,
+  `--radius-xl`, `--accent`.
+
+## Phone header with the menu sheet
+
+- **Parts.** Below 1024px: menu on the left, logo centred, search on the
+  right, each 44px, the header `--header-h` (64px on phones). Search opens
+  the search sheet on the homepage and the results page elsewhere.
+- **Sheet.** Full screen, `--bg`. Top: close (44px, where the menu button
+  was) and the logo. Then "Quick menu", the links in two columns, 48px rows
+  with a `--line` under each. Then "Book your stay": the places as folding
+  rows (name 600, "3 stays", chevron; the first open), each with its stays
+  two across: square photo at `--radius-xl`, a badge ("Guest favorite",
+  "New"), name 600, "From $289 / night", "4 guests · 2 beds · 1 bath". Then
+  "View all stays" (secondary, large). Along the bottom, sticky: Book now
+  (primary, large, full width) over the safe area.
+- **Behaviour.** Esc, close or any link closes it; Tab stays inside; the page
+  doesn't scroll behind; focus goes back to the menu button. Stay photos load
+  only once the sheet first opens (Flohom).
+- **Tokens.** `--header-h`, `--z-sheet`, `--bg`, `--line`, `--ink-faint`,
+  `--radius-xl`, `--display-xs`.
+
+## Listing card
+
+- **Parts.** Photo 4:3, the same ratio for every card on the site, up to five
+  photos on a sliding track; 32px glass arrows (`--scrim`, 12px blur) 12px
+  from the sides; dots at the bottom centre (6px, white 60%; the shown one
+  8px, white); an optional badge top left (`--text-xs` 600 on `--bg`, full
+  radius). Body (16px top, 20px sides and bottom): name (display face,
+  `--text-lg` 600), one price line, then a `--line` rule and the place (600)
+  over the facts (guests, bedrooms, baths with 16px icons, `--text-sm`,
+  `--ink-soft`). The name's link covers the whole card.
+- **States.** Rest (`--line` border, `--shadow-xs`); hover with a mouse
+  (up 4px, `--shadow-lg`, the name turns `--accent`, arrows show); keyboard
+  focus (a 2px `--accent` ring round the card); dates picked ("$1,701 total
+  · 4 nights"); not open on those dates (photo greyed, "Booked on those
+  dates" in `--ink-faint`); no price yet ("View rates"); loading (a skeleton:
+  photo block and three bars).
+- **Arrows.** Always on for touch; on hover only with a mouse from 640px. A
+  sideways swipe of 50px turns the photo; on the results page a swipe stops
+  at the ends rather than looping.
+- **Compact card** for rails and "You may also like": no frame, square photo
+  at `--radius-xl`, no arrows or dots, name (body face, `--text-md` 600),
+  facts and price at `--text-sm`; at most 210px wide, so a phone rail shows
+  two and the edge of a third.
+- **Grids.** Homepage: three across, two from 1024px down, a rail on phones
+  (one card and the edge of the next, README rule 7); six, then "View all
+  stays". Results: two across, three from 1680px.
+- **Tokens.** `--radius-card`, `--line`, `--shadow-xs`, `--shadow-lg`,
+  `--scrim`, `--text-lg`, `--text-sm`, `--ink-soft`, `--ink-faint`,
+  `--accent`, `--skeleton`, `--radius-xl`.
+
+## Search results page
+
+- **Layout, desktop.** Split under the header, both halves `100dvh` minus
+  `--header-h`: the list on the left half (`--bg-soft`), scrolling on its
+  own; the map on the right.
+- **List pane, top to bottom.** "Find your stay" (`--display-xs`). The bar:
+  outlined pills 48px tall at full radius (Where, Dates, Guests, Filters with
+  a count badge) and Search (primary). Place chips with live counts ("All
+  (4)", "Lakeside (2)"; the chosen one filled `--ink`) and Start over at the
+  row's end. The count and sort ("4 stays", "Featured ▾": Featured, Price
+  low to high, Price high to low, Most guests). The cards.
+- **Filters.** Only what the site's PMS data holds: price per night (min and
+  max), bedrooms (chips), amenities (checkboxes), and sort again on phones.
+  A dialog on desktop (600px, `--radius-2xl`, `--shadow-3xl`, `--scrim`
+  behind); a full sheet on phones; Reset and "Show 4 stays" along the
+  bottom.
+- **Map.** Price pins: white pills (`--text-sm` 600, `--shadow-md`, full
+  radius) with the nightly rate, or the total once dates are in. Hover or
+  the card's hover: `--ink` fill, white text, up 8%, on top. Chosen: the
+  same, plus a preview card above it (272px, 16:9 photo, name, place,
+  price; it opens the stay). Clusters: "$1,129+" over "2 stays"; a click
+  zooms in. Top left "Search as I move the map" (on by default); top right
+  zoom in and out (40px). Pins are buttons, so they can be reached with Tab.
+- **States.** Results; loading (four skeleton cards; when only the dates
+  change, the old cards stay until the new ones come); empty (an icon, a
+  title that says why: "No stays are open for those dates", a line, and the
+  ways out: Clear all filters, Try other dates, "Show stays for 6 guests");
+  error ("We couldn't load the stays", Try again; the search is kept).
+- **Tablet and phone.** One column under the header, the map hidden. A
+  floating Map button (`--ink`, white, large, full radius, `--shadow-xl`,
+  24px above the safe area) swaps the list for the full map; it reads List
+  there. Below 768px the bar wraps (Where and Dates, then Guests and
+  Filters, then Search full width) and the cards are one column.
+- **Address.** Every change updates `?location&checkin&checkout&guests&sort`.
+- **Tokens.** `--header-h`, `--bg-soft`, `--line`, `--line-strong`, `--ink`,
+  `--ink-soft`, `--shadow-md`, `--shadow-xl`, `--shadow-3xl`, `--scrim`,
+  `--radius-full`, `--radius-xl`, `--radius-2xl`, `--z-bar`, `--z-sheet`.
+
+## Listing page
+
+- **Order.** Gallery; title block; then two columns: on the left About,
+  Amenities, Availability (the price calendar), Where you'll be (a
+  click-to-activate map), Reviews and Things to know; on the right the
+  booking card. Then "You may also like" (compact cards on a dark band) and
+  the footer.
+- **Columns.** `1fr` and 360px, 64px apart; sections 40px top and bottom with
+  a `--line` rule between; section titles `--display-sm` (`--display-xs` on
+  phones).
+- **Title block.** Eyebrow "Boathouse in Lakeside", the name
+  (`--display-md`, `--display-sm` on phones), then guests, beds, baths and
+  the rating link. On phones it is a white card at `--radius-4xl` lifted 24px
+  over the photo, centred (Flohom).
+- **Gallery, desktop.** `2fr 1fr 1fr` over two rows, 8px gaps, 2:1, at most
+  480px tall, `--radius-card` on the outer corners; the first photo spans
+  both rows. Hover darkens a photo slightly. "Show all photos" (secondary
+  with a grid icon) bottom right.
+- **Gallery, phone.** Full bleed, a swipe row of near-square photos (Flohom
+  1:1.1) with a "1 / 12" counter on `--scrim`.
+- **Photo tour.** Any photo or Show all opens it: a full-screen `<dialog>`
+  (`showModal()`), a sticky bar with Back and "12 photos", every photo in
+  two columns with each fifth one full width (3:2, 16:9 wide); one column on
+  phones. A photo opens the viewer: black 95%, the photo up to 1100px wide
+  and 85% of the height, 48px round arrows, "3 / 12", left and right keys;
+  Esc closes the viewer first, then the tour.
+- **Booking card.** Sticky at `--header-h` + 24px; 24px padding,
+  `--radius-card`, `--line` border, `--shadow-xl`. The price line; a bordered
+  box (`--radius-xl`, `--line-strong`) with Check in and Check out side by
+  side over Guests, each a field button at `--field-h`; the calendar or
+  guest picker opens inside the card; a status line; the primary button,
+  large, full width; the price lines; a promo code field; a note.
+  - No dates: "From $349 / night", Check availability opens the calendar,
+    "Best rate guaranteed. Book direct and save."
+  - Pricing: the fields filled, skeleton lines, the button disabled with a
+    spinner, "Getting your price". Flohom shows only "…".
+  - Available: "$1,701 total for 4 nights"; "Available for your dates" on
+    `--success-bg`; Reserve; the lines ($349 × 4 nights, Cleaning fee,
+    Taxes, Total, each from the quote); Promo code and Apply; the payment
+    schedule line ("50% due today, 50% the day before check-in").
+  - Not available: on `--error-bg`, the reason the PMS gives: "Minimum stay
+    is 5 nights", "Maximum stay is N nights", "Too close to arrival", "Not
+    available. Try different dates"; Reserve disabled.
+  - Error: "We couldn't check those dates. Try again in a moment." and Try
+    again.
+- **Book bar** (below 1024px, in place of the card). Fixed to the bottom like
+  the sticky search: on the left "$349 / night" and "Add your dates" (or
+  "$1,701 total" and "Nov 13 to 17 · 4 nights"), on the right the action:
+  Check availability (opens the calendar sheet), Reserve, or a disabled
+  "Pricing". Unavailable dates fall back to the no-dates bar. It slides
+  away while the calendar sheet is open and once "You may also like" or the
+  footer shows.
+- **Amenities.** Eight in two columns (six in one on phones), 44px rows with
+  20px icons; "Show all 32 amenities" (secondary; full width on phones)
+  opens a dialog grouped by kind.
+- **Reviews.** Five 20px stars, the score at `--display-sm`, "Overall rating
+  · 128 reviews"; arrows (40px) at the title's right. A snap rail: two cards
+  per view on desktop, 86% wide on phones. Card: `--bg-soft`,
+  `--radius-3xl`, 24px padding, at least 220px tall, a 40px initial, name,
+  "October 2026 · Verified stay" (or Google), text cut at six lines. Shown
+  only when there is a rating or a review. The site's reviews widget
+  (Elfsight) may stand in for this on a homepage; README.
+- **Things to know.** Folding rows: Cancellation (open), House rules, Safety.
+- **Tokens.** `--radius-card`, `--radius-xl`, `--radius-3xl`, `--radius-4xl`,
+  `--line`, `--line-strong`, `--shadow-xl`, `--field-h`, `--success`,
+  `--success-bg`, `--error`, `--error-bg`, `--skeleton`, `--scrim`,
+  `--bar-pad`, `--z-bar`, `--z-sheet`.
+
+## Checkout (reference only)
+
+See "Booking and money flow" above. For a new site's mockup:
+
+- Its own bar instead of the site header: Back (to the stay), the logo
+  centred, a lock and "Secure".
+- Two columns: the form, and a 380px summary 72px away, sticky. Below
+  1024px one column with the summary first.
+- The form, one page, no steps: Contact information (two up, one on phones),
+  Trip details (bordered rows with Edit), Special requests, Payment details
+  (the provider's own fields, untouched), the cancellation policy, then Pay
+  (primary, large, full width) with the amount due now.
+- The summary: a 64px photo with the kind, name and place; a three-part
+  strip (Check-in, Check-out, Guests); Price breakdown with a bold total;
+  Payment schedule.
+- States in the code: skeleton while loading, and whole-panel messages for
+  "Dates no longer available", "Something went wrong" and "Request
+  received".
+
+## Confirmation (reference only)
+
+- A dark bar with the logo centred.
+- Centred: an eyebrow ("Reservation confirmed"), the title, one line.
+- "Reservation details": a table at most 560px wide with a `--bg-deep`
+  caption bar, label and value rows, the Total row on `--bg-inset` and bold.
+  Rows stack on phones.
+- "We're here, anytime.", Message your hosts (primary), and a link back to
+  the stays. A pending note shows if the booking is still being finalised.
+
+## From the sources: what the system changed
+
+Flohom is live and tested, so its behaviour is kept; its values are moved
+onto the shared scale. What differs:
+
+| Flohom (or Aranya) | The system |
+| --- | --- |
+| Hero guests are a scrolling number list (`GuestList`); the results and listing pages use a stepper | one stepper everywhere |
+| One guest count only | adults, children, infants, pets, each optional |
+| Calendar days 34px, `13.1px` text, `11.2px` weekdays, months 248 to 300px | 40px days (48 on phones), `--text-sm`, `--text-xs`, 280px months |
+| Selected days `#20292B` (ink) | `--accent`, the one primary colour |
+| No "today" mark; no Clear on the hero calendar | today's dot; Clear dates on every calendar |
+| Header 68px; nav 17px; Book Now 14px uppercase with its own gradient | `--header-h` 72 / 64; nav `--text-sm`; the one primary button |
+| Header over a hero is dark glass; dropdowns dark | transparent, then `--bg`; `--bg-deep` stays an option for a dark-headed site |
+| Mega menu: three stays and the offer, no places | places with counts on the left, then the same |
+| Card photo 9:7 (Aranya 1:1) | 4:3 |
+| Card name 18 to 21.6px weight 500 | `--text-lg` 600 |
+| No results count line; sort is an unlabelled dark icon | "4 stays" and a labelled sort |
+| No map, no list/map toggle and a "Refine" pill on phones | the map one tap away on phones; Filters in the bar |
+| Pins can't be reached by keyboard | pins are buttons |
+| Booking card while pricing shows "…" | skeleton lines and a disabled button that says so |
+| Nav dropdowns (Marina, About) open on hover only | every menu opens on click as well as hover |
+| Aranya: Check in and Check out as two pill fields | one Dates field in the pill; two in the booking card, as both sources have there |
+
+Kept from Flohom as is: the frosted pill, Start your search on phones and its
+sheet, the sticky search's show and hide rules, the mega menu's offer card,
+the phone header's three buttons and the menu sheet's order, the card's
+glass arrows and dots, the split results page with place chips, price pins
+and clusters, the listing order, the photo tour and viewer, the booking
+card's states and banners, the phone title card over the photo, the reviews
+rail, and the checkout and confirmation layouts.
+
+## Not covered yet
+
+- The price calendar and "Where you'll be" map on the listing page are
+  described above but not drawn in `components.html`.
+- Location type-ahead (Flohom's results bar takes typed text and boats);
+  here Where is a list of places.
+- No site uses this layer yet. Each adopts it by a fix card on that site,
+  and its booking card, checkout and anything that touches availability
+  only through AnhTuan and Leshan.
