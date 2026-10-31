@@ -32,3 +32,45 @@ part of it that carries them.
 - One primary button style per site: the header Book Now, the hero Search and
   every section CTA share one fill, case, radius and height steps
   (2026-10-30). See `docs/design-system/README.md`, Do and don't.
+
+## Design principles (every design job)
+
+AnhTuan's checklist for every design job, from his Figma file "THEORIES
+SMALL", Design Principles page (2026-10-31). Ava and Noah go through it before
+a design goes back to him.
+
+- Empathy first: who the page is for, the information they need first, and
+  the pain it removes.
+- Emphasis: one focal point per section, made by size, contrast or texture.
+- Hierarchy: decide what is seen first, second and third, and order the
+  information that way.
+- Scale and proportion: size follows importance and stays on the type and
+  spacing scale. See `docs/design-system/README.md`, Type and Spacing and
+  layout.
+- Unity and variety: one system (type, colour, radius, spacing), with enough
+  variation to keep interest.
+- Gestalt: similarity, proximity, common region, closure, continuity, symmetry
+  and asymmetry. Group what belongs together.
+- Also weigh colour saturation, layout orientation, the intrinsic interest of
+  each visual element, and perceived weight.
+- Ethical design: no forced continuity, no sneaking into the basket, no hidden
+  costs, no confirmshaming, no fake urgency or scarcity.
+
+Done check. A design is done when:
+
+- it shows the intended experience;
+- placeholder text, icons and images are replaced;
+- people can use it without guidance;
+- it follows the design system and the platform's patterns;
+- there is a clear path when something goes wrong;
+- it is accessible.
+
+Critique questions, asked before giving or asking for feedback:
+
+- Who is it for?
+- What problem does it solve?
+- How does the design solve it, or not?
+- Where in the process is it?
+- What feedback is wanted?
+
+Every design reply from Ava or Noah names the principle behind each change.
