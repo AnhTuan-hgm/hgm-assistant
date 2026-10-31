@@ -53,8 +53,9 @@ export const devFor = (repo) =>
   Object.keys(DEV_REPOS).find((dev) => DEV_REPOS[dev].some((r) => r.toLowerCase() === String(repo).toLowerCase())) ?? 'Lucas'
 
 /**
- * Who makes a code change: the agent whose chat proposed it, under their face, name and voice and on their Handed to
- * list (AnhTuan's Loom, 2026-10-30: a card in Noah's or Lucas's chat ran and spoke as Olivia). Its repo's developer
+ * Who makes a code change: the agent who proposed it, in their own chat or a handoff answer in another's (lib/brain.mjs),
+ * under their face, name and voice and on their Handed to list (AnhTuan's Loom, 2026-10-30: a card in Noah's or Lucas's
+ * chat ran and spoke as Olivia). Its repo's developer
  * (devFor) makes one from Sophia's chat, Olivia's, a meeting room or a chat with no agent. Kept on the card as `by`
  * (lib/brain.mjs).
  */
