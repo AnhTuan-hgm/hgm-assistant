@@ -521,6 +521,16 @@ function readTold() {
   } catch {}
   return now
 }
+// The room, or the agent and their chat, open in this tab (sessionStorage), so a reload opens it again rather than Sophia
+// (AnhTuan's Loom, 2026-10-31 8:53 AM: the page went blank and came back on Sophia, out of the Whole team room).
+const OPEN_KEY = 'hgm-ai-open'
+function readOpen(): { room?: string; agent?: string; chat?: string } {
+  try {
+    return JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
 // With an agent or room open he widens their chat, or the work panel beside it, by dragging its left edge (AnhTuan's Loom,
 // 2026-10-31). The work panel is the page's give: the chat's edge takes from it, its own edge from My to-do, and it keeps
 // WORK_MIN. Widths stay in this browser, as the sidebar's do; unset, the page's own.
@@ -1126,15 +1136,28 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       .catch(() => {})
   }, [clock, front, quiet, paused])
 
-  // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known; pressing
-  // his own photo still shows the whole team. Never inside a chat frame: this page loaded there would open a frame of its
-  // own, again and again.
+  // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known, unless a
+  // reload finds the room or agent he had open in this tab still there (OPEN_KEY); pressing his own photo still shows the
+  // whole team. Never inside a chat frame: this page loaded there would open a frame of its own, again and again.
   const greeted = useRef(false)
   useEffect(() => {
     if (!loaded || !rooms || !wide || greeted.current || window.name === ORBIT_FRAME) return // rooms: her latest chat is not a room's
     greeted.current = true
-    choose(AGENTS[0])
+    const was = readOpen()
+    const r = rooms.find((x) => x.id === was.room)
+    if (r) return openRoom(r)
+    const a = AGENTS.find((x) => x.id === was.agent) ?? AGENTS[0]
+    const chat = chats.find((c) => c.id === was.chat)?.id
+    if (a.id === was.agent && chat) kept.current[a.id] = chat
+    choose(a)
   }) // every render until it has run once: loaded and wide can each come late
+  // what is open, kept from the greeting on: before it, this would wipe what the reload is to open
+  useEffect(() => {
+    if (!greeted.current) return
+    try {
+      sessionStorage.setItem(OPEN_KEY, JSON.stringify(roomId ? { room: roomId } : pick ? { agent: pick, chat: frame.chat } : {}))
+    } catch {}
+  }, [roomId, pick, frame.chat])
 
   // The chat page in the frame talks to its parent as if it were the tab row (lib/frame.ts), as in the TEAM orbit.
   useEffect(() => {

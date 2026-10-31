@@ -230,7 +230,9 @@ in `screen/app/page.tsx`, with the speaker's name as what is playing; when nothi
 the key goes back to his music (AnhTuan's Loom, 2026-10-30).
 
 A group whose name has the word "AI" shows AnhTuan's AI team instead of its chats
-(`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen.
+(`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen. A reload
+there opens again the room, or the agent and chat, he had open in that browser tab when it
+still exists (`OPEN_KEY`, sessionStorage, AnhTuan's Loom 2026-10-31), else Sophia.
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team; Leo leads Luke
 (hgm-doc, the portal with its SOPs) and Mike (hiddengem.media and
