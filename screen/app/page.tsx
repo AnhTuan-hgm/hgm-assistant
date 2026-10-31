@@ -783,6 +783,25 @@ export default function Page() {
     () => toRow({ type: 'hgm-voice', status, paused, canPlay: Boolean(lastReply), agent: voiceAgent }),
     [status, paused, lastReply, voiceAgent],
   )
+  // The Mac's play/pause key (F8, an AirPods tap) pauses and resumes whoever is speaking, the same as Pause and Play here
+  // (AnhTuan's Loom of Noah's chat, 2026-10-30). Chrome routes it to the frame whose clip plays, this one. Cleared when
+  // nothing speaks, so the key goes back to his music.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    const media = navigator.mediaSession
+    const on = status === 'speaking'
+    const who = AGENTS.find((a) => a.id === voiceAgent)
+    media.metadata = on
+      ? new MediaMetadata({
+          title: who?.name ?? 'HGM screen',
+          artist: who?.role ?? '',
+          artwork: who ? [{ src: `/agents/${who.id}.webp`, sizes: '256x256', type: 'image/webp' }] : [],
+        })
+      : null
+    media.playbackState = on ? (paused ? 'paused' : 'playing') : 'none'
+    media.setActionHandler('play', on ? () => speaker.current?.resume() : null)
+    media.setActionHandler('pause', on ? () => speaker.current?.pause() : null)
+  }, [status, paused, voiceAgent])
 
   const stopListening = useCallback(() => {
     recognizer.current?.stop()
