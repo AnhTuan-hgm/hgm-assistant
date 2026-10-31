@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Monitor01, Plus, Trash01, Users01, XClose } from '@untitledui/icons'
 import { Mark, type Agent } from '@/components/agent-orbit'
 import { ConfirmDialog, Frame, button, quiet } from '@/components/dialogs'
-import { AGENTS } from '@/lib/agents.mjs'
+import { AGENTS, WHOLE_TEAM } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import type { ShareWindow } from '@/lib/frame'
 import { ago, send } from '@/lib/use-library'
@@ -166,6 +166,7 @@ function NewRoom({ onCreate, onClose }: { onCreate: (body: { name: string; chair
 /**
  * The open room's header: its name and faces, the chair first and marked, × on a member to take them out and Add to bring
  * one in; Share screen, Go round, and Delete with an are-you-sure, after which its chat stays in the chair's History.
+ * Whole team has no Delete (lib/rooms.mjs deleteRoom refuses it too).
  */
 export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { room: Room; busy: boolean; onChange: (method: string, body: unknown) => Promise<string | null>; onGoRound: () => void; onDeleted: () => void }) {
   const [error, setError] = useState('')
@@ -238,15 +239,17 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
         <button type="button" disabled={busy} onClick={onGoRound} title="Everyone here gives one line, then the room stops" className={TOOL}>
           Go round
         </button>
-        <button
-          type="button"
-          onClick={() => setDeleting(true)}
-          aria-label={`Delete the ${room.name} room`}
-          title="Delete room"
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
-        >
-          <Trash01 aria-hidden="true" className="size-4" />
-        </button>
+        {room.name !== WHOLE_TEAM && (
+          <button
+            type="button"
+            onClick={() => setDeleting(true)}
+            aria-label={`Delete the ${room.name} room`}
+            title="Delete room"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
+          >
+            <Trash01 aria-hidden="true" className="size-4" />
+          </button>
+        )}
       </div>
       {/* Share screen sits by the faces, which leave room, so the room's name keeps its line */}
       <div className="mt-2 flex items-start gap-2">

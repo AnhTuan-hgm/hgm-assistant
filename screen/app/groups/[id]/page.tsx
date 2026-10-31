@@ -34,9 +34,10 @@ export default function GroupPage() {
 
   return (
     <main className={cx('flex min-h-0 min-w-0 flex-1 flex-col', !team && !agents && 'overflow-y-auto')}>
-      {/* the AI page has no New chat here, each agent has its own, and a tighter header so the team sits higher
-          (AnhTuan's Loom, 2026-10-30) */}
-      <header className={cx('flex items-center gap-3 px-6 md:px-10', agents ? 'pt-4 pb-2' : 'pt-8 pb-4')}>
+      {/* the AI page has no New chat here, each agent has its own; on a wide screen no header row at all, the tab row
+          names it and the org chart takes the room (AnhTuan's Looms, 2026-10-30 and 2026-10-31); a phone keeps it */}
+      {agents && group && <h1 className="sr-only max-lg:hidden">{groupLabel(group.name)}</h1>}
+      <header className={cx('flex items-center gap-3 px-6 md:px-10', agents ? 'pt-4 pb-2 lg:hidden' : 'pt-8 pb-4')}>
         {group && (
           <>
             <GroupIcon name={group.name} color={group.color} className="size-7 text-2xl" />
