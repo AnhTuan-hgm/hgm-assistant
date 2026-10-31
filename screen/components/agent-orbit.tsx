@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentQueue } from '@/components/agent-queue'
-import type { Usual } from '@/components/fix-card'
+import { useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Decisions, RoomHeader, RoomTiles, useRooms, type Room } from '@/components/meeting-rooms'
 import { ReviewList, useReview } from '@/components/review-list'
@@ -12,7 +12,7 @@ import { TodoColumn, type Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, GO_ROUND, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
-import { usualRange } from '@/lib/proposal.mjs'
+import { minutesOver, usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
@@ -154,15 +154,20 @@ function Pill({ state }: { state: State }) {
   )
 }
 /**
- * A code change's time on its line (AnhTuan, 2026-10-30: how long someone will work on it): minutes so far while its job
- * runs, against how long their jobs usually take (lib/estimate.mjs) and "over" past the top of that, then what it took.
+ * A code change's time on its line (AnhTuan, 2026-10-30: how long someone will work on it): while its job runs, the
+ * minutes since his Run, the same number as its bar in the chat (useMinutes), against how long their jobs usually take
+ * (lib/estimate.mjs) and "N min over" past the top of that; then what it took.
  */
-function jobTime(t: Todo, state: State, now: number) {
-  if (t.took) return { text: `Took ${t.took} min`, over: false }
+function JobTime({ t, state, className }: { t: Todo; state: State; className: string }) {
+  const so = useMinutes(t.ran ?? '')
+  if (t.took) return <span className={cx(className, 'text-tertiary')}>Took {t.took} min</span>
   if (state !== 'working' || !t.ran) return null
-  const so = Math.max(0, Math.floor((now - Date.parse(t.ran)) / 60_000))
-  const over = Boolean(t.usual && so > t.usual.high)
-  return { text: `${so} min so far${t.usual ? ` · ${over ? 'over, ' : ''}usually ${usualRange(t.usual)}` : ''}`, over }
+  const over = minutesOver(so, t.usual)
+  return (
+    <span className={cx(className, over ? 'text-warning-primary' : 'text-tertiary')}>
+      {so} min{t.usual && ` · ${over ? `${over} min over, ` : ''}usually ${usualRange(t.usual)}`}
+    </span>
+  )
 }
 
 // The lines that need him first and done ones last, each kept in the order it came (his, lib/order.mjs); he reorders a
@@ -685,7 +690,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     if (!open) return null
     const rank = RANK[state]
     const movable = Boolean(section) && state !== 'done'
-    const time = jobTime(t, state, clock) // `clock` moves on every 15 s
     return (
       <li
         key={t.key}
@@ -741,11 +745,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <span className="min-w-0 truncate">{t.title}</span>
             <Pill state={state} />
           </span>
-          {time && (
-            <span className={cx('text-xs font-medium tabular-nums', section && n > 0 && 'pl-6', time.over ? 'text-warning-primary' : 'text-tertiary')}>
-              {time.text}
-            </span>
-          )}
+          <JobTime t={t} state={state} className={cx('text-xs font-medium tabular-nums', section && n > 0 && 'pl-6')} />
           <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>
             {t.sub}
           </span>

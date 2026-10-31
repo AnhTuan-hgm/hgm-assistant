@@ -4,12 +4,13 @@ import Image from 'next/image'
 import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
-import { FixCard, type FixProposal, type Usual } from '@/components/fix-card'
+import { FixCard, useMinutes, type FixProposal, type Usual } from '@/components/fix-card'
 import { PushCard, type PushProposal } from '@/components/push-card'
 import { StepCard, type StepProposal } from '@/components/step-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
+import { minutesOver } from '@/lib/proposal.mjs'
 import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
@@ -202,25 +203,23 @@ function Steps({ text }: { text: string }) {
 }
 
 // A fix job or work turn under way, as one bar in Untitled UI's style (AnhTuan's Loom, 2026-10-30: the job reports give
-// him too much): it fills by the time since it started against how long such jobs usually take (lib/estimate.mjs, the top
-// of the range, as the fix card's "usually done by"), held at 99% while it still runs. Too few past jobs for an estimate:
-// the minutes so far over a bar that only breathes.
+// him too much): it fills by the minutes since it started against how long such jobs usually take (lib/estimate.mjs, the
+// top of the range, as the fix card's "usually done by"), held at 99% while it still runs, and "N min over" stands in for
+// its percentage past that top. Its label is those minutes, counting up, the same number as its Handed to line
+// (useMinutes; his Loom of Noah's chat, 2026-10-30: "About 70 min" was no real time). Too few past jobs for an estimate:
+// the minutes over a bar that only breathes.
 function Progress({ run }: { run: Run }) {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5_000)
-    return () => clearInterval(t)
-  }, [])
-  const so = Math.max(0, (now - Date.parse(run.since)) / 60_000)
+  const so = useMinutes(run.since)
   const about = run.usual?.high
+  const over = minutesOver(so, run.usual)
   const pct = about ? Math.min(99, Math.round((so / about) * 100)) : 0
-  const label = about ? `${so > about ? 'Over, about' : 'About'} ${about} min` : `${Math.floor(so)} min so far`
+  const label = `${so} min`
   return (
     <div className="w-72 max-w-full py-1">
       <div className="flex items-center gap-3">
         <div
           role="progressbar"
-          aria-label={label}
+          aria-label={over ? `${label}, ${over} min over` : label}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={about ? pct : undefined}
@@ -231,7 +230,11 @@ function Progress({ run }: { run: Run }) {
             style={about ? { width: `${pct}%` } : undefined}
           />
         </div>
-        {about ? <span className="shrink-0 text-sm font-medium text-secondary tabular-nums">{pct}%</span> : null}
+        {about ? (
+          <span className={cx('shrink-0 text-sm font-medium tabular-nums', over ? 'text-warning-primary' : 'text-secondary')}>
+            {over ? `${over} min over` : `${pct}%`}
+          </span>
+        ) : null}
       </div>
       <p className="mt-1.5 text-xs font-medium text-tertiary">{label}</p>
     </div>
