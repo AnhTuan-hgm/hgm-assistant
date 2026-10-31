@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { workStatus } from './agent-status.mjs'
-import { DEVELOPERS, agentOf, devFor, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from './agents.mjs'
+import { DEVELOPERS, agentOf, emmaAsk, emmaKey, inOrder, makerOf, taskAsk, taskOwner } from './agents.mjs'
 import { groupTasks, myTasks, torontoDay } from './asana.mjs'
 import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
@@ -79,7 +79,7 @@ function jobDone(turns, by) {
 /**
  * What is on a developer's plate besides his Asana list, for their to-do on the AI page (AnhTuan's Looms, 2026-10-28:
  * "send to Leo, but on the Leo to-do list I haven't seen it" and "if I click on the CRM task, I should know what he did"):
- * code changes for their repos proposed in any chat in the last 3 days (lib/agents.mjs devFor), waiting for his Run or
+ * code changes they make proposed in any chat in the last 3 days (lib/agents.mjs makerOf), waiting for his Run or
  * started; Emma's items for them; and when each Asana task was last worked on in their Work chat. Each line's `status`
  * (lib/agent-status.mjs workStatus): a code change's from its card on, an item's from its turn in their Work chat on.
  */
@@ -94,7 +94,7 @@ export function agentJobs(agent, now = Date.now()) {
     const busy = Boolean(brainForChat(item.id)?.busy)
     for (const [i, t] of turns.entries()) {
       const p = t.proposal
-      if (!p?.repo || devFor(p.repo) !== name) continue
+      if (!p?.repo || makerOf(p) !== name) continue
       // a card not run is still his only on the chat's last reply (a later one replaced it, as in lib/todo.mjs); one he
       // ran shows for a day
       if (p.ran ? now - Date.parse(p.ran) > DAY_MS : i !== last) continue

@@ -219,8 +219,10 @@ leads the developers (client websites) with Leo on his team; Leo leads Luke
 VSL-LANDINGPAGE), 2026-10-29, hands them most of the work and keeps triage and
 review (2026-10-30), and takes hub work only when handed it; each repo
 is one developer's (`DEV_REPOS`, `devFor`), and hgm-assistant is Olivia's
-(2026-10-30), so a hub fix card runs and reports as her and lands on her Handed
-to list; Emma (communications: client Chat spaces
+(2026-10-30); a fix card runs as the agent whose chat proposed it (face, name,
+voice, Handed to list), and by repo (`devFor`) only from Sophia's chat, Olivia's
+or a meeting room (`makerFor`, kept on the card as `by`, 2026-10-30), so a hub
+card from Sophia's chat runs as Olivia; Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
 DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
 (`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (builds this

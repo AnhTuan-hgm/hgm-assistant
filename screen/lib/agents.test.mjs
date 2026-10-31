@@ -1,12 +1,24 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, makerFor, makerOf, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
 
 test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, any other repo Lucas's", () => {
   assert.equal(devFor('hgm-assistant'), 'Olivia')
   assert.equal(devFor('hgm-doc'), 'Luke')
   for (const repo of ['HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Mike', repo)
   for (const repo of ['stay-on-30a', 'awayframes', 'Little-River-Landing']) assert.equal(devFor(repo), 'Lucas', repo)
+})
+
+test("makerFor: a card runs as its chat's agent; by repo only from Sophia's, Olivia's, a room or a chat with no agent", () => {
+  assert.equal(makerFor('noah', 'hgm-assistant'), 'Noah')
+  assert.equal(makerFor('lucas', 'hgm-assistant'), 'Lucas')
+  assert.equal(makerFor('leo', 'hgm-doc'), 'Leo')
+  assert.equal(makerFor('sophia', 'hgm-assistant'), 'Olivia')
+  assert.equal(makerFor('olivia', 'hgm-doc'), 'Luke')
+  assert.equal(makerFor('noah', 'hgm-doc', true), 'Luke', 'a meeting room chaired by Noah')
+  assert.equal(makerFor('', 'stay-on-30a'), 'Lucas')
+  assert.equal(makerOf({ repo: 'hgm-assistant', by: 'Noah' }), 'Noah')
+  assert.equal(makerOf({ repo: 'hgm-assistant' }), 'Olivia', 'a card from before `by`')
 })
 
 test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {

@@ -1,4 +1,4 @@
-import { devFor } from './agents.mjs'
+import { makerOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
 
 /**
@@ -30,7 +30,7 @@ export function jobTimes(name, chats = listChats().map((c) => getChat(c.id))) {
     const turns = chat?.turns ?? []
     for (const [i, t] of turns.entries()) {
       const p = t.proposal
-      if (p?.kind !== 'fix' || !p.ran || devFor(p.repo) !== name) continue
+      if (p?.kind !== 'fix' || !p.ran || makerOf(p) !== name) continue
       const min = jobMinutes(turns, i)
       if (min > 0) jobs.push({ size: p.size ?? '', min, ran: p.ran })
     }
@@ -58,8 +58,8 @@ export function estimate(jobs, size = '') {
   return { low, high: Math.max(low, Math.round(quantile(xs, 0.75))), n: used.length, sized: used === same }
 }
 
-/** The estimate for a code change card: its developer's (devFor) jobs, of its size when they have enough. */
-export const estimateFor = (repo, size) => estimate(jobTimes(devFor(repo)), size)
+/** The estimate for a code change card: its maker's jobs (lib/agents.mjs makerFor), of its size when they have enough. */
+export const estimateFor = (name, size) => estimate(jobTimes(name), size)
 
 /** How a turn the team takes on its own starts (lib/work.mjs startWork), so its time can be found again. */
 export const WORK_ASK = 'On your own, from your to-do (nobody asked yet): '
