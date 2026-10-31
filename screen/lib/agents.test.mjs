@@ -61,6 +61,12 @@ test('Whole team room, 2026-10-30: Leo keeps triage and review, Lucas maps the A
   assert.match(agentPrompt('emma'), /Ranks her to-do by importance, not by when it came/)
 })
 
+test('Noah reads the AI sites design system in this hub, never a client repo (AnhTuan, 2026-10-30)', () => {
+  assert.match(agentPrompt('noah'), /Reads docs\/design-system\/ in this hub before any AI client site design job/)
+  assert.match(agentPrompt('noah'), /never in a client repo/)
+  assert.match(agentPrompt('noah'), /You read: [^\n]*docs\/design-system\//)
+})
+
 test("Leo is told how to hand work to Luke and Mike; they hand nothing on, and their changes go through his Run", () => {
   assert.match(agentPrompt('leo'), /```handoff\n<one of: luke, mike>/)
   assert.match(agentPrompt('leo'), /takes hub work only when Sophia or Lucas hands it to him/)
