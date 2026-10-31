@@ -14,6 +14,7 @@ import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
+import { planOf, siteOf } from './sites.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -62,6 +63,7 @@ export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new
 
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000
+const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
 
 /**
  * What a code change job did, from the turns after its card: its summary's opening bold line (lib/brain.mjs fixArgs),
@@ -85,6 +87,8 @@ function jobDone(turns, by) {
  */
 export function agentJobs(agent, now = Date.now()) {
   const name = agentOf(agent)?.name ?? ''
+  const state = read()
+  const workChat = state.chats?.[agent] ?? ''
   const handed = []
   for (const item of listChats()) {
     if (now - Date.parse(item.updatedAt) > RECENT_MS) break // newest first
@@ -107,6 +111,11 @@ export function agentJobs(agent, now = Date.now()) {
       const done = p.ran && status !== 'working' ? jobDone(turns.slice(i + 1, end), name) : ''
       // how long its job took once it ended, and how long their jobs usually take (lib/estimate.mjs), for its time
       const took = p.ran && (p.done || status !== 'working') ? jobMinutes(turns, i) : null
+      // for its details (components/agent-orbit.tsx JobDialog): the job's plan from its output, live while it runs, and
+      // its PR, the Push live card's or the first PR link it gives
+      const job = p.ran ? turns.slice(i + 1, end).find((x) => x.role === 'assistant') : null
+      const text = job?.text ?? (busy && end === turns.length && p.ran ? (brainForChat(item.id)?.raw ?? '') : '')
+      const pr = turns.slice(i + 1, end).find((x) => x.proposal?.kind === 'push')?.proposal.pr ?? PR_LINK.exec(text)?.[0] ?? ''
       handed.push({
         key: `${chat.id}-${i}`,
         kind: 'fix',
@@ -115,8 +124,15 @@ export function agentJobs(agent, now = Date.now()) {
         at: p.ran || chat.updatedAt,
         ran: p.ran || '',
         from,
+        // who handed it: the agent whose chat proposed it, the agent themself in their Work chat, else AnhTuan, who asked
+        // them in their own chat or a chat with no agent
+        by: chat.agent && chat.agent !== agent ? chat.agent : chat.id === workChat && workChat ? agent : 'me',
         chat: chat.id,
         status,
+        repo: p.repo,
+        site: siteOf(p.repo),
+        plan: planOf(text),
+        pr,
         ...(took !== null && { took: Math.max(1, Math.round(took)) }),
         ...(p.usual && { usual: p.usual }),
       })
@@ -126,16 +142,14 @@ export function agentJobs(agent, now = Date.now()) {
     if (x.owner !== name) continue
     const sub = `${x.what}${x.next ? ` Next: ${x.next}` : ''}`
     const ask = `Emma flagged this for you: ${x.from || 'someone'} in ${x.where || x.space} (${x.space}): ${sub} Read it and work it: find the code it touches and say what you would change; if it is a code change, propose it as a fix card.`
-    handed.push({ key: emmaKey(x), kind: 'emma', title: [x.from, x.where].filter(Boolean).join(' · ') || 'From Emma', sub, at: x.when, from: 'Emma', ask })
+    handed.push({ key: emmaKey(x), kind: 'emma', title: [x.from, x.where].filter(Boolean).join(' · ') || 'From Emma', sub, at: x.when, from: 'Emma', by: 'emma', ask })
   }
-  const state = read()
   const worked = Object.fromEntries(
     Object.entries(state.tried ?? {})
       .filter(([key]) => key.startsWith('asana:'))
       .map(([key, at]) => [key.slice(6), at]),
   )
   // each item they took on their own, from its turn in their Work chat to the next item's (startWork keeps where)
-  const workChat = state.chats?.[agent] ?? ''
   const live = brainForChat(workChat)
   const turns = (live?.chat ?? getChat(workChat))?.turns ?? []
   const starts = Object.entries(state.turns ?? {})

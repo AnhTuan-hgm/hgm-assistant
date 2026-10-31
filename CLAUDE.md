@@ -376,6 +376,13 @@ live), Working (blue), Done (PR merged or draft sent; dimmed at the bottom, fold
 3); lines that need him come first. He drags Handed to and To-do lines, or moves them
 with Alt+arrow, into a numbered order kept in `~/.hgm-screen/order.json`
 (`screen/lib/order.mjs`), and the team's own work takes the agent's top line first.
+Handed to and To-do are one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom,
+2026-10-31): Website (a card's repo through `registry/data/clients.json`, else `stack.json`,
+`screen/lib/sites.mjs`; an Asana task's project), Status, Task, Handed by (the agent whose chat
+proposed it, the agent in their Work chat, else him) and Progress (the job bar). Under 40rem of
+panel, as beside a chat at 1440, each row stacks instead. A click asks the agent as before; a
+double-click or Enter opens its details: the job's numbered plan from its output, where it
+stands, its PR, and minutes taken against the usual range.
 Each code change carries a size, simple, medium or complex, on its fix-run head line after the repo
 (the brain gives the size, never minutes), and its card says how long that developer's jobs usually
 take (`screen/lib/estimate.mjs`, 2026-10-30): the middle half of their last 20 job times, from Run to
