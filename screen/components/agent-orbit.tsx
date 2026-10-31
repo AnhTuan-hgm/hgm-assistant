@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentQueue } from '@/components/agent-queue'
+import type { Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { Decisions, RoomHeader, RoomTiles, useRooms, type Room } from '@/components/meeting-rooms'
 import { ReviewList, useReview } from '@/components/review-list'
@@ -11,6 +12,7 @@ import { TodoColumn, type Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, GO_ROUND, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
@@ -91,11 +93,42 @@ type Todo = {
   gid?: string
   status?: State
   of?: { agent: string; chat: string }
+  // a code change handed to them: when he ran it, minutes it took once done, how long it usually takes (lib/estimate.mjs)
+  ran?: string
+  took?: number
+  usual?: Usual
+  more?: string // a report's whole text, folded under Details; its `sub` is one line
+}
+
+/**
+ * The one line a team report shows (AnhTuan's Loom, 2026-10-30: the reports give him too much): its first line without
+ * marks or the name label, with the line after a bare "Done" (lib/agents.mjs TEAM: Done, what changed, the link).
+ */
+function oneLine(text: string) {
+  const lines = text
+    .replace(/^\s*\*\*[^*\n]+:\*\*/, '')
+    .split('\n')
+    .map((l) => l.replace(/[*=#`]/g, '').trim())
+    .filter(Boolean)
+  return /^(not )?done[.!]?$/i.test(lines[0] ?? '') ? lines.slice(0, 2).join(' · ') : (lines[0] ?? '')
 }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
 type Jobs = {
-  handed: { key: string; kind: 'fix' | 'emma'; title: string; sub: string; at: string; from: string; chat?: string; ask?: string; status?: State }[]
+  handed: {
+    key: string
+    kind: 'fix' | 'emma'
+    title: string
+    sub: string
+    at: string
+    from: string
+    chat?: string
+    ask?: string
+    status?: State
+    ran?: string
+    took?: number
+    usual?: Usual
+  }[]
   worked: Record<string, string>
   workChat: string
   status: Record<string, State>
@@ -120,6 +153,18 @@ function Pill({ state }: { state: State }) {
     </span>
   )
 }
+/**
+ * A code change's time on its line (AnhTuan, 2026-10-30: how long someone will work on it): minutes so far while its job
+ * runs, against how long their jobs usually take (lib/estimate.mjs) and "over" past the top of that, then what it took.
+ */
+function jobTime(t: Todo, state: State, now: number) {
+  if (t.took) return { text: `Took ${t.took} min`, over: false }
+  if (state !== 'working' || !t.ran) return null
+  const so = Math.max(0, Math.floor((now - Date.parse(t.ran)) / 60_000))
+  const over = Boolean(t.usual && so > t.usual.high)
+  return { text: `${so} min so far${t.usual ? ` · ${over ? 'over, ' : ''}usually ${usualRange(t.usual)}` : ''}`, over }
+}
+
 // The lines that need him first and done ones last, each kept in the order it came (his, lib/order.mjs); he reorders a
 // line only among those of its own rank.
 const RANK: Record<State, number> = { needs: 0, working: 1, '': 1, done: 2 }
@@ -234,6 +279,9 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
         ask: j.ask ?? '',
         at: j.at,
         status: j.status,
+        ran: j.ran,
+        took: j.took,
+        usual: j.usual,
         ...(j.chat && { open: j.chat, mine: j.from === name }),
       })),
       reports: reports.map((r) => {
@@ -241,7 +289,8 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
         return {
           key: `report:${r.id}`,
           title: `${name} · ${ago(r.at)}`,
-          sub: r.asked ? `On "${r.asked}": ${r.said}` : r.said,
+          sub: oneLine(r.said),
+          more: r.asked ? `On "${r.asked}":\n${r.said}` : r.said,
           ask: `About ${name}'s report from ${r.at}${r.asked ? ` on "${r.asked}"` : ''}: ${r.said.slice(0, 600)} What does it mean for me, and what is next?`,
           ...(r.chat && { of: { agent: r.agent, chat: r.chat } }),
         }
@@ -636,6 +685,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     if (!open) return null
     const rank = RANK[state]
     const movable = Boolean(section) && state !== 'done'
+    const time = jobTime(t, state, clock) // `clock` moves on every 15 s
     return (
       <li
         key={t.key}
@@ -691,8 +741,21 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <span className="min-w-0 truncate">{t.title}</span>
             <Pill state={state} />
           </span>
-          <span className={cx('line-clamp-2 text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+          {time && (
+            <span className={cx('text-xs font-medium tabular-nums', section && n > 0 && 'pl-6', time.over ? 'text-warning-primary' : 'text-tertiary')}>
+              {time.text}
+            </span>
+          )}
+          <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>
+            {t.sub}
+          </span>
         </button>
+        {t.more && (
+          <details className="px-2 pb-1 text-xs text-tertiary">
+            <summary className="cursor-pointer rounded font-semibold outline-focus-ring select-none hover:text-secondary focus-visible:outline-2">Details</summary>
+            <p className="mt-1 border-l-2 border-secondary pl-3 whitespace-pre-wrap">{t.more}</p>
+          </details>
+        )}
         {tools(t)}
       </li>
     )

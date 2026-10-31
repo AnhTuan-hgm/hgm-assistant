@@ -114,6 +114,18 @@ test('a code change line says what it changes, then what its job did: its openin
   assert.equal(title(), 'PR #9 is up', 'the name label it streams under is not the bold line')
   save([card(now), job('**Mike:** Made the change and opened the PR.')])
   assert.equal(title(), 'site: Social Media Management card on home and /services')
+  // a report in the job shape (lib/agents.mjs JOB_REPLY): the line after its Done
+  save([card(now), job('**Mike:** **Done**\n**Social Media Management card on home and Services.**\nhttps://github.com/a/b/pull/9')])
+  assert.equal(title(), 'Social Media Management card on home and Services')
+  // its time: none while it runs; once done, from Run to its done stamp, with the range its card carried (lib/estimate.mjs)
+  const line = () => agentJobs('mike').handed.find((j) => j.key.startsWith('5555'))
+  const usual = { low: 8, high: 15, n: 6, sized: true }
+  save([{ ...card(now), proposal: { ...card(now).proposal, usual } }])
+  assert.equal(line().took, undefined)
+  assert.deepEqual(line().usual, usual)
+  const done = new Date(Date.parse(now) + 12 * 60_000).toISOString()
+  save([{ ...card(now), proposal: { ...card(now).proposal, usual, done } }, job('**Mike:** Made the change and opened the PR.')])
+  assert.equal(line().took, 12)
 })
 
 test('an agent takes nothing new while a card of theirs waits for his Run or Send', async () => {

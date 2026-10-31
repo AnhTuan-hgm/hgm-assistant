@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
-import { FixCard, type FixProposal } from '@/components/fix-card'
+import { FixCard, type FixProposal, type Usual } from '@/components/fix-card'
 import { PushCard, type PushProposal } from '@/components/push-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
@@ -17,8 +17,21 @@ import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal | PushProposal
-// `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end)
-type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number; later?: boolean }
+/** A fix job or work turn under way (lib/brain.mjs `run`): since when, and how long such jobs usually take (lib/estimate.mjs). */
+type Run = { since: string; usual: Usual | null }
+// `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end).
+// `run`: the fix job or work turn this bubble is, while it runs; `job`: how it ended (Job).
+type Turn = {
+  role: 'you' | 'assistant'
+  text: string
+  proposal?: Proposal
+  media?: string[]
+  at?: string
+  steps?: number
+  later?: boolean
+  run?: Run
+  job?: 'done' | 'stopped'
+}
 
 /** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
 const said = (iso: string) => {
@@ -183,8 +196,100 @@ function Steps({ text }: { text: string }) {
   )
 }
 
-// What a reply says without its working notes: what Play reads.
-const summaryOf = (t: Turn) => (t.steps ? t.text.slice(t.steps) : t.text)
+// A fix job or work turn under way, as one bar in Untitled UI's style (AnhTuan's Loom, 2026-10-30: the job reports give
+// him too much): it fills by the time since it started against how long such jobs usually take (lib/estimate.mjs, the top
+// of the range, as the fix card's "usually done by"), held at 99% while it still runs. Too few past jobs for an estimate:
+// the minutes so far over a bar that only breathes.
+function Progress({ run }: { run: Run }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5_000)
+    return () => clearInterval(t)
+  }, [])
+  const so = Math.max(0, (now - Date.parse(run.since)) / 60_000)
+  const about = run.usual?.high
+  const pct = about ? Math.min(99, Math.round((so / about) * 100)) : 0
+  const label = about ? `${so > about ? 'Over, about' : 'About'} ${about} min` : `${Math.floor(so)} min so far`
+  return (
+    <div className="w-72 max-w-full py-1">
+      <div className="flex items-center gap-3">
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={about ? pct : undefined}
+          className="h-2 flex-1 overflow-hidden rounded-md bg-quaternary"
+        >
+          <div
+            className={cx('h-full rounded-md bg-fg-brand-primary transition-[width] duration-500 ease-linear', !about && 'w-full opacity-40 motion-safe:animate-pulse')}
+            style={about ? { width: `${pct}%` } : undefined}
+          />
+        </div>
+        {about ? <span className="shrink-0 text-sm font-medium text-secondary tabular-nums">{pct}%</span> : null}
+      </div>
+      <p className="mt-1.5 text-xs font-medium text-tertiary">{label}</p>
+    </div>
+  )
+}
+
+const LABEL_MARK = /^\*\*[^*\n]+:\*\*\s*/ // the name a job streams under, "**Mike:** " (lib/brain.mjs)
+const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
+/** How a finished job's line opens: Done, unless it says it is not, or it stopped on an error. */
+const headOf = (t: Turn) => (/^\s*(?:\*\*)?not done/i.test(t.text.replace(LABEL_MARK, '')) ? 'Not done' : t.job === 'stopped' ? 'Stopped' : 'Done')
+/** Its PR: the Push live card's, else the first PR link it gives. */
+const prOf = (t: Turn) => (t.proposal && 'pr' in t.proposal ? t.proposal.pr : PR_LINK.exec(t.text)?.[0]) ?? ''
+const yourTurns = (text: string) =>
+  text
+    .split('\n')
+    .filter((l) => YOUR_TURN.test(l))
+    .join('\n')
+
+/**
+ * A fix job or work turn (AnhTuan's Loom, 2026-10-30): a progress bar while it runs; once it ends, one line, Done and its
+ * PR, then his Your turn lines. The rest of the report folds under Details, closed; its cards show under it as always.
+ */
+function Job({ turn }: { turn: Turn }) {
+  const body = turn.text.replace(LABEL_MARK, '').trim()
+  const details = body && (
+    <details className="mt-1 text-sm text-tertiary">
+      <summary className="cursor-pointer rounded outline-focus-ring select-none hover:text-primary focus-visible:outline-2">Details</summary>
+      <div className="mt-1 border-l-2 border-secondary pl-3">
+        <Reply text={body} />
+      </div>
+    </details>
+  )
+  if (turn.run)
+    return (
+      <>
+        <Progress run={turn.run} />
+        {details}
+      </>
+    )
+  const pr = prOf(turn)
+  const asks = yourTurns(body)
+  return (
+    <>
+      <p className="font-semibold text-primary">
+        {headOf(turn)}
+        {pr && (
+          <>
+            {' · '}
+            <a href={pr} target="_blank" rel="noreferrer" className="text-brand-secondary underline underline-offset-2 hover:text-brand-secondary_hover">
+              PR #{pr.split('/').pop()}
+            </a>
+          </>
+        )}
+      </p>
+      {asks && <Reply text={asks} />}
+      {details}
+    </>
+  )
+}
+
+// What a reply says without its working notes: what Play reads. For a finished job, its visible lines; a running one has none.
+const summaryOf = (t: Turn) =>
+  t.run ? '' : t.job ? [`${headOf(t)}.`, yourTurns(t.text)].filter(Boolean).join('\n') : t.steps ? t.text.slice(t.steps) : t.text
 
 // Code, SQL or a command in a box with its own Copy, so the ``` lines never come along when he pastes it (AnhTuan's
 // Loom, 2026-10-28: "put a copy button or something like that, that I can copy and paste").
@@ -242,6 +347,7 @@ export default function Page() {
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
+  const running = useRef<Run | null>(null) // a fix job or work turn under way here: its bubble is a bar, and unspoken (Job)
   const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceFor)
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
   const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
@@ -344,7 +450,30 @@ export default function Page() {
           lost = false
         }
         es.onmessage = (m) => {
-          const ev = JSON.parse(m.data) as { type: string; text?: string; result?: string; message?: string; proposal?: Proposal; busy?: boolean; reply?: string; more?: boolean; steps?: number }
+          const ev = JSON.parse(m.data) as {
+            type: string
+            text?: string
+            result?: string
+            message?: string
+            proposal?: Proposal
+            busy?: boolean
+            reply?: string
+            more?: boolean
+            steps?: number
+            run?: Run | null
+            job?: 'done' | 'stopped'
+          }
+          const job = ev.job
+          if (job) {
+            // A fix job or work turn ended (turn_end or error): its bubble becomes one Done line, and Done is all that is
+            // said of it (AnhTuan's Loom, 2026-10-30); a work turn nobody asked for stays unsaid (lib/quiet.mjs).
+            running.current = null
+            setTurns((t) => {
+              const i = t.findLastIndex((y) => y.role === 'assistant')
+              return t.map((x, j) => (j === i || x.run ? { ...x, run: undefined, ...(j === i && { job }) } : x))
+            })
+            if (job === 'done' && !muted.current && rowFront.current && owner.current) speaker.current?.push('Done.')
+          }
           if (ev.type === 'hello') {
             // This chat is mid-turn: another tab asked, the daily loop is running in it, or this page was reloaded. Show
             // the reply so far and wait for its end. The rest of a reply joined halfway is shown, not spoken from mid-sentence.
@@ -353,9 +482,11 @@ export default function Page() {
             if (ev.busy) {
               setOpen(turnOpen, true)
               const reply = ev.reply
-              if (first && reply) {
+              const run = ev.run ?? undefined // a job under way: its bar (Job)
+              if (first && (reply || run)) {
                 muted.current = true
-                setTurns((t) => [...t, { role: 'assistant', text: reply, at: new Date().toISOString() }])
+                running.current = run ?? null
+                setTurns((t) => [...t, { role: 'assistant', text: reply ?? '', at: new Date().toISOString(), run }])
               }
               setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
             } else if (turnOpen.current) {
@@ -364,7 +495,11 @@ export default function Page() {
               if (!speaker.current?.busy) setStatus(keepListening('idle'))
             }
           } else if (ev.type === 'job_start') {
-            nextBubble.current = true // a code change job he ran: its own bubble, under its developer's name and voice
+            // a code change job he ran: its own bubble, a progress bar until it ends, under its developer's name and voice
+            const run = ev.run ?? undefined
+            running.current = run ?? null
+            nextBubble.current = false // its text goes into this bubble
+            setTurns((t) => [...t, { role: 'assistant', text: '', at: new Date().toISOString(), run }])
           } else if (ev.type === 'later_start') {
             // his first line that waited for the reply to end goes now (lib/brain.mjs ask)
             setTurns((t) => {
@@ -382,12 +517,16 @@ export default function Page() {
             // meeting room the first answer to his line can be a member's (an @Name, Go round): its name counts too.
             const who = speakerOf(ev.text)?.id
             if (speaker.current && (own || who)) speaker.current.agent = who ?? chatAgent.current
+            const run = running.current ?? undefined
             setTurns((t) => {
               const last = t[t.length - 1]
-              if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
-              return [...t, { role: 'assistant', text: ev.text!, at: new Date().toISOString() }]
+              if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { ...last, text: last.text + ev.text }]
+              // a job's text after a line of his: the bar moves down to the new bubble
+              const rest = run ? t.map((x) => (x.run ? { ...x, run: undefined } : x)) : t
+              return [...rest, { role: 'assistant', text: ev.text!, at: new Date().toISOString(), run }]
             })
-            if (!muted.current && rowFront.current && owner.current) speaker.current?.push(ev.text)
+            // a job under way says nothing until it ends, then only Done (above)
+            if (!muted.current && !run && rowFront.current && owner.current) speaker.current?.push(ev.text)
           } else if (ev.type === 'proposal' && ev.proposal) {
             // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
             const proposal = ev.proposal
@@ -404,7 +543,11 @@ export default function Page() {
             // Nobody asked for it, so the reply shows without being said, day (lib/quiet.mjs) and night; a line he sends
             // meanwhile lifts this, as for a barge-in.
             muted.current = true
-            setTurns((t) => [...t, { role: 'you', text: ev.text!, at: new Date().toISOString() }])
+            // a turn the team takes on its own (lib/work.mjs) shows as a progress bar until it ends (Job)
+            const run = ev.run ?? undefined
+            running.current = run ?? null
+            const at = new Date().toISOString()
+            setTurns((t) => [...t, { role: 'you', text: ev.text!, at }, ...(run ? [{ role: 'assistant' as const, text: '', at, run }] : [])])
             setOpen(turnOpen, true)
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
           } else if (ev.type === 'turn_end' && ev.more) {
@@ -760,7 +903,7 @@ export default function Page() {
           // scroll past the last message (AnhTuan's Loom, 2026-10-23).
           <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
             <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
-            {t.text && (
+            {(t.text || t.run || t.job) && (
               <WithFace who={t.role === 'assistant' ? speakerOf(t.text) : null}>
                 <div
                   className={cx(
@@ -770,6 +913,8 @@ export default function Page() {
                 >
                   {t.role === 'you' ? (
                     t.text
+                  ) : t.run || t.job ? (
+                    <Job turn={t} />
                   ) : (
                     <>
                       {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
@@ -779,7 +924,7 @@ export default function Page() {
                 </div>
               </WithFace>
             )}
-            {t.role === 'assistant' && t.text && (
+            {t.role === 'assistant' && t.text && !t.run && (
               <div className="mt-1 flex gap-1">
                 <button
                   type="button"

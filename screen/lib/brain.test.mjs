@@ -384,6 +384,29 @@ test('a chat brain saves each finished turn with the session id from ready', asy
   assert.deepEqual(saved.turns.map(plain), [{ role: 'you', text: 'what is   due today' }, { role: 'assistant', text: 'hello' }])
 })
 
+test("a turn the team takes on its own is a job: its turn_start carries the bar, its end says how it went; the loop's is not", async (t) => {
+  const mod = await load(ok)
+  const { getChat } = await import('./chats.mjs')
+  const { WORK_ASK } = await import('./estimate.mjs')
+  const chat = freshChat({ agent: 'luke' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const start = until(brain, 'turn_start')
+  const done = until(brain, 'turn_end')
+  brain.ask(`${WORK_ASK}the CRM task`, { scheduled: true })
+  const { run } = await start
+  assert.match(run.since, /^\d{4}-/)
+  assert.equal(run.usual, null, 'no work turns of his yet: no estimate, never a guess')
+  assert.equal((await done).job, 'done')
+  assert.equal(brain.run, null)
+  assert.equal(getChat(chat.id).turns.at(-1).job, 'done')
+  const daily = until(brain, 'turn_start')
+  const end = until(brain, 'turn_end')
+  brain.ask('/midday', { scheduled: true })
+  assert.equal((await daily).run, undefined)
+  assert.equal((await end).job, undefined)
+})
+
 test('a known chat starts claude with --resume and keeps its earlier turns', async (t) => {
   const mod = await load(ok)
   const { getChat } = await import('./chats.mjs')
@@ -548,10 +571,14 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.equal(chat.claudeSessionId, 'chat-session')
   // the job speaks under its developer's name (VSL is Mike's), so it does not read as the chat's own agent
   assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
-  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom' })
+  assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom', job: 'done' })
   assert.equal(brain.busy, false)
-  // the page opens a bubble for the job, and the chat's agent hears of his Run and the job's result with its next turn
-  assert.equal(events[0].type, 'job_start')
+  assert.ok(proposal.done >= proposal.ran, 'its last turn stamps when the job ended (lib/estimate.mjs)')
+  // the page opens a bubble for the job, a progress bar from his Run, which ends as one Done line (app/page.tsx Job)
+  assert.deepEqual(events[0], { type: 'job_start', run: { since: proposal.ran, usual: null } })
+  assert.equal(events.findLast((e) => e.type === 'turn_end').job, 'done')
+  assert.equal(brain.run, null)
+  // the chat's agent hears of his Run and the job's result with its next turn
   assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Mike is making it\.$/)
   assert.equal(chat.notes[1], "Mike's code change job finished: PR #9 open")
 })
