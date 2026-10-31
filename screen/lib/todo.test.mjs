@@ -27,17 +27,17 @@ test("takeNeeds also takes a room chair's decisions block out, before a card", (
   assert.equal(rest, 'Agreed.\n```fix-run\nhgm-doc\ndo x\n```')
 })
 
-test('his to-do: an agent last reply needs and open card, Emma items for him; not what he answered past', () => {
+test("his to-do: an agent last reply needs and open card, Emma items not only the team's; not what he answered past", () => {
   const now = new Date().toISOString()
   const chat = (id, agent, turns) => saveChat({ id, title: 'x', createdAt: now, updatedAt: now, claudeSessionId: '', agent, turns })
   chat('11111111-1111-4111-8111-111111111111', 'leo', [{ role: 'assistant', text: 'b', needs: ['Pick a direction'], proposal: { id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x' } }])
   chat('22222222-2222-4222-8222-222222222222', 'lucas', [{ role: 'assistant', text: 'b', needs: ['Old ask'] }, { role: 'you', text: 'done' }])
-  fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ from: 'Guest Relations', where: 'FLOHOM', what: 'Cannot sign in.', next: 'Reply.', owner: 'AnhTuan' }, { what: 'x', owner: 'team' }] }))
+  fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: now, seen: '', items: [{ from: 'Guest Relations', where: 'FLOHOM', what: 'Cannot sign in.', next: 'Reply.', owner: 'AnhTuan' }, { from: 'Gillian', what: 'Portal footer typo.', owner: 'Luke' }, { what: 'x', owner: 'team' }] }))
   const texts = myTodo().map((i) => `${i.name}: ${i.text}`)
-  assert.deepEqual(texts.sort(), ['Emma: Guest Relations (FLOHOM): Cannot sign in. Next: Reply.', 'Leo: Pick a direction', 'Leo: Tap Run on the code change for hgm-doc: x'])
+  assert.deepEqual(texts.sort(), ['Emma: Gillian: Portal footer typo.', 'Emma: Guest Relations (FLOHOM): Cannot sign in. Next: Reply.', 'Leo: Pick a direction', 'Leo: Tap Run on the code change for hgm-doc: x'])
   // the part he acts on is the end of each line, for the page to highlight; Emma's carry what tapping asks her
   for (const i of myTodo()) assert.ok(i.text.endsWith(i.focus), i.key)
-  const emma = myTodo().find((i) => i.agent === 'emma')
+  const emma = myTodo().find((i) => i.agent === 'emma' && i.text.startsWith('Guest'))
   assert.equal(emma.focus, 'Reply.')
   // the project each line is about: Leo's card from its hgm-doc repo, a need from its own words, Emma's from where it came
   const leo = Object.fromEntries(myTodo().filter((i) => i.agent === 'leo').map((i) => [i.text, i.project]))

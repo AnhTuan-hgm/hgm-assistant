@@ -41,13 +41,22 @@ test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her p
   const olivia = agentPrompt('olivia')
   assert.match(olivia, /Watches everyone's work on the team all day/)
   assert.match(olivia, /every weekday at 4 PM .*three biggest slowdowns.*fix card when it is code/)
-  assert.match(olivia, /Proposes improvements to how the team works/)
+  assert.match(olivia, /Fixes what slows the team down without being asked/)
   assert.match(olivia, /ideas to improve the client portal/)
   assert.match(olivia, /Builds this hub herself .*turns her own ideas and AnhTuan's into hub fix cards/)
   assert.match(olivia, /Asana tasks for this screen/)
   assert.doesNotMatch(olivia, /creative direction/)
   assert.match(agentPrompt('ava'), /logo, colours, fonts and the brand guidelines/)
   assert.match(agentPrompt('noah'), /Noah designs when AnhTuan's review of what they built asks for design/)
+})
+
+test('Whole team room, 2026-10-30: Leo keeps triage and review, Lucas maps the AI sites front end for Noah, both designers read the playbook', () => {
+  assert.match(agentPrompt('leo'), /Hands most of the work to Luke and Mike and keeps triage and review/)
+  assert.match(agentPrompt('lucas'), /registry\/ai-sites-frontend\.md.*Front end only.*Noah reviews it/)
+  assert.match(agentPrompt('noah'), /Reviews registry\/ai-sites-frontend\.md, which Lucas writes/)
+  for (const id of ['ava', 'noah']) assert.match(agentPrompt(id), /Reads docs\/design-playbook\.md in this hub before any design job/, id)
+  assert.match(agentPrompt('noah'), /lessons into docs\/design-playbook\.md .*one fix card for this hub at the end of each session/)
+  assert.match(agentPrompt('emma'), /Ranks her to-do by importance, not by when it came/)
 })
 
 test("Leo is told how to hand work to Luke and Mike; they hand nothing on, and their changes go through his Run", () => {

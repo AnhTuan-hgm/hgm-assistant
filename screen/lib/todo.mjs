@@ -7,7 +7,7 @@ import { fixTitle } from './proposal.mjs'
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
  * should have my own to-do list, one column"): what an agent's last reply says it needs from him (its needs block, lib/
- * proposal.mjs), a card still waiting for his Run or Send, and what Emma found for him to answer. Newest first.
+ * proposal.mjs), a card still waiting for his Run or Send, and what Emma found that is not only the team's. Newest first.
  */
 // ponytail: a need counts while it is on a chat's last reply (nothing he wrote after it) and for 3 days, like the dots
 // (lib/agent-status.mjs); a "done" tick would make it exact.
@@ -38,7 +38,7 @@ export function myTodo(now = Date.now()) {
   // keeps missing in the chat ... should we have a card right under my to-do list").
   const inbox = emmaInbox()
   for (const x of inbox.items) {
-    if (x.owner !== 'AnhTuan') continue
+    if (x.owner === 'team') continue // a developer's item is his to see too (Whole team room, 2026-10-30)
     const text = `${x.from || 'Someone'}${x.where ? ` (${x.where})` : ''}: ${x.what}${x.next ? ` Next: ${x.next}` : ''}`
     items.push({ key: emmaKey(x), agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text, focus: x.next || x.what, ask: emmaAsk(x), project: projectOf(text) || x.where })
   }
