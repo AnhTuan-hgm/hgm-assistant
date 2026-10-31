@@ -3,9 +3,10 @@
 Untitled UI is the base of the AI sites design system (`README.md`), and it
 has no parts for a stay site: nothing to search dates, pick guests, compare
 stays on a map or choose one. This file adds them, on the same tokens. Each
-component has its parts, states, desktop and phone behaviour, and the tokens
-it uses. `components.html` beside this shows every one at desktop and at
-390px, live; open it in a browser from this folder.
+component has its parts, states, desktop and phone behaviour, its deep
+version, and the tokens it uses. `components.html` beside this shows every
+one on the light and the deep surface, at desktop and at 390px, live, with
+WCAG AA measured on both; open it in a browser from this folder.
 
 Front end only (AnhTuan, 2026-10-30): HTML, CSS and the little script that
 makes them move. Nothing here calls a PMS, prices a stay, books or pays.
@@ -62,25 +63,32 @@ scale, the system takes one rule and says so under "From the sources".
   gradients only because the hub has no photos.
 - Motion: popovers rise 8px and fade over 0.2s, sheets 16px over 0.3s, all on
   `--ease`; none under `prefers-reduced-motion`.
+- Surfaces: every part works light and inside `data-surface="deep"` (README,
+  "Deep surfaces") because it uses roles only. Raised parts (cards,
+  popovers, dialogs, the booking card) sit on `--card`, text inputs on
+  `--input-bg` and `--input-line`, and every keyboard ring is `--focus-ring`.
+  What sits on a photo (the frosted ring, glass arrows, dots, counters, the
+  viewer) is the same on both. Each part's "Deep" line says what turns.
 
 ## Tokens it adds
 
 In `tokens.css`, "Stay layer". Everything else is the README's.
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--header-h` | 72px, 64px on phones | header height; sticky parts sit under it |
-| `--field-h` | 56px | pill fields, Start your search, booking card fields |
-| `--bar-pad` | 12px | phone sticky search and book bar, plus the safe area |
-| `--range-band` | `--brand-100` | the nights between check-in and check-out |
-| `--scrim` | black 40% | arrows and counters on photos, behind a bottom sheet |
-| `--skeleton` | `--bg-inset` | loading shapes |
-| `--success`, `--success-bg` | UUI success 700 / 50 | "Available for your dates" |
-| `--error`, `--error-bg` | UUI error 700 / 50 | not available, couldn't load |
-| `--z-bar`, `--z-header`, `--z-popover`, `--z-sheet` | 10, 20, 30, 40 | layers, low to high |
+| Token | Value | Deep | Use |
+| --- | --- | --- | --- |
+| `--header-h` | 72px, 64px on phones | same | header height; sticky parts sit under it |
+| `--field-h` | 56px | same | pill fields, Start your search, booking card fields |
+| `--bar-pad` | 12px | same | phone sticky search and book bar, plus the safe area |
+| `--range-band` | `--brand-100` | `--brand-700` | the nights between check-in and check-out |
+| `--scrim` | black 40% | same | arrows and counters on photos, behind a bottom sheet |
+| `--skeleton` | `--bg-inset` | the deep `--bg-inset` | loading shapes |
+| `--success`, `--success-bg` | UUI success 700 / 50 | UUI success 400 / 950 | "Available for your dates" |
+| `--error`, `--error-bg` | UUI error 700 / 50 | UUI error 400 / 950 | not available, couldn't load |
+| `--z-bar`, `--z-header`, `--z-popover`, `--z-sheet` | 10, 20, 30, 40 | same | layers, low to high |
 
-The success and error hexes are Untitled UI's published palette; no repo read
-here carries them, so check them against the UUI file when it is to hand.
+The success and error hexes are Untitled UI's published palette, light and
+dark; no repo read here carries them, so check them against the UUI file when
+it is to hand.
 
 ## Search pill
 
@@ -109,8 +117,13 @@ The search over the homepage hero.
   bottom Clear all and Search.
 - **Single-property sites** (Aranya) drop Where.
 - **Search** opens the results page with the trip in the address.
+- **Deep.** The frosted ring is the same over the photo. The row turns the
+  deep `--bg` with `--ink` values and `--ink-faint` empties; a hovered field
+  goes darker (`--bg-soft`), an open one stays `--bg` on a `--bg-inset` row;
+  Search and Start your search are the deep primary. The search sheet is
+  `--bg-soft` behind `--card` cards.
 - **Tokens.** `--field-h`, `--radius-full`, `--shadow-xl`, `--shadow-md`,
-  `--bg`, `--bg-soft`, `--bg-inset`, `--line-strong`, `--ink-soft`,
+  `--bg`, `--bg-soft`, `--bg-inset`, `--card`, `--line-strong`, `--ink-soft`,
   `--ink-faint`, `--accent`, `--radius-3xl`.
 
 ## Range calendar
@@ -143,8 +156,15 @@ The search over the homepage hero.
 - **Price calendar** (Flohom's listing Availability block): the same grid
   with each night's rate under the date ("$330", "1.2k"); booked and past
   days struck through. Not in `components.html` yet.
+- **Deep.** The popover and the phone sheet are `--card` with a `--line`
+  border. Check-in and check-out are light circles with dark numbers (the
+  deep `--accent` under `--accent-ink`), the nights between are
+  `--brand-700`, a hovered day `--bg-inset`; booked and past days stay
+  `--ink-faint` at 55%, struck through. The chosen month chip is light
+  (`--ink`) with a dark label.
 - **Tokens.** `--accent`, `--accent-ink`, `--range-band`, `--bg-inset`,
-  `--ink-faint`, `--line`, `--radius-2xl`, `--radius-full`, `--shadow-lg`.
+  `--card`, `--ink-faint`, `--line`, `--radius-2xl`, `--radius-full`,
+  `--shadow-lg`.
 
 ## Guest picker
 
@@ -163,8 +183,11 @@ The search over the homepage hero.
   `--shadow-lg`), rows 72px tall.
 - **Phone.** A bottom sheet: `--radius-3xl` top corners, `--shadow-2xl`,
   `--scrim` behind, a "Guests" title with a close, Done full width.
-- **Tokens.** `--line`, `--line-strong`, `--ink-soft`, `--radius-2xl`,
-  `--radius-3xl`, `--shadow-lg`, `--shadow-2xl`, `--scrim`.
+- **Deep.** The popover and the bottom sheet are `--card` over the same
+  `--scrim`; the steppers are deep `--bg` circles with a white 24% outline,
+  disabled at 40% as on light; Done is the deep primary.
+- **Tokens.** `--card`, `--line`, `--line-strong`, `--ink-soft`,
+  `--radius-2xl`, `--radius-3xl`, `--shadow-lg`, `--shadow-2xl`, `--scrim`.
 
 ## Phone sticky search
 
@@ -179,6 +202,9 @@ The search over the homepage hero.
 - **Tap.** Opens the same search sheet as the pill.
 - **Page.** `html` gets `scroll-padding-bottom` of the bar's height plus
   16px (README phone rule 5); `viewport-fit=cover` for the safe area.
+- **Deep.** The bar is the deep `--bg` with a white 14% top rule; its
+  upward shadow barely shows and the rule does the work. The button is the
+  deep primary.
 - **Tokens.** `--bar-pad`, `--field-h`, `--z-bar`, `--bg`, `--line`.
 
 ## Desktop header with the stays mega menu
@@ -200,6 +226,10 @@ The search over the homepage hero.
   $X / night") and the direct-booking offer card (`--bg-deep`, the offer at
   `--display-sm`, "Claim your offer" opens the lead popup).
 - **Loading.** Three pulsing photo blocks.
+- **Deep.** Over a hero it is the same. Scrolled, and with the mega menu
+  open, it is the deep `--bg` with `--ink` text and a `--line` rule; place
+  counts in `--ink-faint`; Book now is the deep primary. The offer card
+  stays a darker piece (`--bg-deep`, the deep 975) with white text.
 - **Tokens.** `--header-h`, `--z-header`, `--z-popover`, `--bg`, `--bg-deep`,
   `--on-deep`, `--ink`, `--line`, `--shadow-sm`, `--shadow-lg`, `--radius-md`,
   `--radius-xl`, `--accent`.
@@ -220,6 +250,9 @@ The search over the homepage hero.
 - **Behaviour.** Esc, close or any link closes it; Tab stays inside; the page
   doesn't scroll behind; focus goes back to the menu button. Stay photos load
   only once the sheet first opens (Flohom).
+- **Deep.** The sheet is the deep `--bg` with white 14% rules; the badges on
+  the stay photos turn dark (`--bg` with `--ink`); Book now is the deep
+  primary, View all stays the deep secondary.
 - **Tokens.** `--header-h`, `--z-sheet`, `--bg`, `--line`, `--ink-faint`,
   `--radius-xl`, `--display-xs`.
 
@@ -238,7 +271,8 @@ The search over the homepage hero.
   focus (a 2px `--accent` ring round the card); dates picked ("$1,701 total
   · 4 nights"); not open on those dates (photo greyed, "Booked on those
   dates" in `--ink-faint`); no price yet ("View rates"); loading (a skeleton:
-  photo block and three bars).
+  photo block and three bars). The card is `--card`; keyboard focus is
+  `--focus-ring`.
 - **Arrows.** Always on for touch; on hover only with a mouse from 640px. A
   sideways swipe of 50px turns the photo; on the results page a swipe stops
   at the ends rather than looping.
@@ -249,7 +283,12 @@ The search over the homepage hero.
 - **Grids.** Homepage: three across, two from 1024px down, a rail on phones
   (one card and the edge of the next, README rule 7); six, then "View all
   stays". Results: two across, three from 1680px.
-- **Tokens.** `--radius-card`, `--line`, `--shadow-xs`, `--shadow-lg`,
+- **Deep.** The card is `--card`, one step lighter than the page, with a
+  white 14% border; the photo, glass arrows and dots are the same; the badge
+  turns dark; a hovered name turns the deep `--accent`; the focus ring is
+  the deep `--focus-ring`. The compact card has no frame on either surface.
+- **Tokens.** `--card`, `--focus-ring`, `--radius-card`, `--line`,
+  `--shadow-xs`, `--shadow-lg`,
   `--scrim`, `--text-lg`, `--text-sm`, `--ink-soft`, `--ink-faint`,
   `--accent`, `--skeleton`, `--radius-xl`.
 
@@ -287,7 +326,15 @@ The search over the homepage hero.
   there. Below 768px the bar wraps (Where and Dates, then Guests and
   Filters, then Search full width) and the cards are one column.
 - **Address.** Every change updates `?location&checkin&checkout&guests&sort`.
-- **Tokens.** `--header-h`, `--bg-soft`, `--line`, `--line-strong`, `--ink`,
+- **Deep.** The list pane is `--bg-soft` (the deep 975) with the cards on
+  `--card`; the bar's pills are the deep `--bg` with white 24% outlines; the
+  chosen place chip, the Filters count, a hot pin and the Map button all turn
+  light with dark text (`--ink` fill, `--bg` label). Pins at rest are dark
+  pills. The map needs its provider's dark style; the stand-in mixes 10% sage
+  into `--bg`. The filters dialog is `--card`, its price fields on
+  `--input-bg` and `--input-line`.
+- **Tokens.** `--header-h`, `--bg-soft`, `--card`, `--input-bg`,
+  `--input-line`, `--line`, `--line-strong`, `--ink`,
   `--ink-soft`, `--shadow-md`, `--shadow-xl`, `--shadow-3xl`, `--scrim`,
   `--radius-full`, `--radius-xl`, `--radius-2xl`, `--z-bar`, `--z-sheet`.
 
@@ -354,7 +401,15 @@ The search over the homepage hero.
   only when there is a rating or a review. The site's reviews widget
   (Elfsight) may stand in for this on a homepage; README.
 - **Things to know.** Folding rows: Cancellation (open), House rules, Safety.
-- **Tokens.** `--radius-card`, `--radius-xl`, `--radius-3xl`, `--radius-4xl`,
+- **Deep.** The page is the deep `--bg`; the phone title card turns with it.
+  The booking card is `--card` with a white 14% border; its fields keep the
+  white 24% outline; the banners are Untitled UI's dark success and error
+  (400 text on 950); the promo field is on `--input-bg` and `--input-line`.
+  Review cards sit on `--bg-soft`, so they read as wells, not cards. The book
+  bar is the deep `--bg` with the deep primary. The photo tour is the deep
+  `--bg`; the viewer is black 95% on both.
+- **Tokens.** `--card`, `--input-bg`, `--input-line`, `--radius-card`,
+  `--radius-xl`, `--radius-3xl`, `--radius-4xl`,
   `--line`, `--line-strong`, `--shadow-xl`, `--field-h`, `--success`,
   `--success-bg`, `--error`, `--error-bg`, `--skeleton`, `--scrim`,
   `--bar-pad`, `--z-bar`, `--z-sheet`.
@@ -377,6 +432,11 @@ See "Booking and money flow" above. For a new site's mockup:
 - States in the code: skeleton while loading, and whole-panel messages for
   "Dates no longer available", "Something went wrong" and "Request
   received".
+- Deep: the form's fields on `--input-bg` and `--input-line` with a
+  `--focus-ring` edge on focus; the summary on `--card`. The payment
+  provider's fields are its own: on a deep checkout, its dark theme is set
+  in the provider's options, through AnhTuan and Leshan like the rest of
+  checkout.
 
 ## Confirmation (reference only)
 
@@ -387,6 +447,9 @@ See "Booking and money flow" above. For a new site's mockup:
   Rows stack on phones.
 - "We're here, anytime.", Message your hosts (primary), and a link back to
   the stays. A pending note shows if the booking is still being finalised.
+- Deep: the bar and the caption bar are `--bg-deep` (the deep 975) on the
+  deep `--bg` page; the eyebrow is the deep `--accent`; the Total row is
+  `--bg-inset`.
 
 ## From the sources: what the system changed
 
@@ -426,6 +489,9 @@ rail, and the checkout and confirmation layouts.
   described above but not drawn in `components.html`.
 - Location type-ahead (Flohom's results bar takes typed text and boats);
   here Where is a list of places.
+- A dark map style for the results page and "Where you'll be"; each map
+  provider has its own, set when a site wires its map.
+- A light band inside a deep base (`data-surface="light"`).
 - No site uses this layer yet. Each adopts it by a fix card on that site,
   and its booking card, checkout and anything that touches availability
   only through AnhTuan and Leshan.
