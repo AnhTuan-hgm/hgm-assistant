@@ -421,8 +421,11 @@ export class Brain {
     })
   }
 
-  handle(ev) {
+  /** `fromJob`: the event is the job's own (#runJob), not this chat's brain answering him while the job is still exiting. */
+  handle(ev, fromJob = false) {
     if (!ev) return
+    // Only the job's output carries its developer's name: Lucas's own replies after a hub job read as Olivia's (2026-10-30).
+    const fixBy = fromJob ? this.fixBy : null
     if (ev.type === 'taken') {
       this.echoes = true
       this.untaken = Math.max(0, this.untaken - 1)
@@ -441,7 +444,7 @@ export class Brain {
       // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28). In a
       // meeting room the chair does too, so every reply there names who says it (lib/rooms.mjs).
       const own = agentOf(this.chat?.agent)?.name
-      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : this.fixBy && this.fixBy !== own ? this.fixBy : roomOf(this.chat?.id) ? own : null
+      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : fixBy && fixBy !== own ? fixBy : roomOf(this.chat?.id) ? own : null
       if (by) ev = { ...ev, text: `**${by}:** ${ev.text.trimStart()}` }
     }
     if (ev.type === 'delta') {
@@ -475,7 +478,7 @@ export class Brain {
       const at = last ? this.reply.lastIndexOf(last) : -1
       this.steps = at > 0 && this.reply.slice(0, at).replace(/^\*\*[^*\n]+:\*\*/, '').trim() ? at : 0
       if (this.steps) ev = { ...ev, steps: this.steps }
-      if (this.fixBy && this.chat && text.trim()) this.chat.notes = [...(this.chat.notes ?? []), `${this.fixBy}'s code change job finished: ${(last || text).slice(0, MAX_NOTE)}`]
+      if (fixBy && this.chat && text.trim()) this.chat.notes = [...(this.chat.notes ?? []), `${fixBy}'s code change job finished: ${(last || text).slice(0, MAX_NOTE)}`]
       if (draft?.kind === 'handoff') {
         // No card: a manager asking a teammate changes nothing, so it runs as soon as this turn ends. One the speaker may
         // not give (lib/agents.mjs canDirect; a room's chair may bring in any member), or past MAX_HOPS, is dropped.
@@ -804,7 +807,7 @@ export class Brain {
       if (!ev || this.job !== job) return
       if (ev.type === 'ready') return // the job's own claude session, not this chat's
       if (ev.type === 'turn_end' || ev.type === 'error') ended = true
-      this.handle(ev)
+      this.handle(ev, true)
     }
     job.on('error', (err) => take({ type: 'error', message: `${tag} job failed to start: ${err.message}` }))
     job.stdout.setEncoding('utf8')
