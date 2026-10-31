@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { estimate, jobTimes } from './estimate.mjs'
+import { WORK_ASK, estimate, jobTimes, workTimes } from './estimate.mjs'
 
 const T0 = Date.parse('2026-10-30T14:00:00Z')
 const iso = (min) => new Date(T0 + min * 60_000).toISOString()
@@ -18,6 +18,17 @@ test("jobTimes: a developer's jobs that ended, newest first, from the done stamp
   assert.deepEqual(jobTimes('Lucas', chats).map((j) => j.min), [50])
   const many = Array.from({ length: 25 }, (_, n) => job('hgm-doc', n * 60, 5))
   assert.equal(jobTimes('Luke', many).length, 20, 'only the newest 20 count')
+})
+
+test("workTimes: an agent's own work turns, from the You line to the last reply before his next line, newest first", () => {
+  const you = (at, text = `${WORK_ASK}x`) => ({ role: 'you', text, at: iso(at) })
+  const reply = (at) => ({ role: 'assistant', text: 'r', at: iso(at) })
+  const chats = [
+    { agent: 'luke', turns: [you(0), reply(3), reply(6), you(10, 'and this?'), reply(11), you(20), reply(28), you(40)] },
+    { agent: 'mike', turns: [you(0), reply(50)] },
+    { agent: 'luke', turns: [you(60, 'a line he typed'), reply(70)] },
+  ]
+  assert.deepEqual(workTimes('luke', chats), [{ size: '', min: 8, ran: iso(20) }, { size: '', min: 6, ran: iso(0) }], 'one still running has no time yet')
 })
 
 test('estimate: the middle half of the jobs of that size, else of all their jobs, else nothing', () => {

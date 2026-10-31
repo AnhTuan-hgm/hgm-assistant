@@ -60,3 +60,26 @@ export function estimate(jobs, size = '') {
 
 /** The estimate for a code change card: its developer's (devFor) jobs, of its size when they have enough. */
 export const estimateFor = (repo, size) => estimate(jobTimes(devFor(repo)), size)
+
+/** How a turn the team takes on its own starts (lib/work.mjs startWork), so its time can be found again. */
+export const WORK_ASK = 'On your own, from your to-do (nobody asked yet): '
+
+/**
+ * An agent's newest work turns that ended (lib/work.mjs), newest first: from its You line to the last reply before his
+ * next line, for the progress bar while one runs (app/page.tsx, AnhTuan's Loom 2026-10-30).
+ */
+export function workTimes(agent, chats = listChats().map((c) => getChat(c.id))) {
+  const jobs = []
+  for (const chat of chats) {
+    if (chat?.agent !== agent) continue
+    const turns = chat.turns ?? []
+    for (const [i, t] of turns.entries()) {
+      if (t.role !== 'you' || !t.text.startsWith(WORK_ASK)) continue
+      const next = turns.findIndex((x, j) => j > i && x.role === 'you')
+      const end = turns[(next < 0 ? turns.length : next) - 1]
+      const min = end?.role === 'assistant' ? (Date.parse(end.at) - Date.parse(t.at)) / 60_000 : 0
+      if (min > 0) jobs.push({ size: '', min, ran: t.at })
+    }
+  }
+  return jobs.sort((a, b) => b.ran.localeCompare(a.ran)).slice(0, LAST)
+}

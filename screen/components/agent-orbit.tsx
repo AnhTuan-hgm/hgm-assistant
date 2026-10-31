@@ -97,6 +97,20 @@ type Todo = {
   ran?: string
   took?: number
   usual?: Usual
+  more?: string // a report's whole text, folded under Details; its `sub` is one line
+}
+
+/**
+ * The one line a team report shows (AnhTuan's Loom, 2026-10-30: the reports give him too much): its first line without
+ * marks or the name label, with the line after a bare "Done" (lib/agents.mjs TEAM: Done, what changed, the link).
+ */
+function oneLine(text: string) {
+  const lines = text
+    .replace(/^\s*\*\*[^*\n]+:\*\*/, '')
+    .split('\n')
+    .map((l) => l.replace(/[*=#`]/g, '').trim())
+    .filter(Boolean)
+  return /^(not )?done[.!]?$/i.test(lines[0] ?? '') ? lines.slice(0, 2).join(' · ') : (lines[0] ?? '')
 }
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
@@ -275,7 +289,8 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
         return {
           key: `report:${r.id}`,
           title: `${name} · ${ago(r.at)}`,
-          sub: r.asked ? `On "${r.asked}": ${r.said}` : r.said,
+          sub: oneLine(r.said),
+          more: r.asked ? `On "${r.asked}":\n${r.said}` : r.said,
           ask: `About ${name}'s report from ${r.at}${r.asked ? ` on "${r.asked}"` : ''}: ${r.said.slice(0, 600)} What does it mean for me, and what is next?`,
           ...(r.chat && { of: { agent: r.agent, chat: r.chat } }),
         }
@@ -731,8 +746,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               {time.text}
             </span>
           )}
-          <span className={cx('line-clamp-2 text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+          <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', section && n > 0 && 'pl-6', t.late ? 'text-error-primary' : 'text-tertiary')}>
+            {t.sub}
+          </span>
         </button>
+        {t.more && (
+          <details className="px-2 pb-1 text-xs text-tertiary">
+            <summary className="cursor-pointer rounded font-semibold outline-focus-ring select-none hover:text-secondary focus-visible:outline-2">Details</summary>
+            <p className="mt-1 border-l-2 border-secondary pl-3 whitespace-pre-wrap">{t.more}</p>
+          </details>
+        )}
         {tools(t)}
       </li>
     )

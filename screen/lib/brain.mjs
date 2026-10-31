@@ -4,9 +4,9 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
+import { DEVELOPERS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
-import { estimateFor } from './estimate.mjs'
+import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
@@ -237,8 +237,8 @@ export function fixArgs() {
     '--add-dir', ...FIX_ADD_DIRS, ASSETS_DIR,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
-    // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
-    '--append-system-prompt', `${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    // the screen shows a progress bar while it runs, then one Done line with the rest under Details (app/page.tsx Job)
+    '--append-system-prompt', `${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
@@ -361,6 +361,7 @@ export class Brain {
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
     this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
     this.fix = null // that job's card, stamped done when its last turn ends (handle)
+    this.run = null // a fix job or work turn under way here, { since, usual }, for the page's progress bar (app/page.tsx)
     this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
@@ -502,6 +503,12 @@ export class Brain {
         this.fix.done = new Date().toISOString()
         this.fix = null
       }
+      // A fix job or work turn that ends: its reply shows as one Done line with the rest folded (app/page.tsx).
+      const job = this.run && (!more || ev.type === 'error') ? (ev.type === 'error' ? 'stopped' : 'done') : ''
+      if (job) {
+        this.run = null
+        ev = { ...ev, job }
+      }
       // A listening /fix job with nothing more to take in is done: its stdin closes and it exits (#runJob).
       if (!more && this.jobIn) {
         this.jobIn.end()
@@ -525,7 +532,7 @@ export class Brain {
       // A message he sent that could not join this reply goes once all of that is done, one per turn (ask).
       if (!more && !handoff && !next && !held) later = this.later.shift() ?? null
       this.busy = more || Boolean(handoff || next || held || later)
-      saveError = this.#save()
+      saveError = this.#save(job)
       if (more) {
         this.#newTurn()
         this.dirty = Boolean(this.chat)
@@ -598,12 +605,15 @@ export class Brain {
     }
   }
 
-  /** Store the finished turn on the server, so it lands even if the tab closed mid-reply. Returns the error, if any. */
-  #save() {
+  /**
+   * Store the finished turn on the server, so it lands even if the tab closed mid-reply. Returns the error, if any. `job`:
+   * how the fix job or work turn it ends went, 'done' or 'stopped'.
+   */
+  #save(job = '') {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
       // `at`: when the reply landed, shown beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply")
-      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.steps && { steps: this.steps }) })
+      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.steps && { steps: this.steps }), ...(job && { job }) })
     }
     this.reply = ''
     this.steps = 0
@@ -676,6 +686,9 @@ export class Brain {
     this.busy = true
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
+    // A turn the team takes on its own (lib/work.mjs) shows as a progress bar against their past ones (lib/estimate.mjs).
+    const worker = scheduled && text.startsWith(WORK_ASK) && this.chat?.agent
+    this.run = worker ? { since: new Date().toISOString(), usual: estimate(workTimes(worker)) } : null
     // In a meeting room an @Name, or Go round, has those in it answer him straight instead of the chair, one after
     // another (lib/rooms.mjs); the chair hears his line and their answers with his next message.
     const room = videos.length ? null : roomOf(this.chat?.id)
@@ -693,7 +706,7 @@ export class Brain {
       this.reply = ''
       this.dirty = true
     }
-    if (scheduled) this.#emit({ type: 'turn_start', text })
+    if (scheduled) this.#emit({ type: 'turn_start', text, ...(this.run && { run: this.run }) })
     if (straight.length) return this.runHandoff('', this.round.shift())
     if (!videos.length) return this.#write(said + mediaNote(images, [], docs))
     this.#emit({ type: 'status', text: videos.length > 1 ? 'Watching the videos…' : 'Watching the video…' })
@@ -746,11 +759,12 @@ export class Brain {
     this.dirty = true
     this.fixBy = devFor(proposal.repo)
     this.fix = proposal
+    this.run = { since: proposal.ran, usual: proposal.usual ?? null } // its card's estimate (lib/estimate.mjs)
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
     const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
     if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}: ${this.fixBy} is making it.`]
-    this.#emit({ type: 'job_start' }) // the page starts a bubble for it, not more of the last reply
+    this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply
     this.#runJob(fixArgs(), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
 
