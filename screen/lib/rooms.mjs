@@ -115,7 +115,7 @@ const nameOf = (id) => agentOf(id)?.name ?? id
 
 /**
  * What the chair is told with each of his messages in the room (lib/brain.mjs ask), so a member added or taken out counts
- * at once. The handoff block is spelled out: Noah, say, hands nothing down anywhere else.
+ * at once. The handoff block is spelled out with the room's members, not the whole team every agent's role names.
  */
 export function roomNote(room) {
   const who = room.members.map((id) => `${nameOf(id)} (${id}, ${agentOf(id)?.role})`).join(', ')
