@@ -4,7 +4,7 @@ import path from 'node:path'
 import { AGENTS, GO_ROUND, agentOf } from './agents.mjs'
 import { newChatId, saveChat } from './chats.mjs'
 import { moveChat } from './groups.mjs'
-import { fixTitle } from './proposal.mjs'
+import { fixTitle, stepTitle } from './proposal.mjs'
 
 /**
  * Meeting rooms on the AI page (AnhTuan's Loom and Figma sketch, 2026-10-30): a chat with members and a chair. The chair is
@@ -106,7 +106,10 @@ export function addDecisions(id, lines) {
 
 /** A card made in a room, as a line of its Decisions (lib/proposal.mjs extractProposal's drafts). */
 export const cardLine = (d) =>
-  d.kind === 'fix' ? `Card: code change for ${d.repo}: ${fixTitle(d.ask)}` : d.kind === 'push' ? `Card: Push live for ${d.title || d.pr}` : `Card: Chat draft for ${d.space}`
+  d.kind === 'fix' ? `Card: code change for ${d.repo}: ${fixTitle(d.ask)}`
+  : d.kind === 'push' ? `Card: Push live for ${d.title || d.pr}`
+  : d.kind === 'step' ? `Card: live step: ${stepTitle(d)}`
+  : `Card: Chat draft for ${d.space}`
 
 const nameOf = (id) => agentOf(id)?.name ?? id
 

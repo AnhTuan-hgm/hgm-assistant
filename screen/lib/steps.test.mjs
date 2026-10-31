@@ -1,0 +1,114 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { extractProposal } from './proposal.mjs'
+import { NETLIFY_ENV_TOOL, SQL_TOOL, readOnlySql, runStep, stepArgs, stepRefusal, toolRefusal } from './steps.mjs'
+
+const SITE = '3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b'
+const REF = 'iymhjrmmgwrxdggcvmjn'
+const block = (head, body = '') => `Ready.\n\`\`\`run-step\n${head}\n${body}\n\`\`\``
+const GUARD = path.join(path.dirname(fileURLToPath(import.meta.url)), '../scripts/tool-guard.mjs')
+
+test('a run-step block becomes a step card; a bad target, a missing value or an unknown step does not', () => {
+  assert.deepEqual(extractProposal(block(`supabase-sql ${REF}`, 'alter table clients add column notes text')), {
+    text: 'Ready.',
+    draft: { kind: 'step', step: 'supabase-sql', target: REF, value: 'alter table clients add column notes text' },
+  })
+  assert.deepEqual(extractProposal(block(`netlify-env ${SITE} RESEND_FROM`, 'hello@hiddengem.media')).draft, { kind: 'step', step: 'netlify-env', target: SITE, key: 'RESEND_FROM', value: 'hello@hiddengem.media' })
+  assert.equal(extractProposal(block(`netlify-deploy ${SITE}`)).draft.value, '')
+  assert.equal(extractProposal(block('github-repo hgmwebteam/aranya-mockup', 'Aranya mockup')).draft.target, 'hgmwebteam/aranya-mockup')
+  assert.equal(extractProposal(block('github-repo someone-else/x')).draft, null, 'only hgmwebteam repos')
+  assert.equal(extractProposal(block('netlify-deploy aranya-website')).draft, null, 'a site goes by its id')
+  assert.equal(extractProposal(block(`supabase-sql ${REF}`)).draft, null, 'no SQL, no card')
+  assert.equal(extractProposal(block(`netlify-env ${SITE}`, 'x')).draft, null, 'no key, no card')
+  assert.equal(extractProposal(block(`netlify-delete ${SITE}`)).draft, null)
+})
+
+test('stepRefusal: booking or money, deletes, drops and a second statement stop it; a plain step does not', () => {
+  const step = (s, target, value, key) => ({ kind: 'step', step: s, target, value, ...(key && { key }) })
+  assert.equal(stepRefusal(step('supabase-sql', REF, 'alter table clients add column notes text;')), '')
+  assert.equal(stepRefusal(step('netlify-deploy', SITE, '')), '')
+  assert.match(stepRefusal(step('netlify-env', SITE, 'sk_live_1', 'STRIPE_SECRET_KEY')), /Leshan/)
+  assert.match(stepRefusal(step('supabase-sql', REF, 'update bookings set nights = 2')), /Leshan/)
+  assert.match(stepRefusal(step('github-repo', 'hgmwebteam/taberg-checkout', '')), /Leshan/)
+  assert.match(stepRefusal(step('supabase-sql', REF, 'drop table clients')), /deletes or drops/)
+  assert.match(stepRefusal(step('supabase-sql', REF, 'DELETE FROM clients')), /deletes or drops/)
+  assert.match(stepRefusal(step('supabase-sql', REF, 'alter table a add column b text; alter table c add column d text')), /more than one/)
+})
+
+test('readOnlySql: the brain runs one read statement, never a write hidden in one', () => {
+  for (const q of ['select * from clients limit 5;', 'with x as (select 1) select * from x', 'select created_at, updated_at, deleted_at from clients'])
+    assert.equal(readOnlySql(q), '', q)
+  for (const q of [
+    'insert into clients (name) values (1)',
+    'select 1; delete from clients',
+    'with gone as (delete from clients returning *) select * from gone',
+    'select * into backup from clients',
+    "select pg_terminate_backend(123)",
+    "select set_config('role', 'postgres', false)",
+    'alter table clients add column x text',
+    '',
+  ])
+    assert.match(readOnlySql(q), /SELECT only/, q)
+})
+
+test('toolRefusal: a step job makes only the call on its card, and only once; the brain only reads', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'step-test-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const step = { kind: 'step', step: 'netlify-env', target: SITE, key: 'RESEND_FROM', value: 'hello@hiddengem.media' }
+  fs.writeFileSync(path.join(dir, 'step.json'), JSON.stringify(step))
+  const call = (params, operation = 'manage-env-vars') => ({ selectSchema: { operation, params } })
+  const exact = { siteId: SITE, envVarKey: 'RESEND_FROM', envVarValue: 'hello@hiddengem.media', upsertEnvVar: true }
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ ...exact, envVarValue: 'other' }), dir), /exact step/)
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ ...exact, deleteEnvVar: true }), dir), /exact step/)
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ siteId: SITE, name: 'x' }, 'update-project-name'), dir), /exact step/)
+  assert.match(toolRefusal(SQL_TOOL, { project_id: REF, query: 'select 1' }, dir), /exact step/)
+  assert.equal(toolRefusal(NETLIFY_ENV_TOOL, call(exact), dir), '')
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call(exact), dir), /already ran once/)
+  // without a step: the brain's own calls
+  assert.equal(toolRefusal(SQL_TOOL, { project_id: REF, query: 'select 1' }), '')
+  assert.match(toolRefusal(SQL_TOOL, { project_id: REF, query: 'update clients set name = 1' }), /SELECT only/)
+  assert.equal(toolRefusal('mcp__claude_ai_Asana__get_task', { task_gid: '1' }), '')
+})
+
+test('scripts/tool-guard.mjs blocks with exit 2, lets a read through, and blocks when it cannot tell', () => {
+  const hook = (input) => spawnSync(process.execPath, [GUARD], { input, encoding: 'utf8' })
+  const read = hook(JSON.stringify({ tool_name: SQL_TOOL, tool_input: { project_id: REF, query: 'select 1' } }))
+  assert.equal(read.status, 0, read.stderr)
+  const write = hook(JSON.stringify({ tool_name: SQL_TOOL, tool_input: { project_id: REF, query: 'drop table clients' } }))
+  assert.equal(write.status, 2)
+  assert.match(write.stderr, /SELECT only/)
+  assert.equal(hook('not json').status, 2, 'fails closed: exit 1 would let the call through')
+})
+
+test('runStep: gh makes the repo, the Netlify CLI starts the build, a connector step goes to its job; a refused one never runs', async () => {
+  const calls = []
+  const run = async (args) => (calls.push(['gh', ...args]), 'https://github.com/hgmwebteam/aranya-mockup\n')
+  const cli = async (args) => (calls.push(['netlify', ...args]), JSON.stringify({ id: 'b1', deploy_id: 'd1' }))
+  const job = async (s) => (calls.push(['job', s.step]), { ok: true, said: 'Done: 1 row' })
+  const ways = { run, cli, job }
+  const repo = await runStep({ step: 'github-repo', target: 'hgmwebteam/aranya-mockup', value: 'Aranya mockup' }, ways)
+  assert.match(repo.said, /Created https:\/\/github.com\/hgmwebteam\/aranya-mockup, private, with a README/)
+  assert.match((await runStep({ step: 'netlify-deploy', target: SITE, value: '' }, ways)).said, /deploy d1/)
+  assert.deepEqual(await runStep({ step: 'supabase-sql', target: REF, value: 'alter table clients add column notes text' }, ways), { ok: true, said: 'Done: 1 row' })
+  await assert.rejects(runStep({ step: 'supabase-sql', target: REF, value: 'drop table clients' }, ways), /deletes or drops/)
+  assert.deepEqual(calls, [
+    ['gh', 'repo', 'create', 'hgmwebteam/aranya-mockup', '--private', '--add-readme', '--description', 'Aranya mockup'],
+    ['netlify', 'api', 'createSiteBuild', '--data', JSON.stringify({ site_id: SITE })],
+    ['job', 'supabase-sql'],
+  ])
+})
+
+test('stepArgs: the job may use only its one write tool, every MCP call goes past the guard with its step folder', () => {
+  const args = stepArgs({ step: 'supabase-sql', target: REF, value: 'select 1' }, '/tmp/hgm-step-x')
+  assert.equal(args[args.indexOf('--allowedTools') + 1], `${SQL_TOOL},ToolSearch`)
+  assert.equal(args[args.indexOf('--tools') + 1], 'ToolSearch')
+  assert.equal(args[args.indexOf('--permission-prompts') + 1], 'none')
+  const hook = JSON.parse(args[args.indexOf('--settings') + 1]).hooks.PreToolUse[0]
+  assert.equal(hook.matcher, 'mcp__.*')
+  assert.match(hook.hooks[0].command, /^node ".*screen\/scripts\/tool-guard\.mjs" "\/tmp\/hgm-step-x"$/)
+})

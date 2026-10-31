@@ -6,12 +6,13 @@ import { Mark } from '@/components/agent-orbit'
 import type { Proposal as ChatProposal } from '@/components/draft-card'
 import type { FixProposal } from '@/components/fix-card'
 import type { PushProposal } from '@/components/push-card'
+import type { StepProposal } from '@/components/step-card'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ago } from '@/lib/use-library'
 
 /** A line of his to-do (lib/todo.mjs); `proposal`: a card waiting for his Run or Send, shown under its line on /todo. */
-export type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal }
+export type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal | StepProposal }
 /** A line he ticked done lately (lib/todo.mjs myDone). */
 type Done = { key: string; agent: string; name: string; at: string; text: string }
 

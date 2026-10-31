@@ -3,7 +3,7 @@ import { torontoDay } from './asana.mjs'
 import { createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
-import { fixTitle } from './proposal.mjs'
+import { fixTitle, stepTitle } from './proposal.mjs'
 import { prStates, summaryLines } from './summary.mjs'
 
 /**
@@ -31,12 +31,13 @@ const took = (from, to) => {
   const m = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60_000))
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
 }
-const TAP = { fix: 'Run', push: 'Push live' } // any other card is a Chat draft: Send
+const TAP = { fix: 'Run', push: 'Push live', step: 'Run' } // any other card is a Chat draft: Send
 
 /** What a card asks of him, with whose work it is. */
 function cardWhat(p) {
   if (p.kind === 'fix') return `code change for ${p.repo} (${devFor(p.repo)}'s): ${fixTitle(p.ask)}`
   if (p.kind === 'push') return `Push live on PR ${p.pr} (${devFor(p.pr.split('/')[4])}'s): ${p.title}`
+  if (p.kind === 'step') return `live step: ${stepTitle(p)}`
   return 'Chat draft'
 }
 

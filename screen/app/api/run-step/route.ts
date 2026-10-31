@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server'
+import { cardChat } from '@/lib/cards'
+import { saveChat } from '@/lib/chats.mjs'
+import { rejectForeign } from '@/lib/guard.mjs'
+import { findProposal, stepTitle } from '@/lib/proposal.mjs'
+import { report } from '@/lib/reports.mjs'
+import { runStep, stepRefusal } from '@/lib/steps.mjs'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+/**
+ * His tap on Run on a Run step card (lib/steps.mjs): the only way a live step runs from the screen. The step comes from the
+ * card the brain stored on the turn, never from the request, and runs once: `ran` is saved before it starts, so a second
+ * tap, or a restart mid-way, never runs it again. What came back stays on the card; the chat's agent hears of it with its
+ * next turn, and Sophia gets it as a report (AnhTuan, 2026-10-30: "everything is keep Sophia in the loop").
+ * `session` is the chat page's, `chat` My to-do's.
+ */
+export async function POST(req: Request) {
+  const denied = await rejectForeign(req)
+  if (denied) return denied
+  const body = (await req.json().catch(() => ({}))) as { session?: string; chat?: string; proposal?: string }
+  const chat = cardChat(body.session, body.chat)
+  const p = chat ? findProposal(chat, body.proposal ?? null) : null
+  if (!chat || p?.kind !== 'step') return NextResponse.json({ error: 'That card was not found.' }, { status: 404 })
+  if (p.ran) return NextResponse.json({ ran: p.ran, result: p.result ?? null })
+  if (p.cancelled) return NextResponse.json({ error: 'This step was cancelled.' }, { status: 409 })
+  const why = stepRefusal(p)
+  if (why) return NextResponse.json({ error: why }, { status: 409 })
+  p.ran = new Date().toISOString()
+  saveChat(chat)
+  let result: { ok: boolean; said: string }
+  try {
+    result = await runStep(p)
+  } catch (e) {
+    result = { ok: false, said: (e as Error).message }
+  }
+  p.result = { ...result, at: new Date().toISOString() }
+  const at = new Date(p.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+  const line = `AnhTuan tapped Run on the live step "${stepTitle(p)}" at ${at}. ${result.ok ? 'It went through' : 'It did not go through'}: ${result.said}`
+  chat.notes = [...(chat.notes ?? []), line]
+  saveChat(chat)
+  if (chat.agent && chat.agent !== 'sophia') report({ agent: chat.agent, asked: `Run step: ${stepTitle(p)}`, said: line, chat: chat.id })
+  return NextResponse.json({ ran: p.ran, result: p.result })
+}
