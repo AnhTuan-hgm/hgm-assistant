@@ -18,6 +18,10 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
   and confirmation as reference only), front end only.
 - `components.html`: every stay component live at desktop and 390px, on
   `tokens.css`. Open it in a browser from this folder.
+- `sites/`: one design study per AI site and template (brand slot, token
+  drift, headers, homepage order, results, listing and checkout structure,
+  stays.md fit, phone differences, what to fix). Summary under "Where each
+  site stands".
 
 ## Sources and as-of
 
@@ -34,6 +38,9 @@ Read 2026-10-30 (evening, America/Toronto):
   page's headings, which matches the code on both. Computed styles were not
   measured live in this pass; the live findings under Do and don't are Noah's
   from his review that evening.
+- `sites/` and "Where each site stands": read later that night from each
+  site's GitHub ref, not its local checkout (every local LIVE checkout was
+  behind). Where they differ from the lines above, the site file wins.
 - Untitled UI PRO v8 values: as Flohom's `globals.css` records them from UUI's
   `theme.css` (type pairs, shadows "verbatim"), and Stay on 30a's `@theme` for
   12/18 and 14/20. UUI's own `theme.css` is not in any repo read here.
@@ -247,22 +254,48 @@ From Noah's review of Flohom and CoHost (2026-10-30) and the site code.
 
 ## Where each site stands
 
-From each `globals.css` (local checkouts, see Sources). Display / body faces
-and how far the tokens are from this system.
+One design study per site in `sites/`, read 2026-10-30 at night (America/Toronto)
+from each repo's GitHub ref after `git fetch`, never the local checkout (every
+local LIVE checkout was behind), plus its live homepage, results and one listing
+page by plain HTTP. Nothing was rendered in a browser, so no computed style was
+measured; checkout, booking and payment routes were not requested live. Each
+file says what it did not check.
 
-| Site | Display / body | Type scale today | Radius / shadows |
-| --- | --- | --- | --- |
-| Flohom | Source Serif / Space Grotesk | UUI pairs, `xs` raised to 14 | UUI scale and v8 shadows |
-| The Cohost Company | Playfair Display / Montserrat | own: 11, 13, 15, 16, 18, clamps for headings | UUI radius scale, box-shadows set one by one |
-| Stay on 30a | Canela / Proxima (Blooming script) | UUI pairs in Tailwind `@theme` (12/18, 14/20) | not compared |
-| Stay Saluda | Baskervville / DM Sans, Lora accents | Guesty template: +1px steps, 16 on phones | UUI radius, two dark-theme shadows |
-| Inspired Retreats | Playfair Display / DM Sans, Lora accents | Guesty template: +1px steps, 16 on phones | dark-theme `--shadow-card` |
-| Treetop Escapes | DM Serif Display / DM Sans | +3px (`xs` 15, `sm` 17), 17 on phones | dark-theme `--shadow-card` |
-| Little River Landing | Fraunces / Spectral (serif body) | 12 and 14 tokens, 16 on phones | own `--shadow-card` |
-| Paradise Pointe | Lora / DM Sans | no `--text-*` tokens in `globals.css` | own `--shadow-card` |
-| Taberg Falls | Playfair Display / Montserrat | 12 to 20 tokens, but 16 sizes set between `0.6rem` and `0.79rem`, such as `0.72rem` (11.5px) | not compared |
-| AwayFrames | Playfair Display / Montserrat | Hostaway template copy | not compared |
-| Aranya | Forum / Montserrat on its restyle branches; local main checkout still has the template's | template's on main | template's on main |
+"Primary fill" is the main button fill as built, with its label's contrast.
+"Stay layer" counts the 14 components of `stays.md` (search pill to
+confirmation) that match it, partly match or are missing.
+
+| Site | Ref read | Display / body | Primary fill | Type scale | Homepage vs the 13 steps | Stay layer | First front-end fix |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Flohom](sites/flohom.md) | `main` `3495214` | Source Serif 4 / Space Grotesk | `#527173`, 5.29:1 | UUI pairs, `xs` 14, vw-clamp headings | No Benefits; FLOwnership added; Reviews before The Current | 2 match, 11 partly, 1 miss | Header dropdowns open on click and keyboard focus, not hover only |
+| [The Cohost Company](sites/the-cohost-company.md) | `main` `211f5f1` | Playfair Display / Montserrat | `#8D5F52`, 5.40:1 | 11/13/15 tokens unused; vw-clamp headings | All 13 in order, plus a Lifestyle strip | 2 match, 12 partly, 0 miss | One primary button: `#8D5F52` on every non-booking CTA |
+| [Stay on 30a](sites/stay-on-30a.md) | `main` `fbbb541` | Canela / Proxima Nova | `#327C72`, 4.93:1 | UUI pairs, stepped per breakpoint | No Offers or Newsletter; Beach towns added | 1 match, 13 partly, 0 miss | One primary button: hero Search uppercase, Start your search another fill |
+| [Stay Saluda](sites/stay-saluda.md) | `guesty-migration` `83582d1` (live matches it) | Baskervville / DM Sans | `#4D7040`, 5.66:1 | Template +1px steps, vw-clamp headings | Order kept; no Featured In; 8 stays | 1 match, 13 partly, 0 miss | One primary button: hero Search and Book Now on `#4D7040` |
+| [Treetop Escapes](sites/treetop-escapes.md) | `main` `fa611b6` | DM Serif Display / DM Sans | `#4F7A56`, 4.94:1 | +3px steps, `xs` 15, body 17 | Order holds; no Featured In or Offers; 13 stays | 0 match, 14 partly, 0 miss | One primary button: Book Now and Search filled, sentence case |
+| [Paradise Pointe](sites/paradise-pointe.md) | `main` `8ff4881` | Lora / DM Sans | `#2A6F9F`, 5.42:1 | Named sizes, body 17, no tokens | All 13 in order; collections and a parallax band added | 0 match, 14 partly, 0 miss | One primary button: Search, Book Now, pills on blue-600 |
+| [Inspired Retreats](sites/inspired-retreats.md) | `main` `5d6ef6b` | Playfair Display / DM Sans | `#D7CAD3` with dark ink, 11.63:1 (1.58:1 under white) | +1px text, display steps shifted up | Order kept; no Featured In or Offers | 1 match, 13 partly, 0 miss | One primary button: one fill, one case, 40 and 48px heights |
+| [Little River Landing](sites/little-river-landing.md) | `main` `4beae80` | Fraunces / Spectral | `#2E6A74`, 6.12:1 | Own 14 to 68 scale beside the UUI one | Amenities before Stays; no Featured In or Instagram | 1 match, 13 partly, 0 miss | About CTA and sticky Search on teal-400 (3.3:1) |
+| [Taberg Falls](sites/taberg-falls.md) | `main` `336ab85` | Playfair Display / Montserrat | `#1F2A1F`, 14.36:1 | 12 to 20 tokens, vw clamps, 11.5px labels | In order; no Offers or Featured In | 2 match, 11 partly, 1 miss | "Where We Are" eyebrow at 3.92:1: use `s1-700` (5.51:1) |
+| [AwayFrames](sites/awayframes.md) | `main` `b475a17` (live is other code) | Playfair Display / Montserrat (live: Fraunces) | `#1F2A1F`, 14.36:1 (live `#C09A77`, 2.53:1) | Template copy | Template order; awayframes.com is a different site | 2 match, 11 partly, 1 miss | Put the live site's code on GitHub before any fix card |
+| [Aranya Resorts](sites/aranya-stays.md) | `main` `991b77c` (`/` serves the mockup) | Forum / Montserrat | `#A27B5A` with Obsidian label, 5.14:1 (3.81:1 under white) | UUI pairs in px, no phone lift | Hero, story, stays, location; eight steps missing | 0 match, 11 partly, 3 miss | Carry the trip on Netlify's rewritten mockup links (`mockup.js:67`) |
+| [Guesty template](sites/template-guesty.md) | `main` `1e7d192` (no live site) | Baskervville / DM Sans | `#4D7040`, 5.66:1 | +1px steps, 16 on phones | No homepage (`app/page.tsx` absent) | 0 match, 8 partly, 6 miss | Swap the +1px type scale for the UUI pairs |
+| [Hostaway template](sites/template-hostaway.md) | `main` `3e5b019` (no live site) | Playfair Display / Montserrat | `#1F2A1F`, 14.36:1 | 12 to 20 tokens, vw clamps, 11.5px labels | In order; no Offers or Featured In | 2 match, 11 partly, 1 miss | Move about 140 hard-coded colour lines onto brand slot tokens |
+
+Across the sites:
+
+- One primary button (Do, first line) is in the top three fixes on ten of the
+  eleven client sites, and first on six. Aranya is the exception.
+- No site matches `stays.md` on more than 2 of its 14 components; nearly all
+  the rest are partial matches.
+- Featured In is missing from seven homepages (Saluda, Treetop, Inspired
+  Retreats, Little River Landing, Taberg, Aranya and the Hostaway template),
+  Offers from six (30a, Treetop, Inspired Retreats, Taberg, Aranya and the
+  Hostaway template).
+- The two templates carry the drift into every new site: the Guesty template
+  has the +1px scale and no homepage, the Hostaway template the vw clamps and
+  sub-12px labels. Fixing a template once fixes the next site.
+- Checkout, booking cards and book bars are described in each file for
+  reference; every change there is listed under "Goes to AnhTuan and Leshan".
 
 Next for each site is a fix card on that site: fill the brand slot, swap its
-names onto the tokens, then fix its rows in Don't.
+names onto the tokens, then work down its file's "What to fix".
