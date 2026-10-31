@@ -34,6 +34,9 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   calls.length = 0
   assert.match((await pushLive(PORTAL, { run: run('OPEN', diff(['src/cart.ts'])) })).said, /Netlify builds main/)
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'the portal has no booking or money flow, so its diff is not read')
+  calls.length = 0
+  await pushLive('https://github.com/hgmwebteam/Aranya-Stays/pull/12', { run: run('OPEN', diff(['public/checkout.html'], ['+  <p>Check availability</p>'])) })
+  assert.deepEqual(calls, ['pr view', 'pr merge'], 'Aranya-Stays has mockup booking pages only, so its diff is not read')
   await assert.rejects(pushLive(PR, { run: run('OPEN', diff(['a.ts']), true) }), /draft/)
   await assert.rejects(pushLive(PR, { run: run('CLOSED', '') }), /closed/)
   assert.equal((await pushLive(PR, { run: run('MERGED', '') })).said, 'It was merged already.')

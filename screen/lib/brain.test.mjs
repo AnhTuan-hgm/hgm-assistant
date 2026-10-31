@@ -176,6 +176,7 @@ before(() => {
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
   process.env.REPORTS_FILE = path.join(dir, 'reports.json') // reports.mjs reads it per call; never the real file
   process.env.EMMA_FILE = path.join(dir, 'emma.json') // emma.mjs too (Sophia's to-do reads it); never the real file
+  process.env.ROOMS_FILE = path.join(dir, 'rooms.json') // rooms.mjs too (the brain asks it of every chat); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -218,7 +219,6 @@ test('ask() streams ready, delta and turn_end and records the session id', async
   const { brain, events } = make(t, await load(ok))
   const done = until(brain, 'turn_end')
   brain.ask('hi')
-  assert.throws(() => brain.ask('again'), /busy/)
   await done
   assert.deepEqual(events, [{ type: 'ready', sessionId: 'fake-session' }, { type: 'delta', text: 'hello' }, { type: 'turn_end', result: 'hello' }])
   assert.equal(brain.sessionId, 'fake-session')
@@ -541,8 +541,7 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   t.after(() => brain.close())
   const proposal = { id: 'f1', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' }
   const done = until(brain, 'turn_end')
-  brain.runFix(proposal)
-  assert.throws(() => brain.runFix(proposal), /busy/)
+  assert.equal(brain.runFix(proposal), false, 'an idle chat starts it at once')
   assert.match(proposal.ran, /^\d{4}-/)
   await done
   assert.ok(!events.some((e) => e.type === 'ready'), 'the job session must not replace the chat session')
@@ -556,6 +555,34 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.equal(events[0].type, 'job_start')
   assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Mike is making it\.$/)
   assert.equal(chat.notes[1], "Mike's code change job finished: PR #9 open")
+})
+
+test('runFix() tapped mid-reply waits for the reply to end, then starts; close() drops it and offers Run again', async (t) => {
+  const mod = await load(fixJob)
+  const brain = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  brain.busy = true // a reply in flight: a video watched, a handoff, another job
+  const proposal = { id: 'f1', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom' }
+  assert.equal(brain.runFix(proposal), true, 'it waits instead of refusing')
+  assert.match(proposal.ran, /^\d{4}-/, 'marked, so the card does not offer Run again')
+  assert.throws(() => brain.runFix({ id: 'f2', kind: 'fix', repo: 'hgm-doc', ask: 'x' }), /busy/, 'one waits at most')
+  assert.ok(!events.some((e) => e.type === 'job_start'))
+  brain.handle({ type: 'turn_end', result: '' }) // the reply ends
+  assert.deepEqual(events.map((e) => e.type), ['turn_end', 'job_start'])
+  assert.equal(brain.busy, true)
+  await until(brain, 'turn_end')
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Mike:** PR #9 open: /fix VSL-LANDINGPAGE drop the zoom')
+  assert.equal(brain.busy, false)
+
+  const gone = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+  gone.busy = true
+  const parked = { id: 'f3', kind: 'fix', repo: 'hgm-doc', ask: 'y' }
+  gone.runFix(parked)
+  gone.close() // the chat was deleted mid-reply
+  assert.equal(parked.ran, undefined)
+  assert.equal(gone.waiting, null)
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
@@ -782,6 +809,85 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
   assert.ok(!args.includes('--input-format'))
 })
 
+// Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Ava in on his first
+// message, and echoes every later one; as a one-shot it says who it is, the first line it was asked, and which image
+// came with it.
+const FAKE_ROOM = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const say = (t) => {
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+  out({ type: 'result', subtype: 'success', result: t, session_id: 'x' })
+}
+const arg = (flag) => process.argv[process.argv.indexOf(flag) + 1]
+if (process.argv.includes('--input-format')) {
+  let buf = '', n = 0
+  process.stdin.setEncoding('utf8').on('data', (d) => {
+    const lines = (buf + d).split('\\n')
+    buf = lines.pop()
+    for (const line of lines.filter(Boolean)) {
+      if (++n === 1) out({ type: 'system', subtype: 'init', session_id: 'room-session' })
+      const text = JSON.parse(line).message.content[0].text
+      // the echo's fences go flat: the room note it was sent spells out a handoff block, which would end the reply there
+      say(n === 1 ? 'Ava takes it.\\n\`\`\`decisions\\nAva makes the moodboard\\n\`\`\`\\n\`\`\`handoff\\nava\\na moodboard\\n\`\`\`' : 'GOT ' + text.replaceAll('\`\`\`', "'''"))
+    }
+  })
+} else {
+  out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+  const role = arg('--append-system-prompt')
+  const image = arg('-p').match(/- image: .*\\/([^/\\n]+)/)?.[1]
+  say((/You are Ava/.test(role) ? 'Ava. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0] + (image ? ' Sees ' + image : ''))
+}
+`
+
+test('a meeting room: the chair brings in a member, an @Name and Go round go straight to them, and the chair hears it all', async (t) => {
+  const team = path.join(dir, 'fake-room')
+  fs.writeFileSync(team, FAKE_ROOM, { mode: 0o755 })
+  const mod = await load(team)
+  const { getChat } = await import('./chats.mjs')
+  const { createRoom, roomOf } = await import('./rooms.mjs')
+  const { recentReports } = await import('./reports.mjs')
+  const { GO_ROUND } = await import('./agents.mjs')
+  const room = createRoom({ name: 'Brand', chair: 'noah', members: ['ava'] })
+  const brain = new mod.Brain({ onIdle: () => {}, chat: getChat(room.id) })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const ends = () => events.filter((e) => e.type === 'turn_end')
+  const settle = async (n) => {
+    while (ends().length < n) await new Promise((r) => setTimeout(r, 10))
+  }
+  const said = () => getChat(room.id).turns.map((x) => x.text)
+
+  // a frame of his shared screen goes with his line (components/meeting-rooms.tsx), and to the member brought in too
+  const frame = '0a1b2c3d-0000-4000-8000-000000000001.png'
+  brain.ask('We need a brand', { media: [frame] })
+  await settle(2)
+  assert.deepEqual(said().slice(1), ['**Noah:** Ava takes it.', `**Ava:** Ava. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change): Sees ${frame}`], 'Noah leads no one, but chairs this room')
+  assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Ava makes the moodboard'])
+
+  brain.ask('@Ava which colours?')
+  await settle(3)
+  assert.equal(said().at(-1), '**Ava:** Ava. AnhTuan asks you straight in the "Brand" meeting room on AnhTuan\'s screen. Answer him yourself, in a few lines.')
+  assert.equal(brain.busy, false)
+
+  brain.ask(GO_ROUND)
+  await settle(5)
+  assert.deepEqual(said().slice(-2), [
+    '**Noah:** Noah. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
+    '**Ava:** Ava. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
+  ])
+  assert.deepEqual(ends().slice(-2).map((e) => Boolean(e.more)), [true, false], 'the round stops after the last one')
+
+  brain.ask('Thanks all')
+  await settle(6)
+  const heard = said().at(-1)
+  assert.match(heard, /^\*\*Noah:\*\* GOT \[Meeting room "Brand"\] You chair this room/, 'the chair is told the room with each message')
+  assert.match(heard, /AnhTuan, to Ava: @Ava which colours\?/)
+  assert.match(heard, /AnhTuan, to Noah, Ava: Go round/)
+  assert.match(heard, /\[AnhTuan\]\nThanks all$/)
+  assert.equal(recentReports(50).filter((r) => r.chat === room.id).length, 0, 'a room reports nothing to Sophia')
+})
+
 test('a line sent while a /fix job works reaches the job, and the job ends when its turn does', async (t) => {
   const mod = await load(fixTalk)
   const { getChat } = await import('./chats.mjs')
@@ -814,32 +920,45 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(FIX_DENIED.includes('Bash(gh pr merge *)') && FIX_DENIED.includes('Bash(git push * main*)'))
   assert.ok(FIX_DENIED.includes('Read(**/.env*)'), 'a fix job may not read .env files either')
   assert.equal(args[args.indexOf('--disallowedTools') + 1], FIX_DENIED)
-  // it checks its change in a browser, never on the live screen's port, and types nothing into a page
+  // safe commands it ran into refusals on (2026-10-30) go through; what stays off limits is denied by name
   const tools = FIX_TOOLS.split(',')
+  for (const t of ['Bash(npm *)', 'Bash(npx *)', 'Bash(gh pr view *)', 'Bash(gh pr diff *)', 'Bash(gh pr comment *)', 'Bash(head *)', 'Bash(tail *)']) assert.ok(tools.includes(t), t)
+  assert.ok(!tools.some((t) => /^Bash\((rm|cat|grep|sed|psql|netlify|supabase)\b/.test(t)), 'no delete, no other reader, no live database or Netlify CLI')
+  for (const d of ['Bash(* .env*)', 'Bash(*/.env*)', 'Bash(git push *:main*)', 'Bash(*netlify*env:*)', 'Bash(*supabase db *)']) assert.ok(FIX_DENIED.includes(d), d)
+  // it checks its change in a browser, never on the live screen's port, and types nothing into a page
   assert.ok(tools.includes('mcp__playwright__browser_resize') && tools.includes('mcp__playwright__browser_take_screenshot'))
   assert.ok(!tools.some((t) => /browser_(type|fill_form|evaluate|file_upload|run_code)/.test(t)))
   assert.ok(FIX_DENIED.includes('Bash(*:2222*)') && FIX_DENIED.includes('Bash(*-p 2222*)'))
   const prompt = args[args.indexOf('--append-system-prompt') + 1]
   assert.ok(prompt.includes('scripts/check-server.mjs') && prompt.includes('.pr-shots'))
+  assert.ok(prompt.includes('git -C <dir>') && prompt.includes('for the PR this job opened'))
   // and drops its worktree's node_modules when it ends, with the script its Bash(node *) may run
   assert.match(prompt, /node ".*\/screen\/scripts\/drop-node-modules\.mjs" <worktree>/)
+  // reads the shared asset library, never writes there, and the daily tidy never looks in it
+  const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS } = await load(ok)
+  assert.ok(ASSETS_DIR.endsWith('Documents/For_You_Claude') && ADD_DIRS.includes(ASSETS_DIR))
+  assert.ok(args.slice(args.indexOf('--add-dir'), args.indexOf('--allowedTools')).includes(ASSETS_DIR) && !FIX_ADD_DIRS.includes(ASSETS_DIR))
+  assert.ok(FIX_DENIED.split(',').includes(`Edit(/${ASSETS_DIR}/**)`))
 })
 
-test('claudeEnv(): every claude gets a browser of its own, signed in once he has run browser-login', async (t) => {
-  const { claudeEnv } = await load(ok)
+test('browserMcp(): every claude gets a browser of its own, signed in once he has run browser-login', async (t) => {
+  const { browserMcp, brainArgs, askOnceArgs, fixArgs, claudeEnv } = await load(ok)
   const state = path.join(dir, 'browser-state.json')
   process.env.BROWSER_STATE_FILE = state
   process.env.CLAUDECODE = '1'
   t.after(() => delete process.env.BROWSER_STATE_FILE)
   t.after(() => delete process.env.CLAUDECODE)
+  const args = () => JSON.parse(browserMcp()).mcpServers.playwright.args
+  assert.ok(args().includes('--isolated'), 'agents side by side never share one browser profile')
+  assert.ok(!args().includes('--storage-state'), 'no login saved yet: it starts signed out, as before')
+  fs.writeFileSync(state, '{"cookies":[],"origins":[]}', { mode: 0o600 })
+  assert.equal(args()[args().indexOf('--storage-state') + 1], state, 'the next claude it starts picks it up, no restart')
+  // named "playwright", so it stands in for the user-scope server and the tools keep their mcp__playwright__ names
+  for (const a of [brainArgs(), askOnceArgs('sophia', 'hi'), fixArgs()]) assert.equal(a[a.indexOf('--mcp-config') + 1], browserMcp())
   const env = claudeEnv({ ECC_GATEGUARD: 'off' })
-  assert.equal(env.PLAYWRIGHT_MCP_ISOLATED, 'true', 'agents side by side never share one browser profile')
-  assert.equal(env.PLAYWRIGHT_MCP_STORAGE_STATE, undefined, 'no login saved yet: it starts signed out, as before')
   assert.equal(env.VOICE, 'off')
   assert.equal(env.ECC_GATEGUARD, 'off')
   assert.ok(!('CLAUDECODE' in env))
-  fs.writeFileSync(state, '{"cookies":[],"origins":[]}', { mode: 0o600 })
-  assert.equal(claudeEnv().PLAYWRIGHT_MCP_STORAGE_STATE, state, 'the next claude it starts picks it up, no restart')
 })
 
 test('an attached image reaches claude as a path to open, and the turn keeps its id', async (t) => {
@@ -970,16 +1089,27 @@ test('a message claude answers as a turn of its own: the first turn_end says mor
   assert.equal(brain.busy, false)
 })
 
-test('mid-reply is not for the daily loop, a message with a video, or a claude that never echoes', async (t) => {
+test('mid-reply is not for the daily loop', async (t) => {
   const { brain } = await midReply(t, midFold)
   const first = until(brain, 'delta')
   brain.ask('one')
   await first
   assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/)
-  assert.throws(() => brain.ask('watch https://www.loom.com/share/abc'), /busy/)
-  const { brain: old } = make(t, await load(ok)) // the plain fake prints no echo
-  old.ask('hi')
-  assert.throws(() => old.ask('again'), /busy/)
+})
+
+test('a video, or a line a claude that never echoes cannot take mid-reply, waits for the reply to end and goes then, in order', async (t) => {
+  // the echo fake prints no echo of what it takes in, and answers each message with its text
+  const { brain, events, last, saved } = await midReply(t, echo)
+  brain.ask('one')
+  assert.equal(brain.ask('watch https://www.loom.com/share/abc'), true)
+  assert.equal(brain.ask('and this'), true, 'after one that waits, so it cannot jump ahead of it')
+  await last
+  const ends = events.filter((e) => e.type === 'turn_end')
+  assert.deepEqual(events.map((e) => e.type + (e.more ? '+more' : '')).filter((x) => x !== 'delta'), ['ready', 'turn_end+more', 'later_start', 'status', 'turn_end+more', 'later_start', 'turn_end'])
+  assert.match(ends[1].result, /video https:\/\/www\.loom\.com\/share\/abc: frames .*report\.md/, 'watched first')
+  assert.equal(ends[2].result, 'and this')
+  assert.deepEqual(saved().map((x) => `${x.role} ${x.text.slice(0, 9)}`), ['you one', 'you watch htt', 'you and this', 'assistant one', 'assistant watch htt', 'assistant and this'])
+  assert.equal(brain.busy, false)
 })
 
 test("a fix job's working notes are marked off from its summary, so the page can fold them", async (t) => {

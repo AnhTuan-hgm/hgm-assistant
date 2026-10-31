@@ -5,10 +5,11 @@ import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentQueue } from '@/components/agent-queue'
 import type { Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
+import { Decisions, RoomHeader, RoomTiles, useRooms, type Room } from '@/components/meeting-rooms'
 import { ReviewList, useReview } from '@/components/review-list'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
-import { AGENTS, DEVELOPERS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, DEVELOPERS, GO_ROUND, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { usualRange } from '@/lib/proposal.mjs'
@@ -393,10 +394,18 @@ const short = (raw: string) => {
  * Luke, Mike, Emma, Olivia, Ava and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
  * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
  * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
+ * The meeting rooms sit left of the chart (components/meeting-rooms.tsx); a room open shows like an agent, its Decisions
+ * under the chart and its chat beside it.
  */
-export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
+export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
   const [pick, setPick] = useState<string | null>(null)
+  // A room's chat is the chair's, but it is not one of their chats here (History, their latest) until the room is deleted.
+  const { rooms, load: loadRooms, change: changeRooms } = useRooms(group.id)
+  const [roomId, setRoomId] = useState<string | null>(null)
+  const room = rooms?.find((r) => r.id === roomId) ?? null
+  const roomIds = new Set((rooms ?? []).map((r) => r.id))
+  const chats = all.filter((c) => !roomIds.has(c.id))
   // Set only when an agent, a past chat or a to-do is pressed, so a chats refresh cannot reload it. `chat` is the chat
   // it shows, known once its first reply is saved for a new one.
   const [frame, setFrame] = useState({ src: '', n: 0, chat: '' })
@@ -511,6 +520,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   }
   /** Picks an agent: someone new has their to-do read again, and what came after his last visit marked New. */
   const pickAgent = (id: string) => {
+    setRoomId(null)
     if (pick !== id) {
       loadTodo(id)
       const before = readSeen()[id] ?? '' // read before markSeen below: what came after it is New
@@ -563,6 +573,15 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     if (wide) return choose(a)
     const last = chatsOf(a, chats)[0]
     window.location.assign(last ? `/?chat=${last.id}` : newChat(a, group))
+  }
+  /** A room: its chat on the right, as for an agent, or on a phone its own page. `ask`: his Go round, sent once it is open. */
+  const openRoom = (r: Room, ask = '') => {
+    const src = `/?chat=${r.id}${ask ? `&ask=${encodeURIComponent(ask)}` : ''}`
+    if (!wide) return window.location.assign(src)
+    if (roomId === r.id && !ask && frame.chat === r.id) return // already open: a reload would cut its voice
+    setPick(null)
+    setRoomId(r.id)
+    show(src, r.id, '')
   }
   /** Ask the open agent about a to-do, in the chat on the right (the chat page sends `ask` once it is open). */
   const ask = (a: Agent, t: Todo) => {
@@ -746,6 +765,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     const src = `/?chat=${r.chat}&ask=${encodeURIComponent(text)}`
     if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
     if (pick !== a.id) loadTodo(a.id)
+    setRoomId(null)
     setPick(a.id)
     markSeen(a.id)
     show(src, r.chat, a.id)
@@ -799,7 +819,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
   // own, again and again.
   const greeted = useRef(false)
   useEffect(() => {
-    if (!loaded || !wide || greeted.current || window.name === ORBIT_FRAME) return
+    if (!loaded || !rooms || !wide || greeted.current || window.name === ORBIT_FRAME) return // rooms: her latest chat is not a room's
     greeted.current = true
     choose(AGENTS[0])
   }) // every render until it has run once: loaded and wide can each come late
@@ -820,6 +840,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         const agent = frameAgent.current
         if (agent) kept.current[agent] = m.chat
         setFrame((f) => (f.chat === m.chat ? f : { ...f, chat: m.chat }))
+        if (m.type === 'hgm-reply' && !agent) loadRooms() // a room's chat: its Decisions may have grown
         if (agent && m.type === 'hgm-reply') {
           // a reply he watched land is not new to him: no green dot for it
           const next = { ...readSeen(), [agent]: new Date().toISOString() }
@@ -836,7 +857,7 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
     }
     window.addEventListener('message', listen)
     return () => window.removeEventListener('message', listen)
-  }, [])
+  }, [loadRooms])
 
   const speaking = voice.status === 'speaking' && !voice.paused
   /** His Pause team 1 hr, or Resume. A pause also holds the voice speaking now: the open chat's reply and Sophia's card. */
@@ -851,10 +872,11 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         if (speaking) frameRef.current?.contentWindow?.postMessage({ type: 'hgm-play' } satisfies ToTab, window.location.origin)
       })
       .catch(() => {})
-  // Whose face pulses: the agent whose voice the open chat is speaking in (a teammate's handoff answer speaks in theirs),
-  // or Sophia saying her card.
-  const speakingId = announcing ? 'sophia' : speaking && open && wide ? voice.agent || open.id : ''
-  const side = open && wide // the chart is small, with the agent's work under it and their chat beside it
+  // Whose face pulses: the agent whose voice the open chat is speaking in (a teammate's handoff answer speaks in theirs, and
+  // in a room each one in theirs), or Sophia saying her card.
+  const speakingId = announcing ? 'sophia' : speaking && (open || room) && wide ? voice.agent || open?.id || room?.chair || '' : ''
+  // the chart is small, with the agent's work or the room's Decisions under it and their chat beside it
+  const side = Boolean((open || room) && wide)
   const items = todo?.id === pick ? todo : null
   const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
   /** One agent on the chart: their mark, name and, when there is room, their role. */
@@ -929,76 +951,94 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
       {wide && <TodoColumn current={frame.chat} onOpen={openLine} onPutAway={() => pick && loadTodo(pick, false, true)} />}
       <section
         aria-label="AI team"
-        className={cx('shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
+        className={cx('@container shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
             the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
             leads them (AnhTuan, 2026-10-29); the designers beside him, Ava on his left and Noah on his right, on a line
-            through his face, as his Figma sketch has them (AnhTuan's Loom, 2026-10-30). */}
-        <div className={cx('mx-auto flex w-full shrink-0 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
-          {seat(byId.olivia)}
-          <Link className={side ? 'h-4' : 'h-6'} />
-          {/* the faces sit lower by half the difference to his, so all three centres are on the line */}
-          <div className={cx('relative grid shrink-0 grid-cols-3 items-start justify-items-center', side ? 'w-44' : 'w-72 sm:w-80')}>
-            <span
-              aria-hidden="true"
-              className={cx('absolute right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
+            through his face, as his Figma sketch has them (AnhTuan's Loom, 2026-10-30). The meeting rooms are a column
+            left of it, as his Figma sketch has them; a phone has them across the top. */}
+        {/* the big chart needs its width: with too little beside it the tiles run across above it instead */}
+        <div className={cx('flex shrink-0', !wide ? 'flex-col' : side ? 'items-start gap-4' : 'flex-col @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:gap-4')}>
+          {rooms && (
+            <RoomTiles
+              rooms={rooms}
+              current={room?.id ?? ''}
+              wide={wide}
+              small={side}
+              onOpen={(r) => openRoom(r)}
+              // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
+              onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
             />
-            <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.ava)}</div>
-            <button
-              type="button"
-              onClick={() => setPick(null)}
-              aria-label="You: the whole team"
-              // relative so his face paints over the line, as the agents' faces do
-              className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
-            >
-              <Face
-                src={me?.avatar ?? null}
-                name={me?.name ?? 'AnhTuan'}
-                className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick ? 'ring-transparent' : 'ring-brand')}
-              />
-              <span className="text-sm font-semibold text-primary">You</span>
-            </button>
-            <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.noah)}</div>
-          </div>
-          <Link className={side ? 'h-4' : 'h-6'} />
-          {seat(byId.sophia)}
-          <Link className={side ? 'h-4' : 'h-6'} />
-          <div className="relative grid w-full grid-cols-3">
-            {/* the bar from the first one's centre to the last one's */}
-            <span aria-hidden="true" className="absolute top-0 right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20" />
-            {(['emma', 'leo', 'lucas'] as const).map((id) => (
-              <div key={id} className="flex flex-col items-center">
-                <Link className={id === 'lucas' ? (side ? 'h-7' : 'h-12') : side ? 'h-4' : 'h-6'} />
-                {seat(byId[id])}
-                {id === 'leo' && (
-                  <>
-                    <Link className={side ? 'h-3' : 'h-5'} />
-                    {/* wider than Leo's column when the roles show: it sits below Emma and Lucas, so it may spread */}
-                    <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-28' : 'w-80')}>
-                      <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
-                      {(['luke', 'mike'] as const).map((dev) => (
-                        <div key={dev} className="flex min-w-0 flex-col items-center">
-                          <Link className={side ? 'h-3' : 'h-5'} />
-                          {seat(byId[dev])}
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-          {!side && (
-            <ul aria-label="What the dots mean" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
-              {DOTS.map((d) => (
-                <li key={d.key} className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className={cx('size-2 rounded-full', d.color)} />
-                  {d.label}
-                </li>
-              ))}
-            </ul>
           )}
+          <div className={cx('mx-auto flex w-full min-w-0 flex-1 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
+            {seat(byId.olivia)}
+            <Link className={side ? 'h-4' : 'h-6'} />
+            {/* the faces sit lower by half the difference to his, so all three centres are on the line */}
+            <div className={cx('relative grid shrink-0 grid-cols-3 items-start justify-items-center', side ? 'w-44' : 'w-72 sm:w-80')}>
+              <span
+                aria-hidden="true"
+                className={cx('absolute right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
+              />
+              <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.ava)}</div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPick(null)
+                  setRoomId(null)
+                }}
+                aria-label="You: the whole team"
+                // relative so his face paints over the line, as the agents' faces do
+                className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+              >
+                <Face
+                  src={me?.avatar ?? null}
+                  name={me?.name ?? 'AnhTuan'}
+                  className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick || room ? 'ring-transparent' : 'ring-brand')}
+                />
+                <span className="text-sm font-semibold text-primary">You</span>
+              </button>
+              <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.noah)}</div>
+            </div>
+            <Link className={side ? 'h-4' : 'h-6'} />
+            {seat(byId.sophia)}
+            <Link className={side ? 'h-4' : 'h-6'} />
+            <div className="relative grid w-full grid-cols-3">
+              {/* the bar from the first one's centre to the last one's */}
+              <span aria-hidden="true" className="absolute top-0 right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20" />
+              {(['emma', 'leo', 'lucas'] as const).map((id) => (
+                <div key={id} className="flex flex-col items-center">
+                  <Link className={id === 'lucas' ? (side ? 'h-7' : 'h-12') : side ? 'h-4' : 'h-6'} />
+                  {seat(byId[id])}
+                  {id === 'leo' && (
+                    <>
+                      <Link className={side ? 'h-3' : 'h-5'} />
+                      {/* wider than Leo's column when the roles show: it sits below Emma and Lucas, so it may spread */}
+                      <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-28' : 'w-80')}>
+                        <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
+                        {(['luke', 'mike'] as const).map((dev) => (
+                          <div key={dev} className="flex min-w-0 flex-col items-center">
+                            <Link className={side ? 'h-3' : 'h-5'} />
+                            {seat(byId[dev])}
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+            {!side && (
+              <ul aria-label="What the dots mean" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
+                {DOTS.map((d) => (
+                  <li key={d.key} className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className={cx('size-2 rounded-full', d.color)} />
+                    {d.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
         {/* Pause team (lib/pause.mjs): an hour with no turns of their own and no voices, counting down; Resume ends it. */}
         <div className={cx('mx-auto mb-4 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1', !side && 'max-w-140')}>
@@ -1019,7 +1059,10 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
           {side && (
             <button
               type="button"
-              onClick={() => setPick(null)}
+              onClick={() => {
+                setPick(null)
+                setRoomId(null)
+              }}
               className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
             >
               Review{reviewList.review ? ` · ${reviewList.review.items.length}` : ''}
@@ -1056,7 +1099,8 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
           </div>
         )}
         {!side && <ReviewList {...reviewList} className="mx-auto w-full max-w-140" />}
-        {side && (
+        {side && room && <Decisions room={room} />}
+        {side && open && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
             {!!items?.list?.handed?.length && (
               <div>
@@ -1148,13 +1192,28 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
         )}
       </section>
       <aside
-        aria-label={side ? `${open.name}'s chat` : 'The team'}
+        aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : 'The team'}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
           side ? 'min-h-0 flex-1 lg:w-1/2' : 'lg:w-110',
         )}
       >
-        {side ? (
+        {room && side ? (
+          <>
+            <RoomHeader
+              key={room.id}
+              room={room}
+              busy={busy}
+              onChange={changeRooms}
+              onGoRound={() => openRoom(room, GO_ROUND)}
+              onDeleted={() => {
+                setRoomId(null)
+                setFrame({ src: '', n: frame.n + 1, chat: '' })
+              }}
+            />
+            <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`The ${room.name} room`} className="min-h-0 w-full flex-1 bg-primary" />
+          </>
+        ) : side && open ? (
           <>
             <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -1189,7 +1248,15 @@ export function AgentOrbit({ group, chats, loaded }: { group: Group; chats: Chat
             <Job key={open.id} agent={open} className="border-b border-secondary px-4 py-2 md:px-6" />
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
             {/* its own key: sharing Job's left each agent's Job behind on a switch, a column of them (AnhTuan's Loom, 2026-10-29) */}
-            <AgentQueue key={`queue-${open.id}`} agent={open.id} name={open.name} chat={frame.chat} count={status?.[open.id]?.queued ?? 0} why={status?.[open.id]?.why ?? ''} />
+            <AgentQueue
+              key={`queue-${open.id}`}
+              agent={open.id}
+              name={open.name}
+              chat={frame.chat}
+              count={status?.[open.id]?.queued ?? 0}
+              why={status?.[open.id]?.why ?? ''}
+              onSend={(q) => frameRef.current?.contentWindow?.postMessage({ type: 'hgm-queue-send', ...q } satisfies ToTab, window.location.origin)}
+            />
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">

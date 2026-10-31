@@ -1,20 +1,34 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { File04, Paperclip, XClose } from '@untitledui/icons'
+import { File04, Paperclip, Send01, XClose } from '@untitledui/icons'
 import { Tray, useUploads } from '@/components/attachments'
 import { cx } from '@/lib/cx'
-
-type QueueItem = { id: string; text: string; files: { id: string; name: string }[]; chat: string; at: string }
-const ITEM_DRAG = 'application/x-hgm-queue' // its own type, so the chat and the to-do lines take no queue item
+import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/frame'
 
 /**
  * His queue under an agent's chat on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"): a message,
  * Loom link or file dropped in while they are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server
  * sends the top one as a turn in this chat once they are free (lib/queue.mjs). `count` is the agent's queue length from
  * the 15 s status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
+ * An item dragged onto the chat's message box, or its arrow (`onSend`), sends it now as his message there (AnhTuan's Loom,
+ * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue).
  */
-export function AgentQueue({ agent, name, chat, count, why }: { agent: string; name: string; chat: string; count: number; why: string }) {
+export function AgentQueue({
+  agent,
+  name,
+  chat,
+  count,
+  why,
+  onSend,
+}: {
+  agent: string
+  name: string
+  chat: string
+  count: number
+  why: string
+  onSend: (q: QueuedRef) => void
+}) {
   const [items, setItems] = useState<QueueItem[]>([])
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -34,6 +48,14 @@ export function AgentQueue({ agent, name, chat, count, why }: { agent: string; n
       live = false
     }
   }, [agent, count])
+
+  useEffect(() => {
+    const listen = (e: MessageEvent<ToRow>) => {
+      if (e.origin === window.location.origin && e.data?.type === 'hgm-queue' && e.data.agent === agent) setItems(e.data.items)
+    }
+    window.addEventListener('message', listen)
+    return () => window.removeEventListener('message', listen)
+  }, [agent])
 
   /** One change to the queue on the server; it answers the queue as it now stands. */
   const save = (method: string, body: object) =>
@@ -89,7 +111,9 @@ export function AgentQueue({ agent, name, chat, count, why }: { agent: string; n
       <h2 className="text-sm font-semibold text-primary">
         Queue <span className="font-normal text-tertiary">· {items.length}</span>
       </h2>
-      <p className="text-xs text-tertiary">{name} takes the next one when free, one at a time, here in this chat.</p>
+      <p className="text-xs text-tertiary">
+        {name} takes the next one when free, one at a time, here in this chat. Drag one onto the message box, or tap its arrow, to send it now.
+      </p>
       {items.length > 0 && (
         <ol className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
           {items.map((x, i) => (
@@ -100,11 +124,11 @@ export function AgentQueue({ agent, name, chat, count, why }: { agent: string; n
               draggable
               onDragStart={(e) => {
                 dragging.current = x.id
-                e.dataTransfer.setData(ITEM_DRAG, x.id)
+                e.dataTransfer.setData(QUEUE_DRAG, JSON.stringify({ agent, id: x.id } satisfies QueuedRef))
                 e.dataTransfer.effectAllowed = 'move'
               }}
               onDragOver={(e) => {
-                if (!dragging.current || !e.dataTransfer.types.includes(ITEM_DRAG)) return
+                if (!dragging.current || !e.dataTransfer.types.includes(QUEUE_DRAG)) return
                 e.preventDefault()
                 if (over !== x.id) setOver(x.id)
               }}
@@ -128,9 +152,9 @@ export function AgentQueue({ agent, name, chat, count, why }: { agent: string; n
                 requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-queue="${x.id}"]`)?.focus())
               }}
               aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-              title="Drag it, or Alt+arrow, to change the order"
+              title="Drag it, or Alt+arrow, to change the order; drag it onto the message box to send it now"
               className={cx(
-                'group relative flex cursor-grab items-start gap-2 rounded-lg py-1.5 pr-9 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                'group relative flex cursor-grab items-start gap-2 rounded-lg py-1.5 pr-16 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
                 over === x.id && 'ring-2 ring-brand ring-inset',
               )}
             >
@@ -149,15 +173,26 @@ export function AgentQueue({ agent, name, chat, count, why }: { agent: string; n
                 )}
                 {i === 0 && why && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
               </span>
-              <button
-                type="button"
-                onClick={() => save('DELETE', { id: x.id })}
-                aria-label={`Remove ${i + 1} from the queue`}
-                title="Remove from the queue"
-                className="absolute top-1 right-1 flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring transition-opacity group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
-              >
-                <XClose aria-hidden="true" className="size-4" />
-              </button>
+              <span className="absolute top-1 right-1 flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => onSend({ agent, id: x.id })}
+                  aria-label={`Send ${i + 1} now`}
+                  title="Send now, as your message in this chat"
+                  className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-brand-secondary focus-visible:outline-2"
+                >
+                  <Send01 aria-hidden="true" className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => save('DELETE', { id: x.id })}
+                  aria-label={`Remove ${i + 1} from the queue`}
+                  title="Remove from the queue"
+                  className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
+                >
+                  <XClose aria-hidden="true" className="size-4" />
+                </button>
+              </span>
             </li>
           ))}
         </ol>

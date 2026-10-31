@@ -47,14 +47,18 @@ Read everything. Write only drafts:
   a row's Push live runs that same check (`screen/lib/review.mjs`, 2026-10-30). That check is for client websites: hgm-doc
   (hgmportal.com) skips it, as the portal has no booking or money flow
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
-  rules text only names those words. The hub's own PR is pulled into the live
+  rules text only names those words. Aranya-Stays skips it too (AnhTuan,
+  2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
+  comes out of `NO_MONEY_FLOW` again. The hub's own PR is pulled into the live
   checkout when that is on main. Agents and /fix jobs still never merge
   themselves; they only put up the card.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change
   that would touch it stops and goes to AnhTuan, who takes it to Leshan
-  (2026-10-28).
+  (2026-10-28). Aranya-Stays has no live booking or payment yet: its booking
+  and checkout pages are mockups the team builds and ships (AnhTuan,
+  2026-10-30), until Aranya takes real bookings or gets a Stripe key.
 - Supabase, Netlify, Drive: read only from this hub.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
@@ -105,6 +109,12 @@ Read everything. Write only drafts:
 - `registry/ai-sites.md`: each AI client site's PMS, payments, booking and
   money rules with file:line, webhooks, crons, admin auth, tables, template
   lineage and drift. Hand-written 2026-10-30; line numbers drift.
+- `registry/ai-sites-frontend.md`: each AI client site's front end (components,
+  desktop and mobile header, homepage section order, mobile differences). Lucas
+  writes it and Noah reviews it (2026-10-30); not written yet.
+- `docs/design-playbook.md`: AnhTuan's design lessons (homepage structure,
+  luxury feel, UI psychology). Ava and Noah read it before any design job; Noah
+  adds each session's lessons as one fix card (2026-10-30).
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
@@ -147,23 +157,29 @@ stay denied; `/fix` jobs may write there), images it
 downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
 videos and documents AnhTuan drops, pastes or links in the screen
 (`~/.hgm-screen/uploads`; a video is watched first with the /watch skill's script, an
-Office file gets a text twin), all listed in
+Office file gets a text twin), and AnhTuan's shared asset library `~/Documents/For_You_Claude`
+(read only, `ASSETS_DIR`, 2026-10-30), all listed in
 `screen/lib/brain.mjs`, `ADD_DIRS`. It makes an image with Higgsfield (`generate_image`,
 `generate_image_batch`, `jobs_wait` in `ALLOWED_TOOLS`) only when AnhTuan asks for one,
 since each costs about 1.5 credits (2026-10-30). A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
-list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, git, gh pr create, npm; never
-merge or push to main), streamed into the chat (`screen/app/api/fix-run`). A visual change is checked
+list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, reads of `~/Documents/For_You_Claude`
+(copies go into the project's own asset folder), git, gh pr create, and gh pr
+view, diff and comment on its own PR, npm, npx and node for builds, type checks and tests, head and
+tail for their output; `FIX_DENIED`: never merge, push to main, read .env files, write in
+For_You_Claude, change Netlify env or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
+still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
 `~/.hgm-screen`. Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
-Playwright browser (`PLAYWRIGHT_MCP_ISOLATED`, `claudeEnv` in `screen/lib/brain.mjs`, 2026-10-30), so
+Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
+2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
 agents at work side by side never lock one profile. They start signed in where AnhTuan signed in with
 `npm run browser-login` in screen/: a Chrome window opens on hgmportal.com, he signs in there and in any
 other site in new tabs, then closes the window, and the session is saved to
 `~/.hgm-screen/browser-state.json` (0600, never in git), which each new claude loads
-(`PLAYWRIGHT_MCP_STORAGE_STATE`). He runs it again when a site signs them out. A click on a site they are
+(`--storage-state`; no file, no login). He runs it again when a site signs them out. A click on a site they are
 signed in to acts as him. The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
 talk over it.
@@ -173,7 +189,8 @@ A group whose name has the word "AI" shows AnhTuan's AI team instead of its chat
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team; Leo leads Luke
 (hgm-doc, the portal with its SOPs) and Mike (hiddengem.media and
-VSL-LANDINGPAGE), 2026-10-29, and takes hub work only when handed it; each repo
+VSL-LANDINGPAGE), 2026-10-29, hands them most of the work and keeps triage and
+review (2026-10-30), and takes hub work only when handed it; each repo
 is one developer's (`DEV_REPOS`, `devFor`), and hgm-assistant is Olivia's
 (2026-10-30), so a hub fix card runs and reports as her and lands on her Handed
 to list; Emma (communications: client Chat spaces
@@ -182,13 +199,15 @@ DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
 (`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (builds this
 hub herself, turning her own and his ideas into hub fix cards, and works its
 Asana tasks; watches everyone's work all day, reports and the PRs they name, and
-proposes how the team could work better; keeps her portal ideas; she gets the others' reports since her last
+fixes what slows the team down unasked, a hub fix as a fix card (2026-10-30); keeps her portal ideas; she gets the others' reports since her last
 reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
 review at 16:00, below) and two
 designers, 2026-10-30, report to Sophia: Ava (brand: brand kits, moodboards,
 research, logos, colours, fonts, brand guidelines for client sites) and Noah
 (web design: design systems, tokens, components and pages for client sites and
-the portal; the developers build first, Noah designs when his review asks).
+the portal; the developers build first, Noah designs when his review asks). Both
+read `docs/design-playbook.md` before any design job, Noah writes his lessons
+into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
 Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all. Sophia, Lucas for Leo, and Leo for Luke
@@ -209,7 +228,10 @@ Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
 the loop timer asks Chat every 5 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
-list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
+list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it; most important
+first, one item per ask timed at its first message, website work owned by the
+developer who builds it, small or team-only items by `team`, and every item not
+the team's on his My to-do, 2026-10-30) plus the
 TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
 `~/.hgm-screen/ideas.json`, New ideas writes them again); Ava and Noah have no
@@ -227,8 +249,13 @@ has not opened, blue at work. On a wide screen My to-do sits in a column at its 
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
 it stays while he opens agents, and a line opens its agent's chat.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
-Sophia Sarah, Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia
-Lily, Ava Matilda, Noah Brian; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
+Lucas Chris, Leo Liam, Luke Will, Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda,
+Noah Brian; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
+Sophia speaks in "Alex", AnhTuan's own voice profile in the Voicebox app on this Mac
+(Qwen3-TTS 1.7B, English, 2026-10-30; `voiceboxFor`): `/api/tts` asks the app's local
+server (`127.0.0.1:17493`, `POST /generate/stream`, profile found by name) and falls back
+to ElevenLabs Sarah when Voicebox is closed, lacks the model or errors (`voiceboxSpeech`
+in `screen/lib/tts.ts`), so she is never silent.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.
@@ -312,6 +339,36 @@ is unspoken like any turn nobody typed. The agent's dot shows how many wait. A l
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
 paused, the agent busy in which chat, a card of theirs waiting for his Run, Send or Push
 live, or the loop not run since the server started; the server log gets each reason once.
+He sends an item now by dragging it onto the chat's message box or tapping its arrow
+(`sendQueued` in `screen/app/page.tsx`, 2026-10-30): it goes as his message in that chat
+with its files, next if the agent is mid-answer, and leaves the queue; one that does not go
+moves to the top instead.
+
+A message he sends in any chat or meeting room while a reply is coming joins that reply when
+it can. One that cannot (it brings a video or Loom link, a video is still being watched, a
+job that does not listen), and every message after it, waits on the server instead of being
+refused (`later` in `screen/lib/brain.mjs`, AnhTuan's Loom from Noah's Design room,
+2026-10-30): the box clears, his line says "goes when this reply ends", and once the reply
+ends it goes as a turn of its own, video watched, even if he has left the page. A waiting
+message lives in the server's memory, so a screen restart before that reply ends drops it.
+
+Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
+`screen/components/meeting-rooms.tsx`, AnhTuan's Loom and Figma sketch, 2026-10-30), kept in
+`~/.hgm-screen/rooms.json`: a tile each with its name and faces, + New room (name, chair,
+members; his newest goes first and opens) and a delete with an are-you-sure, after which its
+chat stays in the chair's History. A room is a chat of the chair's: the chair answers each of
+his messages, told the room with each one, and brings members in by name with the handoff
+(any member, not only those they manage); "@Name" has that member answer him straight, and Go
+round has everyone, chair first, give one line, then stops. Every reply there opens with its
+speaker's name, so each shows their face and speaks in their voice. The room's header has its
+faces with × and Add; its Decisions, under the chart, are what the chair's ```decisions block
+says was agreed and each card made there. Share screen there (AnhTuan's Loom, 2026-10-30) asks
+Chrome for a screen, window or tab; while the Sharing badge shows, each message he sends in the
+room, typed or spoken, carries one PNG of it taken as he sends, uploaded like a file he attached,
+and a member the chair brings in gets it too. Nothing is sent between messages; Stop, Chrome's
+own Stop sharing or the room closing ends it. A room reports nothing to Sophia, sends nothing
+outside the screen, and code changes in it stay fix cards he taps. A phone opens a room as its
+chat page, without the header or Decisions.
 
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no

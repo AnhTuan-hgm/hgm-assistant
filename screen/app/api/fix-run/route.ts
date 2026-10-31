@@ -27,12 +27,14 @@ export async function POST(req: Request) {
   const proposal = findProposal(brain.chat, body.proposal ?? null)
   if (!proposal || proposal.kind !== 'fix') return NextResponse.json({ error: 'That fix was not found.' }, { status: 404 })
   if (proposal.ran) return NextResponse.json({ error: 'This fix already ran.', ran: proposal.ran }, { status: 409 })
+  // Tapped while the chat still replies, it waits and starts when that reply ends (lib/brain.mjs runFix).
+  let waiting = false
   try {
-    brain.runFix(proposal)
+    waiting = brain.runFix(proposal)
   } catch (e) {
     const busy = (e as Error).message === 'busy'
-    return NextResponse.json({ error: busy ? 'Still busy with the last turn. Try again when it ends.' : (e as Error).message }, { status: busy ? 409 : 500 })
+    return NextResponse.json({ error: busy ? 'Another code change already waits for this reply. Try again once it starts.' : (e as Error).message }, { status: busy ? 409 : 500 })
   }
   saveChat(brain.chat) // the ran mark, so a reload does not offer Run again
-  return NextResponse.json({ ran: proposal.ran })
+  return NextResponse.json({ ran: proposal.ran, waiting })
 }

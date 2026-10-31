@@ -6,7 +6,8 @@ import path from 'node:path'
  * Lines he took off a to-do himself (AnhTuan's Loom, 2026-10-28: "control of the to-do list ... the check button ... the
  * delete icon to remove a task from Emma, for anyone"): one small file of keys, with when and what the line said, so a
  * line he put away stays away on every list (his to-do, each agent's on the AI page, the team's own work), and Emma is
- * told what he already handled. Keys are the lists' own: `asana:<gid>`, `emma:<space>:<what>` (lib/agents.mjs emmaKey),
+ * told what he already handled. Keys are the lists' own: `asana:<gid>`, `emma:<space>:<when>` (lib/agents.mjs emmaKey;
+ * `<what>` when she gave no time, and in keys put away before 2026-10-31),
  * `<chat>-n<i>` and `<chat>-card` (lib/todo.mjs), `team:<space>`, `idea:<title>`, `report:<id>`.
  */
 const file = () => process.env.DISMISSED_FILE ?? path.join(os.homedir(), '.hgm-screen', 'dismissed.json')

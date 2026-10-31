@@ -42,24 +42,34 @@ export const PUSH_MARK = '```push-live'
 // What an AI team agent needs from him, one line each (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something
 // from me, I should have my own to-do list"). It may come before a card block, so it is taken out first (takeNeeds).
 export const NEEDS_MARK = '```needs'
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, NEEDS_MARK]
+// What a meeting room's chair says was agreed, one line each, for the room's Decisions (lib/rooms.mjs). Taken out with
+// the needs block, the same way.
+export const DECISIONS_MARK = '```decisions'
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, NEEDS_MARK, DECISIONS_MARK]
 
-/** The reply without its needs block, and the block's lines: what the agent waits on him for. */
-export function takeNeeds(raw) {
-  const at = raw.indexOf(NEEDS_MARK)
-  if (at < 0) return { rest: raw, needs: [] }
-  const after = raw.slice(at + NEEDS_MARK.length)
+/** The reply without the block that opens with `mark`, and the block's lines. */
+function takeBlock(raw, mark) {
+  const at = raw.indexOf(mark)
+  if (at < 0) return { rest: raw, lines: [] }
+  const after = raw.slice(at + mark.length)
   const close = after.indexOf('```')
   const body = close >= 0 ? after.slice(0, close) : after
-  const needs = body
+  const lines = body
     .split('\n')
     .slice(1) // the rest of the marker line
-    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()) // a list marker, not a number that starts the need
+    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()) // a list marker, not a number that starts the line
     .filter(Boolean)
     .slice(0, 8)
     .map((l) => l.slice(0, 300))
   const rest = (raw.slice(0, at).trimEnd() + (close >= 0 ? '\n' + after.slice(close + 3).trimStart() : '')).trimEnd()
-  return { rest, needs }
+  return { rest, lines }
+}
+
+/** The reply without its needs and decisions blocks, and their lines: what the agent waits on him for, what was agreed. */
+export function takeNeeds(raw) {
+  const n = takeBlock(raw, NEEDS_MARK)
+  const d = takeBlock(n.rest, DECISIONS_MARK)
+  return { rest: d.rest, needs: n.lines, decisions: d.lines }
 }
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
 // A fix ask can be long: a detailed ask makes a better fix (AnhTuan, 2026-10-16, after a 1000 cap silently dropped a

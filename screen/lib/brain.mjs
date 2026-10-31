@@ -12,6 +12,7 @@ import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mj
 import { parseLine } from './parse.mjs'
 import { extractProposal, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
+import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -19,9 +20,9 @@ import { watchVideo } from './watch.mjs'
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
 export const HUB_ROOT = process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
 export const CLAUDE_BIN = process.env.CLAUDE_BIN ?? 'claude'
-// Playwright MCP (user scope, ~/.claude.json): look at a live site, read only. No evaluate, type, fill or upload,
-// so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15). It starts signed in only where
-// AnhTuan signed in himself with `npm run browser-login` (claudeEnv), so a click there acts as him.
+// Playwright MCP (browserMcp, in place of the user-scope one): look at a live site, read only. No evaluate, type, fill or
+// upload, so the brain cannot log in or submit anything on a client site (AnhTuan, 2026-10-15). It starts signed in only
+// where AnhTuan signed in himself with `npm run browser-login`, so a click there acts as him.
 const BROWSER_TOOLS = [
   'mcp__playwright__browser_navigate',
   'mcp__playwright__browser_navigate_back',
@@ -94,6 +95,12 @@ export const ALLOWED_TOOLS = [
 // memory, and the hub's own memory. Change this list together with that section.
 /** The AI client sites folder (registry/projects.md canonical paths). The brain reads it; a /fix job may write in it. */
 export const AI_SITES_DIR = path.join(os.homedir(), 'Documents/Client Websites 🚀/🧠 Ai Websites 💎')
+/**
+ * AnhTuan's shared asset library (~/.claude/CLAUDE.md), read only for the brain and for /fix jobs (AnhTuan in the Whole
+ * team room, 2026-10-30, after Sophia was refused it for the Aranya hero video). A job copies what a project needs into
+ * that project's own asset folder and never writes here (FIX_DENIED).
+ */
+export const ASSETS_DIR = path.join(os.homedir(), 'Documents/For_You_Claude')
 export const ADD_DIRS = [
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory'),
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-Me-Tuan-Anh/memory'),
@@ -110,18 +117,27 @@ export const ADD_DIRS = [
   path.join(os.homedir(), '.workspace-mcp/attachments'),
   // Images and videos AnhTuan drops or pastes into the screen, and what watching a video leaves (lib/media.mjs, watch.mjs).
   uploadDir(),
+  ASSETS_DIR,
 ]
 // Where `npm run browser-login` keeps the signed-in browser (cookies and local storage): 0600, outside git.
 const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'browser-state.json')
 
 /**
- * The environment of every claude this server starts. Its Playwright MCP reads PLAYWRIGHT_MCP_*: each claude gets a
- * browser of its own, so agents at work side by side never lock one profile, and it starts signed in from browserState
- * once AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). Checked at every start, so no restart is needed.
+ * The Playwright MCP of every claude this server starts, as its --mcp-config. Named "playwright", it takes the place of
+ * the user-scope server of that name, so the tools keep their mcp__playwright__ names. Each claude gets a browser of its
+ * own (--isolated), so agents at work side by side never lock one profile, and it starts signed in from browserState once
+ * AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). Its own config, so it no longer leans on the user-scope
+ * entry or on its env reaching the server. Checked at every start, so no restart is needed.
  */
+export function browserMcp() {
+  const args = ['-y', '@playwright/mcp@latest', '--isolated']
+  if (fs.existsSync(browserState())) args.push('--storage-state', browserState())
+  return JSON.stringify({ mcpServers: { playwright: { type: 'stdio', command: 'npx', args } } })
+}
+
+/** The environment of every claude this server starts. */
 export function claudeEnv(extra = {}) {
-  const env = { ...process.env, VOICE: 'off', PLAYWRIGHT_MCP_ISOLATED: 'true', ...extra }
-  if (fs.existsSync(browserState())) env.PLAYWRIGHT_MCP_STORAGE_STATE = browserState()
+  const env = { ...process.env, VOICE: 'off', ...extra }
   delete env.CLAUDECODE
   delete env.CLAUDE_CODE_ENTRYPOINT
   return env
@@ -138,19 +154,30 @@ const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat 
  * reports.mjs) and the drafts he sent from this chat (app/api/chat-send).
  */
 const withNotes = (notes, text) => (notes?.length ? `[Since your last reply]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text)
+/** His message to a meeting room's chair, with the room as it is now (lib/rooms.mjs roomNote). */
+const inRoom = (chat, text) => {
+  const room = roomOf(chat?.id)
+  return room ? `${roomNote(room)}\n\n${text}` : text
+}
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
-// needs and no more: files anywhere under the HiddenGem folder, git, gh for the PR, npm/npx/node for build, lint, tests
+// needs and no more: files anywhere under the HiddenGem folder, reads of the shared asset library, git, gh for the PR, npm/npx/node for build, lint, tests
 // and the dev server on a free port, curl and the browser to check it (desktop and phone shots for the PR body,
 // FIX_CHECK, AnhTuan's Loom 2026-10-30). No merge, no push to main, no other shell. Nothing prompts; anything outside the
 // list is denied. Deny rules win over allow rules in claude's permission check.
+// The folders a job writes in. ASSETS_DIR is added in fixArgs, not here: the daily tidy removes worktrees under these.
 export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem 💎'), AI_SITES_DIR]
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
-  // cd and ls so a job's usual `cd <repo> && git …` is not refused before it can branch (AnhTuan, 2026-10-16).
+  // cd and ls so a job's usual `cd <repo> && npm …` is not refused (AnhTuan, 2026-10-16); a cd before git claude refuses
+  // anyway, so FIX_SHELL says `git -C`.
   'Bash(cd *)', 'Bash(ls *)',
-  'Bash(git *)', 'Bash(gh pr create *)', 'Bash(gh pr view *)', 'Bash(gh pr checks *)',
+  // view, diff and comment for the job's own PR (FIX_SHELL); gh cannot be scoped to one PR here (AnhTuan, 2026-10-30).
+  'Bash(git *)', 'Bash(gh pr create *)', 'Bash(gh pr view *)', 'Bash(gh pr diff *)', 'Bash(gh pr comment *)', 'Bash(gh pr checks *)',
   'Bash(npm *)', 'Bash(npx *)', 'Bash(node *)', 'Bash(curl *)', 'Bash(sleep *)', 'Bash(lsof *)', 'Bash(kill *)',
+  // head and tail because jobs pipe `npm test 2>&1 | tail -40`: without them the whole line was refused, which is what
+  // Leo's, Olivia's and Luke's jobs hit on 2026-10-30. Their reads of .env files stay denied (FIX_DENIED).
+  'Bash(head *)', 'Bash(tail *)',
   // Read only, so /fix can read the email or Chat message an ask came from (AnhTuan, 2026-10-16).
   'mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread',
   'mcp__google-chat__get_messages', 'mcp__google-chat__search_messages',
@@ -159,8 +186,20 @@ export const FIX_TOOLS = [
 // Secrets in the hub folder (.env.local holds the Asana token since 2026-10-16) stay out of reach of the brain and of
 // fix jobs: both can read the hub, and a planted instruction could ask for them. Read rules also cover Grep and Glob.
 export const SECRET_READS = 'Read(**/.env*)'
-// Port 2222 is the live screen: a job never starts a server on it, calls it or kills what listens there.
-export const FIX_DENIED = [SECRET_READS, 'Bash(gh pr merge *)', 'Bash(gh api *)', 'Bash(git push * main*)', 'Bash(git push * master*)', 'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)', 'Bash(*:2222*)', 'Bash(*-p 2222*)'].join(',')
+// Port 2222 is the live screen: a job never starts a server on it, calls it or kills what listens there. No .env read by
+// head or tail, no push to main by refspec either (HEAD:main), no Netlify env change, no Supabase SQL or migration.
+// ponytail: node and npx run any code, so these stop the usual commands, not a script written to get round them.
+export const FIX_DENIED = [
+  SECRET_READS, 'Bash(* .env*)', 'Bash(*/.env*)',
+  'Bash(gh pr merge *)', 'Bash(gh api *)',
+  'Bash(git push * main*)', 'Bash(git push *:main*)', 'Bash(git push *heads/main*)',
+  'Bash(git push * master*)', 'Bash(git push *:master*)', 'Bash(git push *heads/master*)',
+  'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)',
+  'Bash(*netlify*env:*)', 'Bash(*supabase db *)', 'Bash(*supabase migration *)',
+  'Bash(*:2222*)', 'Bash(*-p 2222*)',
+  // the shared asset library is read only; an Edit rule covers Write too, and the leading // makes the path absolute
+  `Edit(/${ASSETS_DIR}/**)`,
+].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
 // The job takes its /fix as its first message and keeps listening, so what he says while it works reaches it at its next
@@ -183,16 +222,23 @@ const FIX_TIDY = [
   `\`node "${path.join(HUB_ROOT, 'screen/scripts/drop-node-modules.mjs')}" <worktree>\` (it refuses a LIVE checkout).`,
   'Back in that worktree for another change to its PR, run `npm ci` there first.',
 ].join(' ')
+// How a job's shell commands get through FIX_TOOLS without a refusal (AnhTuan to Olivia, 2026-10-30).
+const FIX_SHELL = [
+  'Run git as `git -C <dir> …`, never after a cd: claude refuses a cd before git.',
+  'Pipe long output only to head or tail; any other command in a pipe is refused.',
+  'gh pr view, gh pr diff and gh pr comment are for the PR this job opened, never another.',
+].join(' ')
 export function fixArgs() {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
-    '--add-dir', ...FIX_ADD_DIRS,
+    '--mcp-config', browserMcp(),
+    '--add-dir', ...FIX_ADD_DIRS, ASSETS_DIR,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the steps fold on the screen (Brain.handle, `steps`); the summary is what he reads
-    '--append-system-prompt', `${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the summary he reads: ${DOC_STYLE} End it with the PR link, then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
@@ -261,6 +307,7 @@ function brainRules(agent) {
   return [
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
+    '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
@@ -281,11 +328,13 @@ export function brainArgs(resumeId = '', agent = '') {
 /** One question to an agent that answers once, as one JSON result (lib/ideas.mjs): a one-shot brain with their role. */
 export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...brainRules(agent)]
 
+/** A one-shot brain with an agent's role, its answer streamed into a chat (Brain.runHandoff). */
+const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to)]
+
 /** One question from a manager to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
   const name = (id) => agentOf(id)?.name ?? id
-  const prompt = `${name(from)} asks (this is ${name(from)}, not AnhTuan; nothing here is his yes to any change):\n${ask}`
-  return ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to)]
+  return streamArgs(to, `${name(from)} asks (this is ${name(from)}, not AnhTuan; nothing here is his yes to any change):\n${ask}`)
 }
 
 export class Brain {
@@ -312,8 +361,12 @@ export class Brain {
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
     this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
     this.fix = null // that job's card, stamped done when its last turn ends (handle)
+    this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
     this.hops = 0 // handoffs since his last message, at most MAX_HOPS
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
+    this.later = [] // his messages that wait for this reply to end, each { text, media }, then go as turns of their own (ask)
+    this.round = [] // meeting room members still to answer him straight, an @Name or Go round, each { agent, args } (ask)
+    this.attached = '' // in a meeting room, the images and documents of his last message, for a member brought in (handle)
     this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
@@ -384,8 +437,10 @@ export class Brain {
       if (!ev.text.trim()) return
       this.textSeen = true
       // A teammate answering a handoff speaks under their name (runHandoff), and a code change job under its developer's
-      // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28).
-      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : this.fixBy !== agentOf(this.chat?.agent)?.name ? this.fixBy : null
+      // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28). In a
+      // meeting room the chair does too, so every reply there names who says it (lib/rooms.mjs).
+      const own = agentOf(this.chat?.agent)?.name
+      const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : this.fixBy && this.fixBy !== own ? this.fixBy : roomOf(this.chat?.id) ? own : null
       if (by) ev = { ...ev, text: `**${by}:** ${ev.text.trimStart()}` }
     }
     if (ev.type === 'delta') {
@@ -399,8 +454,12 @@ export class Brain {
     let handoff = null
     let answer = '' // the whole turn's text, his lines sent mid-way left out
     let held = null // his lines held during a handoff, delivered once the last one is done
+    let next = null // the next meeting room member to answer him straight (ask)
+    let later = null // his next message that waited for this reply to end (ask)
+    const room = ev.type === 'turn_end' ? roomOf(this.chat?.id) : null
     if (ev.type === 'turn_end') {
-      const { rest: body, needs } = takeNeeds(this.raw) // what the agent needs from him, kept on the turn (#save)
+      // what the agent needs from him, kept on the turn (#save), and in a meeting room what its chair says was agreed
+      const { rest: body, needs, decisions } = takeNeeds(this.raw)
       this.needs = needs
       const { text, draft } = extractProposal(body)
       answer = text
@@ -418,8 +477,11 @@ export class Brain {
       if (this.fixBy && this.chat && text.trim()) this.chat.notes = [...(this.chat.notes ?? []), `${this.fixBy}'s code change job finished: ${(last || text).slice(0, MAX_NOTE)}`]
       if (draft?.kind === 'handoff') {
         // No card: a manager asking a teammate changes nothing, so it runs as soon as this turn ends. One the speaker may
-        // not give (lib/agents.mjs canDirect), or past MAX_HOPS, is dropped.
-        if (canDirect(from, draft.agent) && this.hops < MAX_HOPS) handoff = draft
+        // not give (lib/agents.mjs canDirect; a room's chair may bring in any member), or past MAX_HOPS, is dropped.
+        // In a room the one brought in sees what he attached too, a frame of his shared screen for one (AnhTuan's Loom,
+        // 2026-10-30: "How to Share Screen in Real Time").
+        const member = room?.chair === from && room.members.includes(draft.agent)
+        if ((canDirect(from, draft.agent) || member) && this.hops < MAX_HOPS) handoff = room ? { ...draft, ask: draft.ask + this.attached } : draft
         ev = { ...ev, result: text }
       } else if (draft) {
         // a code change card carries how long its developer's jobs usually take, for the card and its line (lib/estimate.mjs)
@@ -428,6 +490,7 @@ export class Brain {
         this.#emit({ type: 'proposal', proposal: this.proposal })
         ev = { ...ev, result: text }
       }
+      if (room) addDecisions(room.id, [...decisions, ...(draft && draft.kind !== 'handoff' ? [cardLine(draft)] : [])])
     }
     if (ev.type === 'error') this.reply = this.raw.slice(this.savedTo, this.shown)
     let saveError = null
@@ -447,16 +510,21 @@ export class Brain {
       // A teammate's answer also waits for the manager, who gets it with his next message (ask).
       if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), answer.slice(0, MAX_NOTE)]
       // Anyone on the team but Sophia reports a finished job to her (lib/reports.mjs): a turn in their own chat, a fix job's too.
+      // A meeting room reports nothing: its Decisions are its record, and a Go round would make one report a line.
       const agent = this.chat?.agent
-      if (ev.type === 'turn_end' && agent && agent !== 'sophia' && answer.trim()) {
+      if (ev.type === 'turn_end' && agent && agent !== 'sophia' && answer.trim() && !room) {
         const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
         report({ agent: this.speaking ?? agent, asked, said: answer, chat: this.chat.id })
       }
       this.speaking = null
       if (more) handoff = null // his line comes first; the manager can hand it over again
+      // A room member he asked straight answers next, one after another, once any handoff is done.
+      if (!more && !handoff) next = this.round.shift() ?? null
       // What he wrote while the team answered goes to the manager once the last handoff is done (#deliver).
-      if (!more && !handoff && this.held.length) held = this.held.splice(0)
-      this.busy = more || Boolean(handoff) || Boolean(held)
+      if (!more && !handoff && !next && this.held.length) held = this.held.splice(0)
+      // A message he sent that could not join this reply goes once all of that is done, one per turn (ask).
+      if (!more && !handoff && !next && !held) later = this.later.shift() ?? null
+      this.busy = more || Boolean(handoff || next || held || later)
       saveError = this.#save()
       if (more) {
         this.#newTurn()
@@ -465,13 +533,22 @@ export class Brain {
       } else {
         this.sent = false
         // The page keeps the turn open: the teammate's answer, or the manager's to his held lines, is a bubble of its own.
-        if (handoff || held) ev = { ...ev, more: true }
+        if (handoff || next || held || later) ev = { ...ev, more: true }
       }
     }
     this.#emit(ev)
     if (saveError) this.#emit({ type: 'error', message: `could not save this chat: ${saveError.message}` })
     if (handoff) this.runHandoff(from, handoff)
+    else if (next) this.runHandoff('', next)
     else if (held) this.#deliver(held)
+    else if (later) {
+      this.#emit({ type: 'later_start' }) // the page takes "goes when this reply ends" off his line
+      this.ask(later.text, { media: later.media, waited: true })
+    } else if (this.waiting && !this.busy) {
+      const fix = this.waiting
+      this.waiting = null
+      this.#startFix(fix)
+    }
   }
 
   /** His lines held during a handoff (ask), now the manager's next turn, with what the team answered (withNotes). */
@@ -485,7 +562,7 @@ export class Brain {
       delete this.chat.notes
       this.dirty = true
     }
-    this.#write(withNotes(notes, lines.join('\n\n')))
+    this.#write(inRoom(this.chat, withNotes(notes, lines.join('\n\n'))))
   }
 
   /**
@@ -555,10 +632,14 @@ export class Brain {
    * lib/loop.mjs) also goes out as a turn_start event, so the page shows the You line nobody typed.
    *
    * Sent while a reply is still coming, the message goes to claude at once, which takes it in at its next tool step or
-   * answers it right after this turn (then that turn_end says more: true). Throws 'busy' instead for the daily loop, a
-   * /fix job, a video still being watched, or a message that brings a video of its own.
+   * answers it right after this turn (then that turn_end says more: true). One that cannot join the reply (it brings a
+   * video, a video is still being watched, a /fix job that does not listen) waits instead, and so does every message
+   * after it, to keep his order: it goes as a turn of its own once the reply ends (handle), video watched, even if no
+   * page is open by then (AnhTuan's Loom, 2026-10-30: "Still answering the last one" in Noah's Design room). Returns
+   * true when it waits. Throws 'busy' only for a scheduled turn, which the daily loop skips. `waited`: handle() sends
+   * it now, its You line in the chat already.
    */
-  ask(text, { media = [], scheduled = false } = {}) {
+  ask(text, { media = [], scheduled = false, waited = false } = {}) {
     if (!this.proc) {
       // A resume that never reached ready (claude could not reopen that session) is not tried again: the next turn
       // starts a fresh session in the same chat, so the Daily chat (lib/loop.mjs) cannot fail every slot for good.
@@ -569,12 +650,13 @@ export class Brain {
     // An Office file's text twin was made at upload (lib/convert.mjs); a PDF or text file is read as it is.
     const docs = media.filter((id) => kindOf(id) === 'doc').map((id) => uploadPath(id)).map((file) => ({ file, text: fs.existsSync(`${file}.txt`) ? `${file}.txt` : null }))
     const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
-    if (this.busy) {
+    if (this.busy && !waited) {
       // While a teammate answers a handoff (runHandoff) the manager's own turn is over: his line is held and reaches the
       // manager with their answer once it is done (handle, #deliver), instead of being refused (AnhTuan's Loom,
       // 2026-10-27: "it's not allow me to add more context"). On the page it sits where he sent it, as mid-reply.
       const handing = Boolean(this.speaking)
-      if (scheduled || videos.length || (!handing && (!this.sent || !this.echoes))) throw new Error('busy')
+      if (scheduled) throw new Error('busy')
+      const wait = videos.length > 0 || this.later.length > 0 || (!handing && (!this.sent || !this.echoes))
       // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
       const said = this.raw.slice(this.savedTo, this.shown)
       if (this.chat) {
@@ -584,23 +666,35 @@ export class Brain {
       }
       this.savedTo = this.shown
       this.textSeen = false // the text after his line starts without a leading break
+      if (wait) {
+        this.later.push({ text, media })
+        return true
+      }
       if (handing) return void this.held.push(text + mediaNote(images, [], docs))
       return this.#write(text + mediaNote(images, [], docs))
     }
     this.busy = true
     this.hops = 0
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
+    // In a meeting room an @Name, or Go round, has those in it answer him straight instead of the chair, one after
+    // another (lib/rooms.mjs); the chair hears his line and their answers with his next message.
+    const room = videos.length ? null : roomOf(this.chat?.id)
+    const straight = room ? straightTo(room, text) : []
+    this.attached = room ? mediaNote(images, [], docs) : ''
+    this.round =straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) }))
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
-    const said = withNotes([...this.#news(), ...work], text)
+    const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text))
     if (this.chat) {
-      delete this.chat.notes
-      this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
+      if (straight.length) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan, to ${straight.map((id) => agentOf(id)?.name).join(', ')}: ${text}`]
+      else delete this.chat.notes
+      if (!waited) this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
       this.reply = ''
       this.dirty = true
     }
     if (scheduled) this.#emit({ type: 'turn_start', text })
+    if (straight.length) return this.runHandoff('', this.round.shift())
     if (!videos.length) return this.#write(said + mediaNote(images, [], docs))
     this.#emit({ type: 'status', text: videos.length > 1 ? 'Watching the videos…' : 'Watching the video…' })
     const proc = this.proc
@@ -629,15 +723,27 @@ export class Brain {
 
   /**
    * Start `/fix <repo> <ask>` for a fix proposal AnhTuan tapped Run on. Its output streams into this chat as the next
-   * assistant turn and is saved like one. Throws 'busy' while a turn or another job is running.
+   * assistant turn and is saved like one. Tapped while this chat still replies (a video watched, a handoff, another
+   * job), it is marked ran and waits: handle() starts it when that reply ends, instead of refusing (AnhTuan's Loom,
+   * 2026-10-30: "Still busy with the last turn" in Leo's chat). Returns true when it waits. Throws 'busy' when another
+   * one already waits.
    */
   runFix(proposal) {
-    if (this.busy) throw new Error('busy')
+    if (this.busy && this.waiting) throw new Error('busy')
+    proposal.ran = new Date().toISOString()
+    if (this.busy) {
+      this.waiting = proposal
+      return true
+    }
+    this.#startFix(proposal)
+    return false
+  }
+
+  #startFix(proposal) {
     this.busy = true
     this.#newTurn()
     this.reply = ''
     this.dirty = true
-    proposal.ran = new Date().toISOString()
     this.fixBy = devFor(proposal.repo)
     this.fix = proposal
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
@@ -651,16 +757,17 @@ export class Brain {
   /**
    * A manager's handoff (lib/agents.mjs): the teammate, a one-shot brain with their role, answers at once as the next
    * assistant turn of this chat, under their name. Their answer also waits in chat.notes for the manager (ask). Started
-   * by handle() when the manager's turn ends, so the chat is already busy.
+   * by handle() when the manager's turn ends, so the chat is already busy. A meeting room member he asked straight (ask)
+   * answers the same way, with `args` of their own.
    */
-  runHandoff(from, { agent, ask }) {
+  runHandoff(from, { agent, ask, args = handoffArgs(from, agent, ask) }) {
     this.busy = true
     this.hops += 1
     this.speaking = agent
     this.#newTurn()
     this.reply = ''
     this.dirty = Boolean(this.chat)
-    this.#runJob(handoffArgs(from, agent, ask), 'handoff')
+    this.#runJob(args, 'handoff')
   }
 
   /**
@@ -731,6 +838,12 @@ export class Brain {
     this.idleTimer = null
     this.busy = false
     this.held = []
+    this.later = []
+    this.round = []
+    // A fix still waiting never started: the card offers Run again. Only a deleted chat closes a busy brain
+    // (closeChatBrains; the idle timer and releaseBrain wait), so there is nothing to save.
+    if (this.waiting) delete this.waiting.ran
+    this.waiting = null
     this.jobIn = null
     const job = this.job
     if (job) {

@@ -1,8 +1,8 @@
 'use client'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Image from 'next/image'
 import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
-import { Tray, TurnMedia, useUploads } from '@/components/attachments'
+import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, type FixProposal } from '@/components/fix-card'
 import { PushCard, type PushProposal } from '@/components/push-card'
@@ -12,13 +12,13 @@ import { inlineParts } from '@/lib/inline.mjs'
 import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
-import { fromRow, inTab, toRow } from '@/lib/frame'
+import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef, type ShareWindow } from '@/lib/frame'
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 type Proposal = ChatProposal | FixProposal | PushProposal
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end)
-type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number }
+type Turn = { role: 'you' | 'assistant'; text: string; proposal?: Proposal; media?: string[]; at?: string; steps?: number; later?: boolean }
 
 /** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
 const said = (iso: string) => {
@@ -46,6 +46,23 @@ const ORBIT_LABEL: Partial<Record<Status, string>> = {
 
 // Outside the tab row, a reply that lands while this Chrome tab is hidden marks the tab's title until he comes back.
 const DONE = '🟢 '
+
+/** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */
+const speakerOf = (text: string) => {
+  const name = /^\*\*(\w+):\*\*/.exec(text)?.[1]
+  return AGENTS.find((a) => a.name === name) ?? null
+}
+
+/** Their face beside a reply that opens with their name, so each one speaks in their own face as well as voice. */
+function WithFace({ who, children }: { who: (typeof AGENTS)[number] | null; children: ReactNode }) {
+  if (!who) return <>{children}</>
+  return (
+    <div className="flex items-end gap-2">
+      <img src={`/agents/${who.id}.webp`} alt="" className="mb-0.5 size-7 shrink-0 rounded-full object-cover" />
+      {children}
+    </div>
+  )
+}
 
 // The ring around the avatar says what the screen is doing.
 const RING: Record<Status, string> = {
@@ -205,6 +222,7 @@ export default function Page() {
   const lastReply = last ? summaryOf(last) : '' // what Play reads again when idle
   const play = useRef(() => {}) // the Play button's action, for the TEAM orbit's own Play button (hgm-play)
   const listen = useRef((on: boolean) => void on) // the AI page's double-click on an agent (hgm-listen)
+  const queueSend = useRef<(q: QueuedRef) => Promise<void>>(async () => {}) // the AI page's Send now on a queue item (hgm-queue-send)
   const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
   const lastIndex = turns.findLastIndex((t) => t.role === 'assistant' && t.text)
   const [draft, setDraft] = useState('')
@@ -222,7 +240,6 @@ export default function Page() {
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const turnOpen = useRef(false) // a turn has been sent and its turn_end has not come yet
-  const turnSeq = useRef(0) // counts turn_end and error events, so a send can tell whether the turn that refused it ended meanwhile
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
   const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceFor)
@@ -255,6 +272,7 @@ export default function Page() {
     const offRow = fromRow((m) => {
       if (m.type === 'hgm-play') return play.current()
       if (m.type === 'hgm-listen') return listen.current(m.on)
+      if (m.type === 'hgm-queue-send') return void queueSend.current(m)
       const active = m.active
       const was = rowFront.current
       rowFront.current = active
@@ -347,6 +365,12 @@ export default function Page() {
             }
           } else if (ev.type === 'job_start') {
             nextBubble.current = true // a code change job he ran: its own bubble, under its developer's name and voice
+          } else if (ev.type === 'later_start') {
+            // his first line that waited for the reply to end goes now (lib/brain.mjs ask)
+            setTurns((t) => {
+              const i = t.findIndex((x) => x.later)
+              return i < 0 ? t : t.map((x, j) => (j === i ? { ...x, later: false } : x))
+            })
           } else if (ev.type === 'status' && ev.text) {
             setNote(ev.text)
           } else if (ev.type === 'delta' && ev.text) {
@@ -354,11 +378,10 @@ export default function Page() {
             const own = nextBubble.current
             nextBubble.current = false
             // A bubble of its own is in its speaker's voice: a teammate answering a handoff opens with "**Emma:**"
-            // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent).
-            if (own && speaker.current) {
-              const name = /^\*\*(\w+):\*\*/.exec(ev.text)?.[1]
-              speaker.current.agent = AGENTS.find((a) => a.name === name)?.id ?? chatAgent.current
-            }
+            // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent). In a
+            // meeting room the first answer to his line can be a member's (an @Name, Go round): its name counts too.
+            const who = speakerOf(ev.text)?.id
+            if (speaker.current && (own || who)) speaker.current.agent = who ?? chatAgent.current
             setTurns((t) => {
               const last = t[t.length - 1]
               if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { role: 'assistant', text: last.text + ev.text }]
@@ -391,7 +414,6 @@ export default function Page() {
             nextBubble.current = true
           } else if (ev.type === 'turn_end') {
             setNote('')
-            turnSeq.current += 1
             // a code change job's working notes fold now that its summary is in (Steps)
             const steps = ev.steps
             if (steps) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, steps } : x)))
@@ -414,7 +436,6 @@ export default function Page() {
           } else if (ev.type === 'error') {
             setNote('')
             nextBubble.current = false
-            turnSeq.current += 1
             setOpen(turnOpen, false)
             muted.current = false
             setBanner(ev.message ?? 'Something went wrong')
@@ -444,23 +465,32 @@ export default function Page() {
     if (el && (pinned.current || turns[turns.length - 1]?.role === 'you')) el.scrollTo({ top: el.scrollHeight })
   }, [turns, interim])
 
+  // `queued`: the files of a queue item he sent from the AI page (sendQueued), in place of the tray's; not sent, its words
+  // stay in the queue. True once the brain took it, to answer now or once the reply in flight ends.
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, queued?: string[]) => {
       const clean = text.trim()
-      const media = trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
-      if ((!clean && !media.length) || !session) return
+      let media = queued ?? trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
+      if ((!clean && !media.length) || !session) return false
       // Same rule as the press path: a reply being spoken is silenced and the rest of it stays off the speaker, so a
       // message the brain refuses cannot let the old reply resume mid-sentence. The 200 and turn_end/error lift this.
       if (speaker.current?.busy) muted.current = true
       speaker.current?.stop()
       if (speaker.current) speaker.current.agent = chatAgent.current // the answer to his line is this chat's agent
       setBanner('')
+      // A meeting room sharing his screen (ShareWindow): one picture of it as he sends goes with each message, typed or
+      // spoken (AnhTuan's Loom, 2026-10-30: "How to Share Screen in Real Time"). Nothing goes between messages.
+      const shot = await (window.parent as ShareWindow).hgmShareFrame?.()
+      if (shot) {
+        const m = await uploadOne(new File([shot], 'shared-screen.png', { type: 'image/png' }))
+        if (typeof m === 'string') setBanner(`The shared screen did not go with it: ${m}.`)
+        else media = [...media, m.id]
+      }
       const mine: Turn = { role: 'you', text: clean, at: new Date().toISOString(), ...(media.length ? { media } : {}) }
       setTurns((t) => [...t, mine])
       claim.current() // he is using this page: its reply is the one spoken
       setStatus('thinking')
       setOpen(turnOpen, true)
-      const seq = turnSeq.current // a turn_end or error that arrives while the request is out changes it
       try {
         const r = await fetch('/api/say', {
           method: 'POST',
@@ -470,20 +500,11 @@ export default function Page() {
         if (r.ok) {
           muted.current = false // the brain took it: a new turn, spoken again
           if (media.length) setTray((t) => t.filter((m) => !media.includes(m.id)))
-          return
-        }
-        if (r.status === 409) {
-          // The brain was on the last turn when our message arrived. If no turn_end or error has come since, that turn is
-          // still open (turnOpen is left alone) and its turn_end closes it; if one came while the request was out, there
-          // is nothing left to wait for. Take the line back by identity, not as "the last entry": text of that turn may
-          // have streamed in after our line while the request was out. Then hand the words back.
-          setTurns((t) => t.filter((x) => x !== mine))
-          setDraft(clean)
-          setBanner('Still answering the last one. Try again in a moment.')
-          const ended = turnSeq.current !== seq
-          if (ended) setOpen(turnOpen, false)
-          setStatus(keepListening(speaker.current?.busy ? 'speaking' : ended ? 'idle' : 'thinking'))
-          return
+          // One that cannot join the reply in flight (a video, AnhTuan's Loom 2026-10-30) waits on the server for it to
+          // end, and goes then even if he has left this page: his line says so until later_start.
+          const { later } = await r.json().catch(() => ({}))
+          if (later) setTurns((t) => t.map((x) => (x === mine ? { ...x, later: true } : x)))
+          return true
         }
         setOpen(turnOpen, false)
         setBanner('Could not send that. Reload the page.')
@@ -492,6 +513,7 @@ export default function Page() {
         setBanner('Could not reach the server. Reload the page.')
       }
       setStatus(keepListening('idle'))
+      return false
     },
     [session, setTray, trayRef],
   )
@@ -508,6 +530,34 @@ export default function Page() {
     window.history.replaceState(null, '', url.pathname + url.search)
     send(ask)
   }, [session, send])
+
+  // A queue item from the AI page (components/agent-queue.tsx), dropped on the message box or sent with its arrow
+  // (AnhTuan's Loom, 2026-10-30: "Fast Task Setup and Elite Queue Request"): his message here, with its files, as if he
+  // typed it, so mid-answer it goes next. Read from the server by id, so only an item still in his queue goes. Sent, it
+  // leaves the queue (a video mid-answer waits on the server for the answer to end); not sent, it goes to the top, which
+  // the queue sends once they are free.
+  const sendQueued = useCallback(
+    async ({ agent, id }: QueuedRef) => {
+      if (!session) return setBanner((b) => b || CONNECTING)
+      const items: QueueItem[] = await fetch(`/api/agents/queue?agent=${encodeURIComponent(agent)}`)
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .then((j) => j.items)
+        .catch(() => [])
+      const item = items.find((x) => x.id === id)
+      if (!item) {
+        setBanner('That one has left the queue already.')
+        return toRow({ type: 'hgm-queue', agent, items })
+      }
+      const sent = await send(item.text, item.files.map((f) => f.id))
+      const r = await sendJson('/api/agents/queue', sent ? 'DELETE' : 'PUT', sent ? { agent, id } : { agent, ids: [id] }).catch(() => null)
+      const left = await r?.json().catch(() => null)
+      if (left?.items) toRow({ type: 'hgm-queue', agent, items: left.items }) // the Queue box shows what is left
+    },
+    [session, send],
+  )
+  useEffect(() => {
+    queueSend.current = sendQueued
+  })
 
   const startListening = useCallback(() => {
     if (!voiceOk || status === 'listening') return
@@ -711,21 +761,23 @@ export default function Page() {
           <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
             <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {t.text && (
-              <div
-                className={cx(
-                  'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
-                  t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
-                )}
-              >
-                {t.role === 'you' ? (
-                  t.text
-                ) : (
-                  <>
-                    {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
-                    <Reply text={summaryOf(t)} />
-                  </>
-                )}
-              </div>
+              <WithFace who={t.role === 'assistant' ? speakerOf(t.text) : null}>
+                <div
+                  className={cx(
+                    'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
+                    t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
+                  )}
+                >
+                  {t.role === 'you' ? (
+                    t.text
+                  ) : (
+                    <>
+                      {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
+                      <Reply text={summaryOf(t)} />
+                    </>
+                  )}
+                </div>
+              </WithFace>
             )}
             {t.role === 'assistant' && t.text && (
               <div className="mt-1 flex gap-1">
@@ -758,7 +810,12 @@ export default function Page() {
                 )}
               </div>
             )}
-            {t.role === 'you' && t.at && <span className="mt-0.5 block text-xs text-quaternary">{said(t.at)}</span>}
+            {t.role === 'you' && t.at && (
+              <span className="mt-0.5 block text-xs text-quaternary">
+                {said(t.at)}
+                {t.later && ' · goes when this reply ends'}
+              </span>
+            )}
             {t.role === 'you' && <TurnMedia ids={t.media} />}
             {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28) */}
             {t.proposal &&
@@ -784,9 +841,23 @@ export default function Page() {
         )}
       </div>
 
-      {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge. */}
+      {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge.
+          A queue item dragged here from the AI page's Queue box is sent at once (sendQueued). */}
       <form
         className="mx-auto w-full max-w-180 px-4 pt-4 pb-6 md:px-8 md:pb-24"
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes(QUEUE_DRAG)) return
+          e.preventDefault()
+          setDropping(true)
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDropping(false)}
+        onDrop={(e) => {
+          const data = e.dataTransfer.getData(QUEUE_DRAG)
+          if (!data) return
+          e.preventDefault()
+          setDropping(false)
+          sendQueued(JSON.parse(data))
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           if (!draft.trim() && !tray.length) return

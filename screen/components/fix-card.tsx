@@ -22,6 +22,7 @@ const button =
 // `chat` in place of `session`: the card on My to-do, where no page has its chat open (app/todo/page.tsx).
 export function FixCard({ session, chat, proposal, onRefresh }: { session: string; chat?: string; proposal: FixProposal; onRefresh?: () => void }) {
   const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
+  const [waiting, setWaiting] = useState(false) // tapped mid-reply: it starts when that reply ends (app/api/fix-run)
   const [phase, setPhase] = useState<'ready' | 'starting' | 'cancelled'>(proposal.cancelled ? 'cancelled' : 'ready')
   const [error, setError] = useState('')
 
@@ -46,8 +47,10 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
         body: JSON.stringify(session ? { session, proposal: proposal.id } : { chat, proposal: proposal.id }),
       })
       const j = await r.json()
-      if (r.ok || j.ran) setRan(j.ran)
-      else setError(j.error ?? 'Not started.')
+      if (r.ok || j.ran) {
+        setRan(j.ran)
+        setWaiting(Boolean(j.waiting))
+      } else setError(j.error ?? 'Not started.')
     } catch {
       setError('Could not reach the server. Not started.')
     }
@@ -79,7 +82,7 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {ran ? (
           <span className="text-sm font-medium text-success-primary">
-            Started {time(Date.parse(ran))}.{when} It branches, checks and opens a PR; it never merges.
+            {waiting ? 'Starts when this reply ends.' : `Started ${time(Date.parse(ran))}.${when}`} It branches, checks and opens a PR; it never merges.
           </span>
         ) : phase === 'cancelled' ? (
           <span className="text-sm text-tertiary">Not run</span>
