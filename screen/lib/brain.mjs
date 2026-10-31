@@ -156,11 +156,12 @@ const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedi
  * The Playwright MCP of every claude this server starts, as its --mcp-config. Named "playwright", it takes the place of
  * the user-scope server of that name, so the tools keep their mcp__playwright__ names. Each claude gets a browser of its
  * own (--isolated), so agents at work side by side never lock one profile, and it starts signed in from browserState once
- * AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). Its own config, so it no longer leans on the user-scope
- * entry or on its env reaching the server. Checked at every start, so no restart is needed.
+ * AnhTuan has run `npm run browser-login` (AnhTuan, 2026-10-30). It runs --headless, so no agent's Chrome window opens
+ * over his screen (AnhTuan's Loom, 2026-10-30); browser-login stays headed. Its own config, so it no longer leans on the
+ * user-scope entry or on its env reaching the server. Checked at every start, so no restart is needed.
  */
 export function browserMcp() {
-  const args = ['-y', '@playwright/mcp@latest', '--isolated']
+  const args = ['-y', '@playwright/mcp@latest', '--isolated', '--headless']
   if (fs.existsSync(browserState())) args.push('--storage-state', browserState())
   return JSON.stringify({ mcpServers: { playwright: { type: 'stdio', command: 'npx', args } } })
 }

@@ -1104,6 +1104,7 @@ test('browserMcp(): every claude gets a browser of its own, signed in once he ha
   t.after(() => delete process.env.CLAUDECODE)
   const args = () => JSON.parse(browserMcp()).mcpServers.playwright.args
   assert.ok(args().includes('--isolated'), 'agents side by side never share one browser profile')
+  assert.ok(args().includes('--headless'), 'no agent opens a Chrome window over his screen')
   assert.ok(!args().includes('--storage-state'), 'no login saved yet: it starts signed out, as before')
   fs.writeFileSync(state, '{"cookies":[],"origins":[]}', { mode: 0o600 })
   assert.equal(args()[args().indexOf('--storage-state') + 1], state, 'the next claude it starts picks it up, no restart')

@@ -214,7 +214,8 @@ the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself tha
 `~/.hgm-screen`. Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
 Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
 2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
-agents at work side by side never lock one profile. They start signed in where AnhTuan signed in with
+agents at work side by side never lock one profile. It runs hidden (`--headless`, AnhTuan's Loom
+2026-10-30), so no agent's Chrome window opens over his screen; only browser-login is headed. They start signed in where AnhTuan signed in with
 `npm run browser-login` in screen/: a Chrome window opens on hgmportal.com, he signs in there and in any
 other site in new tabs, then closes the window, and the session is saved to
 `~/.hgm-screen/browser-state.json` (0600, never in git), which each new claude loads
