@@ -206,7 +206,10 @@ other site in new tabs, then closes the window, and the session is saved to
 (`--storage-state`; no file, no login). He runs it again when a site signs them out. A click on a site they are
 signed in to acts as him. The screen's brain runs with `VOICE=off`, so its replies
 are spoken by the page only; a separate terminal session with voice on would
-talk over it.
+talk over it. The Mac's play/pause key (F8, an AirPods tap) pauses and resumes whoever
+is speaking, the same as Pause and Play under a reply, through `navigator.mediaSession`
+in `screen/app/page.tsx`, with the speaker's name as what is playing; when nothing speaks
+the key goes back to his music (AnhTuan's Loom, 2026-10-30).
 
 A group whose name has the word "AI" shows AnhTuan's AI team instead of its chats
 (`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen.
