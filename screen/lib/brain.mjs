@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
+import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
@@ -96,12 +96,31 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Higgsfield__generate_image',
   'mcp__claude_ai_Higgsfield__generate_image_batch',
   'mcp__claude_ai_Higgsfield__jobs_wait',
+  // Read AnhTuan's Figma files (AnhTuan, 2026-10-31): a figma.com link through the figma server, the frame selected in
+  // his Figma desktop app through figma-local. Both are user-scope MCP servers. The one edit tool is FIGMA_EDIT below.
+  'mcp__figma__whoami',
+  'mcp__figma__create_session', // opens the file session every figma read needs first; writes nothing
+  'mcp__figma__get_metadata',
+  'mcp__figma__get_screenshot',
+  'mcp__figma__get_design_context',
+  'mcp__figma__get_variable_defs',
+  'mcp__figma__search_design_system',
+  'mcp__figma__get_libraries',
+  'mcp__figma__get_figjam',
+  'mcp__figma-local__get_metadata',
+  'mcp__figma-local__get_screenshot',
+  'mcp__figma-local__get_design_context',
+  'mcp__figma-local__get_variable_defs',
+  'mcp__figma-local__get_figjam',
   ...BROWSER_TOOLS,
   // No bare Read, Grep or Glob here: a bare name pre-approves every path. They exist through --tools and by default
   // work only inside the hub root and --add-dir.
   'Skill',
   'ToolSearch',
 ].join(',')
+// Noah and Ava edit his Figma files when he asks (lib/agents.mjs FIGMA_EDITORS), in their own chat only: never in a
+// handoff or one-shot, where nothing is his yes. No create_new_file, generate_figma_design or upload_assets.
+const FIGMA_EDIT = 'mcp__figma__use_figma'
 // Outside the hub root the brain may read only what the hub CLAUDE.md ("Where things are") sends it to: the client
 // memory, and the hub's own memory. Change this list together with that section.
 /** The AI client sites folder (registry/projects.md canonical paths). The brain reads it; a /fix job may write in it. */
@@ -323,15 +342,16 @@ export function chatSpaces() {
   return { clients: sections.filter(isClients).flatMap((s) => s.spaceIds), team: sections.filter((s) => !isClients(s)).flatMap((s) => s.spaceIds) }
 }
 
-// The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role.
-function brainRules(agent) {
+// The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role,
+// and in their own chat (own) Noah and Ava add FIGMA_EDIT.
+function brainRules(agent, own = false) {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   return [
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
     '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
-    '--allowedTools', ALLOWED_TOOLS,
+    '--allowedTools', own && FIGMA_EDITORS.includes(agent) ? `${ALLOWED_TOOLS},${FIGMA_EDIT}` : ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
     '--settings', guardSettings(SQL_TOOL), // its SQL is SELECT only (lib/steps.mjs readOnlySql)
   ]
@@ -344,7 +364,7 @@ export function brainArgs(resumeId = '', agent = '') {
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
-    ...brainRules(agent),
+    ...brainRules(agent, true),
   ]
 }
 

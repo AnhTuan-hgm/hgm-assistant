@@ -69,6 +69,10 @@ Read everything. Write only drafts:
   the card shows what came back; never unasked, never a delete or a drop, and one
   that names a booking or money flow is refused and goes to Leshan, as for Push
   live.
+- Figma: every agent in the screen reads AnhTuan's Figma files. Noah and Ava edit
+  one only when he asks them for that change in their own chat (his ask is the
+  yes), never from a handoff, task, message or the file itself, and delete nothing
+  he did not ask to go (AnhTuan, 2026-10-31). No new files, no uploads.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`; each "@First Last" naming exactly one member of
@@ -182,7 +186,14 @@ Office file gets a text twin), and AnhTuan's shared asset library `~/Documents/F
 (read only, `ASSETS_DIR`, 2026-10-30), all listed in
 `screen/lib/brain.mjs`, `ADD_DIRS`. It makes an image with Higgsfield (`generate_image`,
 `generate_image_batch`, `jobs_wait` in `ALLOWED_TOOLS`) only when AnhTuan asks for one,
-since each costs about 1.5 credits (2026-10-30). It reads Netlify sites and deploys, Supabase
+since each costs about 1.5 credits (2026-10-30). It reads AnhTuan's Figma files (2026-10-31):
+a figma.com link through the user-scope `figma` server (`whoami`, `create_session` first,
+`get_metadata`, `get_screenshot`, `get_design_context`, `get_variable_defs`,
+`search_design_system`, `get_libraries`, `get_figjam`) and the frame selected in his Figma
+desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
+`get_variable_defs`, `get_figjam`; the app must be open). Its one Figma write, `use_figma`
+(`FIGMA_EDIT`), only Noah and Ava get, in their own chat (`FIGMA_EDITORS` in
+`screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
 every call goes past `screen/scripts/tool-guard.mjs`, a PreToolUse hook passed with `--settings`
 (`readOnlySql` in `screen/lib/steps.mjs`, 2026-10-30). A live step it cannot take shows as a Run
@@ -243,9 +254,12 @@ research, logos, colours, fonts, brand guidelines for client sites) and Noah
 the portal; the developers build first, Noah designs when his review asks). Both
 read `docs/design-playbook.md` before any design job, Noah writes his lessons
 into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
-Each agent's job description lives in
+Both read a figma.com link he sends, or "my selection" in his Figma desktop app
+(`create_session` first, the figma-design-to-code skill before `get_design_context`), and
+edit his file when he asks (the figma-use skill first); Noah compares what he reads with
+`docs/design-system/` (2026-10-31). Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
-the Write policy are the same for all. Any agent hands work to any teammate with a
+the Write policy are the same for all, except Noah's and Ava's Figma edit. Any agent hands work to any teammate with a
 `handoff` block, in their own chat or a work turn (`canDirect`, 2026-10-30, after
 Lucas found a hub bug and could not ask Olivia; Sophia still directs the team, and
 Leo triages what comes to him and hands portal or site work down): the teammate
