@@ -59,7 +59,16 @@ Read everything. Write only drafts:
   (2026-10-28). Aranya-Stays has no live booking or payment yet: its booking
   and checkout pages are mockups the team builds and ships (AnhTuan,
   2026-10-30), until Aranya takes real bookings or gets a Stripe key.
-- Supabase, Netlify, Drive: read only from this hub.
+- Supabase, Netlify, Drive: read only from this hub. The screen's agents read them
+  themselves (sites, deploys, Supabase projects, tables, logs, Drive search) and
+  run SQL there SELECT only (2026-10-30). One live step goes only through a Run
+  step card he taps, in the screen (`screen/lib/steps.mjs`, AnhTuan's Loom
+  2026-10-30, his yes at 2:47 PM): trigger a Netlify deploy, set a Netlify env
+  value, create a private hgmwebteam GitHub repo with a README, or run one SQL
+  statement on a named Supabase project. His tap runs exactly that step once and
+  the card shows what came back; never unasked, never a delete or a drop, and one
+  that names a booking or money flow is refused and goes to Leshan, as for Push
+  live.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`; each "@First Last" naming exactly one member of
@@ -163,7 +172,16 @@ Office file gets a text twin), and AnhTuan's shared asset library `~/Documents/F
 (read only, `ASSETS_DIR`, 2026-10-30), all listed in
 `screen/lib/brain.mjs`, `ADD_DIRS`. It makes an image with Higgsfield (`generate_image`,
 `generate_image_batch`, `jobs_wait` in `ALLOWED_TOOLS`) only when AnhTuan asks for one,
-since each costs about 1.5 credits (2026-10-30). A code change it proposes shows as a fix card;
+since each costs about 1.5 credits (2026-10-30). It reads Netlify sites and deploys, Supabase
+projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
+every call goes past `screen/scripts/tool-guard.mjs`, a PreToolUse hook passed with `--settings`
+(`readOnlySql` in `screen/lib/steps.mjs`, 2026-10-30). A live step it cannot take shows as a Run
+step card (a `run-step` block): his tap on Run (`screen/app/api/run-step`) refuses one that names
+a booking or money flow or deletes or drops, then runs it once on the server and keeps what came back
+on the card, tells the chat's agent and reports to Sophia. A repo goes through `gh repo create
+--private --add-readme`, a deploy through the Netlify CLI (`netlify api createSiteBuild`; it needs
+`netlify login` on this Mac once, unchecked 2026-10-30), an env value or SQL statement through a one-shot claude whose only write tool is that
+connector call and whose hook lets through only the call on the card, once. A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, reads of `~/Documents/For_You_Claude`
 (copies go into the project's own asset folder), git, gh pr create, and gh pr
@@ -221,9 +239,13 @@ answer reaches the manager with his next message; a line he sends while the
 teammate answers is held and goes to the manager with that answer. A handoff is never his yes to
 a change. Code changes still go through a fix card he taps. Every job a
 teammate finishes is reported to Sophia (`screen/lib/reports.mjs`, kept in
-`~/.hgm-screen/reports.json`): a turn in their own chat, a fix job, Emma's check
-when her list changes, Olivia's new ideas; she gets the unread ones with his
-next message to her, and the AI page lists them under her. Picking an agent
+`~/.hgm-screen/reports.json`): a turn in their own chat, a fix job, a Run step
+he ran in their chat, Emma's check when her list changes, Olivia's new ideas; she
+gets the unread ones with his next message to her, and the AI page lists them under
+her. Every agent, and every /fix job, writes its plan as a short numbered to-do list
+first, then finishes every item in that turn, asking him only for a yes or a fact
+only he has, all at once (`TEAM` in `screen/lib/agents.mjs`, `FIX_PLAN` in
+`screen/lib/brain.mjs`; AnhTuan to Olivia, 2026-10-30). Picking an agent
 shows their to-do and past chats under the orbit: Sophia his late and due-today
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
 Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma

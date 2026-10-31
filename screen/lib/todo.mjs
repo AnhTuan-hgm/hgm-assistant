@@ -2,7 +2,7 @@ import { agentOf, emmaAsk, emmaKey, projectOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
-import { fixTitle } from './proposal.mjs'
+import { fixTitle, stepTitle } from './proposal.mjs'
 
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
@@ -26,8 +26,12 @@ export function myTodo(now = Date.now()) {
     // site's repo is its own project). Not from the chat's other cards: a chat moves between jobs.
     for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
     const p = last.proposal
-    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled) {
-      const text = p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}` : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}` : 'Check the Chat draft and tap Send'
+    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused) {
+      const text =
+        p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
+        : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`
+        : p.kind === 'step' ? `Tap Run on the live step: ${stepTitle(p)}`
+        : 'Check the Chat draft and tap Send'
       items.push({ ...base, key: `${chat.id}-card`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p })
     }
   }

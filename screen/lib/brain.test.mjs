@@ -321,11 +321,14 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
   assert.equal(after('--allowedTools'), ALLOWED_TOOLS)
   assert.deepEqual(args.slice(args.indexOf('--add-dir') + 1, args.indexOf('--allowedTools')), ADD_DIRS)
   assert.equal(after('--disallowedTools'), 'Read(**/.env*)', 'no .env file may be read: the hub keeps the Asana token in one')
+  const hook = JSON.parse(after('--settings')).hooks.PreToolUse[0]
+  assert.equal(hook.matcher, 'mcp__claude_ai_Supabase__execute_sql', 'its SQL goes past the guard, so it stays SELECT only')
+  assert.match(hook.hooks[0].command, /^node ".*screen\/scripts\/tool-guard\.mjs"$/, 'no step folder: the brain is not a Run step job')
 })
 
 // The only connector writes the brain may make: calendar adds AnhTuan asks for (2026-10-07), what the daily loop
 // skills do to his own tasks and Work: blocks (2026-10-16) and images he asks for, which spend credits (2026-10-30).
-// Never Gmail, Chat, Drive or Supabase.
+// Never Gmail, Chat or Drive; Supabase only reads. A live step is a Run step card he taps (lib/steps.mjs).
 const BRAIN_WRITES = [
   'mcp__claude_ai_Google_Calendar__create_event',
   'mcp__claude_ai_Google_Calendar__update_event',
@@ -334,6 +337,8 @@ const BRAIN_WRITES = [
   'mcp__claude_ai_Asana__update_tasks',
   'mcp__claude_ai_Higgsfield__generate_image',
   'mcp__claude_ai_Higgsfield__generate_image_batch',
+  // SELECT only: every call goes past scripts/tool-guard.mjs first (lib/steps.mjs readOnlySql; AnhTuan, 2026-10-30)
+  'mcp__claude_ai_Supabase__execute_sql',
 ]
 
 test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file tool and no whole-server MCP grant', async () => {
@@ -473,6 +478,17 @@ test('a reply that is only a draft still saves a turn that carries it', async (t
   brain.ask('message the team')
   await done
   assert.deepEqual(plain(getChat(chat.id).turns.at(-1)), { role: 'assistant', text: '', proposal: (await proposal).proposal })
+})
+
+test('a Run step card the screen will not run carries why, so it shows with no Run (lib/steps.mjs)', async (t) => {
+  const bin = path.join(dir, 'fake-step')
+  fs.writeFileSync(bin, fakeChunks(['Ready.\n```run-step\nsupabase-sql iymhjrmmgwrxdggcvmjn\ndrop table clients\n```']), { mode: 0o755 })
+  const { brain } = make(t, await load(bin))
+  const proposal = until(brain, 'proposal')
+  brain.ask('x')
+  const p = (await proposal).proposal
+  assert.equal(p.kind, 'step')
+  assert.match(p.refused, /deletes or drops/)
 })
 
 test('a tail held back as a possible block start is shown once the turn ends without one', async (t) => {

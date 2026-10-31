@@ -6,6 +6,7 @@ import { Mark } from '@/components/agent-orbit'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard } from '@/components/fix-card'
 import { PushCard } from '@/components/push-card'
+import { StepCard } from '@/components/step-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
 import { Line, type Item } from '@/components/todo-column'
@@ -181,6 +182,8 @@ export default function TodoPage() {
               <FixCard session="" chat={i.chat} proposal={i.proposal} />
             ) : 'pr' in i.proposal ? (
               <PushCard session="" chat={i.chat} proposal={i.proposal} />
+            ) : 'step' in i.proposal ? (
+              <StepCard session="" chat={i.chat} proposal={i.proposal} />
             ) : (
               <DraftCard session="" chat={i.chat} proposal={i.proposal as ChatProposal} />
             )}

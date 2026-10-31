@@ -25,6 +25,14 @@
  *   its title, one line
  *   ```
  *
+ * A live step (the page's Run button carries it out once on the server, lib/steps.mjs; AnhTuan, 2026-10-30): the step and
+ * its target on the head line, a key for an env value, and the value or SQL under it (STEPS says which needs one):
+ *
+ *   ```run-step
+ *   supabase-sql iymhjrmmgwrxdggcvmjn
+ *   alter type request_status add value 'in_review'
+ *   ```
+ *
  * The block is never shown or spoken; the page turns it into a card.
  *
  * A handoff from one AI team agent to another (lib/agents.mjs canDirect): no card and no tap, since it changes nothing.
@@ -39,13 +47,14 @@ export const MARK = '```chat-send'
 export const FIX_MARK = '```fix-run'
 export const HANDOFF_MARK = '```handoff'
 export const PUSH_MARK = '```push-live'
+export const STEP_MARK = '```run-step'
 // What an AI team agent needs from him, one line each (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something
 // from me, I should have my own to-do list"). It may come before a card block, so it is taken out first (takeNeeds).
 export const NEEDS_MARK = '```needs'
 // What a meeting room's chair says was agreed, one line each, for the room's Decisions (lib/rooms.mjs). Taken out with
 // the needs block, the same way.
 export const DECISIONS_MARK = '```decisions'
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, NEEDS_MARK, DECISIONS_MARK]
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, NEEDS_MARK, DECISIONS_MARK]
 
 /** The reply without the block that opens with `mark`, and the block's lines. */
 function takeBlock(raw, mark) {
@@ -80,6 +89,15 @@ const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/ // a repo name as registry/proj
 const PR = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/
 // How big a code change is, from the brain (lib/brain.mjs SCREEN_PROMPT says what each means; AnhTuan, 2026-10-30)
 export const SIZES = ['simple', 'medium', 'complex']
+// The live steps a Run step card may carry (lib/steps.mjs), each with the target it takes, its key, and whether a value
+// goes under it. A Netlify site by its id, as netlify-project-services-reader lists it, so the step names one site.
+const SITE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+export const STEPS = {
+  'netlify-deploy': { target: SITE_ID, value: false },
+  'netlify-env': { target: SITE_ID, key: /^[A-Za-z_][A-Za-z0-9_]{0,127}$/, value: true },
+  'github-repo': { target: /^hgmwebteam\/[A-Za-z0-9._-]{1,100}$/, value: false }, // its value, if any, is the description
+  'supabase-sql': { target: /^[a-z]{20}$/, value: true },
+}
 
 /** Where the first block starts, with its marker, or -1. */
 function firstMark(raw) {
@@ -123,6 +141,12 @@ export function extractProposal(raw) {
     return { text, draft: ok ? { kind: 'fix', repo, ask: body, ...(SIZES.includes(size) && { size }) } : null }
   }
   if (mark === PUSH_MARK) return { text, draft: PR.test(head) ? { kind: 'push', pr: head, title: body.split('\n')[0].slice(0, 200) } : null }
+  if (mark === STEP_MARK) {
+    const [step = '', target = '', key = ''] = head.split(/\s+/)
+    const s = STEPS[step]
+    const ok = s && s.target.test(target) && (s.key ? s.key.test(key) : !key) && (!s.value || body.length > 0) && body.length <= MAX_ASK
+    return { text, draft: ok ? { kind: 'step', step, target, ...(key && { key }), value: body } : null }
+  }
   if (mark === HANDOFF_MARK) {
     const ok = /^[a-z]{1,20}$/.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'handoff', agent: head, ask: body } : null }
@@ -144,6 +168,14 @@ export function findProposal(chat, id) {
 export function fixTitle(text) {
   const first = text.trim().split(/(?<=[.!?])\s|\n/)[0].replace(/[.!?]$/, '')
   return first.length > 80 ? `${first.slice(0, 80).replace(/\s+\S*$/, '')}…` : first
+}
+
+/** A Run step card's step in a few words, for its card, his to-do line and the notes its agent gets. */
+export function stepTitle(p) {
+  if (p.step === 'netlify-deploy') return `Trigger a Netlify deploy of site ${p.target}`
+  if (p.step === 'netlify-env') return `Set ${p.key} on Netlify site ${p.target}`
+  if (p.step === 'github-repo') return `Create the GitHub repo ${p.target} with a README`
+  return `Run one SQL statement on Supabase project ${p.target}`
 }
 
 /** How long a code change usually takes (lib/estimate.mjs), as the fix card and its line say it: "8 to 15 min". */
