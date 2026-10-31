@@ -38,6 +38,10 @@ Read 2026-10-30 (evening, America/Toronto):
 - Aranya mockup, `Aranya-Stays` `main` at `991b77c`: `public/mockup/search.html`,
   `mockup.js` (the calendar, the trip in the address, the card photos,
   the lightbox), `mockup.css`, `cabin.html` (gallery, booking card, dock).
+- Motion and Reduced lines: hiddengem.media/animation and its `brand.css`
+  (README, "Sources and as-of"); where they say nothing, Flohom's component
+  styles as above and the Aranya mockup's `mockup.css` and `mockup.js` on
+  `fix/aranya-motion` (uncommitted), moved onto the scale.
 - Live pages were not measured. Values below are what the code sets.
 
 Where Flohom and Aranya differ, or where Flohom's value is off the shared
@@ -61,8 +65,13 @@ scale, the system takes one rule and says so under "From the sources".
   them. The total is the PMS quote, never a sum the page makes up.
 - Photos are real `<img>` with `alt`; the cards and gallery here use
   gradients only because the hub has no photos.
-- Motion: popovers rise 8px and fade over 0.2s, sheets 16px over 0.3s, all on
-  `--ease`; none under `prefers-reduced-motion`.
+- Motion: README, "Motion": the tokens, the rules and what moves. Photos and
+  card rows move; words, prices and sections never do. Hover is
+  `--dur-240` on `--ease-state`; a popover or sheet opens in `--dur-320` on
+  `--ease-enter` and closes with a fade in `--dur-160` on `--ease-state`; no
+  entrances on phones. Each part below has a Motion line and a Reduced line
+  (its `prefers-reduced-motion: reduce`): the movement goes, the end state
+  stays, hovers stay. No booking control ever waits for an animation.
 - Surfaces: every part works light and inside `data-surface="deep"` (README,
   "Deep surfaces") because it uses roles only. Raised parts (cards,
   popovers, dialogs, the booking card) sit on `--card`, text inputs on
@@ -122,6 +131,15 @@ The search over the homepage hero.
   goes darker (`--bg-soft`), an open one stays `--bg` on a `--bg-inset` row;
   Search and Start your search are the deep primary. The search sheet is
   `--bg-soft` behind `--card` cards.
+- **Motion.** The pill itself never moves: it is in place at first paint and
+  takes taps from the first frame. A field's hover tint fades in at
+  `--dur-240` on `--ease-state`. The place list, calendar and guests are
+  popovers: 8px away from the pill as they fade in, `--dur-320` on
+  `--ease-enter`; out with a fade, `--dur-160` on `--ease-state`. The search
+  sheet on phones rises 12px as it fades in over `--dur-320`. Search acts on
+  the press.
+- **Reduced.** Popovers and the sheet open and close at once, in place; the
+  hover tint stays.
 - **Tokens.** `--field-h`, `--radius-full`, `--shadow-xl`, `--shadow-md`,
   `--bg`, `--bg-soft`, `--bg-inset`, `--card`, `--line-strong`, `--ink-soft`,
   `--ink-faint`, `--accent`, `--radius-3xl`.
@@ -162,6 +180,14 @@ The search over the homepage hero.
   `--brand-700`, a hovered day `--bg-inset`; booked and past days stay
   `--ink-faint` at 55%, struck through. The chosen month chip is light
   (`--ink`) with a dark label.
+- **Motion.** The popover drops 8px from its field as it fades in (rises,
+  when it opens upward), `--dur-320` on `--ease-enter`; the phone sheet rises
+  12px as it fades in over `--dur-320`. Both fade out in `--dur-160` on
+  `--ease-state`. A day's hover tint fades at `--dur-100` (colour only); a
+  picked day and the nights between fill at once. A new month swaps in at
+  once: nothing slides.
+- **Reduced.** The popover and the sheet open and close at once; the day's
+  tint stays.
 - **Tokens.** `--accent`, `--accent-ink`, `--range-band`, `--bg-inset`,
   `--card`, `--ink-faint`, `--line`, `--radius-2xl`, `--radius-full`,
   `--shadow-lg`.
@@ -186,6 +212,12 @@ The search over the homepage hero.
 - **Deep.** The popover and the bottom sheet are `--card` over the same
   `--scrim`; the steppers are deep `--bg` circles with a white 24% outline,
   disabled at 40% as on light; Done is the deep primary.
+- **Motion.** On desktop a popover, as the calendar. On phones the bottom
+  sheet slides up from below its edge over `--dur-320` on `--ease-enter`
+  while the scrim fades in, and fades out in `--dur-160` on `--ease-state`.
+  Counts and limits change at once.
+- **Reduced.** The popover and the bottom sheet, scrim included, open and
+  close at once.
 - **Tokens.** `--card`, `--line`, `--line-strong`, `--ink-soft`,
   `--radius-2xl`, `--radius-3xl`, `--shadow-lg`, `--shadow-2xl`, `--scrim`.
 
@@ -197,14 +229,19 @@ The search over the homepage hero.
   showing the trip ("Anywhere · Add dates · 2 guests").
 - **When it shows.** Homepage, phones and tablets (below 1024px), once the
   hero's pill has scrolled away; gone again while the pill or the stays
-  section is on screen, and before the footer. It slides up from below over
-  0.4s and is `inert` while hidden (Flohom).
+  section is on screen, and before the footer. It is `inert` while hidden
+  (Flohom).
 - **Tap.** Opens the same search sheet as the pill.
 - **Page.** `html` gets `scroll-padding-bottom` of the bar's height plus
   16px (README phone rule 5); `viewport-fit=cover` for the safe area.
 - **Deep.** The bar is the deep `--bg` with a white 14% top rule; its
   upward shadow barely shows and the rule does the work. The button is the
   deep primary.
+- **Motion.** Slides up from below once the pill has gone, `--dur-320` on
+  `--ease-enter`; down when the pill or the stays come back, `--dur-160` on
+  `--ease-state`, `inert` from the moment it starts to leave. It moves on
+  phones: it answers the scroll, it is not an entrance.
+- **Reduced.** Shows and hides at once, in the same places.
 - **Tokens.** `--bar-pad`, `--field-h`, `--z-bar`, `--bg`, `--line`.
 
 ## Desktop header with the stays mega menu
@@ -215,8 +252,8 @@ The search over the homepage hero.
   pages drop Book now: the booking card is the action there.
 - **States.** Over a hero: transparent with white text. Scrolled past 8px:
   `--bg`, `--ink`, `--shadow-sm` (or `--bg-deep` on a dark-headed site).
-  Scrolling down past 140px hides it (up 100% over 0.35s); scrolling up
-  brings it back. While the mega menu is open it is solid and stays.
+  Scrolling down past 140px hides it; scrolling up brings it back. While the
+  mega menu is open it is solid and stays.
 - **Mega menu.** Opens on click of Stays, or on hover, and closes 120ms after
   the pointer leaves, on Esc (focus back to Stays), a click outside, a scroll
   or a link. Full width under the header: `--bg`, a `--line` top rule,
@@ -230,6 +267,16 @@ The search over the homepage hero.
   open, it is the deep `--bg` with `--ink` text and a `--line` rule; place
   counts in `--ink-faint`; Book now is the deep primary. The offer card
   stays a darker piece (`--bg-deep`, the deep 975) with white text.
+- **Motion.** Turning solid past 8px, its background, colour, border and
+  shadow cross-fade at `--dur-240` on `--ease-state`. Hiding, it slides up
+  100% in `--dur-160` on `--ease-state`; coming back, down in `--dur-320` on
+  `--ease-enter`; moves under 6px are ignored. The mega menu drops 8px as it
+  fades in, `--dur-320` on `--ease-enter`, and fades out in `--dur-160`; the
+  Stays chevron turns at `--dur-240`. Its stay photos arrive as every photo
+  does (README, Motion); its loading blocks pulse.
+- **Reduced.** The solid cross-fade and the chevron stay. The header hides
+  and comes back at once, the mega menu opens and closes at once, the
+  photos show at once, the loading blocks hold still.
 - **Tokens.** `--header-h`, `--z-header`, `--z-popover`, `--bg`, `--bg-deep`,
   `--on-deep`, `--ink`, `--line`, `--shadow-sm`, `--shadow-lg`, `--radius-md`,
   `--radius-xl`, `--accent`.
@@ -253,6 +300,14 @@ The search over the homepage hero.
 - **Deep.** The sheet is the deep `--bg` with white 14% rules; the badges on
   the stay photos turn dark (`--bg` with `--ink`); Book now is the deep
   primary, View all stays the deep secondary.
+- **Motion.** The header turns solid and hides as the desktop one. The menu
+  sheet drops 12px from the header as it fades in, `--dur-320` on
+  `--ease-enter`, and fades out in `--dur-160` on `--ease-state`. Its rows
+  arrive with it, not after it: `brand.css` staggers its own menu's rows, a
+  stay site has no entrances on phones. A place row's chevron turns at
+  `--dur-240`; its stays show at once.
+- **Reduced.** The sheet opens and closes at once; the header hides and
+  comes back at once; the chevron still turns.
 - **Tokens.** `--header-h`, `--z-sheet`, `--bg`, `--line`, `--ink-faint`,
   `--radius-xl`, `--display-xs`.
 
@@ -287,6 +342,20 @@ The search over the homepage hero.
   white 14% border; the photo, glass arrows and dots are the same; the badge
   turns dark; a hovered name turns the deep `--accent`; the focus ring is
   the deep `--focus-ring`. The compact card has no frame on either surface.
+- **Motion.** Its photo arrives on its own `load` event, a fade over the
+  blurred placeholder in `--dur-400` on `--ease-enter`. On hover with a
+  mouse, and on keyboard focus, it lifts 4px and takes `--shadow-lg`, the
+  name turns `--accent` and the arrows fade in, all `--dur-240` on
+  `--ease-state`; the compact card doesn't lift. An arrow slides the photo
+  track one photo in `--dur-400` on `--ease-state`; a swipe follows the
+  finger, then settles the same way. The shown dot grows from 6 to 8px by
+  `scale` at `--dur-240`. In a row below the first screen, on desktop and
+  tablet, the cards arrive once: `--dur-400` on `--ease-enter`, 80ms apart,
+  travelling 20, 14, 10, 7 and 5px, the fifth and later with the fifth
+  (README, Motion, Card row). On phones the row is a rail and is in place.
+- **Reduced.** The hover stays: the lift, the shadow, the name, the arrows.
+  The photo shows at once, the track jumps to the next photo, the row is in
+  place at load.
 - **Tokens.** `--card`, `--focus-ring`, `--radius-card`, `--line`,
   `--shadow-xs`, `--shadow-lg`,
   `--scrim`, `--text-lg`, `--text-sm`, `--ink-soft`, `--ink-faint`,
@@ -333,6 +402,17 @@ The search over the homepage hero.
   pills. The map needs its provider's dark style; the stand-in mixes 10% sage
   into `--bg`. The filters dialog is `--card`, its price fields on
   `--input-bg` and `--input-line`.
+- **Motion.** A hot or chosen pin grows to 1.08 and cross-fades its fill at
+  `--dur-240` on `--ease-state`, with its card; its preview card shows at
+  once. The filters dialog grows from 0.96 as it fades in over `--dur-320`
+  (on phones a full sheet, rising 12px), out in `--dur-160`; its checkboxes
+  and chips change at once. Results are a card grid but not an entrance: the
+  guest asked for them, so new
+  results replace the old without motion, and loading is the skeleton's
+  pulse. On phones the list and the map swap at once. The map never moves by
+  itself: it pans only when the guest drags it, zooms or picks a cluster.
+- **Reduced.** The pin's growth and fill stay (they answer the pointer). The
+  dialog and the sheet open and close at once, skeletons hold still.
 - **Tokens.** `--header-h`, `--bg-soft`, `--card`, `--input-bg`,
   `--input-line`, `--line`, `--line-strong`, `--ink`,
   `--ink-soft`, `--shadow-md`, `--shadow-xl`, `--shadow-3xl`, `--scrim`,
@@ -408,6 +488,23 @@ The search over the homepage hero.
   Review cards sit on `--bg-soft`, so they read as wells, not cards. The book
   bar is the deep `--bg` with the deep primary. The photo tour is the deep
   `--bg`; the viewer is black 95% on both.
+- **Motion.** The gallery's photos arrive on their own `load` events, a fade
+  over the blurred placeholder in `--dur-400` on `--ease-enter`; the first
+  photo has a phone crop (README, Motion, rule 7). A gallery photo darkens
+  on hover at `--dur-240`. The photo tour and the viewer are the lightbox, a
+  native `<dialog>`: opacity only, in at `--dur-320` on `--ease-enter`, out at
+  `--dur-160` on `--ease-state`; the next photo in the viewer shows at once.
+  The title, facts, description, amenities and reviews never move. In the
+  booking card the calendar and guests open in place without motion, since
+  they push what is under them. The book bar moves as the phone sticky
+  search. The reviews arrows scroll the rail one view, smoothly. Things to
+  know rows open at once and their chevron turns. Check availability and
+  Reserve act on the press, and while pricing the button shows its spinner
+  in place.
+- **Reduced.** The hover darkening and the chevrons stay. Photos show at
+  once, the lightbox and the viewer open and close at once, the book bar
+  shows and hides at once, the reviews rail jumps, the spinner holds still
+  beside its words.
 - **Tokens.** `--card`, `--input-bg`, `--input-line`, `--radius-card`,
   `--radius-xl`, `--radius-3xl`, `--radius-4xl`,
   `--line`, `--line-strong`, `--shadow-xl`, `--field-h`, `--success`,
@@ -437,6 +534,8 @@ See "Booking and money flow" above. For a new site's mockup:
   provider's fields are its own: on a deep checkout, its dark theme is set
   in the provider's options, through AnhTuan and Leshan like the rest of
   checkout.
+- Motion: hover and the loading skeleton only. Nothing enters; Pay acts on
+  the press. Reduced: the hover stays, the skeleton holds still.
 
 ## Confirmation (reference only)
 
@@ -450,6 +549,9 @@ See "Booking and money flow" above. For a new site's mockup:
 - Deep: the bar and the caption bar are `--bg-deep` (the deep 975) on the
   deep `--bg` page; the eyebrow is the deep `--accent`; the Total row is
   `--bg-inset`.
+- Motion: none; the page arrives still. Aranya's mockup pops a booked tick
+  in with an overshoot; the system leaves it out, as confirmation is
+  reference only.
 
 ## From the sources: what the system changed
 
@@ -474,6 +576,9 @@ onto the shared scale. What differs:
 | Booking card while pricing shows "…" | skeleton lines and a disabled button that says so |
 | Nav dropdowns (Marina, About) open on hover only | every menu opens on click as well as hover |
 | Aranya: Check in and Check out as two pill fields | one Dates field in the pill; two in the booking card, as both sources have there |
+| The month chips slide 24px when the month changes | the month swaps at once |
+| Sticky search slides 0.42s both ways | up in 320ms, down in 160ms (README, Motion) |
+| Phone search sheet slides up its full height over 0.34s | a full-screen sheet rises 12px over 320ms; only the guests bottom sheet slides its full height |
 
 Kept from Flohom as is: the frosted pill, Start your search on phones and its
 sheet, the sticky search's show and hide rules, the mega menu's offer card,

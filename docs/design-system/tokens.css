@@ -162,8 +162,22 @@
   --container-pad: 16px;
   --section-y:     64px;
 
-  /* ── Motion ────────────────────────────────────────────────────────────── */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* ── Motion: hiddengem.media/animation and its brand.css. Three curves and
+     one scale, every step a multiple of 80. Only transform and opacity move;
+     colour and shadow may cross-fade. Rules and what moves where: README.md,
+     "Motion". Reduced motion is per component (README, rule 5), so these
+     tokens do not change under it. ───────────────────────────────────────── */
+  --ease-enter:     cubic-bezier(0, 0, 0.2, 1);    /* arriving: photos, card rows, popovers, sheets */
+  --ease-state:     cubic-bezier(0.4, 0, 0.6, 1);  /* already on screen: hover, slides, the header; every exit */
+  --ease-overshoot: cubic-bezier(0.4, 0, 0.3, 2);  /* small things only (24px or less): a switch knob */
+  --dur-100:  100ms;    /* colour only: a link, a calendar day's tint */
+  --dur-160:  160ms;    /* anything closing or leaving */
+  --dur-240:  240ms;    /* hover and state: buttons, cards, chevrons, the header turning solid */
+  --dur-320:  320ms;    /* popovers, sheets, dialogs, the lightbox; the header and bars coming back */
+  --dur-400:  400ms;    /* a photo arriving, a card row, a carousel slide */
+  --dur-1000: 1000ms;   /* scroll-driven only, never a click or a hover; the stay default has none */
+  --stagger:  80ms;     /* between the cards of one row; the fifth and later go with the fifth */
+  --rise:     20px;     /* the first card's travel; each next card 0.7 of the one before */
 
   /* ── Stay layer: what the stay components share (stays.md) ────────────── */
   --header-h:   72px;   /* 64px on phones; sticky parts sit under it */

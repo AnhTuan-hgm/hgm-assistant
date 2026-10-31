@@ -10,15 +10,17 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
 2026-10-30). A site gets the tokens by a normal fix card on that site.
 
 - `tokens.css`: the tokens, with the brand slot filled with Flohom's values as
-  the example, and the deep surface set behind `data-surface="deep"`.
-- This file: how to use them, the components, the homepage order, phone rules,
-  do and don't, and where each site stands today.
+  the example, the deep surface set behind `data-surface="deep"`, and the
+  motion tokens.
+- This file: how to use them, motion, the components, the homepage order,
+  phone rules, do and don't, and where each site stands today.
 - `stays.md`: the stay layer Untitled UI lacks (search pill, range calendar,
   guest picker, headers, listing card, search results, listing page; checkout
-  and confirmation as reference only), front end only.
+  and confirmation as reference only), front end only, each with its motion.
 - `components.html`: every stay component live at desktop and 390px, on the
   light and the deep surface, with every token pair and every text measured
-  against WCAG AA in the browser. Open it in a browser from this folder.
+  against WCAG AA in the browser, and each motion with a Replay button and a
+  Reduced motion switch. Open it in a browser from this folder.
 
 ## Sources and as-of
 
@@ -38,6 +40,18 @@ Read 2026-10-30 (evening, America/Toronto):
 - Untitled UI PRO v8 values: as Flohom's `globals.css` records them from UUI's
   `theme.css` (type pairs, shadows "verbatim"), and Stay on 30a's `@theme` for
   12/18 and 14/20. UUI's own `theme.css` is not in any repo read here.
+- Motion, read 2026-10-31: hiddengem.media's
+  `src/app/(site)/animation/animation-screen.tsx` (the /animation page) and
+  `src/styles/brand.css`, `hgmwebteam/HiddenGem-Media` `origin/main` at
+  `122b91e` (2026-10-30). The local checkout is on another branch with
+  uncommitted changes to both files; those were not read. Its numbers are the
+  page's own, measured 2026-08-29. What Flohom and Aranya do today, read
+  2026-10-30 (late evening): Flohom LIVE `app/globals.css` and the styles in
+  `components/SiteChrome.tsx`, `HeroSearch.tsx`, `RangeCalendar.tsx`,
+  `MobileStickySearch.tsx`, `StaysMegaMenu.tsx`, `FeaturedListings.tsx` and
+  `app/page.tsx`, all the same as `origin/main` at `3495214`; and the Aranya
+  mockup's `public/mockup/mockup.css` and `mockup.js` on `fix/aranya-motion`,
+  read as uncommitted work in progress, so they may still change.
 
 Booking, availability, checkout and payment pages and the booking widget are
 in `stays.md` as front end and reference only. Restyling them on a live site
@@ -183,6 +197,150 @@ white; `--input-line` makes it 3:1, so light inputs now have a darker border.
 - **Not covered:** a light band inside a deep base (`data-surface="light"`); a
   dark style for the site's map provider.
 
+## Motion
+
+The motion layer comes from hiddengem.media/animation, HiddenGem's own motion
+reference, and its `brand.css`. That page measured the live stylesheets and
+scripts of apple.com, two Apple product pages, linear.app, stripe.com and
+aman.com on 2026-08-29 and closes with "What we take", the rules below. The
+numbers quoted here are the page's; they were not measured again for this
+system. In `components.html`, "Motion" plays each motion on its own stage
+with a Replay button, and its Reduced motion switch shows the page as a
+visitor who asks for less motion sees it.
+
+**The stay-site default is Aman's.** Aman is the house on that page closest to
+our clients: a luxury travel brand whose homepage moves 14 of its 18 images
+and nothing else (0 of 39 paragraphs, 0 of 35 headings, 0 of 197 list items),
+with nothing driven by scroll. Its position is that the photograph is the
+content and motion should get out of its way. Every site measured also moves
+about half of each card grid. So on a stay site **photos and card grids
+move; body copy, headings and sections never do.** The hero's title, lead and
+search are in place at first paint; only its photo or film moves.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--ease-enter` | `cubic-bezier(0, 0, 0.2, 1)` | arriving: a photo, a card row, a popover, a sheet |
+| `--ease-state` | `cubic-bezier(0.4, 0, 0.6, 1)` | already on screen and changing: hover, a slide, the header; every exit |
+| `--ease-overshoot` | `cubic-bezier(0.4, 0, 0.3, 2)` | small things only, 24px or less: a switch knob |
+| `--dur-100` | 100ms | colour only: a link, a calendar day's tint |
+| `--dur-160` | 160ms | anything closing or leaving |
+| `--dur-240` | 240ms | hover and state: buttons, cards, chevrons, the header turning solid |
+| `--dur-320` | 320ms | popovers, sheets, dialogs, the lightbox; the header and the bars coming back |
+| `--dur-400` | 400ms | a photo arriving, a card row, a carousel slide |
+| `--dur-1000` | 1000ms | scroll-driven only, never a click or a hover; the stay default has none |
+| `--stagger` | 80ms | between the cards of one row |
+| `--rise` | 20px | the first card's travel; each next card travels 0.7 of the one before |
+
+The tokens stay the same under `prefers-reduced-motion`: each component says
+what it does instead (rule 5).
+
+**What we take** (the page's eleven rules, then what each means here)
+
+1. **Two curves carry a site.** `--ease-enter` for arrivals, `--ease-state`
+   for everything already on screen. Whatever closes or leaves fades out in
+   `--dur-160` on `--ease-state`, as `brand.css` closes its menu sheet: the
+   guest has decided, so it goes faster than it came. No other curve: no
+   `ease`, no library default, no exit curve of its own.
+2. **Stay on 100 / 160 / 240 / 320 / 400. Reserve 1000 for scroll-driven
+   only, never for a click.** Every step but 100 is a multiple of 80, and so
+   is the stagger, so a row lands on beats the eye has already heard. 100 is
+   for colour alone. The stay default drives nothing by scroll, so
+   `--dur-1000` waits for a site that earns rule 4.
+3. **Overshoot is for small elements.** Apple used it 7 times on a page with
+   hundreds of transitions. Here: a switch knob, at `--dur-240`. The stay
+   components have no switch today; the Reduced motion switch in
+   `components.html` shows the curve. Never a card, a popover, a sheet or a
+   photo: a 400px card overshooting by the same 20% lands 80px past its place
+   and reads as a bug.
+4. **Pin and scrub beats fly-in, and costs 280vh. Spend it where the content
+   earns it, not per section.** The stay default has none, as Aman has none.
+   A site that wants one asks Noah: one per page at most, desktop only, on
+   `--dur-1000`, and still at its end state under reduced motion. Nothing
+   flies in.
+5. **Reduced motion is per component: kill the movement, keep the end
+   state.** Stripe writes 70 such blocks. Each component in `stays.md` has a
+   Reduced line. What goes: travel, slides, staggers, the film, loops. What
+   stays: every end state, at once (the popover open where it opens, the
+   photo shown, the row in place, the header where it parks). **Hovers
+   stay**: a 4px lift under the pointer is not what the setting is for, and a
+   site with every hover stripped feels broken to the people who asked for
+   less (the page's section 02). Colour cross-fades stay with them.
+6. **Video: no autoplay attribute, preload deliberately, the poster carries
+   it.** A hero film's poster is the hero photo and holds the first screen
+   until the film plays. A film that loops past five seconds has a pause
+   button (WCAG 2.2.2). Under reduced motion the poster stays and the film
+   never plays.
+7. **Art-direct per breakpoint.** Apple ships 526 `picture`/`source[media]`
+   elements rather than scaling one crop. The hero photo and the listing
+   page's first photo get a phone crop through `<picture>`, not the desktop
+   crop squeezed.
+8. **Never animate body copy.** Five of 536 paragraphs measured move. With
+   Aman, headings, eyebrows, leads, prices and buttons never move on their
+   own either.
+9. **Sections do not animate. A hard colour cut is the seam. Spend the budget
+   on the card grid.** Two of 69 sections move. Here the seam is a
+   `data-surface="deep"` band starting at a hard edge (Deep surfaces, above).
+10. **Horizontal galleries are native: `overflow-x` plus `scroll-snap`.** No
+    library. Phone rule 7's card rails and the reviews rail already are.
+11. **Length is content, not motion.** A 34-screen Apple page moves 9 to 56
+    elements. A long listing page moves its photos and its card rows, nothing
+    else.
+
+**What the system adds**
+
+12. **Transform and opacity only.** What moves, moves by `translate`, `scale`
+    and `opacity` (the page's section 21). Never width, height, top, left,
+    margin, padding or gap: they lay the page out again on every frame, and
+    the cost shows on a guest's phone with one bar of signal, not on a
+    designer's Mac.
+13. **Motion never delays a booking tap.** Search, Book now, Check
+    availability and Reserve act on the press: no animation before the page
+    changes, no exit to wait for, no press effect that holds the click.
+    Nothing on the first screen is held at opacity 0, and nothing animates
+    `pointer-events` or `visibility` on a booking control.
+14. **No entrances on phones** (below 768px; phone rule 8). Card rows render
+    settled. What answers a tap (popovers, sheets, the carousel, the lightbox),
+    the header and the bars, and a photo arriving (loading, not an entrance)
+    still move on phones.
+
+**What moves**
+
+| Motion | How | Reduced motion |
+| --- | --- | --- |
+| Photo arriving | A photo fades in over its blurred placeholder when its own `load` event fires, never on a timer: `--dur-400` on `--ease-enter`, opacity only. `next/image` with `placeholder="blur"` gives the placeholder; check `complete` on mount, or a cached photo that loaded before the handler never clears (the page's section 20). The hero, every card and the gallery. Loading, not an entrance, so phones too. | The photo shows at once over its placeholder. |
+| Card row | Desktop and tablet, for a row that starts below the first screen: once, as it crosses a line 10% above the bottom of the window, each card fades up `--dur-400` on `--ease-enter`, `--stagger` apart, travelling 20, 14, 10, 7 and 5px, each 0.7 of the one before (the page's section 29), so the row settles as one gesture instead of five. The fifth and later go with the fifth: a row is done in 720ms. The heading above it stays. Not on phones, where rows are rails. | Every card in place at load. |
+| Hover | Buttons, nav and fields cross-fade fill and colour at `--dur-240` on `--ease-state`; a link's colour at `--dur-100`. A stay card lifts 4px and takes `--shadow-lg`, keyboard focus the same; a trailing arrow slides 4px. Lifts and slides need a mouse (`@media (hover: hover)`). A press moves nothing; the action runs. | Kept, as is. |
+| Switch | Where a site has one, the knob slides at `--dur-240` on `--ease-overshoot`, the track's fill on `--ease-state`. The only overshoot on a stay site. | The knob on `--ease-state`. |
+| Carousel | A card's photo track slides one photo in `--dur-400` on `--ease-state`; a swipe follows the finger, then settles the same way. The shown dot grows from 6 to 8px (`scale`) at `--dur-240`. | The photo jumps; the dot still grows. |
+| Popover | Fades in and moves 8px away from what opened it (down under a field, up when it opens upward), `--dur-320` on `--ease-enter`. Place list, calendar, guests, mega menu. Closes with a fade, `--dur-160` on `--ease-state`. | Opens and closes at once, in place. |
+| Sheet | Full screen on phones: moves 12px as it fades in, `--dur-320` on `--ease-enter` (the menu drops from the header, the others rise); a bottom sheet slides up from below its edge while its scrim fades in. Its rows don't stagger. Closes with a fade, `--dur-160` on `--ease-state`. The search sheet, the calendar, filters and the menu; guests as a bottom sheet. | Opens and closes at once. |
+| Dialog | A native `<dialog>` opened with `showModal()`: grows from 0.96 as it fades in, `--dur-320` on `--ease-enter`, with `@starting-style` and `allow-discrete` (`brand.css` `.hgm-dialog`); out in `--dur-160`. Filters, amenities, the lead popup. | Opens and closes at once. |
+| Lightbox | A native `<dialog>` too. Opacity only, in at `--dur-320` on `--ease-enter`, out at `--dur-160` on `--ease-state`: a full-screen layer that moved would bare the page at its edge. The viewer fades the same way; the next photo shows at once. | Opens and closes at once. |
+| Header | Past 8px of scroll its background, colour, border and shadow cross-fade at `--dur-240` on `--ease-state`. Scrolling down past 140px it slides up out of view in `--dur-160` on `--ease-state`; any scroll up brings it back in `--dur-320` on `--ease-enter`. Moves under 6px are ignored; it stays while a menu of its own is open. | The cross-fade stays; it hides and comes back at once. |
+| Sticky bar | Slides up from below once the pill has gone, `--dur-320` on `--ease-enter`; down in `--dur-160` on `--ease-state` when the pill is back. The phone sticky search and the book bar. | Shows and hides at once. |
+| Hero film | Plays over its poster, the hero photo, with a pause button (rule 6). The title, lead and search never move. | The poster, still. |
+| Loading | Skeletons pulse their opacity from 1 to 0.45 and back over 1.4s; the spinner turns. A loop has no place on the scale. | Both stop; the words beside them ("Getting your price") carry it. |
+
+**From the sources: what the system changed**
+
+| hiddengem.media/animation, `brand.css`, Flohom or Aranya | The system |
+| --- | --- |
+| `brand.css` dialog: 240ms | every panel (popover, sheet, dialog, lightbox) on 320ms, the panel duration in the page's table |
+| `brand.css` menu sheet drops 12px and staggers its rows 80ms apart | the sheet moves 12px; its rows don't stagger (no entrances on phones) |
+| The page's headline effects (`TextFx`: fade-up, mask-rise, blur-in, scramble) | not on stay sites: headings never move (Aman, 0 of 35) |
+| The page's `Reveal` runs motion's `easeOut`, `cubic-bezier(0, 0, 0.58, 1)`; the page itself says it does not match yet | `--ease-enter` |
+| The page's Aman re-cut: `cubic-bezier(0.19, 1, 0.22, 1)` and a 700ms photo cross-fade | three curves and the scale, no fourth curve |
+| The page's hover demo lifts 6px | 4px, on the grid |
+| Flohom: one curve for everything (`cubic-bezier(0.22, 1, 0.36, 1)`), durations from 0.15 to 1.2s set one by one | three curves and the scale, as tokens |
+| Flohom: hero search rises 28px, Featured In after it, the logo fades over 1.2s; Aranya: title, lead and search rise 80ms apart | the hero's words and search are still; its photo arrives |
+| Flohom: the hero photo drifts (scale 1 to 1.06 over 20s, back and forth) | the photo arrives once and stays put |
+| Flohom: section reveals 0.8s over 24px; featured cards 0.5s over 18px, 90ms apart | card rows only: 400ms, 20px down to 5, 80ms apart |
+| Flohom: header slides 0.35s both ways | back in 320ms, away in 160ms |
+| Flohom: closing is instant | a fade, 160ms on `--ease-state` |
+| Flohom: arrow nudge animates `gap`, the featured rail animates `top` | `translate` only |
+| Aranya: entrances run on phones | none on phones (phone rule 8, Flohom) |
+| Flohom and Aranya: reduced motion stops everything, hovers too | per component; hovers stay |
+
 ## Components
 
 Every AI homepage is built from these. Names are what the sites call them.
@@ -296,7 +454,7 @@ does not reorder the rest.
 7. Grids fall to one column; card rows become a horizontal scroll-snap rail
    showing one card and the edge of the next.
 8. No entrance animations on phones (Flohom turned them off), and none anywhere
-   under `prefers-reduced-motion`.
+   under `prefers-reduced-motion` (Motion, rules 5 and 14).
 9. `overflow-x: clip` on `html` and `body`, never `hidden`, so sticky elements
    keep working (CoHost and the Guesty template).
 
