@@ -339,6 +339,8 @@ const BRAIN_WRITES = [
   'mcp__claude_ai_Higgsfield__generate_image_batch',
   // SELECT only: every call goes past scripts/tool-guard.mjs first (lib/steps.mjs readOnlySql; AnhTuan, 2026-10-30)
   'mcp__claude_ai_Supabase__execute_sql',
+  // not a write, only named like one: it opens the file session every figma read needs first
+  'mcp__figma__create_session',
 ]
 
 test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file tool and no whole-server MCP grant', async () => {
@@ -351,6 +353,16 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
     if (!BRAIN_WRITES.includes(tool)) assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest|generate/i, tool)
     if (tool.startsWith('mcp__')) assert.equal(tool.split('__').filter(Boolean).length, 3, `${tool} must name one tool, not a whole server`)
   }
+})
+
+test("use_figma only in Noah's and Ava's own chats, never in a handoff or for anyone else", async () => {
+  const { brainArgs, handoffArgs, ALLOWED_TOOLS } = await load(ok)
+  const tools = (args) => args[args.indexOf('--allowedTools') + 1].split(',')
+  assert.ok(!ALLOWED_TOOLS.split(',').includes('mcp__figma__use_figma'))
+  assert.ok(ALLOWED_TOOLS.split(',').includes('mcp__figma-local__get_design_context'), 'every chat reads his Figma')
+  for (const agent of ['noah', 'ava']) assert.ok(tools(brainArgs('', agent)).includes('mcp__figma__use_figma'), agent)
+  for (const agent of ['', 'sophia', 'lucas']) assert.ok(!tools(brainArgs('', agent)).includes('mcp__figma__use_figma'), agent)
+  assert.ok(!tools(handoffArgs('sophia', 'noah', 'tidy the hero frame')).includes('mcp__figma__use_figma'), 'a handoff is never his yes')
 })
 
 test('idle timer: armed at birth, cancelled by attach(), re-armed by the last detach()', async (t) => {
