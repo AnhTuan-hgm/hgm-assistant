@@ -954,7 +954,8 @@ test('a line sent while a /fix job works reaches the job, and the job ends when 
 })
 
 test("the chat's own agent answers under no one's name while a finished /fix job is still exiting", async (t) => {
-  // The job lingers 500 ms after its stdin closes; the chat's brain answers "hello", as Lucas did after a hub job (2026-10-30).
+  // The job lingers 500 ms after its stdin closes; the chat's brain answers "hello", as Lucas did after a hub job
+  // (2026-10-30). Sophia's chat, where a hub card is still Olivia's (lib/agents.mjs makerFor).
   const bin = path.join(dir, 'fake-fix-linger')
   fs.writeFileSync(bin, `#!/usr/bin/env node
 const out = (o) => console.log(JSON.stringify(o))
@@ -967,7 +968,7 @@ process.stdin.setEncoding('utf8').on('data', () => say(job ? 'PR #9 open' : 'hel
 process.stdin.on('end', () => setTimeout(() => process.exit(0), 500))
 `, { mode: 0o755 })
   const mod = await load(bin)
-  const chat = freshChat({ agent: 'lucas' })
+  const chat = freshChat({ agent: 'sophia' })
   const brain = new mod.Brain({ onIdle: () => {}, chat })
   const events = []
   brain.emitter.on('event', (ev) => events.push(ev))
@@ -981,9 +982,26 @@ process.stdin.on('end', () => setTimeout(() => process.exit(0), 500))
   const replied = until(brain, 'turn_end')
   brain.ask('thanks')
   await replied
-  assert.equal(brain.fixBy, 'Olivia', 'still exiting while Lucas answered')
+  assert.equal(brain.fixBy, 'Olivia', 'still exiting while Sophia answered')
   assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), 'hello')
   assert.ok(!(chat.notes ?? []).some((n) => n.includes('code change job finished')), 'his own reply is not the job finishing')
+})
+
+test("a hub card from Noah's chat runs as Noah, not as Olivia (AnhTuan's Loom, 2026-10-30)", async (t) => {
+  const mod = await load(fixJob)
+  const chat = freshChat({ agent: 'noah' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const card = { id: 'f1', kind: 'fix', repo: 'hgm-assistant', ask: 'x' } // from before `by`: his tap fills it in
+  const done = until(brain, 'turn_end')
+  brain.runFix(card)
+  assert.equal(card.by, 'Noah')
+  assert.equal(brain.fixBy, 'Noah')
+  await done
+  assert.ok(!events.some((e) => e.type === 'delta' && e.text.includes('**Olivia:**')), 'it speaks as the chat, in his face and voice')
+  assert.match(chat.notes[0], /Noah is making it\.$/)
 })
 
 test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', async () => {

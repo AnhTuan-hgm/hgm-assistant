@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { ORBIT_FRAME, inTab, toRow } from '@/lib/frame'
+import { inTab, toRow } from '@/lib/frame'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 
 /**
@@ -15,8 +15,6 @@ import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
  */
 export function FrameBridge() {
   useEffect(() => {
-    // In the TEAM orbit's frame, the sidebar and the big photo step aside for the conversation (app/globals.css).
-    if (window.name === ORBIT_FRAME) document.documentElement.classList.add('in-orbit')
     // ⌃⌥ shortcuts (lib/shortcuts.ts): in a tab the row opens the page; a page on its own goes there. The row itself
     // (/tabs) listens in components/tabs-shell.tsx.
     const key = (e: KeyboardEvent) => {

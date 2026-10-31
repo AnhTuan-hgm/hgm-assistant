@@ -53,6 +53,17 @@ export const devFor = (repo) =>
   Object.keys(DEV_REPOS).find((dev) => DEV_REPOS[dev].some((r) => r.toLowerCase() === String(repo).toLowerCase())) ?? 'Lucas'
 
 /**
+ * Who makes a code change: the agent whose chat proposed it, under their face, name and voice and on their Handed to
+ * list (AnhTuan's Loom, 2026-10-30: a card in Noah's or Lucas's chat ran and spoke as Olivia). Its repo's developer
+ * (devFor) makes one from Sophia's chat, Olivia's, a meeting room or a chat with no agent. Kept on the card as `by`
+ * (lib/brain.mjs).
+ */
+export const makerFor = (agent, repo, room = false) =>
+  agent && !room && !['sophia', 'olivia'].includes(agent) ? (agentOf(agent)?.name ?? devFor(repo)) : devFor(repo)
+/** A card's maker: its `by`, or for a card from before it, its repo's developer. */
+export const makerOf = (proposal) => proposal.by ?? devFor(proposal.repo)
+
+/**
  * Which developer takes one of his Asana tasks, for the developers' to-do on the AI page (AnhTuan, 2026-10-27: "Lucas
  * and Leo should do my work ... mainly it is just web-focused"): Luke for the portal, Mike for hiddengem.media, the VSL
  * page and the decks, Olivia for this screen, Lucas for other web work, null for a task that is not web work (Sophia's

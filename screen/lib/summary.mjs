@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { agentOf, devFor } from './agents.mjs'
+import { agentOf, makerOf } from './agents.mjs'
 import { doneSince, torontoDay } from './asana.mjs'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
@@ -46,7 +46,7 @@ export function summaryLines(now = Date.now(), tasks = [], days = null) {
     if (torontoDay(item.updatedAt) < oldest) break // newest first
     for (const t of getChat(item.id)?.turns ?? []) {
       const p = t.proposal
-      if (p?.ran) add(p.ran, `AnhTuan ran a code change in ${p.repo} (${devFor(p.repo)} makes it): ${flat(p.ask, 300)}`)
+      if (p?.ran) add(p.ran, `AnhTuan ran a code change in ${p.repo} (${makerOf(p)} makes it): ${flat(p.ask, 300)}`)
       if (p?.sent?.createTime) add(p.sent.createTime, `AnhTuan sent a Google Chat message: ${flat(p.sent.text, 240)}`)
     }
   }

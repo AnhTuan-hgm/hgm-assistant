@@ -1,4 +1,4 @@
-import { agentOf, devFor } from './agents.mjs'
+import { agentOf, devFor, makerOf } from './agents.mjs'
 import { torontoDay } from './asana.mjs'
 import { createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
@@ -35,7 +35,7 @@ const TAP = { fix: 'Run', push: 'Push live', step: 'Run' } // any other card is 
 
 /** What a card asks of him, with whose work it is. */
 function cardWhat(p) {
-  if (p.kind === 'fix') return `code change for ${p.repo} (${devFor(p.repo)}'s): ${fixTitle(p.ask)}`
+  if (p.kind === 'fix') return `code change for ${p.repo} (${makerOf(p)}'s): ${fixTitle(p.ask)}`
   if (p.kind === 'push') return `Push live on PR ${p.pr} (${devFor(p.pr.split('/')[4])}'s): ${p.title}`
   if (p.kind === 'step') return `live step: ${stepTitle(p)}`
   return 'Chat draft'

@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { devFor } from '@/lib/agents.mjs'
+import { makerOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { usualRange } from '@/lib/proposal.mjs'
 
 /** `usual`: how long its developer's jobs usually take, from their past ones (lib/estimate.mjs); none with too few. */
 export type Usual = { low: number; high: number; n: number; sized: boolean }
-export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string }
+/** `by`: who makes it, the agent whose chat proposed it or its repo's developer (lib/agents.mjs makerFor). */
+export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string }
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
@@ -57,7 +58,7 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
     setPhase('ready')
   }
 
-  const dev = devFor(proposal.repo)
+  const dev = makerOf(proposal)
   const { size, usual, done } = proposal
   // "Medium · Leo usually 8 to 15 min, 6 jobs"; no line without a size or a range, and never a guessed one
   const sizing = [
