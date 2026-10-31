@@ -1,12 +1,27 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { makerOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { usualRange } from '@/lib/proposal.mjs'
+import { minutesSince, usualRange } from '@/lib/proposal.mjs'
 
 /** `usual`: how long its developer's jobs usually take, from their past ones (lib/estimate.mjs); none with too few. */
 export type Usual = { low: number; high: number; n: number; sized: boolean }
+
+/**
+ * A running job's minutes since its Run (lib/proposal.mjs minutesSince), moving on the moment each whole minute since it
+ * passes, so its bar in the chat and its Handed to line turn over together.
+ */
+export function useMinutes(since: string) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const at = Date.parse(since)
+    if (Number.isNaN(at)) return
+    const t = setTimeout(() => setNow(Date.now()), 60_000 - ((Date.now() - at) % 60_000) + 50)
+    return () => clearTimeout(t)
+  }, [since, now])
+  return minutesSince(since, now)
+}
 /** `by`: who makes it, the agent whose chat proposed it or its repo's developer (lib/agents.mjs makerFor). */
 export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string }
 

@@ -1,6 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, fixTitle, visibleText } from './proposal.mjs'
+import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, fixTitle, minutesOver, minutesSince, visibleText } from './proposal.mjs'
+
+test("a job's minutes are whole minutes since Run, never below 0, and over only past the top of its usual range", () => {
+  const ran = '2026-10-30T23:00:00.000Z'
+  const at = (s) => Date.parse(ran) + s * 1000
+  assert.deepEqual([at(59), at(60), at(9 * 60 + 59), at(-30)].map((t) => minutesSince(ran, t)), [0, 1, 9, 0])
+  const usual = { low: 8, high: 15, n: 6, sized: true }
+  assert.deepEqual([minutesOver(15, usual), minutesOver(22, usual), minutesOver(70, null)], [0, 7, 0])
+})
 
 const reply = `Here is the draft for Dustin.\n${MARK}\nspaces/AAAA_b-1\nHi Dustin,\n\nsee you at 1pm.\n\`\`\``
 

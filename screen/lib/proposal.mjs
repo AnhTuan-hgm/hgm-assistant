@@ -180,3 +180,11 @@ export function stepTitle(p) {
 
 /** How long a code change usually takes (lib/estimate.mjs), as the fix card and its line say it: "8 to 15 min". */
 export const usualRange = (u) => (u.low === u.high ? `${u.low} min` : `${u.low} to ${u.high} min`)
+
+/**
+ * Whole minutes from a job's Run (`since`, ISO) to `now`: the one number its bar (app/page.tsx Progress) and its Handed
+ * to line (components/agent-orbit.tsx) both show, so they never disagree (AnhTuan's Loom of Noah's chat, 2026-10-30).
+ */
+export const minutesSince = (since, now) => Math.max(0, Math.floor((now - Date.parse(since)) / 60_000))
+/** Past the top of how long such jobs usually take, by how many whole minutes; 0 within it or with no estimate. */
+export const minutesOver = (so, usual) => (usual && so > usual.high ? so - usual.high : 0)
