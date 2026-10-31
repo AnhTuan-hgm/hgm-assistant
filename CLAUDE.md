@@ -236,9 +236,10 @@ VSL-LANDINGPAGE), 2026-10-29, hands them most of the work and keeps triage and
 review (2026-10-30), and takes hub work only when handed it; each repo
 is one developer's (`DEV_REPOS`, `devFor`), and hgm-assistant is Olivia's
 (2026-10-30); a fix card runs as the agent whose chat proposed it (face, name,
-voice, Handed to list), and by repo (`devFor`) only from Sophia's chat, Olivia's
-or a meeting room (`makerFor`, kept on the card as `by`, 2026-10-30), so a hub
-card from Sophia's chat runs as Olivia; Emma (communications: client Chat spaces
+voice, Handed to list), a teammate's card from a handoff answer as that teammate
+(2026-10-31), and by repo (`devFor`) only from Sophia, Olivia or a meeting room
+(`makerFor`, kept on the card as `by`, 2026-10-30), so a hub card from Sophia's
+chat runs as Olivia; Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
 DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
 (`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (builds this
@@ -299,7 +300,10 @@ Asana are icons at its right end. A page inside the app has no sidebar (in-tab,
 with Ava on his left and Noah on his right on a line through his face (his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work. On a wide screen My to-do sits in a column at its left
+has not opened, blue at work; at work, their face also gets a blue ring, whatever the dot,
+while anything of theirs runs: a reply in a chat of theirs, a handoff answer, a work turn,
+or a fix job that runs as them in any chat (`busyAgents` in `screen/lib/brain.mjs`, set
+and cleared with the job bar, 2026-10-31). On a wide screen My to-do sits in a column at its left
 (`screen/components/todo-column.tsx`, 2026-10-29): the /todo lines in Sophia's order with
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
 it stays while he opens agents, and a line opens its agent's chat.

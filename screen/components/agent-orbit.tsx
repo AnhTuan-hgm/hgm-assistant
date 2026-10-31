@@ -1136,6 +1136,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   }
   const seat = (a: Agent) => {
     const dot = dotFor(a.id)
+    // at work anywhere (lib/brain.mjs busyAgents): a ring, whatever dot is more urgent (AnhTuan's Loom, 2026-10-31)
+    const working = Boolean(status?.[a.id]?.busy)
     const hearing = Boolean(side) && pick === a.id && voice.status === 'listening' // their chat's mic is open
     const talking = a.id === speakingId // their voice is the one speaking
     return (
@@ -1144,7 +1146,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         // click: open their chat; double-click: talk to them; a click while they listen sends it
         onClick={(e) => (hearing ? listen(false) : e.detail === 2 && wide ? listen(true) : go(a))}
         aria-pressed={pick === a.id}
-        aria-label={`${a.name}, ${a.role}${hearing ? ', listening: press to send' : ''}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+        aria-label={`${a.name}, ${a.role}${hearing ? ', listening: press to send' : ''}${working && dot?.key !== 'busy' ? ', working' : ''}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
         title={hearing ? `${a.name} is listening. Click to send.` : `Click to open ${a.name}'s chat, double-click to talk`}
         className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
       >
@@ -1158,6 +1160,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               className={cx('absolute inset-0 rounded-full motion-safe:animate-ping', hearing ? 'bg-error-solid/60' : 'bg-claude/60')}
             />
           )}
+          {working && <span aria-hidden="true" className="absolute -inset-1 rounded-full ring-2 ring-brand motion-safe:animate-pulse" />}
           <Mark
             agent={a}
             className={cx(

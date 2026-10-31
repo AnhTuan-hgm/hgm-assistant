@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
+import { AGENTS, DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
@@ -534,8 +534,9 @@ export class Brain {
         ev = { ...ev, result: text }
       } else if (draft) {
         // a code change card carries who makes it (lib/agents.mjs makerFor) and how long their jobs usually take, for the
-        // card and its line (lib/estimate.mjs)
-        const by = draft.kind === 'fix' ? makerFor(this.chat?.agent, draft.repo, Boolean(room)) : null
+        // card and its line (lib/estimate.mjs). A teammate's card from a handoff answer is theirs, not the chat's agent's:
+        // Lucas's Aranya card in Noah's chat ran as Noah, so Lucas's face showed no work (AnhTuan's Loom, 2026-10-31).
+        const by = draft.kind === 'fix' ? makerFor(from, draft.repo, Boolean(room)) : null
         const usual = by ? estimateFor(by, draft.size) : null
         // a Run step the screen will not run shows why, with no Run button (lib/steps.mjs)
         const refused = draft.kind === 'step' ? stepRefusal(draft) : ''
@@ -966,20 +967,22 @@ export function createBrain(chat = null, agent = '', group = '') {
   return { session: id, chat: record.id, turns: record.turns, agent: record.agent ?? '' }
 }
 
-/** The AI team agents at work now: a chat's own agent mid-turn, or a teammate answering a handoff in it. */
+/**
+ * The AI team agents at work in one brain: its chat's own agent mid-turn (a reply, a work turn), a teammate answering a
+ * handoff in it, and whoever makes the code change job running there (its card's `by`), in whatever chat it runs. The
+ * job's card is set and cleared with the page's job bar (`run`), so the chart and the bar never disagree.
+ */
+const workersOf = (brain) =>
+  brain.busy ? [brain.chat?.agent, brain.speaking, brain.fix && AGENTS.find((a) => a.name === makerOf(brain.fix))?.id].filter(Boolean) : []
+
+/** The AI team agents at work now, anywhere (workersOf). */
 export function busyAgents() {
-  const out = new Set()
-  for (const brain of g.__hgmBrains.values()) {
-    if (!brain.busy) continue
-    if (brain.chat?.agent) out.add(brain.chat.agent)
-    if (brain.speaking) out.add(brain.speaking)
-  }
-  return out
+  return new Set([...g.__hgmBrains.values()].flatMap(workersOf))
 }
 
 /** The chat an agent is at work in (busyAgents), for the Queue box's line on why it waits; null when they are free. */
 export function busyChat(agent) {
-  for (const brain of g.__hgmBrains.values()) if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent)) return brain.chat
+  for (const brain of g.__hgmBrains.values()) if (workersOf(brain).includes(agent)) return brain.chat
   return null
 }
 

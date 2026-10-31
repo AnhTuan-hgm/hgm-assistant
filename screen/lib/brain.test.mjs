@@ -1063,6 +1063,59 @@ test("a hub card from Noah's chat runs as Noah, not as Olivia (AnhTuan's Loom, 2
   assert.match(chat.notes[0], /Noah is making it\.$/)
 })
 
+// Fake claude for a teammate's card in another agent's chat: Noah's chat hands the first message to Lucas, Lucas answers
+// with a code change card, and the job his card starts takes a moment before it finishes.
+const FAKE_TEAMMATE_CARD = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const say = (t) => {
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+  out({ type: 'result', subtype: 'success', result: t, session_id: 'x' })
+}
+if (process.argv.includes('acceptEdits')) {
+  process.stdin.setEncoding('utf8').once('data', () => setTimeout(() => say('PR #9 open'), 300))
+  process.stdin.on('end', () => process.exit(0))
+} else if (process.argv.includes('--input-format')) {
+  process.stdin.setEncoding('utf8').once('data', () => {
+    out({ type: 'system', subtype: 'init', session_id: 'noah-session' })
+    say('Asking Lucas.\\n\`\`\`handoff\\nlucas\\nmotion on the Aranya mockup\\n\`\`\`')
+  })
+} else {
+  out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+  say('Card below.\\n\`\`\`fix-run\\nAranya-Stays medium\\nMotion and homepage order on the Aranya mockup\\n\`\`\`')
+}
+`
+
+test("a teammate's card from a handoff is theirs, and its job shows them at work in whatever chat it runs (AnhTuan's Loom, 2026-10-31)", async (t) => {
+  const bin = path.join(dir, 'fake-teammate-card')
+  fs.writeFileSync(bin, FAKE_TEAMMATE_CARD, { mode: 0o755 })
+  const mod = await load(bin)
+  const chat = freshChat({ agent: 'noah' })
+  const { session } = mod.createBrain(chat) // registered, as the AI page's chat is, so busyAgents sees it
+  const brain = mod.getBrain(session)
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => mod.closeBrain(session))
+  brain.ask('Have Lucas add the motion')
+  while (events.filter((e) => e.type === 'turn_end').length < 2) await new Promise((r) => setTimeout(r, 10))
+  const card = chat.turns.at(-1).proposal
+  assert.equal(card?.repo, 'Aranya-Stays')
+  assert.equal(card.by, 'Lucas', "Lucas wrote it in Noah's chat: it is his, not Noah's")
+  assert.ok(!mod.busyAgents().has('lucas'), 'his answer is done')
+  events.length = 0
+  const done = until(brain, 'turn_end')
+  brain.runFix(card)
+  // the same moment the page's job bar starts (job_start with run), his face is at work, and his queue waits on this chat
+  assert.ok(events.some((e) => e.type === 'job_start' && e.run))
+  assert.ok(mod.busyAgents().has('lucas'), 'the job runs as Lucas')
+  assert.ok(mod.busyAgents().has('noah'), "and Noah's chat is busy with it")
+  assert.equal(mod.busyChat('lucas')?.id, chat.id)
+  const end = await done
+  assert.equal(end.job, 'done', 'the bar ends here')
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join(''), '**Lucas:** PR #9 open')
+  assert.ok(!mod.busyAgents().has('lucas'), 'and his face with it')
+  assert.equal(mod.busyChat('lucas'), null)
+})
+
 test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', async () => {
   const { fixArgs, FIX_TOOLS, FIX_DENIED } = await load(ok)
   const { fixPrompt } = await load(ok)
