@@ -245,13 +245,16 @@ read `docs/design-playbook.md` before any design job, Noah writes his lessons
 into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
 Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
-the Write policy are the same for all. Sophia, Lucas for Leo, and Leo for Luke
-and Mike (`MANAGES`; Leo triages what comes to him and hands portal or site work
-down; the hub goes to Olivia through Sophia) hand work down with a `handoff` block: the teammate answers at once in
-the same chat as a one-shot brain, at most three hops per message of his (Sophia
-to Lucas to Leo to Luke), and the
-answer reaches the manager with his next message; a line he sends while the
-teammate answers is held and goes to the manager with that answer. A handoff is never his yes to
+the Write policy are the same for all. Any agent hands work to any teammate with a
+`handoff` block, in their own chat or a work turn (`canDirect`, 2026-10-30, after
+Lucas found a hub bug and could not ask Olivia; Sophia still directs the team, and
+Leo triages what comes to him and hands portal or site work down): the teammate
+answers at once in the same chat as a one-shot brain, at most three hops per message
+of his or work turn (Sophia to Lucas to Leo to Luke), each teammate once and never
+back to the chat's agent or anyone already asked in that chain (`asked` in
+`screen/lib/brain.mjs`), and the
+answer reaches the asker with his next message; a line he sends while the
+teammate answers is held and goes to the asker with that answer. A handoff is never his yes to
 a change. Code changes still go through a fix card he taps. Every job a
 teammate finishes is reported to Sophia (`screen/lib/reports.mjs`, kept in
 `~/.hgm-screen/reports.json`): a turn in their own chat, a fix job, a Run step
@@ -405,7 +408,7 @@ Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
 members; his newest goes first and opens) and a delete with an are-you-sure, after which its
 chat stays in the chair's History. A room is a chat of the chair's: the chair answers each of
 his messages, told the room with each one, and brings members in by name with the handoff
-(any member, not only those they manage); "@Name" has that member answer him straight, and Go
+(any member); "@Name" has that member answer him straight, and Go
 round has everyone, chair first, give one line, then stops. Every reply there opens with its
 speaker's name, so each shows their face and speaks in their voice. The room's header has its
 faces with × and Add; its Decisions, under the chart, are what the chair's ```decisions block

@@ -698,6 +698,53 @@ test('a handoff runs down the team at once, three deep, each answer its own turn
   assert.equal(getChat(chat.id).notes, undefined)
 })
 
+// Fake claude for a handoff sideways (2026-10-30: Lucas found a hub bug and could not ask Olivia). As Lucas's chat it
+// hands the first message to Olivia; Olivia asks Leo, and Leo tries to hand it back to Olivia, who asked him.
+const FAKE_SIDEWAYS = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const say = (t) => {
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: t } } })
+  out({ type: 'result', subtype: 'success', result: t, session_id: 'x' })
+}
+const arg = (flag) => process.argv[process.argv.indexOf(flag) + 1]
+if (process.argv.includes('--input-format')) {
+  process.stdin.setEncoding('utf8').once('data', () => {
+    out({ type: 'system', subtype: 'init', session_id: 'lucas-session' })
+    say('Asking Olivia.\\n\`\`\`handoff\\nolivia\\nthe hub bug\\n\`\`\`')
+  })
+} else {
+  const role = arg('--append-system-prompt')
+  out({ type: 'system', subtype: 'init', session_id: 'job-session' })
+  if (/You are Olivia/.test(role)) say('Leo knows.\\n\`\`\`handoff\\nleo\\nthe hub bug\\n\`\`\`')
+  else if (/You are Leo/.test(role)) say(arg('-p').split(' (')[0] + '.\\n\`\`\`handoff\\nolivia\\nback to you\\n\`\`\`')
+  else say('who?')
+}
+`
+
+test('any agent hands work to any teammate, each answers once, and nobody hands it back to whoever asked', async (t) => {
+  const sideways = path.join(dir, 'fake-sideways')
+  fs.writeFileSync(sideways, FAKE_SIDEWAYS, { mode: 0o755 })
+  const mod = await load(sideways)
+  const { getChat } = await import('./chats.mjs')
+  const { recentReports } = await import('./reports.mjs')
+  const chat = freshChat({ agent: 'lucas' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const ends = () => events.filter((e) => e.type === 'turn_end')
+
+  brain.ask('Found a hub bug')
+  while (ends().length < 3) await new Promise((r) => setTimeout(r, 10))
+  await new Promise((r) => setTimeout(r, 100)) // a fourth answer, if Olivia were asked again, would land by now
+  assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, false], "Leo's handoff back to Olivia is dropped, two hops in")
+  assert.equal(brain.busy, false)
+  assert.deepEqual(getChat(chat.id).turns.map((x) => x.text), ['Found a hub bug', 'Asking Olivia.', '**Olivia:** Leo knows.', '**Leo:** Olivia asks.'])
+  assert.deepEqual(getChat(chat.id).notes.length, 2, 'both answers wait for Lucas')
+  const told = recentReports(10).filter((r) => r.chat === chat.id).map((r) => r.agent)
+  assert.deepEqual(told.sort(), ['leo', 'lucas', 'olivia'], 'each one reports to Sophia')
+})
+
 // Fake claude for a handoff that takes a moment: Sophia's chat hands the first message to Emma and echoes later ones;
 // Emma's job says part of her answer, waits, then the rest, so a line can be sent while she is answering.
 const FAKE_SLOW_HANDOFF = `#!/usr/bin/env node

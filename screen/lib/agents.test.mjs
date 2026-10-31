@@ -41,14 +41,13 @@ test('the agents AnhTuan named, each with a role prompt; no Clients section make
   assert.equal(agentPrompt('nobody'), '')
 })
 
-test('canDirect: Sophia directs her team and Leo, Lucas directs Leo, Leo directs Luke and Mike, nobody hands work up or sideways', () => {
-  for (const to of ['lucas', 'leo', 'emma', 'olivia', 'ava', 'noah']) assert.ok(canDirect('sophia', to), to)
-  assert.ok(canDirect('lucas', 'leo'))
-  for (const to of ['luke', 'mike']) assert.ok(canDirect('leo', to), to)
-  const never = [['leo', 'sophia'], ['leo', 'lucas'], ['luke', 'mike'], ['mike', 'leo'], ['luke', 'sophia'], ['emma', 'lucas'], ['olivia', 'sophia'], ['lucas', 'sophia'], [undefined, 'emma'], ['ava', 'noah'], ['noah', 'lucas'], ['lucas', 'noah'], ['olivia', 'ava']]
-  for (const [from, to] of never) assert.ok(!canDirect(from, to), `${from} to ${to}`)
-  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, emma, olivia, ava, noah>/)
-  for (const id of ['ava', 'noah']) assert.doesNotMatch(agentPrompt(id), /```handoff/, id)
+test('canDirect: any agent hands work to any other (Lucas could not ask Olivia about a hub bug, 2026-10-30), never to themselves', () => {
+  for (const a of AGENTS) for (const b of AGENTS) assert.equal(canDirect(a.id, b.id), a.id !== b.id, `${a.id} to ${b.id}`)
+  for (const [from, to] of [[undefined, 'emma'], ['', 'leo'], ['lucas', 'nobody']]) assert.ok(!canDirect(from, to), `${from} to ${to}`)
+  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, luke, mike, emma, olivia, ava, noah>/)
+  assert.match(agentPrompt('lucas'), /```handoff\n<one of: sophia, leo, luke, mike, emma, olivia, ava, noah>/)
+  for (const a of AGENTS) assert.match(agentPrompt(a.id), /At most three teammates answer after one message of his, each once: never hand back to whoever asked you/, a.id)
+  assert.match(agentPrompt('lucas'), /a hub bug he finds he hands straight to her/)
 })
 
 test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her portal ideas; the designing is Ava's and Noah's", () => {
@@ -79,12 +78,12 @@ test('Noah reads the AI sites design system in this hub, never a client repo (An
   assert.match(agentPrompt('noah'), /You read: [^\n]*docs\/design-system\//)
 })
 
-test("Leo is told how to hand work to Luke and Mike; they hand nothing on, and their changes go through his Run", () => {
-  assert.match(agentPrompt('leo'), /```handoff\n<one of: luke, mike>/)
-  assert.match(agentPrompt('leo'), /takes hub work only when Sophia or Lucas hands it to him/)
+test("Leo hands work to Luke and Mike and hub work to Olivia; they hand other work to its owner, and their changes go through his Run", () => {
+  assert.match(agentPrompt('leo'), /hands portal work to Luke and hiddengem\.media or VSL work to Mike with a handoff/)
+  assert.match(agentPrompt('leo'), /takes hub work only when Sophia or Lucas hands it to him, and otherwise hands it to her/)
   assert.doesNotMatch(agentPrompt('leo'), /Asana tasks for this screen/, "the hub's Asana tasks are Olivia's")
   for (const id of ['luke', 'mike']) {
-    assert.doesNotMatch(agentPrompt(id), /```handoff/, id)
+    assert.match(agentPrompt(id), /Hands other work to whoever owns it/, id)
     assert.match(agentPrompt(id), /A change runs only when AnhTuan taps Run on the card, and it ends as a PR\./, id)
   }
 })
