@@ -162,19 +162,22 @@
   --container-pad: 16px;
   --section-y:     64px;
 
-  /* ── Motion: HiddenGem's 80ms scale and its enter and state curves, as the
-     Aranya mockup carries them from hiddengem.media's brand.css. Only
-     transform and opacity move; colour and shadow may cross-fade. Rules and
-     what moves where: README.md, "Motion". ────────────────────────────────── */
-  --dur-exit:  160ms;   /* anything closing or leaving: always faster than it came */
-  --dur-state: 240ms;   /* hover, press, dots; a popover or menu opening */
-  --dur-panel: 320ms;   /* sheets, dialogs, the lightbox; the header and sticky bar coming back */
-  --dur-enter: 400ms;   /* hero load, section reveal, a carousel slide */
-  --stagger:   80ms;    /* between the items of one entrance; the fifth and later go with the fifth */
-  --rise:      20px;    /* how far an entrance travels; each next item 0.7 of the one before */
-  --ease-enter: cubic-bezier(0, 0, 0.2, 1);    /* arriving: entrances, popovers, sheets */
-  --ease-state: cubic-bezier(0.4, 0, 0.6, 1);  /* on screen and changing: hover, slides, solid header */
-  --ease-exit:  cubic-bezier(0.4, 0, 1, 1);    /* leaving: starts slow, speeds away */
+  /* ── Motion: hiddengem.media/animation and its brand.css. Three curves and
+     one scale, every step a multiple of 80. Only transform and opacity move;
+     colour and shadow may cross-fade. Rules and what moves where: README.md,
+     "Motion". Reduced motion is per component (README, rule 5), so these
+     tokens do not change under it. ───────────────────────────────────────── */
+  --ease-enter:     cubic-bezier(0, 0, 0.2, 1);    /* arriving: photos, card rows, popovers, sheets */
+  --ease-state:     cubic-bezier(0.4, 0, 0.6, 1);  /* already on screen: hover, slides, the header; every exit */
+  --ease-overshoot: cubic-bezier(0.4, 0, 0.3, 2);  /* small things only (24px or less): a switch knob */
+  --dur-100:  100ms;    /* colour only: a link, a calendar day's tint */
+  --dur-160:  160ms;    /* anything closing or leaving */
+  --dur-240:  240ms;    /* hover and state: buttons, cards, chevrons, the header turning solid */
+  --dur-320:  320ms;    /* popovers, sheets, dialogs, the lightbox; the header and bars coming back */
+  --dur-400:  400ms;    /* a photo arriving, a card row, a carousel slide */
+  --dur-1000: 1000ms;   /* scroll-driven only, never a click or a hover; the stay default has none */
+  --stagger:  80ms;     /* between the cards of one row; the fifth and later go with the fifth */
+  --rise:     20px;     /* the first card's travel; each next card 0.7 of the one before */
 
   /* ── Stay layer: what the stay components share (stays.md) ────────────── */
   --header-h:   72px;   /* 64px on phones; sticky parts sit under it */
@@ -259,17 +262,5 @@
     --text-xs: 1rem; --text-xs--lh: 1.375rem;  /* 16 / 22 */
     --text-sm: 1rem; --text-sm--lh: 1.5rem;    /* 16 / 24 */
     --header-h: 64px;
-  }
-}
-
-/* Reduced motion: every token duration drops to almost nothing and entrances
-   travel 0, so whatever runs on these tokens lands at once. 0.01ms, not 0, so
-   code that waits for animationend or transitionend still runs (Flohom does
-   the same with 0.001ms). Components still switch off their own animations
-   and swap a hero film for its still image (README, "Motion", rule 5). */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-exit: 0.01ms; --dur-state: 0.01ms; --dur-panel: 0.01ms; --dur-enter: 0.01ms;
-    --stagger: 0ms; --rise: 0px;
   }
 }

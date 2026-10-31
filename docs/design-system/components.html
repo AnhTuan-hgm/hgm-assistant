@@ -11,9 +11,11 @@
   inside their frame. Opened on a phone, each component shows once per
   surface. "Surfaces and contrast" measures the token pairs and every text in
   the frames against WCAG AA, live in the browser. "Motion" plays each motion
-  of README.md's Motion section on its own stage with a Replay button; its
-  Reduced motion switch stills the whole page. In the frames, parts open with
-  their motion and close at once; the stages show the exits.
+  of README.md's Motion section (from hiddengem.media/animation) on its own
+  stage with a Replay button; its Reduced motion switch shows the whole page
+  as prefers-reduced-motion does, per component: the movement goes, end states
+  and hovers stay. In the frames, parts open with their motion and close at
+  once; the stages show the exits.
 
   Front end only: nothing here calls a PMS, prices, books or pays. Names,
   prices, ratings and booked nights are samples; photos are gradients.
@@ -106,7 +108,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   border: 1px solid transparent; border-radius: var(--radius-button);
   font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600;
   text-transform: var(--button-case); letter-spacing: var(--button-tracking); white-space: nowrap;
-  transition: background var(--dur-state) var(--ease-state), border-color var(--dur-state) var(--ease-state), color var(--dur-state) var(--ease-state);
+  transition: background var(--dur-240) var(--ease-state), border-color var(--dur-240) var(--ease-state), color var(--dur-240) var(--ease-state);
 }
 .btn-lg { min-height: var(--button-h-lg); padding: 0 20px; font-size: var(--text-md); line-height: var(--text-md--lh); }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
@@ -157,10 +159,12 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .spin { animation: spin 0.8s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 /* motion (README, Motion): a popover moves 8px away from the field above it,
-   a dialog rises 8px, a full sheet 24px, a bottom sheet its whole height */
+   a dialog grows from 0.96, a full sheet moves 12px (the menu drops from the
+   header, the others rise), a bottom sheet its whole height */
 @keyframes pop-in { from { opacity: 0; translate: 0 -8px; } }
-@keyframes dialog-in { from { opacity: 0; translate: 0 8px; } }
-@keyframes sheet-in { from { opacity: 0; translate: 0 24px; } }
+@keyframes dialog-in { from { opacity: 0; scale: 0.96; } }
+@keyframes sheet-in { from { opacity: 0; translate: 0 12px; } }
+@keyframes menu-in { from { opacity: 0; translate: 0 -12px; } }
 @keyframes sheet-up { from { translate: 0 100%; } }
 @keyframes fade-in { from { opacity: 0; } }
 
@@ -170,14 +174,14 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   display: flex; align-items: center; gap: 24px; height: var(--header-h); padding: 0 var(--container-pad);
   background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line);
   /* solid cross-fades; it comes back on enter and goes on exit (--move) */
-  --move: var(--dur-panel) var(--ease-enter);
-  transition: background var(--dur-panel) var(--ease-state), color var(--dur-panel) var(--ease-state), border-color var(--dur-panel) var(--ease-state), box-shadow var(--dur-panel) var(--ease-state), transform var(--move);
+  --move: var(--dur-320) var(--ease-enter);
+  transition: background var(--dur-240) var(--ease-state), color var(--dur-240) var(--ease-state), border-color var(--dur-240) var(--ease-state), box-shadow var(--dur-240) var(--ease-state), transform var(--move);
 }
 /* over a hero: transparent with white ink, solid once the page scrolls */
 .hdr-over { margin-bottom: calc(-1 * var(--header-h)); background: transparent; color: #fff; border-bottom-color: transparent; }
 .hdr-over.is-solid, .hdr-over:has(.mega:not([hidden])) { background: var(--bg); color: var(--ink); border-bottom-color: var(--line); }
 .hdr.is-solid { box-shadow: var(--shadow-sm); }
-.hdr.is-hidden { --move: var(--dur-exit) var(--ease-exit); transform: translateY(-100%); }
+.hdr.is-hidden { --move: var(--dur-160) var(--ease-state); transform: translateY(-100%); }
 .hdr-nav { display: flex; gap: 4px; margin-inline: auto; }
 .hdr-nav > a, .hdr-nav > button {
   display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px;
@@ -185,7 +189,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 }
 .hdr-nav > a:hover, .hdr-nav > button:hover, .hdr-nav > [aria-expanded="true"] { background: color-mix(in srgb, currentColor 8%, transparent); }
 .hdr-nav [aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
-.hdr-nav [aria-expanded] .icon { transition: rotate var(--dur-state) var(--ease-state); }
+.hdr-nav [aria-expanded] .icon { transition: rotate var(--dur-240) var(--ease-state); }
 .hdr-nav [aria-expanded="true"] .icon { rotate: 180deg; }
 .hdr-menu, .hdr-search { display: none; }
 .mega {
@@ -193,7 +197,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px;
   padding: 32px var(--container-pad) 40px;
   background: var(--bg); color: var(--ink); border-top: 1px solid var(--line); box-shadow: var(--shadow-lg);
-  animation: pop-in var(--dur-state) var(--ease-enter);
+  animation: pop-in var(--dur-320) var(--ease-enter);
 }
 .mega-groups { display: grid; align-content: start; gap: 4px; }
 .mega-groups .eyebrow { margin-bottom: 8px; color: var(--ink-faint); }
@@ -204,7 +208,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .mega-stays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .mega-stays > li { display: grid; }
 .mega-stay { display: grid; gap: 4px; }
-.mega-stay .ph { aspect-ratio: 4 / 3; margin-bottom: 8px; border-radius: var(--radius-xl); transition: filter var(--dur-state) var(--ease-state); }
+.mega-stay .ph { aspect-ratio: 4 / 3; margin-bottom: 8px; border-radius: var(--radius-xl); transition: filter var(--dur-240) var(--ease-state); }
 .mega-stay:hover .ph { filter: brightness(0.9); }
 .mega-stay b { font-weight: 600; }
 .mega-promo { display: grid; align-content: end; gap: 4px; padding: 24px; border-radius: var(--radius-xl); background: var(--bg-deep); color: var(--on-deep); text-align: left; }
@@ -223,7 +227,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .sheet {
   position: fixed; inset: 0; z-index: var(--z-sheet);
   display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
-  animation: sheet-in var(--dur-panel) var(--ease-enter);
+  animation: menu-in var(--dur-320) var(--ease-enter);
 }
 .sheet-head { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; flex: none; height: var(--header-h); padding: 0 var(--container-pad); border-bottom: 1px solid var(--line); }
 .sheet-head .logo { justify-self: center; }
@@ -237,7 +241,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .place summary { display: flex; align-items: center; gap: 8px; min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
 .place summary::-webkit-details-marker { display: none; }
 .place summary span { margin-left: auto; color: var(--ink-faint); font-weight: 400; }
-.place summary .icon { transition: rotate var(--dur-state) var(--ease-state); }
+.place summary .icon { transition: rotate var(--dur-240) var(--ease-state); }
 .place[open] summary .icon { rotate: 180deg; }
 .minis { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; padding-bottom: 20px; }
 .mini { position: relative; display: grid; gap: 2px; align-content: start; }
@@ -265,8 +269,8 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 /* this page only: room under the pill for its popovers */
 .hero-pill { min-height: 800px; align-content: start; }
 .pill { width: 100%; padding: 8px; border-radius: var(--radius-full); background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--shadow-xl); text-align: left; }
-.pill-row { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); transition: background var(--dur-state) var(--ease-state); }
-.pill-f { position: relative; display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; height: var(--field-h); padding: 0 20px; border-radius: var(--radius-full); transition: background var(--dur-state) var(--ease-state), box-shadow var(--dur-state) var(--ease-state); }
+.pill-row { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); transition: background var(--dur-240) var(--ease-state); }
+.pill-f { position: relative; display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; height: var(--field-h); padding: 0 20px; border-radius: var(--radius-full); transition: background var(--dur-240) var(--ease-state), box-shadow var(--dur-240) var(--ease-state); }
 .pill-f[data-open="where"] { flex-grow: 1.35; }
 .pill-f:hover { background: var(--bg-soft); }
 .pill-f[aria-expanded="true"] { background: var(--bg); box-shadow: var(--shadow-md); }
@@ -289,14 +293,14 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   .pill-start { display: flex; width: 100%; height: var(--field-h); border-radius: var(--radius-full); }
 }
 /* the place picker */
-.where { width: 320px; max-height: 360px; overflow-y: auto; padding: 8px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); animation: pop-in var(--dur-state) var(--ease-enter); }
+.where { width: 320px; max-height: 360px; overflow-y: auto; padding: 8px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); animation: pop-in var(--dur-320) var(--ease-enter); }
 .where label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-md); cursor: pointer; }
 .where label:hover { background: var(--bg-soft); }
 .where label span { margin-left: auto; color: var(--ink-faint); }
 .where input { width: 20px; height: 20px; accent-color: var(--accent); }
 .where label:first-child { border-bottom: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; margin-bottom: 4px; }
 /* phones: the search sheet, Where, When and Who as cards */
-.ssheet { position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; flex-direction: column; background: var(--bg-soft); color: var(--ink); text-align: left; animation: sheet-in var(--dur-panel) var(--ease-enter); }
+.ssheet { position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; flex-direction: column; background: var(--bg-soft); color: var(--ink); text-align: left; animation: sheet-in var(--dur-320) var(--ease-enter); }
 .ssheet-head { display: flex; align-items: center; justify-content: space-between; flex: none; height: var(--header-h); padding: 0 var(--container-pad); }
 .ssheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; padding: 0 12px 24px; }
 .ssheet-card { padding: 20px 16px; border-radius: var(--radius-3xl); background: var(--card); box-shadow: var(--shadow-md); }
@@ -306,7 +310,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 
 /* ══ Range calendar ═════════════════════════════════════════════════════ */
 .cal { width: max-content; padding: 24px 24px 16px; background: var(--card); color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); }
-.pop .cal { animation: pop-in var(--dur-state) var(--ease-enter); }
+.pop .cal { animation: pop-in var(--dur-320) var(--ease-enter); }
 .cal-head, .cal-chips, .cal-done { display: none; }
 .cal-body { position: relative; }
 .cal-nav { position: absolute; top: 0; }
@@ -318,7 +322,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .cal table { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; }
 .cal th { height: 32px; color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 500; }
 .cal td { padding: 1px 0; text-align: center; }
-.cal td button { position: relative; width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: var(--radius-full); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; transition: background var(--dur-state) var(--ease-state); }
+.cal td button { position: relative; width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: var(--radius-full); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; transition: background var(--dur-240) var(--ease-state); }
 .cal td button:hover { background: var(--bg-inset); }
 .cal .is-today button::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; translate: -50% 0; border-radius: 50%; background: currentColor; }
 .cal td button[aria-disabled] { color: var(--ink-faint); opacity: 0.55; background: none; cursor: default; }
@@ -336,7 +340,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   .cal { width: 100%; padding: 16px var(--container-pad); border: 0; border-radius: 0; box-shadow: none; }
   .pop-cal { position: fixed; inset: 0; translate: none; z-index: var(--z-sheet); }
   .pill-form > .pop-cal { left: 0; translate: none; }
-  .pop-cal .cal, .cal.is-inline { display: flex; flex-direction: column; height: 100%; overflow-y: auto; animation: sheet-in var(--dur-panel) var(--ease-enter); }
+  .pop-cal .cal, .cal.is-inline { display: flex; flex-direction: column; height: 100%; overflow-y: auto; animation: sheet-in var(--dur-320) var(--ease-enter); }
   .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .cal-chips { display: flex; gap: 8px; flex: none; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--container-pad)) 16px; padding: 0 var(--container-pad); }
   .cal-months, .cal-month { width: 100%; }
@@ -357,7 +361,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 
 /* ══ Guest picker ═══════════════════════════════════════════════════════ */
 .guests { width: 360px; padding: 8px 24px 16px; background: var(--card); color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); }
-.pop .guests { animation: pop-in var(--dur-state) var(--ease-enter); }
+.pop .guests { animation: pop-in var(--dur-320) var(--ease-enter); }
 .g-head { display: none; }
 .g-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; border-bottom: 1px solid var(--line); }
 .g-row b { display: block; font-weight: 600; }
@@ -370,8 +374,8 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 @container (max-width: 767px) {
   .guests { width: 100%; }
   .pop-guests { position: fixed; inset: auto 0 0; z-index: var(--z-sheet); }
-  .pop-guests::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scrim); animation: fade-in var(--dur-state) var(--ease-enter); }
-  .pop-guests .guests { padding: 8px var(--container-pad) calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-3xl) var(--radius-3xl) 0 0; box-shadow: var(--shadow-2xl); animation: sheet-up var(--dur-panel) var(--ease-enter); }
+  .pop-guests::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--scrim); animation: fade-in var(--dur-240) var(--ease-enter); }
+  .pop-guests .guests { padding: 8px var(--container-pad) calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-3xl) var(--radius-3xl) 0 0; box-shadow: var(--shadow-2xl); animation: sheet-up var(--dur-320) var(--ease-enter); }
   .pop-guests .g-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
   .g-foot .btn { width: 100%; min-height: var(--button-h-lg); }
 }
@@ -381,7 +385,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
   padding: var(--bar-pad) var(--container-pad) calc(var(--bar-pad) + env(safe-area-inset-bottom));
   background: var(--bg); border-top: 1px solid var(--line); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06);
-  animation: dock-in var(--dur-panel) var(--ease-enter);
+  animation: dock-in var(--dur-320) var(--ease-enter);
 }
 @keyframes dock-in { from { translate: 0 100%; } }
 .dock .btn { width: 100%; height: var(--field-h); }
@@ -396,23 +400,23 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .card {
   position: relative; display: flex; flex-direction: column; min-width: 0;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-xs); overflow: hidden;
-  transition: translate var(--dur-state) var(--ease-state), box-shadow var(--dur-state) var(--ease-state);
+  transition: translate var(--dur-240) var(--ease-state), box-shadow var(--dur-240) var(--ease-state);
 }
 .card:has(.card-name a:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .card-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
-.card-track { display: flex; height: 100%; transition: transform var(--dur-enter) var(--ease-state); }
+.card-track { display: flex; height: 100%; transition: transform var(--dur-400) var(--ease-state); }
 .card-track > i { flex: none; width: 100%; height: 100%; }
-.card-nav { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--scrim); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity var(--dur-state) var(--ease-state); }
+.card-nav { position: absolute; z-index: 2; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--scrim); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity var(--dur-240) var(--ease-state); }
 .card-nav .icon { width: 16px; height: 16px; }
 .card-prev { left: 12px; }
 .card-next { right: 12px; }
 .card-dots { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; display: flex; align-items: center; gap: 6px; pointer-events: none; }
 /* the shown dot grows by scale, so nothing round it lays out again */
-.card-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.6); transition: background var(--dur-state) var(--ease-state), scale var(--dur-state) var(--ease-state); }
+.card-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / 0.6); transition: background var(--dur-240) var(--ease-state), scale var(--dur-240) var(--ease-state); }
 .card-dots i.is-on { scale: 1.333; background: #fff; }
 .card .badge { position: absolute; z-index: 2; top: 12px; left: 12px; }
 .card-body { display: grid; gap: 4px; padding: 16px 20px 20px; }
-.card-name { font: 600 var(--text-lg)/var(--text-lg--lh) var(--font-display); transition: color var(--dur-state) var(--ease-state); }
+.card-name { font: 600 var(--text-lg)/var(--text-lg--lh) var(--font-display); transition: color var(--dur-240) var(--ease-state); }
 /* the whole card is the link: the name's link stretches over it */
 .card-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .card-name a:focus-visible { outline: none; }
@@ -451,7 +455,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .res-list { position: relative; display: flex; flex-direction: column; flex: 0 0 50%; min-width: 0; background: var(--bg-soft); border-right: 1px solid var(--line); }
 .res-title { padding: 24px var(--container-pad) 0; font: 400 var(--display-xs)/var(--display-xs--lh) var(--font-display); }
 .res-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px var(--container-pad) 0; }
-.res-f { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--bg); transition: border-color var(--dur-state) var(--ease-state); }
+.res-f { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 140px; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--bg); transition: border-color var(--dur-240) var(--ease-state); }
 .res-f:hover, .res-f[aria-expanded="true"] { border-color: var(--ink-soft); }
 .res-f-filters { flex: none; }
 .res-f .fld-val { font-size: var(--text-sm); line-height: var(--text-sm--lh); }
@@ -483,7 +487,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   position: absolute; left: var(--x); top: var(--y); translate: -50% -50%;
   padding: 4px 12px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); box-shadow: var(--shadow-md);
   font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; white-space: nowrap; text-align: center;
-  transition: background var(--dur-state) var(--ease-state), color var(--dur-state) var(--ease-state), scale var(--dur-state) var(--ease-state);
+  transition: background var(--dur-240) var(--ease-state), color var(--dur-240) var(--ease-state), scale var(--dur-240) var(--ease-state);
 }
 .pin:hover, .pin.is-hot, .pin[aria-pressed="true"] { z-index: 2; scale: 1.08; background: var(--ink); color: var(--bg); }
 .pin-cluster { display: grid; padding: 6px 14px; border-radius: var(--radius-xl); }
@@ -510,7 +514,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 /* filters: a dialog on desktop, a full sheet on phones */
 .dlg { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 24px; border: 0; background: var(--scrim); color: var(--ink); }
 .dlg:not([open]) { display: none; }
-.dlg-box { display: flex; flex-direction: column; width: min(100%, 600px); max-height: 100%; overflow: hidden; border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--shadow-3xl); animation: dialog-in var(--dur-panel) var(--ease-enter); }
+.dlg-box { display: flex; flex-direction: column; width: min(100%, 600px); max-height: 100%; overflow: hidden; border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--shadow-3xl); animation: dialog-in var(--dur-320) var(--ease-enter); }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; min-height: 64px; padding: 0 16px 0 24px; border-bottom: 1px solid var(--line); }
 .dlg-body { flex: 1; overflow-y: auto; padding: 8px 24px 24px; }
 .dlg-body section { padding: 20px 0; border-bottom: 1px solid var(--line); }
@@ -528,7 +532,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .chips-row { display: flex; flex-wrap: wrap; gap: 8px; }
 @container (max-width: 767px) {
   .dlg { padding: 0; }
-  .dlg-box { width: 100%; height: 100%; border-radius: 0; animation: sheet-in var(--dur-panel) var(--ease-enter); }
+  .dlg-box { width: 100%; height: 100%; border-radius: 0; animation: sheet-in var(--dur-320) var(--ease-enter); }
   .dlg-head { padding: 0 8px 0 var(--container-pad); }
   .dlg-body, .dlg-foot { padding-inline: var(--container-pad); }
   .checks { grid-template-columns: 1fr; }
@@ -540,7 +544,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .crumbs a { text-decoration: underline; text-underline-offset: 3px; }
 .gallery-wrap { position: relative; margin-top: 16px; }
 .gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; aspect-ratio: 2 / 1; max-height: 480px; width: 100%; overflow: hidden; border-radius: var(--radius-card); }
-.gallery > button { min-width: 0; min-height: 0; transition: filter var(--dur-state) var(--ease-state); }
+.gallery > button { min-width: 0; min-height: 0; transition: filter var(--dur-240) var(--ease-state); }
 .gallery > button:hover { filter: brightness(0.9); }
 .gallery > button:first-child { grid-row: span 2; }
 .gallery-all { position: absolute; right: 16px; bottom: 16px; box-shadow: var(--shadow-sm); }
@@ -576,7 +580,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .know details { border-bottom: 1px solid var(--line); }
 .know summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
 .know summary::-webkit-details-marker { display: none; }
-.know summary .icon { transition: rotate var(--dur-state) var(--ease-state); }
+.know summary .icon { transition: rotate var(--dur-240) var(--ease-state); }
 .know details[open] summary .icon { rotate: 180deg; }
 .know p { padding-bottom: 20px; color: var(--ink-soft); }
 /* the booking card */
@@ -615,9 +619,9 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 /* the lightbox and its viewer fade, opacity only: in on enter, out on exit.
    @starting-style is the frame each opens from; allow-discrete keeps it shown
    while it fades out (Aranya mockup.css). A browser without them just cuts. */
-.lightbox, .viewer { transition: opacity var(--dur-exit) var(--ease-exit), display var(--dur-exit) allow-discrete; }
+.lightbox, .viewer { transition: opacity var(--dur-160) var(--ease-state), display var(--dur-160) allow-discrete; }
 .lightbox:not([open]), .viewer[hidden] { opacity: 0; }
-.lightbox[open], .viewer:not([hidden]) { transition-duration: var(--dur-panel); transition-timing-function: var(--ease-enter); }
+.lightbox[open], .viewer:not([hidden]) { transition-duration: var(--dur-320); transition-timing-function: var(--ease-enter); }
 @starting-style { .lightbox[open], .viewer:not([hidden]) { opacity: 0; } }
 .lightbox-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 960px; min-height: var(--header-h); margin-inline: auto; background: var(--bg); }
 .lightbox ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 960px; margin-inline: auto; }
@@ -726,8 +730,9 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 
 /* ══ Motion: one stage per motion, Replay plays it (README, Motion) ═════ */
 .ds-switch { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 16px; font-weight: 600; }
-.ds-switch i { position: relative; flex: none; width: 44px; height: 24px; border-radius: var(--radius-full); background: var(--input-line); transition: background var(--dur-state) var(--ease-state); }
-.ds-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); box-shadow: var(--shadow-sm); transition: translate var(--dur-state) var(--ease-state); }
+.ds-switch i { position: relative; flex: none; width: 44px; height: 24px; border-radius: var(--radius-full); background: var(--input-line); transition: background var(--dur-240) var(--ease-state); }
+/* a 20px knob: the one place --ease-overshoot belongs (README, Motion, rule 3) */
+.ds-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); box-shadow: var(--shadow-sm); transition: translate var(--dur-240) var(--ease-overshoot); }
 .ds-switch[aria-checked="true"] i { background: var(--accent); }
 .ds-switch[aria-checked="true"] i::after { translate: 20px 0; }
 .ds-switch:disabled { cursor: default; }
@@ -738,12 +743,12 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .mo code { font-size: var(--text-xs); line-height: var(--text-xs--lh); white-space: nowrap; }
 .mo > .btn { justify-self: start; }
 .mo-stage { position: relative; display: grid; place-items: center; height: 220px; overflow: hidden; border-radius: var(--radius-md); background: var(--bg-soft); color: var(--ink); }
-/* entrances: Replay sets .is-playing on a set; its items rise --stagger apart */
+/* card row: Replay sets .is-playing on a set; its items rise --stagger apart */
 @keyframes rise { from { opacity: 0; translate: 0 var(--rise); } }
-.mo-set.is-playing > * { animation: rise var(--dur-enter) var(--ease-enter) calc(var(--i, 0) * var(--stagger)) backwards; }
+.mo-set.is-playing > * { animation: rise var(--dur-400) var(--ease-enter) calc(var(--i, 0) * var(--stagger)) backwards; }
 /* parts that come and go: in on enter, out as a fade on exit, then back to
    where they start from once unseen */
-.mo-out { opacity: 0; translate: 0 var(--from, 0px); transition: opacity var(--dur-exit) var(--ease-exit), translate 0s linear var(--dur-exit); }
+.mo-out { opacity: 0; translate: 0 var(--from, 0px); transition: opacity var(--dur-160) var(--ease-state), translate 0s linear var(--dur-160); }
 .mo-out.is-open { opacity: 1; translate: 0 0; transition: opacity var(--dur-in) var(--ease-enter), translate var(--dur-in) var(--ease-enter); }
 /* hover */
 .mo-hover { display: flex; justify-content: center; align-items: center; gap: 24px; }
@@ -754,21 +759,24 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .mo-card.is-hot, .mo-card:has(:focus-visible) { translate: 0 -4px; box-shadow: var(--shadow-lg); }
 .mo-card.is-hot .card-name { color: var(--accent); }
 .mo-nudge { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
-.mo-nudge svg { transition: translate var(--dur-state) var(--ease-state); }
+.mo-nudge svg { transition: translate var(--dur-240) var(--ease-state); }
 .mo-nudge:hover svg, .mo-nudge:focus-visible svg, .is-hot .mo-nudge svg { translate: 4px 0; }
 /* header */
 .mo-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; justify-items: stretch; }
 .mo-scroll .hdr-book { margin-left: auto; }
 .mo-scroll .ph-4 { height: 160px; }
 .mo-scroll-page { height: 640px; background: repeating-linear-gradient(var(--bg) 0 47px, var(--line) 47px 48px); }
-/* hero load: a film stand-in pans over the still; the scrim keeps the text white */
-.mo-hero { place-items: end start; padding: 20px; color: #fff; isolation: isolate; }
+/* hero: the photo arrives over its placeholder, a film stand-in pans over it;
+   the words and the search never move; the scrim keeps the text white */
+.mo-hero { place-items: end start; padding: 20px; background: var(--bg-deep); color: #fff; isolation: isolate; }
+.mo-hero :is(.mo-still, .mo-film) { transition: opacity var(--dur-400) var(--ease-enter); }
+.mo-hero.is-loading :is(.mo-still, .mo-film) { opacity: 0; transition: none; }
 .mo-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 10%, rgb(0 0 0 / 0.55)); }
 .mo-still { position: absolute; inset: 0; z-index: -3; }
 .mo-film { position: absolute; inset: 0 -60% 0 0; z-index: -2; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.28) 45%, transparent 60%); animation: film 6s linear infinite alternate; }
 @keyframes film { to { translate: -37.5% 0; } }
 .mo-hero.is-paused .mo-film { animation-play-state: paused; }
-.mo-hero .mo-set { display: grid; gap: 8px; width: 100%; }
+.mo-words { display: grid; gap: 8px; width: 100%; }
 .mo-title { font: 400 var(--display-xs)/var(--display-xs--lh) var(--font-display); }
 .mo-pill { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 16px; border-radius: var(--radius-full); background: var(--bg); color: var(--ink); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
 .mo-pill b { padding: 6px 16px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -776,7 +784,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .mo-tag-still { display: none; }
 .mo-pause { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full); background: rgb(0 0 0 / 0.45); color: #fff; font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
 .mo-pause[aria-pressed="true"] { background: rgb(0 0 0 / 0.7); }
-/* section reveal */
+/* card row */
 .mo-reveal { place-items: stretch; align-content: center; gap: 16px; padding: 0 20px; }
 .mo-h { font: 400 var(--display-xs)/var(--display-xs--lh) var(--font-display); }
 .mo-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
@@ -788,7 +796,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .mo-split { grid-template-columns: 1fr auto; gap: 12px; padding: 0 12px; }
 .mo-anchor { position: relative; z-index: 1; align-self: start; margin-top: 24px; }
 .mo-field { display: block; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--bg); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; }
-.mo-pop { --from: -8px; --dur-in: var(--dur-state); position: absolute; top: calc(100% + 8px); left: 0; width: 132px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--shadow-lg); }
+.mo-pop { --from: -8px; --dur-in: var(--dur-320); position: absolute; top: calc(100% + 8px); left: 0; width: 132px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--shadow-lg); }
 .mo-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .mo-days i { aspect-ratio: 1; border-radius: 50%; background: var(--bg-inset); }
 .mo-days i:nth-child(10), .mo-days i:nth-child(13) { background: var(--accent); }
@@ -797,26 +805,32 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 .mo-phone-bar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; }
 .mo-phone-bar .icon { width: 16px; height: 16px; }
 .mo-phone .ph-4 { height: 80px; }
-.mo-sheet { --from: 24px; --dur-in: var(--dur-panel); position: absolute; inset: 0; display: grid; align-content: start; gap: 8px; padding: 10px; background: var(--card); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; }
+.mo-sheet { --from: 12px; --dur-in: var(--dur-320); position: absolute; inset: 0; display: grid; align-content: start; gap: 8px; padding: 10px; background: var(--card); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; }
 .mo-sheet .mo-days { gap: 3px; }
 .mo-sheet > b { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .mo-sheet > span { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 6px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-ink); text-align: center; }
 .mo-thumbs { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; width: 240px; height: 140px; }
 .mo-thumbs > i { border-radius: var(--radius-sm); }
 .mo-thumbs > i:first-child { grid-row: span 2; }
-.mo-lightbox { --dur-in: var(--dur-panel); position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; background: var(--bg); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
+.mo-lightbox { --dur-in: var(--dur-320); position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; background: var(--bg); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
 .mo-lightbox .mo-thumbs { grid-template-columns: 1fr 1fr; width: 200px; }
 .mo-lightbox .mo-thumbs > i:first-child { grid-row: auto; grid-column: span 2; }
 
-/* reduced motion, from the visitor's system or this page's switch (Motion) */
+/* reduced motion, from the visitor's system or this page's switch, per
+   component (README, Motion, rule 5): travel, slides, staggers, the film and
+   loops go; every end state stays, at once; hovers and colour stay */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .card:hover, .card.is-hot, .mo-card:has(:focus-visible), .mo-nudge svg { translate: none !important; }
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
+  .hdr, .hdr.is-hidden { --move: 0s linear; }
+  :is(.card-track, .lightbox, .viewer, .mo-out, .mo-out.is-open, .mo-still, .mo-film) { transition: none !important; }
+  .ds-switch i::after { transition-timing-function: var(--ease-state); }
   .mo-film, .mo-tag-film, .mo-pause { display: none; }
   .mo-tag-still { display: inline; }
 }
-[data-motion="reduce"] *, [data-motion="reduce"] *::before, [data-motion="reduce"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-[data-motion="reduce"] :is(.card:hover, .card.is-hot, .mo-card:has(:focus-visible), .mo-nudge svg) { translate: none !important; }
+[data-motion="reduce"] *, [data-motion="reduce"] *::before, [data-motion="reduce"] *::after { animation: none !important; scroll-behavior: auto !important; }
+[data-motion="reduce"] :is(.hdr, .hdr.is-hidden) { --move: 0s linear; }
+[data-motion="reduce"] :is(.card-track, .lightbox, .viewer, .mo-out, .mo-out.is-open, .mo-still, .mo-film) { transition: none !important; }
+[data-motion="reduce"] .ds-switch i::after { transition-timing-function: var(--ease-state); }
 [data-motion="reduce"] :is(.mo-film, .mo-tag-film, .mo-pause) { display: none; }
 [data-motion="reduce"] .mo-tag-still { display: inline; }
 </style>
@@ -889,16 +903,16 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
 
     <section class="ds-sec" id="motion">
       <h2>Motion</h2>
-      <p>Each motion from README's Motion section on its own stage, timed by the motion tokens in tokens.css. Replay plays it, the exit too: whatever leaves goes faster than it came. Hover, the header and the carousel also answer the pointer and the keyboard. Hero load and section reveal never run on phones. Reduced motion stills the whole page, frames included, as a visitor who asks for less motion sees it.</p>
+      <p>Each motion from README's Motion section on its own stage, timed by the motion tokens in tokens.css, from hiddengem.media/animation. Photos and card rows move; words, prices and sections never do. Replay plays it, the exit too: whatever leaves goes faster than it came. Hover, the header and the carousel also answer the pointer and the keyboard. A card row never runs on phones. Reduced motion shows the page, frames included, as a visitor who asks for less motion sees it: the movement goes, every end state stays, hovers stay. Its knob is the one place <code>--ease-overshoot</code> belongs.</p>
       <button class="ds-switch" type="button" role="switch" id="reduce" aria-checked="false"><i aria-hidden="true"></i>Reduced motion</button>
-      <p class="t-sm t-soft" id="reduce-note" hidden>Your system asks for reduced motion, so this page stays still.</p>
+      <p class="t-sm t-soft" id="reduce-note" hidden>Your system asks for reduced motion, so this page shows it that way.</p>
       <div class="mo-grid">
         <article class="mo" data-mo="hover">
           <div class="mo-stage mo-hover">
             <a class="btn btn-primary" href="#motion">Book now</a>
             <div class="card mo-card"><div class="card-photo ph"></div><div class="card-body"><p class="card-name">Pine Cabin</p><a class="mo-nudge" href="#motion">View stay<svg class="icon icon-sm"><use href="#i-arrow-r"/></svg></a></div></div>
           </div>
-          <div><h3>Hover</h3><p>Fill and colour cross-fade at <code>--dur-state</code> on <code>--ease-state</code>; the card lifts 4px with <code>--shadow-lg</code> (keyboard focus too), the arrow slides 4px. Mouse only.</p></div>
+          <div><h3>Hover</h3><p>Fill and colour cross-fade at <code>--dur-240</code> on <code>--ease-state</code>; the card lifts 4px with <code>--shadow-lg</code> (keyboard focus too), the arrow slides 4px. Mouse only. Reduced motion keeps all of it.</p></div>
           <button class="btn btn-secondary" type="button" data-replay aria-label="Replay hover"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
         <article class="mo" data-mo="header">
@@ -907,7 +921,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
             <div class="ph-4"></div>
             <div class="mo-scroll-page"></div>
           </div></div>
-          <div><h3>Header solid and hide on scroll</h3><p>Solid past 8px, a cross-fade at <code>--dur-panel</code> on <code>--ease-state</code>. Down past 140px it slides away in <code>--dur-exit</code>; any scroll up brings it back in <code>--dur-panel</code> on <code>--ease-enter</code>. Scroll the stage too.</p></div>
+          <div><h3>Header solid and hide on scroll</h3><p>Solid past 8px, a cross-fade at <code>--dur-240</code> on <code>--ease-state</code>. Down past 140px it slides away in <code>--dur-160</code> on <code>--ease-state</code>; any scroll up brings it back in <code>--dur-320</code> on <code>--ease-enter</code>. Scroll the stage too. Reduced: the cross-fade stays, it hides and comes back at once.</p></div>
           <button class="btn btn-secondary" type="button" data-replay aria-label="Replay header solid and hide on scroll"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
         <article class="mo" data-mo="hero">
@@ -915,23 +929,23 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
             <i class="mo-still ph-4" aria-hidden="true"></i>
             <i class="mo-film" aria-hidden="true"></i>
             <span class="badge mo-tag"><span class="mo-tag-film">Film</span><span class="mo-tag-still">Still image</span></span>
-            <div class="mo-set" aria-hidden="true">
-              <span class="mo-title" style="--i: 0; --rise: 20px">Stay by the water</span>
-              <span class="t-sm" style="--i: 1; --rise: 14px">Six cabins on a quiet lake.</span>
-              <span class="mo-pill" style="--i: 2; --rise: 10px">Add dates · 2 guests<b>Search</b></span>
+            <div class="mo-words" aria-hidden="true">
+              <span class="mo-title">Stay by the water</span>
+              <span class="t-sm">Six cabins on a quiet lake.</span>
+              <span class="mo-pill">Add dates · 2 guests<b>Search</b></span>
             </div>
             <button class="mo-pause" type="button" aria-pressed="false">Pause film</button>
           </div>
-          <div><h3>Hero load</h3><p>Once, on load: title, lead, then the search, <code>--dur-enter</code> on <code>--ease-enter</code>, <code>--stagger</code> apart, 20, 14 and 10px. The film behind stays put, can be paused, and is its still image under reduced motion. Not on phones.</p></div>
-          <button class="btn btn-secondary" type="button" data-replay aria-label="Replay hero load"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
+          <div><h3>Hero: the photo arrives</h3><p>On its own <code>load</code> event, never a timer, the photo fades in over its placeholder, <code>--dur-400</code> on <code>--ease-enter</code>; the film plays over it and can be paused. The words and the search are in place from the first frame and never move. Phones too: this is loading, not an entrance. Reduced: the poster, still, shown at once.</p></div>
+          <button class="btn btn-secondary" type="button" data-replay aria-label="Replay the hero photo arriving"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
-        <article class="mo" data-mo="reveal">
+        <article class="mo" data-mo="row">
           <div class="mo-stage mo-reveal" aria-hidden="true">
-            <div class="mo-set"><span class="mo-h" style="--i: 0; --rise: 20px">Our stays</span></div>
+            <span class="mo-h">Our stays</span>
             <div class="mo-set mo-row"><i class="ph" style="--i: 0; --rise: 20px"></i><i class="ph ph-2" style="--i: 1; --rise: 14px"></i><i class="ph ph-3" style="--i: 2; --rise: 10px"></i><i class="ph ph-4" style="--i: 3; --rise: 7px"></i><i class="ph" style="--i: 4; --rise: 5px"></i><i class="ph ph-2" style="--i: 4; --rise: 5px"></i></div>
           </div>
-          <div><h3>Section reveal</h3><p>Below the first screen only, once: the heading and the grid fade up, <code>--dur-enter</code> on <code>--ease-enter</code>, <code>--stagger</code> apart, each 0.7 of the last one's travel; the sixth goes with the fifth. Not on phones.</p></div>
-          <button class="btn btn-secondary" type="button" data-replay aria-label="Replay section reveal"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
+          <div><h3>Card row</h3><p>Below the first screen only, once: the cards fade up, <code>--dur-400</code> on <code>--ease-enter</code>, <code>--stagger</code> apart, travelling 20, 14, 10, 7 and 5px, each 0.7 of the one before; the sixth goes with the fifth, so the row settles in 720ms. The heading stays. Not on phones. Reduced: in place at load.</p></div>
+          <button class="btn btn-secondary" type="button" data-replay aria-label="Replay card row"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
         <article class="mo" data-mo="carousel">
           <div class="mo-stage">
@@ -942,7 +956,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
               <div class="card-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
             </div>
           </div>
-          <div><h3>Carousel</h3><p>One photo per arrow, <code>--dur-enter</code> on <code>--ease-state</code>; the shown dot grows by <code>scale</code> at <code>--dur-state</code>. Under reduced motion the photo jumps.</p></div>
+          <div><h3>Carousel</h3><p>One photo per arrow, <code>--dur-400</code> on <code>--ease-state</code>; the shown dot grows by <code>scale</code> at <code>--dur-240</code>. Reduced: the photo jumps, the dot still grows.</p></div>
           <button class="btn btn-secondary" type="button" data-replay aria-label="Replay carousel"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
         <article class="mo" data-mo="calendar">
@@ -950,7 +964,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
             <div class="mo-anchor"><span class="mo-field">Nov 13 to 17</span><div class="mo-pop mo-out"><div class="mo-days"></div></div></div>
             <div class="mo-phone"><div class="mo-phone-bar">Search</div><div class="ph-4"></div><div class="mo-sheet mo-out"><b>Add dates</b><div class="mo-days"></div><span>Done</span></div></div>
           </div>
-          <div><h3>Calendar popover and phone sheet</h3><p>The popover drops 8px from its field in <code>--dur-state</code>, the phone sheet rises 24px in <code>--dur-panel</code>, both on <code>--ease-enter</code>; each fades out in <code>--dur-exit</code> on <code>--ease-exit</code>.</p></div>
+          <div><h3>Calendar popover and phone sheet</h3><p>The popover drops 8px from its field, the phone sheet rises 12px, both in <code>--dur-320</code> on <code>--ease-enter</code>; each fades out in <code>--dur-160</code> on <code>--ease-state</code>. Reduced: each opens and closes at once, in place.</p></div>
           <button class="btn btn-secondary" type="button" data-replay aria-label="Replay calendar popover and phone sheet"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
         <article class="mo" data-mo="lightbox">
@@ -958,14 +972,14 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
             <div class="mo-thumbs"><i class="ph"></i><i class="ph ph-2"></i><i class="ph ph-3"></i></div>
             <div class="mo-lightbox mo-out">12 photos<div class="mo-thumbs"><i class="ph"></i><i class="ph ph-2"></i><i class="ph ph-3"></i><i class="ph ph-4"></i></div></div>
           </div>
-          <div><h3>Lightbox</h3><p>Opacity only: in at <code>--dur-panel</code> on <code>--ease-enter</code>, out at <code>--dur-exit</code> on <code>--ease-exit</code>. A full-screen layer that moved would bare the page at its edge. Try Show all photos on the listing page.</p></div>
+          <div><h3>Lightbox</h3><p>Opacity only: in at <code>--dur-320</code> on <code>--ease-enter</code>, out at <code>--dur-160</code> on <code>--ease-state</code>. A full-screen layer that moved would bare the page at its edge. Try Show all photos on the listing page. Reduced: opens and closes at once.</p></div>
           <button class="btn btn-secondary" type="button" data-replay aria-label="Replay lightbox"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
         <article class="mo" data-mo="menu">
           <div class="mo-stage" aria-hidden="true">
-            <div class="mo-phone"><div class="mo-phone-bar"><svg class="icon"><use href="#i-menu"/></svg>Logo</div><div class="ph-4"></div><div class="mo-sheet mo-out"><b>Home</b><b>Stays</b><b>Experiences</b><b>About</b><span>Book now</span></div></div>
+            <div class="mo-phone"><div class="mo-phone-bar"><svg class="icon"><use href="#i-menu"/></svg>Logo</div><div class="ph-4"></div><div class="mo-sheet mo-out" style="--from: -12px"><b>Home</b><b>Stays</b><b>Experiences</b><b>About</b><span>Book now</span></div></div>
           </div>
-          <div><h3>Menu sheet</h3><p>Full screen on phones: rises 24px as it fades in, <code>--dur-panel</code> on <code>--ease-enter</code>; fades out in <code>--dur-exit</code> on <code>--ease-exit</code>.</p></div>
+          <div><h3>Menu sheet</h3><p>Full screen on phones: drops 12px from the header as it fades in, <code>--dur-320</code> on <code>--ease-enter</code>, its rows with it; fades out in <code>--dur-160</code> on <code>--ease-state</code>. Reduced: opens and closes at once.</p></div>
           <button class="btn btn-secondary" type="button" data-replay aria-label="Replay menu sheet"><svg class="icon icon-sm"><use href="#i-replay"/></svg>Replay</button>
         </article>
       </div>
@@ -1935,8 +1949,14 @@ const REPLAY = {
   },
   // the stage scrolls; the header's own scroll handler does the rest
   header: async (st) => { for (const y of [0, 40, 400, 300, 0]) { st.firstElementChild.scrollTop = y; await wait(900) } },
-  hero: async (st) => replaySet(st.querySelector('.mo-set')),
-  reveal: async (st) => st.querySelectorAll('.mo-set').forEach(replaySet),
+  // the photo is gone, then its load event lands 600ms later (stood in by a timer here only)
+  hero: async (st) => {
+    st.classList.add('is-loading')
+    await wait(600)
+    st.classList.remove('is-loading')
+    await wait(400)
+  },
+  row: async (st) => replaySet(st.querySelector('.mo-set')),
   carousel: async (st) => { for (let k = 0; k < 4; k++) { st.querySelector('.card-next').click(); await wait(800) } },
   calendar: async (st) => { await openFor(st.querySelector('.mo-pop'), 1200); await wait(400); await openFor(st.querySelector('.mo-sheet'), 1200) },
   lightbox: (st) => openFor(st.querySelector('.mo-lightbox'), 1400),
