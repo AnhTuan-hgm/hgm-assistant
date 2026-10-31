@@ -109,6 +109,12 @@ Read everything. Write only drafts:
 - `registry/ai-sites.md`: each AI client site's PMS, payments, booking and
   money rules with file:line, webhooks, crons, admin auth, tables, template
   lineage and drift. Hand-written 2026-10-30; line numbers drift.
+- `registry/ai-sites-frontend.md`: each AI client site's front end (components,
+  desktop and mobile header, homepage section order, mobile differences). Lucas
+  writes it and Noah reviews it (2026-10-30); not written yet.
+- `docs/design-playbook.md`: AnhTuan's design lessons (homepage structure,
+  luxury feel, UI psychology). Ava and Noah read it before any design job; Noah
+  adds each session's lessons as one fix card (2026-10-30).
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
@@ -183,7 +189,8 @@ A group whose name has the word "AI" shows AnhTuan's AI team instead of its chat
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team; Leo leads Luke
 (hgm-doc, the portal with its SOPs) and Mike (hiddengem.media and
-VSL-LANDINGPAGE), 2026-10-29, and takes hub work only when handed it; each repo
+VSL-LANDINGPAGE), 2026-10-29, hands them most of the work and keeps triage and
+review (2026-10-30), and takes hub work only when handed it; each repo
 is one developer's (`DEV_REPOS`, `devFor`), and hgm-assistant is Olivia's
 (2026-10-30), so a hub fix card runs and reports as her and lands on her Handed
 to list; Emma (communications: client Chat spaces
@@ -192,13 +199,15 @@ DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
 (`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (builds this
 hub herself, turning her own and his ideas into hub fix cards, and works its
 Asana tasks; watches everyone's work all day, reports and the PRs they name, and
-proposes how the team could work better; keeps her portal ideas; she gets the others' reports since her last
+fixes what slows the team down unasked, a hub fix as a fix card (2026-10-30); keeps her portal ideas; she gets the others' reports since her last
 reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
 review at 16:00, below) and two
 designers, 2026-10-30, report to Sophia: Ava (brand: brand kits, moodboards,
 research, logos, colours, fonts, brand guidelines for client sites) and Noah
 (web design: design systems, tokens, components and pages for client sites and
-the portal; the developers build first, Noah designs when his review asks).
+the portal; the developers build first, Noah designs when his review asks). Both
+read `docs/design-playbook.md` before any design job, Noah writes his lessons
+into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
 Each agent's job description lives in
 `AGENTS` and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all. Sophia, Lucas for Leo, and Leo for Luke
@@ -219,7 +228,10 @@ Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
 the loop timer asks Chat every 5 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
-list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it) plus the
+list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it; most important
+first, one item per ask timed at its first message, website work owned by the
+developer who builds it, small or team-only items by `team`, and every item not
+the team's on his My to-do, 2026-10-30) plus the
 TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
 `~/.hgm-screen/ideas.json`, New ideas writes them again); Ava and Noah have no

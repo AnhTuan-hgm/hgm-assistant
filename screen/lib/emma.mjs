@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces, claudeEnv } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
-import { JARVIS, emmaKey } from './agents.mjs'
+import { DEVELOPERS, JARVIS, agentOf, emmaKey } from './agents.mjs'
 import { dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
@@ -21,7 +21,8 @@ const CHECK_MS = 5 * 60_000
 // Loom, 2026-10-28: "Emma, you should refresh every 5 minutes"; it was 15).
 const GAP_MS = 5 * 60_000
 const RECENT_MS = 3 * 24 * 3600_000
-const OWNERS = ['AnhTuan', 'Lucas', 'Leo', 'team']
+// any developer by name (Leo too, though most of his goes to Luke and Mike), so an item for one is never lost to `team`
+const OWNERS = ['AnhTuan', ...DEVELOPERS.map((id) => agentOf(id).name), 'team']
 
 /** What she is asked to read, the client spaces apart from the team ones. */
 export function watchPrompt(spaces, done = []) {
@@ -34,8 +35,12 @@ export function watchPrompt(spaces, done = []) {
     'Read each with mcp__google-chat__get_messages. Leave out what was answered, done, or only a thanks, and anything about CoHost or Myrinn (not his).',
     // what he put away on a to-do (lib/dismissed.mjs): he handled it or it does not matter
     ...(done.length ? [`He already handled these; leave them out unless something new came after: ${done.map((d) => `"${d}"`).join('; ')}.`] : []),
-    'Answer with only a JSON array, the newest first, [] when nothing waits:',
-    '[{"space": "spaces/...", "where": "the client or space name", "from": "who wrote", "when": "the ISO time of their message", "what": "what they need, one sentence", "next": "the next step, one short sentence", "owner": "AnhTuan, Lucas, Leo or team"}]',
+    // Whole team room, 2026-10-30: by importance, one item per ask, web work to its developer, small or team-only to team.
+    // One `when` per ask also keeps its key (lib/agents.mjs emmaKey) the same from one read to the next.
+    'List each ask once, even when it took several messages; its "when" is the time of the first of them.',
+    '"owner" is who does the next step: website work the developer who builds it (Lucas client websites, Luke the portal, Mike hiddengem.media and the VSL page, Olivia this hub); something small, or only for the team, team; the rest AnhTuan.',
+    'Answer with only a JSON array, the most important first, not the newest: a client waiting, or something broken or due, before the rest. [] when nothing waits:',
+    '[{"space": "spaces/...", "where": "the client or space name", "from": "who wrote", "when": "the ISO time of the first message of the ask", "what": "what they need, one sentence", "next": "the next step, one short sentence", "owner": "AnhTuan, Lucas, Luke, Mike, Olivia or team"}]',
   ].join(' ')
 }
 
