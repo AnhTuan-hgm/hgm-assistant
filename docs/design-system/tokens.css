@@ -4,6 +4,7 @@
    A site copies this :root into its globals.css and fills only the BRAND
    SLOT. Everything below the slot is shared and stays as it is.
    Rules, components, homepage order and phone rules: README.md beside this.
+   Dark sections and dark-first sites: the DEEP SURFACE block after :root.
    Lives in the hub only; never committed to a client repo as this file.
    ========================================================================== */
 
@@ -85,6 +86,10 @@
   --ink-faint: var(--n-600);         /* 7.8:1 on white; n-500 is only 4.7:1 */
   --line:        var(--brand-100);
   --line-strong: var(--brand-200);
+  --card:      var(--bg);            /* cards, popovers, dialogs: raised surfaces */
+  --input-bg:   var(--bg);
+  --input-line: var(--brand-400);    /* 3.1:1 on white: an input's edge needs 3:1 */
+  --focus-ring: var(--accent);       /* 5.8:1 on white */
   --on-deep:       rgba(255, 255, 255, 0.92);
   --on-deep-soft:  rgba(255, 255, 255, 0.66);
   --on-deep-line:  rgba(255, 255, 255, 0.14);
@@ -178,6 +183,54 @@
   --z-header:  20;
   --z-popover: 30;      /* calendar, guests, where, mega menu */
   --z-sheet:   40;      /* phone sheets, dialogs, the photo tour */
+}
+
+/* ── DEEP SURFACE ─────────────────────────────────────────────────────────
+   data-surface="deep" on an element turns it and everything in it dark: on a
+   section it makes a dark band, on <html> it makes deep the base of a
+   dark-first site. Only that attribute switches it: no prefers-color-scheme,
+   no automatic dark mode. The role names stay the same, so components need no
+   deep CSS of their own. Every role that points at another role is set again
+   here: a var() resolves where it is declared, so one set on :root would keep
+   its light value inside a deep element. Values are Flohom's ramp; each pair
+   is checked against WCAG AA in components.html. */
+[data-surface="deep"] {
+  color-scheme: dark;                /* native checkboxes, selects, scrollbars */
+
+  /* Brand slot, deep: a light accent under a dark label. Pick the step that
+     clears 4.5:1 with --accent-ink and 3:1 against --bg and --card
+     (Flohom 300: 9.7:1 under 975, 7.5:1 on 950, 5.2:1 on 900). */
+  --accent:       var(--brand-300);
+  --accent-hover: var(--brand-200);
+  --accent-ink:   var(--brand-975);
+  --focus-ring:   var(--brand-300);
+
+  /* Surfaces, darkest to lightest: raised is lighter, as shadows barely show */
+  --bg-soft:  var(--brand-975);      /* the well behind lists and sheets */
+  --bg:       var(--brand-950);      /* the base, as the light set's dark bands */
+  --card:     var(--brand-900);
+  --bg-inset: var(--brand-800);      /* hover, pressed, the skeleton */
+  --bg-deep:  var(--brand-975);      /* one darker piece: offer card, caption bar */
+  --ink:       var(--brand-25);      /* 10:1 on --card */
+  --ink-soft:  var(--brand-200);     /* 6.2:1 on --bg-inset */
+  --ink-faint: var(--brand-300);     /* 4.5:1 on --bg-inset, 5.2:1 on --card */
+  --line:        rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --input-bg:   var(--brand-975);
+  --input-line: var(--brand-400);    /* 3.4:1 on --card, 6.3:1 on --input-bg */
+
+  /* Stay layer */
+  --range-band: var(--brand-700);    /* --ink on it 7.3:1 */
+  --skeleton:   var(--bg-inset);
+  /* Untitled UI's published success and error 400 / 950 (its dark mode; not
+     read from a repo here): 400 clears 4.5:1 on its 950 */
+  --success:    #47CD89;
+  --success-bg: #053321;
+  --error:      #F97066;
+  --error-bg:   #55160C;
+
+  background-color: var(--bg);
+  color: var(--ink);
 }
 
 @media (min-width: 768px) {

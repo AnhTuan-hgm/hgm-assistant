@@ -10,14 +10,15 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
 2026-10-30). A site gets the tokens by a normal fix card on that site.
 
 - `tokens.css`: the tokens, with the brand slot filled with Flohom's values as
-  the example.
+  the example, and the deep surface set behind `data-surface="deep"`.
 - This file: how to use them, the components, the homepage order, phone rules,
   do and don't, and where each site stands today.
 - `stays.md`: the stay layer Untitled UI lacks (search pill, range calendar,
   guest picker, headers, listing card, search results, listing page; checkout
   and confirmation as reference only), front end only.
-- `components.html`: every stay component live at desktop and 390px, on
-  `tokens.css`. Open it in a browser from this folder.
+- `components.html`: every stay component live at desktop and 390px, on the
+  light and the deep surface, with every token pair and every text measured
+  against WCAG AA in the browser. Open it in a browser from this folder.
 
 ## Sources and as-of
 
@@ -45,10 +46,12 @@ never through this system (`CLAUDE.md`, Write policy).
 
 ## Using it on a site
 
-1. Copy the `:root` blocks and media queries from `tokens.css` into the site's
-   `globals.css` (or its Tailwind `@theme`).
-2. Fill the brand slot from Ava's brand kit, or from the site's Figma variables.
-   Nothing else changes per client.
+1. Copy the `:root` blocks, the `[data-surface="deep"]` block and the media
+   queries from `tokens.css` into the site's `globals.css` (or its Tailwind
+   `@theme`).
+2. Fill the brand slot from Ava's brand kit, or from the site's Figma variables,
+   and the deep brand slot at the top of the deep block. Nothing else changes
+   per client.
 3. Point the site's existing names at these tokens instead of renaming
    everything at once (Flohom's `--b-*` becomes `--brand-*`, CoHost's
    `--color-b-*` the same).
@@ -62,6 +65,7 @@ never through this system (`CLAUDE.md`, Write policy).
 | `--brand-25` to `--brand-975` | main colour ramp, 13 steps | teal / blue-grey `#F9FBFB` to `#001112` | clay `#FCF9F6` to `#2D1B1B` |
 | `--secondary-25` to `--secondary-975` | second ramp | sage `#FAFBF8` to `#0A0C08` | sand-olive `#FCFBF8` to `#302318` |
 | `--accent` | primary button fill: the lightest brand step with 4.5:1 under white | `--brand-600` (5.8:1) | `--brand-700` `#8D5F52` (5.4:1); its 600 is 3.9:1 |
+| deep `--accent`, `--accent-hover`, `--accent-ink`, `--focus-ring` | the primary on deep: a light step under a dark label, 4.5:1 for the label and 3:1 against `--bg` and `--card` | `--brand-300`, `200`, `975`, `300` (9.7:1 label) | not worked out; check its ramp in `components.html` |
 | `--font-display` | heading face | Source Serif | Playfair Display |
 | `--font-body` | body face | Space Grotesk | Montserrat |
 | `--radius-button` | from the radius scale | `full` (pill) | `sm` (6px) |
@@ -122,49 +126,131 @@ brand slot and uses them everywhere. Pills (`full`) for chips and badges.
 | `xl` | the hero search pill, popovers |
 | `2xl`, `3xl` | modals, the lead popup, the lightbox |
 
-Dark sections use no shadow; separate with `--on-deep-line` instead.
+On a deep surface shadows stay but barely show; a raised part is told apart by
+being lighter (`--card`) and by its `--line`. Never a light shadow or a glow.
+
+## Deep surfaces
+
+`data-surface="deep"` on an element turns it and everything in it dark. On a
+section it makes a dark band in a light site (benefits, newsletter, footer); on
+`<html>` it makes deep the base of a dark-first site. That attribute is the
+only switch: no `prefers-color-scheme`, no toggle, no automatic dark mode
+(AnhTuan, 2026-10-30). The block in `tokens.css` sets the same role names to
+deep values, `color-scheme: dark` for native checkboxes, selects and
+scrollbars, and the element's own background and text colour.
+
+Components use roles only, so a component needs no deep CSS of its own. What
+sits on a photo stays the same on both surfaces: the hero and its scrim, the
+frosted ring round the search pill, the glass arrows, dots, counters and the
+photo viewer.
+
+| Role | Light | Deep (Flohom) | Use |
+| --- | --- | --- | --- |
+| `--bg` | white | `--brand-950` | the page; header, bars, full sheets |
+| `--bg-soft` | `--brand-25` | `--brand-975` | the well behind lists and sheets; hover |
+| `--card` | `--bg` | `--brand-900` | cards, popovers, dialogs, the booking card |
+| `--bg-inset` | `--brand-50` | `--brand-800` | pressed, an open field's row, skeletons |
+| `--bg-deep` | `--brand-950` | `--brand-975` | one dark piece inside a surface: the mega menu's offer card, the confirmation caption bar |
+| `--ink` | `--brand-950` | `--brand-25` | text |
+| `--ink-soft` | `--brand-700` | `--brand-200` | secondary text |
+| `--ink-faint` | `--n-600` | `--brand-300` | captions, counts, placeholders |
+| `--line`, `--line-strong` | `--brand-100`, `200` | white 14%, 24% | rules and outlines |
+| `--input-bg` | `--bg` | `--brand-975` | a text input's field |
+| `--input-line` | `--brand-400` | `--brand-400` | a text input's edge, 3:1 against the field and the surface |
+| `--focus-ring` | `--accent` | `--brand-300` | the 2px keyboard ring |
+| `--accent`, `-hover`, `-ink` | `600`, `700`, white | `300`, `200`, `975` | the primary button, chosen days |
+| `--range-band` | `--brand-100` | `--brand-700` | the nights between the dates |
+| `--success`, `--error` and `-bg` | Untitled UI 700 on 50 | Untitled UI 400 on 950 | available, not available |
+
+`--card`, `--input-bg`, `--input-line` and `--focus-ring` are new on both
+surfaces. Text inputs used `--line-strong` for their edge, which is 1.4:1 on
+white; `--input-line` makes it 3:1, so light inputs now have a darker border.
+
+- **Elevation.** Darkest to lightest: `--bg-soft`, `--bg`, `--card`,
+  `--bg-inset`. Raised is lighter.
+- **The deep brand slot.** The deep `--accent` trio and `--focus-ring` are the
+  client's: a light step of its ramp under a dark label. A brand whose primary
+  must stay its dark colour on deep keeps it only if the label clears 4.5:1
+  and the fill 3:1 against `--bg`; the table in `components.html` says.
+- **The surface steps** point at the brand ramp's 975 to 700, so a dark band is
+  a dark of the brand's own colour, as Flohom's dark bands are today. A site
+  that wants a neutral dark points them at `--n-*` instead.
+- **Check it.** Open `components.html` with the site's brand slot in
+  `tokens.css`: every pair in "Surfaces and contrast" and every text in the
+  frames must say AA, on both surfaces.
+- **`--bg-deep` and `--on-deep`** stay for one dark piece inside a light
+  surface. A whole dark band is now `data-surface="deep"` on the section.
+- **Not covered:** a light band inside a deep base (`data-surface="light"`); a
+  dark style for the site's map provider.
 
 ## Components
 
 Every AI homepage is built from these. Names are what the sites call them.
+Each has its deep version after "Deep:", inside `data-surface="deep"`.
 
 - **Header.** Logo, nav at `--text-sm` 500, one primary Book Now at
-  `--button-h-md`. Transparent over the hero, then `--bg` (or `--bg-deep`)
-  with `--shadow-sm` once scrolled.
+  `--button-h-md`. Transparent over the hero, then `--bg` with `--shadow-sm`
+  once scrolled. Deep: over the hero it is the same; once scrolled it is the
+  deep `--bg` with `--ink` and a `--line` rule, and Book Now is the deep
+  primary. A dark-headed light site puts `data-surface="deep"` on the header.
 - **Buttons.** Primary (`--accent` fill, `--accent-ink` label), secondary
-  (outline in `--line-strong`, `--ink` label), on-deep (outline in
-  `--on-deep-line`), and a text link with an arrow. Two heights: 40px (`md`,
-  `--text-sm`, 16px sides) and 48px (`lg`, `--text-md`, 20px sides). Weight 600.
+  (outline in `--line-strong`, `--ink` label), and a text link with an arrow.
+  Two heights: 40px (`md`, `--text-sm`, 16px sides) and 48px (`lg`,
+  `--text-md`, 20px sides). Weight 600. Deep: the primary is a light fill
+  under a dark label (Flohom 300 under 975); the secondary keeps its outline,
+  now white 24%, on the deep `--bg`; this replaces the old on-deep outline
+  button. Disabled stays 50% on both.
 - **Hero.** Full-bleed photo or video under a scrim dark enough for white text,
   the H1, a one-line lead, the search pill, and the Featured In row at its base.
+  Deep: the same; the photo and scrim set its colours, not the surface.
 - **Search pill.** Dates, guests and the Search button (the primary style) on a
   white or frosted panel with `--shadow-xl`. On phones it becomes one "Start
   your search" button and a sheet, and the sticky bottom bar once it scrolls
-  away (`stays.md`).
+  away (`stays.md`). Deep: the frosted ring is the same; the row in it turns
+  the deep `--bg` with `--ink` values and Search is the deep primary.
 - **Featured In.** A `--text-xs` label and press logos 24px high, one colour.
+  Deep: the label in `--ink-faint` and the logos in their white version.
 - **Stay card.** One photo ratio for every card on the site, name, location,
   guests, beds and baths at `--text-sm`, a "from" price, the whole card a
-  link. `--radius-card`, `--shadow-sm`, `--shadow-lg` on hover.
+  link. `--card`, `--radius-card`, `--shadow-sm`, `--shadow-lg` on hover.
+  Deep: `--card` is one step lighter than the page, with its `--line` border;
+  the hovered name turns the deep `--accent`.
 - **Offer card.** Photo with a short title: add-ons, experiences, services.
+  Deep: the title in `--ink` on `--card`, or white over the photo's scrim as
+  on light.
 - **Story.** Copy and a primary or secondary button beside a photo collage or
-  video tile.
+  video tile. Deep: copy in `--ink` and `--ink-soft`, the deep buttons.
 - **Location map.** A static or click-to-interact map (Flohom's
-  `ClickToInteractMap`) so it never traps scrolling.
+  `ClickToInteractMap`) so it never traps scrolling. Deep: the map provider's
+  dark style; not drawn here (`components.html` stands in with 10% sage over
+  `--bg`).
 - **Local favorites / journal.** Cards for places nearby, or articles (Flohom's
-  The Current).
+  The Current). Deep: as the stay card.
 - **Reviews.** The Elfsight reviews widget, loaded only as it nears the
-  viewport (CoHost measured it at about 520KB of script).
+  viewport (CoHost measured it at about 520KB of script). Deep: set the
+  widget's own colours to the deep roles in its editor; it does not read the
+  site's tokens. Check its text against the deep `--bg`.
 - **Benefits of booking direct.** Three cards: best rates, premium service,
-  exclusive offers (CoHost's wording).
-- **Instagram.** Elfsight feed, loaded the same way.
+  exclusive offers (CoHost's wording). Deep: the three cards on `--card`; this
+  band is a usual place for `data-surface="deep"` on a light site.
+- **Instagram.** Elfsight feed, loaded the same way. Deep: photos as they are;
+  the heading in `--ink`, the widget's colours set as for Reviews.
 - **Plan your stay.** A closing band with one primary Book Now and a photo
-  carousel.
+  carousel. Deep: the deep primary over the band.
 - **Newsletter.** The offer ("Sign up and get $100 off") and the GoHighLevel
-  form embed.
-- **Thank-you note.** The owners' photo and a short signed note.
-- **Footer.** Quick menu, stays, contact, socials, legal at `--text-xs`.
-- **Mobile sticky search.** See phone rules.
-- **Lead popup.** The site-wide offer popup, once a day.
+  form embed. Deep: the offer in `--ink`; the form's field and button colours
+  set to the deep roles (`--input-bg`, `--input-line`, the deep accent) in the
+  GoHighLevel form builder, as the embed is styled there, not by the site.
+- **Thank-you note.** The owners' photo and a short signed note. Deep: the
+  note in `--ink`, the signature in `--ink-soft`.
+- **Footer.** Quick menu, stays, contact, socials, legal at `--text-xs`. Deep:
+  already the usual dark band; `data-surface="deep"` on the footer replaces
+  `--bg-deep` and `--on-deep`, with legal in `--ink-faint` (4.5:1 or more).
+- **Mobile sticky search.** See phone rules. Deep: the bar is the deep `--bg`
+  with a `--line` top rule and the deep primary.
+- **Lead popup.** The site-wide offer popup, once a day. Deep: the dialog on
+  `--card` over `--scrim`, its email field on `--input-bg` and
+  `--input-line`.
 
 ## Homepage section order
 
@@ -225,7 +311,11 @@ From Noah's review of Flohom and CoHost (2026-10-30) and the site code.
 - Put every font size on the scale, with its line-height pair.
 - Keep `--text-xs` (12px) as the floor.
 - Keep every padding, margin, gap and height on the 4px grid.
-- Pick an `--accent` that clears 4.5:1 under white text.
+- Pick an `--accent` that clears 4.5:1 under white text, and a deep `--accent`
+  that clears 4.5:1 with its label and 3:1 against the deep `--bg` and
+  `--card`.
+- Turn a section dark with `data-surface="deep"`, and check both surfaces in
+  `components.html` before a site takes new brand values.
 - Check homepage copy facts against the client (CoHost said "6 Years Hosting"
   and "since 2014", and placed Broken Bow, Oklahoma, in the High Desert).
 
@@ -244,6 +334,8 @@ From Noah's review of Flohom and CoHost (2026-10-30) and the site code.
 | Flohom: `.btn` padding `13px 26px`; sections `clamp(56px, 9vw, 120px)` | `--button-h-*` heights; `--section-y` 64/96 |
 | CoHost: `.btn-primary` padding `13px 28px` at 12px | the 40 or 48px button at 14 or 16px |
 | CoHost: 13 stay cards in four groups before the rest of the homepage | six stays, then "View all stays" |
+| A dark mode that follows the visitor's system (`prefers-color-scheme`) | none: a surface is deep only where the site sets `data-surface="deep"` |
+| Hexes or `#fff` for a dark band's text and lines | the roles inside `data-surface="deep"`; white only on a photo |
 
 ## Where each site stands
 
