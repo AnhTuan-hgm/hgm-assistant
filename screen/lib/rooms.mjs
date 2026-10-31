@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { AGENTS, GO_ROUND, agentOf } from './agents.mjs'
+import { AGENTS, GO_ROUND, WHOLE_TEAM, agentOf } from './agents.mjs'
 import { newChatId, saveChat } from './chats.mjs'
 import { moveChat } from './groups.mjs'
 import { fixTitle, stepTitle } from './proposal.mjs'
@@ -21,7 +21,7 @@ const MAX_DECISIONS = 50
 const SEED = [
   ['Design', 'noah', ['ava']],
   ['Dev', 'lucas', ['leo', 'luke', 'mike']],
-  ['Whole team', 'sophia', AGENTS.map((a) => a.id)],
+  [WHOLE_TEAM, 'sophia', AGENTS.map((a) => a.id)],
 ]
 
 /** The rooms; null when none were ever made, so the first listRooms seeds them. A file that will not parse is no rooms. */
@@ -87,10 +87,12 @@ export function setMembers(id, members) {
   return room
 }
 
-/** His delete, after an are-you-sure: the room goes; its chat stays, as one of the chair's. */
+/** His delete, after an are-you-sure: the room goes; its chat stays, as one of the chair's. Whole team stays. */
 export function deleteRoom(id) {
   const rooms = listRooms()
-  if (!rooms.some((r) => r.id === id)) throw new Error('unknown room')
+  const room = rooms.find((r) => r.id === id)
+  if (!room) throw new Error('unknown room')
+  if (room.name === WHOLE_TEAM) throw new Error('the Whole team room stays')
   save(rooms.filter((r) => r.id !== id))
 }
 

@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentQueue } from '@/components/agent-queue'
+import { store, useStored } from '@/components/chat-sidebar'
 import { Frame, button, quiet } from '@/components/dialogs'
 import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
@@ -520,6 +521,73 @@ function readTold() {
   } catch {}
   return now
 }
+// With an agent or room open he widens their chat, or the work panel beside it, by dragging its left edge (AnhTuan's Loom,
+// 2026-10-31). The work panel is the page's give: the chat's edge takes from it, its own edge from My to-do, and it keeps
+// WORK_MIN. Widths stay in this browser, as the sidebar's do; unset, the page's own.
+const CHAT_W = { key: 'hgm-ai-chat-width', min: 384, max: 1100 }
+const TODO_W = { key: 'hgm-ai-todo-width', min: 224, max: 480 }
+const WORK_MIN = 360
+
+/** A panel's width: the one being dragged, else the one he kept, else null for the page's own. */
+function usePanel(key: string) {
+  const kept = Number(useStored(key, '')) || null
+  const [drag, setDrag] = useState<number | null>(null)
+  return [drag ?? kept, setDrag] as const
+}
+
+/**
+ * The edge between the work panel and the panel `sized`, before or after it in the row, dragged as the sidebar's
+ * (chat-sidebar.tsx): it moves with the pointer, arrow keys move it 16 px, and a double-click gives the page's own back.
+ */
+function Edge({ label, size, sized, width, onDrag }: { label: string; size: typeof CHAT_W; sized: 'before' | 'after'; width: number | null; onDrag: (w: number | null) => void }) {
+  const measure = (handle: HTMLElement) => {
+    const [panel, work] = (sized === 'before' ? [handle.previousElementSibling, handle.nextElementSibling] : [handle.nextElementSibling, handle.previousElementSibling]) as HTMLElement[]
+    const from = panel.offsetWidth
+    const top = Math.min(size.max, from + work.offsetWidth - WORK_MIN)
+    // moving the edge right widens the panel before it and narrows the one after
+    return (dx: number) => Math.round(Math.max(size.min, Math.min(top, from + (sized === 'before' ? dx : -dx))))
+  }
+  const start = (e: PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const handle = e.currentTarget
+    handle.setPointerCapture(e.pointerId) // keeps the drag here over the chat's iframe
+    const x = e.clientX
+    const at = measure(handle)
+    const moved = (ev: globalThis.PointerEvent) => onDrag(at(ev.clientX - x))
+    const done = (ev: globalThis.PointerEvent) => {
+      handle.removeEventListener('pointermove', moved)
+      handle.removeEventListener('pointerup', done)
+      store(size.key, String(at(ev.clientX - x)))
+      onDrag(null)
+    }
+    handle.addEventListener('pointermove', moved)
+    handle.addEventListener('pointerup', done)
+  }
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowLeft: -16, ArrowRight: 16 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    store(size.key, String(measure(e.currentTarget)(step)))
+  }
+  return (
+    // no room of its own: it lies over the two panels' edges
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuemin={size.min}
+      aria-valuemax={size.max}
+      aria-valuenow={width ?? undefined}
+      tabIndex={0}
+      onPointerDown={start}
+      onKeyDown={key}
+      onDoubleClick={() => store(size.key, '')}
+      title="Drag to resize, double-click to reset"
+      className="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
+    />
+  )
+}
+
 // The ask as a line to read and say: without a Chat space id and time in brackets (lib/agents.mjs emmaAsk) or the
 // "On your own" lead of a work turn (lib/work.mjs).
 const short = (raw: string) => {
@@ -603,6 +671,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // 2026-10-28: "can we have something just like a new here indicator").
   const [since, setSince] = useState<Record<string, string>>({})
   const wide = useWide()
+  const [chatW, dragChat] = usePanel(CHAT_W.key)
+  const [todoW, dragTodo] = usePanel(TODO_W.key)
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
@@ -1192,10 +1262,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       {/* My to-do on the left, its own scroll, so it stays while he opens agents; a phone has /todo */}
-      {wide && <TodoColumn current={frame.chat} onOpen={openLine} onPutAway={() => pick && loadTodo(pick, false, true)} />}
+      {wide && <TodoColumn current={frame.chat} width={side ? todoW : null} onOpen={openLine} onPutAway={() => pick && loadTodo(pick, false, true)} />}
+      {side && <Edge label="Resize the work panel" size={TODO_W} sized="before" width={todoW} onDrag={dragTodo} />}
       <section
         aria-label="AI team"
-        className={cx('@container shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10', side ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}
+        className={cx(
+          '@container shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10',
+          side ? 'lg:flex lg:min-w-90 lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto',
+        )}
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
             the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
@@ -1463,11 +1537,15 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         )}
       </section>
+      {side && <Edge label="Resize the chat" size={CHAT_W} sized="after" width={chatW} onDrag={dragChat} />}
       <aside
         aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : 'The team'}
+        // unset, half of what My to-do leaves (its w-72, xl:w-80), the work panel the other half; a narrower window
+        // takes from the chat once the work panel is at WORK_MIN
+        style={side && chatW ? { flexBasis: chatW } : undefined}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
-          side ? 'min-h-0 flex-1 lg:w-1/2' : 'lg:w-110',
+          side ? 'min-h-0 grow-0 basis-[calc((100%-18rem)/2)] lg:shrink xl:basis-[calc((100%-20rem)/2)]' : 'lg:w-110',
         )}
       >
         {room && side ? (

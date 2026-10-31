@@ -21,13 +21,14 @@ const nothing = () => () => {}
 const useInTab = () => useSyncExternalStore(nothing, inTab, () => false)
 
 // The sidebar's width and which groups are closed are this browser's own: localStorage, read through
-// useSyncExternalStore so the server render (the fallback) and the browser agree without an effect.
+// useSyncExternalStore so the server render (the fallback) and the browser agree without an effect. The AI page keeps its
+// panel widths with the same two (components/agent-orbit.tsx).
 const STORE_EVENT = 'hgm-sidebar-store'
 const subscribe = (cb: () => void) => {
   window.addEventListener(STORE_EVENT, cb)
   return () => window.removeEventListener(STORE_EVENT, cb)
 }
-const useStored = (key: string, fallback: string) =>
+export const useStored = (key: string, fallback: string) =>
   useSyncExternalStore(
     subscribe,
     () => {
@@ -39,7 +40,7 @@ const useStored = (key: string, fallback: string) =>
     },
     () => fallback,
   )
-const store = (key: string, value: string) => {
+export const store = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value)
   } catch {}

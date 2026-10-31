@@ -305,6 +305,10 @@ has not opened, blue at work. On a wide screen My to-do sits in a column at its 
 (`screen/components/todo-column.tsx`, 2026-10-29): the /todo lines in Sophia's order with
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
 it stays while he opens agents, and a line opens its agent's chat.
+On a wide screen the AI page has no header row of its own, the tab row names it, and with an
+agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
+(AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
+this browser's localStorage, a double-click gives the page's own back; a phone is as before.
 Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
 Lucas Chris, Leo Brian, Luke Will, Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda,
 Noah Liam; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
@@ -431,7 +435,7 @@ Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
 `screen/components/meeting-rooms.tsx`, AnhTuan's Loom and Figma sketch, 2026-10-30), kept in
 `~/.hgm-screen/rooms.json`: a tile each with its name and faces, + New room (name, chair,
 members; his newest goes first and opens) and a delete with an are-you-sure, after which its
-chat stays in the chair's History. A room is a chat of the chair's: the chair answers each of
+chat stays in the chair's History; Whole team has no delete and `deleteRoom` refuses it (2026-10-31). A room is a chat of the chair's: the chair answers each of
 his messages, told the room with each one, and brings members in by name with the handoff
 (any member); "@Name" has that member answer him straight, and Go
 round has everyone, chair first, give one line, then stops. Every reply there opens with its
