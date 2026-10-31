@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, devFor } from './agents.mjs'
+import { DEVELOPERS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
@@ -463,8 +463,9 @@ export class Brain {
     if (ev.type === 'delta' && !this.textSeen) {
       if (!ev.text.trim()) return
       this.textSeen = true
-      // A teammate answering a handoff speaks under their name (runHandoff), and a code change job under its developer's
-      // (runFix), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's Loom, 2026-10-28). In a
+      // A teammate answering a handoff speaks under their name (runHandoff), and a code change job under its maker's
+      // (runFix, lib/agents.mjs makerFor), unless it runs in their own chat: in Sophia's chat it read as her (AnhTuan's
+      // Loom, 2026-10-28), and a card from an agent's own chat is theirs, so it speaks as them (2026-10-30). In a
       // meeting room the chair does too, so every reply there names who says it (lib/rooms.mjs).
       const own = agentOf(this.chat?.agent)?.name
       const by = this.speaking ? (agentOf(this.speaking)?.name ?? this.speaking) : fixBy && fixBy !== own ? fixBy : roomOf(this.chat?.id) ? own : null
@@ -511,11 +512,13 @@ export class Brain {
         if ((canDirect(from, draft.agent) || member) && this.hops < MAX_HOPS) handoff = room ? { ...draft, ask: draft.ask + this.attached } : draft
         ev = { ...ev, result: text }
       } else if (draft) {
-        // a code change card carries how long its developer's jobs usually take, for the card and its line (lib/estimate.mjs)
-        const usual = draft.kind === 'fix' ? estimateFor(draft.repo, draft.size) : null
+        // a code change card carries who makes it (lib/agents.mjs makerFor) and how long their jobs usually take, for the
+        // card and its line (lib/estimate.mjs)
+        const by = draft.kind === 'fix' ? makerFor(this.chat?.agent, draft.repo, Boolean(room)) : null
+        const usual = by ? estimateFor(by, draft.size) : null
         // a Run step the screen will not run shows why, with no Run button (lib/steps.mjs)
         const refused = draft.kind === 'step' ? stepRefusal(draft) : ''
-        this.proposal = { id: crypto.randomUUID(), ...draft, ...(usual && { usual }), ...(refused && { refused }) }
+        this.proposal = { id: crypto.randomUUID(), ...draft, ...(by && { by }), ...(usual && { usual }), ...(refused && { refused }) }
         this.#emit({ type: 'proposal', proposal: this.proposal })
         ev = { ...ev, result: text }
       }
@@ -773,6 +776,7 @@ export class Brain {
   runFix(proposal) {
     if (this.busy && this.waiting) throw new Error('busy')
     proposal.ran = new Date().toISOString()
+    proposal.by ??= makerFor(this.chat?.agent, proposal.repo, Boolean(roomOf(this.chat?.id))) // a card from before `by`
     if (this.busy) {
       this.waiting = proposal
       return true
@@ -786,7 +790,7 @@ export class Brain {
     this.#newTurn()
     this.reply = ''
     this.dirty = true
-    this.fixBy = devFor(proposal.repo)
+    this.fixBy = makerOf(proposal)
     this.fix = proposal
     // its card's estimate (lib/estimate.mjs), and its title as his to-do names it, over its bar and on its Done line
     // (AnhTuan's Loom, 2026-10-30: the bar said only "58%" and "About 51 min")

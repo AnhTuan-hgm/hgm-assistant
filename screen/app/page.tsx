@@ -370,6 +370,9 @@ export default function Page() {
   const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
   const running = useRef<Run | null>(null) // a fix job or work turn under way here: its bubble is a bar, and unspoken (Job)
   const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceFor)
+  // whose photo the empty chat shows: the agent's, '' for his own, null until the session says (AnhTuan's Loom, 2026-10-30:
+  // Sophia's empty chat showed his photo)
+  const [face, setFace] = useState<string | null>(null)
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
   const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
   const owner = useRef(true) // this page holds the voice; see below
@@ -460,6 +463,7 @@ export default function Page() {
         }
         setTurns(saved)
         chatAgent.current = agent ?? ''
+        setFace(chatAgent.current)
         if (speaker.current) speaker.current.agent = chatAgent.current
         toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
         let lost = false // the stream dropped; its banner goes once a reconnect works, any other banner stays
@@ -892,7 +896,8 @@ export default function Page() {
         {banner}
       </div>
 
-      <section className="orbit-hide flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12">
+      {/* In an agent's chat panel only while the chat is empty, with their face (app/globals.css .orbit-hide). */}
+      <section className={cx('flex flex-col items-center gap-4 pt-8 pb-4 md:pt-12', (face === null || turns.length > 0) && 'orbit-hide')}>
         <button
           type="button"
           data-state={status}
@@ -903,11 +908,19 @@ export default function Page() {
             RING[status],
           )}
         >
-          {/* Initials sit under the photo and show when public/avatar.jpg is missing (it is kept out of git). */}
-          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-display-xs font-semibold text-tertiary">
-            AT
-          </span>
-          <Image src="/avatar.jpg" alt="" fill sizes="112px" loading="eager" className="object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          {face ? (
+            <Image src={`/agents/${face}.webp`} alt="" fill sizes="112px" loading="eager" className="object-cover" />
+          ) : (
+            face === '' && (
+              <>
+                {/* Initials sit under the photo and show when public/avatar.jpg is missing (it is kept out of git). */}
+                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-display-xs font-semibold text-tertiary">
+                  AT
+                </span>
+                <Image src="/avatar.jpg" alt="" fill sizes="112px" loading="eager" className="object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+              </>
+            )
+          )}
         </button>
         <div className="flex min-h-9 items-center gap-2">
           <p aria-live="polite" className="text-sm text-tertiary">

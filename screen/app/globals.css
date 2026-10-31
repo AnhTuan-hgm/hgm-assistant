@@ -6,7 +6,7 @@
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:where(.dark-mode, .dark-mode *));
-/* Inside the TEAM orbit's Claude frame (components/frame-bridge.tsx adds .in-orbit): the chat looks like a chat. */
+/* Inside the TEAM orbit's Claude frame (app/layout.tsx adds .in-orbit): the chat looks like a chat. */
 @custom-variant orbit (&:where(.in-orbit, .in-orbit *));
 
 /* Claude's colour for the Claude chat (AnhTuan, 2026-10-23: "Claude chat, can you use Claude color"), so it never reads
@@ -79,7 +79,8 @@ body {
   display: none;
 }
 
-/* The TEAM orbit's Claude frame (components/team-orbit.tsx): only the conversation and its reply box. */
+/* The TEAM orbit's Claude frame (components/team-orbit.tsx): only the conversation and its reply box; an empty chat
+   keeps its agent's photo (app/page.tsx). */
 .in-orbit .hgm-shell > :not(main),
 .in-orbit .orbit-hide,
 :root:not(.in-orbit) .orbit-only {

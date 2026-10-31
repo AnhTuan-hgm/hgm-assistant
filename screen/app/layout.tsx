@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { FrameBridge } from "@/components/frame-bridge";
+import { ORBIT_FRAME } from "@/lib/frame";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
@@ -23,6 +24,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Web team, My to-do and Summary stand in for it (AnhTuan's Loom, 2026-10-28: "no sidebar needed"). Set before the
             first paint, so it never flashes; a phone, with no tab row, keeps the sidebar. */}
         <script dangerouslySetInnerHTML={{ __html: "if(window.parent!==window)document.documentElement.classList.add('in-tab')" }} />
+        {/* An agent's chat panel (ORBIT_FRAME) hides the big photo before the first paint too: added after load, his own
+            photo flashed in Sophia's chat before it hid (AnhTuan's Loom, 2026-10-30). */}
+        <script dangerouslySetInnerHTML={{ __html: `if(window.name===${JSON.stringify(ORBIT_FRAME)})document.documentElement.classList.add('in-orbit')` }} />
         {/* Inside a tab of /tabs, links to chats open tabs instead of navigating (components/frame-bridge.tsx). */}
         <FrameBridge />
         {/* Every page shares the sidebar; a page renders only its <main>. The tab row (/tabs) hides it. */}
