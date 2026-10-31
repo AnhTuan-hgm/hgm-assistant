@@ -53,10 +53,18 @@ test('a fix-run block is hidden while streaming and read as a fix proposal', () 
 })
 
 test('a fix-run block with a path or flag for a repo, or no ask, gives no proposal', () => {
-  for (const repo of ['../hub', '--add-dir', 'a repo', '', 'x'.repeat(81)]) {
+  for (const repo of ['../hub', '--add-dir', '../hub medium', '', 'x'.repeat(81)]) {
     assert.equal(extractProposal(`x\n${FIX_MARK}\n${repo}\ndo it\n\`\`\``).draft, null, JSON.stringify(repo))
   }
   assert.equal(extractProposal(`x\n${FIX_MARK}\nVSL-LANDINGPAGE\n\n\`\`\``).draft, null)
+})
+
+test("a fix-run head line's second word is its size; a card from before sizes, or a word that is no size, keeps the card", () => {
+  const draft = (head) => extractProposal(`x\n${FIX_MARK}\n${head}\ndo it\n\`\`\``).draft
+  assert.deepEqual(draft('hgm-assistant medium'), { kind: 'fix', repo: 'hgm-assistant', ask: 'do it', size: 'medium' })
+  assert.equal(draft('hgm-doc Complex.').size, 'complex')
+  assert.deepEqual(draft('hgm-doc'), { kind: 'fix', repo: 'hgm-doc', ask: 'do it' })
+  assert.deepEqual(draft('hgm-doc 15min'), { kind: 'fix', repo: 'hgm-doc', ask: 'do it' })
 })
 
 test('a long fix ask keeps its card; only one past MAX_ASK is dropped', () => {

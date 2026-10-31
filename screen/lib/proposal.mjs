@@ -11,9 +11,12 @@
  * A code change (the page's Run button starts `/fix <repo> <ask>` as a scoped claude job, lib/brain.mjs runFix):
  *
  *   ```fix-run
- *   VSL-LANDINGPAGE
+ *   VSL-LANDINGPAGE medium
  *   the ask, one or two lines
  *   ```
+ *
+ * The head line's second word is the job's size (SIZES), for how long it usually takes (lib/estimate.mjs). A card from
+ * before sizes has the repo alone, and still parses.
  *
  * Push live for a pull request (the page's Push live button merges exactly that PR, lib/push.mjs; AnhTuan, 2026-10-28):
  *
@@ -75,6 +78,8 @@ export const MAX_ASK = 32_000
 const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
 const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/ // a repo name as registry/projects.md lists it; never a path or a flag
 const PR = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/
+// How big a code change is, from the brain (lib/brain.mjs SCREEN_PROMPT says what each means; AnhTuan, 2026-10-30)
+export const SIZES = ['simple', 'medium', 'complex']
 
 /** Where the first block starts, with its marker, or -1. */
 function firstMark(raw) {
@@ -111,8 +116,11 @@ export function extractProposal(raw) {
   const head = (lines.shift() ?? '').trim()
   const body = lines.join('\n').trim()
   if (mark === FIX_MARK) {
-    const ok = REPO.test(head) && body.length > 0 && body.length <= MAX_ASK
-    return { text, draft: ok ? { kind: 'fix', repo: head, ask: body } : null }
+    // the first word is the repo; a second that is no size is dropped, not the card
+    const [repo = '', word = ''] = head.split(/\s+/)
+    const size = word.toLowerCase().replace(/[^a-z]/g, '')
+    const ok = REPO.test(repo) && body.length > 0 && body.length <= MAX_ASK
+    return { text, draft: ok ? { kind: 'fix', repo, ask: body, ...(SIZES.includes(size) && { size }) } : null }
   }
   if (mark === PUSH_MARK) return { text, draft: PR.test(head) ? { kind: 'push', pr: head, title: body.split('\n')[0].slice(0, 200) } : null }
   if (mark === HANDOFF_MARK) {
@@ -137,3 +145,6 @@ export function fixTitle(text) {
   const first = text.trim().split(/(?<=[.!?])\s|\n/)[0].replace(/[.!?]$/, '')
   return first.length > 80 ? `${first.slice(0, 80).replace(/\s+\S*$/, '')}…` : first
 }
+
+/** How long a code change usually takes (lib/estimate.mjs), as the fix card and its line say it: "8 to 15 min". */
+export const usualRange = (u) => (u.low === u.high ? `${u.low} min` : `${u.low} to ${u.high} min`)

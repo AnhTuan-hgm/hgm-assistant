@@ -3,8 +3,13 @@
 import { useState } from 'react'
 import { devFor } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import { usualRange } from '@/lib/proposal.mjs'
 
-export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; ran?: string; cancelled?: string }
+/** `usual`: how long its developer's jobs usually take, from their past ones (lib/estimate.mjs); none with too few. */
+export type Usual = { low: number; high: number; n: number; sized: boolean }
+export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string }
+
+const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 const button =
   'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
@@ -52,17 +57,32 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
     setPhase('ready')
   }
 
-  const at = ran && new Date(ran).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const dev = devFor(proposal.repo)
+  const { size, usual, done } = proposal
+  // "Medium · Leo usually 8 to 15 min, 6 jobs"; no line without a size or a range, and never a guessed one
+  const sizing = [
+    size && size[0].toUpperCase() + size.slice(1),
+    usual && `${dev} usually ${usualRange(usual)}, ${usual.n} jobs${usual.sized ? '' : ' of any size'}`,
+  ].filter(Boolean)
+  // once it ran: when it is usually done by (the top of the range), or how long it took
+  const when = !ran
+    ? ''
+    : done
+      ? ` Took ${Math.max(1, Math.round((Date.parse(done) - Date.parse(ran)) / 60_000))} min.`
+      : usual
+        ? ` Usually done by ${time(Date.parse(ran) + usual.high * 60_000)}.`
+        : ''
 
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
-      <p className="text-xs font-semibold text-quaternary">Code change · {devFor(proposal.repo)}</p>
+      <p className="text-xs font-semibold text-quaternary">Code change · {dev}</p>
       <p className="mt-1 text-sm font-semibold text-primary">{proposal.repo}</p>
+      {sizing.length > 0 && <p className="mt-0.5 text-xs text-tertiary">{sizing.join(' · ')}</p>}
       <p className="mt-2 text-md whitespace-pre-wrap text-secondary">{proposal.ask}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {ran ? (
           <span className="text-sm font-medium text-success-primary">
-            {waiting ? 'Starts when this reply ends' : `Started ${at}`}. It branches, checks and opens a PR; it never merges.
+            {waiting ? 'Starts when this reply ends.' : `Started ${time(Date.parse(ran))}.${when}`} It branches, checks and opens a PR; it never merges.
           </span>
         ) : phase === 'cancelled' ? (
           <span className="text-sm text-tertiary">Not run</span>

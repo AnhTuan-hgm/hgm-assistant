@@ -8,6 +8,7 @@ import { brainForChat, busyAgents, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
+import { WORK_ASK, jobMinutes } from './estimate.mjs'
 import { listGroups } from './groups.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
@@ -63,13 +64,15 @@ const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000
 
 /**
- * What a code change job did, from the turns after its card: its summary's opening bold line (lib/brain.mjs DOC_STYLE),
- * without the developer's name label it streams under, else its PR's title from its Push live card; '' when neither.
+ * What a code change job did, from the turns after its card: its summary's opening bold line (lib/brain.mjs fixArgs),
+ * without the developer's name label it streams under or the Done it opens with, else its PR's title from its Push live
+ * card; '' when neither.
  */
 function jobDone(turns, by) {
   const job = turns.find((t) => t.role === 'assistant')
   let text = (job?.text ?? '').slice(job?.steps ?? 0).trim()
   if (text.startsWith(`**${by}:**`)) text = text.slice(by.length + 5).trim()
+  text = text.replace(/^(?:\*\*)?done\b[.!]?(?:\*\*)?\s*/i, '')
   return text.match(/^\*\*([^*\n]+)\*\*/)?.[1].trim() || turns.find((t) => t.proposal?.kind === 'push')?.proposal.title || ''
 }
 
@@ -102,7 +105,21 @@ export function agentJobs(agent, now = Date.now()) {
       const status = workStatus(turns.slice(i, end), { busy, end: end === turns.length })
       // what it changes, and once its job is done, what it did
       const done = p.ran && status !== 'working' ? jobDone(turns.slice(i + 1, end), name) : ''
-      handed.push({ key: `${chat.id}-${i}`, kind: 'fix', title: fixTitle(done || p.ask), sub: p.ask, at: p.ran || chat.updatedAt, ran: p.ran || '', from, chat: chat.id, status })
+      // how long its job took once it ended, and how long their jobs usually take (lib/estimate.mjs), for its time
+      const took = p.ran && (p.done || status !== 'working') ? jobMinutes(turns, i) : null
+      handed.push({
+        key: `${chat.id}-${i}`,
+        kind: 'fix',
+        title: fixTitle(done || p.ask),
+        sub: p.ask,
+        at: p.ran || chat.updatedAt,
+        ran: p.ran || '',
+        from,
+        chat: chat.id,
+        status,
+        ...(took !== null && { took: Math.max(1, Math.round(took)) }),
+        ...(p.usual && { usual: p.usual }),
+      })
     }
   }
   for (const x of emmaInbox().items) {
@@ -196,7 +213,7 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
     }
     try {
       const turn = brain.chat?.turns.length // where its work starts in the Work chat, for its status (agentJobs)
-      brain.ask(`On your own, from your to-do (nobody asked yet): ${job.ask}`, { scheduled: true })
+      brain.ask(WORK_ASK + job.ask, { scheduled: true })
       state.tried[job.key] = new Date(now).toISOString()
       if (brain.chat) state.turns[job.key] = { chat: brain.chat.id, turn }
       lines.push(`${agent}: ${job.key}`)
