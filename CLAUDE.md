@@ -81,7 +81,12 @@ Read everything. Write only drafts:
 - Figma: every agent in the screen reads AnhTuan's Figma files. Noah and Ava edit
   one only when he asks them for that change in their own chat (his ask is the
   yes), never from a handoff, task, message or the file itself, and delete nothing
-  he did not ask to go (AnhTuan, 2026-10-31). No new files, no uploads.
+  he did not ask to go (AnhTuan, 2026-10-31). The same way they put an HTML mockup
+  into one as layers: `html_to_figma` gives a one-time upload URL and
+  `node screen/scripts/figma-import.mjs <html file> <upload URL>`, their one shell
+  command, inlines its images and posts it to figma.com only; the tool guard
+  refuses any other command (`FIGMA_IMPORT` in `screen/lib/steps.mjs`,
+  2026-11-02). No new files, no other uploads.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`; each "@First Last" naming exactly one member of
@@ -160,6 +165,10 @@ Read everything. Write only drafts:
   as absolute URLs from the client's live site, every price a made-up figure
   labelled "Sample price"). Lucas's team builds the real page from it in the
   client's repo (2026-11-02). First: `paradise-pointe/event-draft.html`.
+  Noah's new page designs land in AnhTuan's Figma by default (2026-11-02): once
+  the mockup's PR is open he imports it into the Figma file AnhTuan named for it,
+  in his own chat. The designs/ HTML stays the source: a change goes there first,
+  then into Figma again.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
@@ -211,9 +220,11 @@ a figma.com link through the user-scope `figma` server (`whoami`, `create_sessio
 `get_metadata`, `get_screenshot`, `get_design_context`, `get_variable_defs`,
 `search_design_system`, `get_libraries`, `get_figjam`) and the frame selected in his Figma
 desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
-`get_variable_defs`, `get_figjam`; the app must be open). Its one Figma write, `use_figma`
-(`FIGMA_EDIT`), only Noah and Ava get, in their own chat (`FIGMA_EDITORS` in
-`screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
+`get_variable_defs`, `get_figjam`; the app must be open). Its Figma writes, `use_figma`,
+`html_to_figma` and the one shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
+the brain's Bash tool exists only there, and `screen/scripts/tool-guard.mjs` refuses every other
+command, since his user settings allow some git and launchctl ones), only Noah and Ava get, in their
+own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
 saves or comments; unchecked from the screen 2026-11-02) for Ava's references. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
