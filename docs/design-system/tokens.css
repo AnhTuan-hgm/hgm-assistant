@@ -192,6 +192,10 @@
   --success-bg: #ECFDF3;
   --error:      #B42318;
   --error-bg:   #FEF3F2;
+  /* Untitled UI's warning 700 / 50, the same way: the admin's Needs
+     attention strip and warning pills (admin.md) */
+  --warning:    #B54708;
+  --warning-bg: #FFFAEB;
   /* layers, low to high */
   --z-bar:     10;      /* sticky search, book bar, list/map toggle */
   --z-header:  20;
@@ -242,6 +246,8 @@
   --success-bg: #053321;
   --error:      #F97066;
   --error-bg:   #55160C;
+  --warning:    #FDB022;
+  --warning-bg: #4E1D09;
 
   background-color: var(--bg);
   color: var(--ink);
