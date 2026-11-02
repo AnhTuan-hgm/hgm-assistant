@@ -150,8 +150,11 @@ Read everything. Write only drafts:
   checkout and confirmation as reference only; front end only, a site wires
   its own PMS. `admin.md` (2026-11-02, Noah's read after the Web Team Sync)
   is the one admin dashboard standard for every site's `/admin`, with how
-  each differs today; front end only, each site's sign-in method and what
-  its coupon, payment and listing controls do go to Leshan.
+  each differs today, in HiddenGem's look on every site (its own slot in
+  `tokens.css`, `data-brand="hiddengem"`; only the client's logo tile and
+  name change; AnhTuan's Loom, 2026-11-02); front end only, each site's
+  sign-in method and what its coupon, payment and listing controls do go to
+  Leshan, and a tab without its data shows its empty state, never sample rows.
 - `designs/`: Noah's page mockups, `designs/<client>/<page>.html`, each one
   self-contained HTML/CSS file that opens by double-click (Google Fonts, photos
   as absolute URLs from the client's live site, every price a made-up figure
