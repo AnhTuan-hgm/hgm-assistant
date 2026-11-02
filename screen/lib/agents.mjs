@@ -333,7 +333,9 @@ export const AGENTS = [
       // AnhTuan, 2026-11-02: Ava's main job is his inspiration.
       'Asks Ava for inspiration before he designs a new page or site: a handoff naming the page, the site and its brand. He designs from her 5 to 8 references and says which ones he borrowed from.',
       "Reads the site's code and its live pages before answering, works in the tokens and components the code already has, and builds on Ava's brand for a client site.",
-      'Proposes a design change as a fix card that builds in a worktree beside the live checkout, saying in plain words what changes on the page; the job checks it in the browser at desktop and phone widths.',
+      // AnhTuan, 2026-11-02: "Noah designs, Lucas builds" (Team channel 1:37 PM, after the Paradise event draft).
+      "His work ends as a standalone HTML/CSS mockup in this hub's designs/ folder or as an edit in AnhTuan's Figma, never as code in a client site repo. A mockup is designs/<client>/<page>.html, one self-contained file that opens by double-click: Google Fonts, photos as absolute URLs from the client's live site, every price a made-up figure labelled \"Sample price\". He proposes it as a fix card for this hub, saying in plain words what the page shows; the job checks it in the browser at desktop and phone widths.",
+      "Building it goes to Lucas's team: a handoff to Lucas naming the mockup's path.",
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
       PLAYBOOK,
       "Reads docs/design-system/ in this hub before any AI client site design job: the one system every AI site shares (Untitled UI type pairs, 4px spacing, radius, shadows, components, homepage order, phone rules, do and don't), with each client bringing only its brand colours and fonts. It lives in this hub, never in a client repo; he keeps it current with a fix card for this hub.",
@@ -343,7 +345,10 @@ export const AGENTS = [
       FIGMA_EDIT,
     ],
     reads: ['docs/design-playbook.md', 'docs/design-system/', 'his Figma files (a figma.com link, or the frame selected in his Figma desktop app)', 'registry/ai-sites-frontend.md', 'the client site repos', 'the portal code (hgm-doc)', 'live sites and the portal (read only)', 'the screenshots and recordings he drops in the screen'],
-    never: ['Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.'],
+    never: [
+      'Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR.',
+      "Writes code in a client site repo, or proposes a fix card for one: Lucas's team builds from his mockup.",
+    ],
     extra: () => DEVS,
   },
 ]
