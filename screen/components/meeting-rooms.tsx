@@ -378,15 +378,25 @@ const linkName = (url: string) => {
 /**
  * The Team channel, in the team's panel when its tile is open: one line each, newest first, with its time, agent and link
  * (AnhTuan's Loom, 2026-11-02). Read only: the team's finished work and his Send, Run and Push live fill it. Open chat
- * shows the chat the line came from.
+ * shows the chat the line came from. Summarize asks Sophia for the short version in her chat (AnhTuan's Loom, 2026-11-02).
  */
-export function ChannelFeed({ lines, onOpenChat }: { lines: ChannelLine[] | null; onOpenChat: (l: ChannelLine) => void }) {
+export function ChannelFeed({ lines, onOpenChat, onSummarize }: { lines: ChannelLine[] | null; onOpenChat: (l: ChannelLine) => void; onSummarize: () => void }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
-      <h2 className="flex items-center gap-1.5 text-md font-semibold text-primary">
-        <Hash01 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
-        Team channel <span className="font-normal text-tertiary">· Sophia keeps it</span>
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="flex items-center gap-1.5 text-md font-semibold text-primary">
+          <Hash01 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
+          Team channel <span className="font-normal text-tertiary">· Sophia keeps it</span>
+        </h2>
+        <button
+          type="button"
+          onClick={onSummarize}
+          aria-label="Summarize: ask Sophia in her chat for what needs you, what was done, and the noise"
+          className="h-8 shrink-0 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+        >
+          Summarize
+        </button>
+      </div>
       <p className="mt-1 text-sm text-tertiary">
         The last 48 hours: what the team finished, and what you sent, ran or pushed live. Every agent reads it before asking you for anything.
       </p>
