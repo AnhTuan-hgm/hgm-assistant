@@ -52,6 +52,15 @@ Read everything. Write only drafts:
   comes out of `NO_MONEY_FLOW` again. The hub's own PR is pulled into the live
   checkout when that is on main. Agents and /fix jobs still never merge
   themselves; they only put up the card.
+  Simple code changes run on their own (AnhTuan's Loom, 2026-11-02): a fix
+  card sized simple, made in reply to his own message (not a work turn, queue
+  item, loop run or a handoff he did not start), whose ask names no booking,
+  availability, checkout, payment, pricing, deposits, refunds, auth, secrets,
+  env or SQL, in a repo `screen/lib/push.mjs` names as having no money flow
+  (`NO_MONEY_FLOW`: the hub, hgm-doc, Aranya-Stays), starts its /fix job at
+  once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
+  still, never a merge. Every other card waits for his Run, and Push live
+  stays his tap for every PR.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change
@@ -207,7 +216,10 @@ list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, reads of `~/D
 view, diff and comment on its own PR, npm, npx and node for builds, type checks and tests, head and
 tail for their output; `FIX_DENIED`: never merge, push to main, read .env files, write in
 For_You_Claude, change Netlify env or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
-still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A visual change is checked
+still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A simple card he asked for that
+passes `runsOnItsOwn` (Write policy) is marked ran and Auto as it shows and starts the same way once the reply ends, unless a
+card he tapped already waits; its card reads "Auto" and "Started on its own", and the chat's agent hears it started with no
+tap (`screen/lib/brain.mjs`, `Brain.his`, 2026-11-02). A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
@@ -304,7 +316,11 @@ cards waiting for his Run or Send, yellow Emma's messages for him, green a reply
 has not opened, blue at work. On a wide screen My to-do sits in a column at its left
 (`screen/components/todo-column.tsx`, 2026-10-29): the /todo lines in Sophia's order with
 each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
-it stays while he opens agents, and a line opens its agent's chat.
+it stays while he opens agents, and a line opens its agent's chat. It and /todo show two
+groups (2026-11-02): Needs you (his Run, Push live, Send and the team's needs) and Done on
+its own, the code changes that ran with no tap in the last 3 days, each under its maker's
+face with its status (Working, PR open, Pushed live, Done, Stopped) and its PR
+(`myAuto` in `screen/lib/todo.mjs`); a job a screen restart killed reads Working until then.
 On a wide screen the AI page has no header row of its own, the tab row names it, and with an
 agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
 (AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in

@@ -145,7 +145,27 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
 }
 `
 
-let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, fixTalk, echo, midFold, midQueue
+// Fake claude for a card that may start on its own: as a chat it answers every message with a simple hgm-doc card; as the
+// /fix job (acceptEdits) it reports its PR, then exits when its stdin closes.
+const FAKE_AUTO_CARD = `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const job = process.argv.includes('acceptEdits')
+let buf = '', started = false
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    if (!started && !job) out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+    started = true
+    const text = job ? 'Done. https://github.com/hgmwebteam/hgm-doc/pull/99' : 'One line.\\n\`\`\`fix-run\\nhgm-doc simple\\nFooter typo on the portal.\\n\`\`\`'
+    out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
+    out({ type: 'result', subtype: 'success', result: text, session_id: job ? 'job-session' : 'fake-session' })
+  }
+})
+process.stdin.on('end', () => process.exit(0))
+`
+
+let dir, ok, exits, toolTurn, stubborn, draft, draftOnly, tailOnly, fixJob, fixTalk, echo, midFold, midQueue, autoCard
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brain-test-'))
   ok = path.join(dir, 'fake-claude')
@@ -171,6 +191,8 @@ before(() => {
   fs.writeFileSync(fixJob, fakeFix(0), { mode: 0o755 })
   fixTalk = path.join(dir, 'fake-fix-talk')
   fs.writeFileSync(fixTalk, fakeFix(400), { mode: 0o755 })
+  autoCard = path.join(dir, 'fake-auto-card')
+  fs.writeFileSync(autoCard, FAKE_AUTO_CARD, { mode: 0o755 })
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats') // chats.mjs reads it per call; never the real folder
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads') // media.mjs reads it per call; never the real folder
@@ -639,6 +661,71 @@ test('runFix() tapped mid-reply waits for the reply to end, then starts; close()
   gone.close() // the chat was deleted mid-reply
   assert.equal(parked.ran, undefined)
   assert.equal(gone.waiting, null)
+})
+
+test('a simple card in answer to his own message starts on its own, marked Auto; a scheduled turn leaves it for his Run', async (t) => {
+  const mod = await load(autoCard)
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const jobEnd = new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === 'turn_end' && ev.job && resolve(ev)))
+  brain.ask('fix the portal footer typo')
+  await jobEnd
+  const p = chat.turns.find((x) => x.proposal)?.proposal
+  assert.equal(p.auto, true)
+  assert.match(p.ran, /^\d{4}-/, 'marked as run, so neither the card nor his to-do offers Run')
+  assert.ok(p.done >= p.ran)
+  // the card shows already started, then the job opens its bubble once the reply ends, as after his tap
+  const flow = events.map((e) => e.type).filter((x) => ['proposal', 'turn_end', 'job_start'].includes(x))
+  assert.deepEqual(flow, ['proposal', 'turn_end', 'job_start', 'turn_end'])
+  assert.equal(events.find((e) => e.type === 'proposal').proposal.auto, true)
+  assert.match(chat.notes[0], /^The simple code change for hgm-doc started on its own at \d{1,2}:\d\d [AP]M, with no tap from AnhTuan: Luke is making it\.$/)
+  assert.equal(chat.turns.at(-1).job, 'done')
+  assert.equal(brain.his, false, 'a card the job itself ends with would not start on its own')
+
+  // the same card from the daily loop, a work turn or a queue item (all scheduled) waits for his Run
+  const loopChat = freshChat()
+  const loop = new mod.Brain({ onIdle: () => {}, chat: loopChat })
+  t.after(() => loop.close())
+  const seen = []
+  loop.emitter.on('event', (ev) => seen.push(ev.type))
+  const done = until(loop, 'turn_end')
+  loop.ask('Work on my Asana task "Portal footer typo"', { scheduled: true })
+  await done
+  const q = loopChat.turns.at(-1).proposal
+  assert.equal(q.kind, 'fix')
+  assert.equal(q.auto, undefined)
+  assert.equal(q.ran, undefined)
+  assert.ok(!seen.includes('job_start'))
+  assert.equal(loop.busy, false)
+})
+
+test('a handoff his message started may start a card on its own; one a scheduled turn started may not; one already waiting keeps its place', (t) => {
+  const card = 'Footer typo.\n```fix-run\nhgm-doc simple\nFooter typo on the portal.\n```'
+  return load(autoCard).then((mod) => {
+    const cardFrom = (setup) => {
+      const brain = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+      t.after(() => brain.close())
+      let proposal = null
+      brain.emitter.on('event', (ev) => ev.type === 'proposal' && (proposal = ev.proposal))
+      brain.busy = true // a reply in flight
+      setup(brain)
+      brain.handle({ type: 'delta', text: card })
+      brain.handle({ type: 'turn_end', result: '' })
+      return { proposal, brain }
+    }
+    assert.equal(cardFrom((b) => (b.his = true)).proposal.auto, true)
+    assert.equal(cardFrom((b) => ((b.his = true), (b.speaking = 'luke'))).proposal.auto, true, 'Luke answering a handoff his message started')
+    assert.equal(cardFrom((b) => ((b.his = false), (b.speaking = 'luke'))).proposal.auto, undefined, 'Luke answering a handoff a work turn started')
+    // one at a time: a fix he tapped Run on mid-reply already waits, so this card waits for his Run instead
+    const parked = { id: 'w', kind: 'fix', repo: 'hgm-doc', ask: 'y', ran: new Date().toISOString() }
+    const { proposal, brain } = cardFrom((b) => ((b.his = true), (b.waiting = parked)))
+    assert.equal(proposal.auto, undefined)
+    assert.equal(proposal.ran, undefined)
+    assert.equal(brain.fix, parked, 'the one he tapped is the one that started')
+  })
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a

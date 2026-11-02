@@ -10,7 +10,7 @@ process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
 const { saveChat } = await import('./chats.mjs')
 const { dismiss } = await import('./dismissed.mjs')
-const { myDone, myTodo } = await import('./todo.mjs')
+const { myAuto, myDone, myTodo } = await import('./todo.mjs')
 const { takeNeeds } = await import('./proposal.mjs')
 
 test('takeNeeds takes the needs block out, before a card, and keeps numbers that start a need', () => {
@@ -46,6 +46,46 @@ test("his to-do: an agent last reply needs and open card, Emma items not only th
   // the card itself rides on its line, for My to-do to show with its Run
   assert.deepEqual(myTodo().find((i) => i.key.endsWith('-card')).proposal, { id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x' })
   assert.match(emma.ask, /^About Guest Relations in FLOHOM .*do the next step: Reply\./)
+})
+
+test('Done on its own: code changes that ran with no tap, newest first, with their status and PR; not on his to-do', () => {
+  const at = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString()
+  const chat = (id, agent, turns) => saveChat({ id, title: 'x', createdAt: at(0), updatedAt: at(0), claudeSessionId: '', ...(agent && { agent }), turns })
+  const PR = 'https://github.com/AnhTuan-hgm/hgm-assistant/pull/160'
+  // in Sophia's chat, made by Olivia (the hub is hers), its PR on the Push live card its job ended with
+  chat('33333333-3333-4333-8333-333333333333', 'sophia', [
+    { role: 'you', text: 'fix the tab label' },
+    { role: 'assistant', text: 'a', proposal: { id: 'a1', kind: 'fix', repo: 'hgm-assistant', size: 'simple', ask: 'Tab label. Rename it.', by: 'Olivia', auto: true, ran: at(30), done: at(20) } },
+    { role: 'assistant', text: `**Olivia:** Done. ${PR}`, job: 'done', proposal: { id: 'a2', kind: 'push', pr: PR, title: 'Tab label' } },
+  ])
+  chat('44444444-4444-4444-8444-444444444444', 'luke', [
+    { role: 'assistant', text: 'b', proposal: { id: 'b1', kind: 'fix', repo: 'hgm-doc', size: 'simple', ask: 'Footer typo.', by: 'Luke', auto: true, ran: at(5) } },
+  ])
+  chat('55555555-5555-4555-8555-555555555555', '', [
+    { role: 'assistant', text: 'c', proposal: { id: 'c1', kind: 'fix', repo: 'hgm-doc', size: 'simple', ask: 'Heading size.', auto: true, ran: at(90), done: at(80) } },
+    { role: 'assistant', text: 'The job stopped.', job: 'stopped' },
+    // one he ran himself, and one auto job older than 3 days, are not here
+    { role: 'assistant', text: 'd', proposal: { id: 'd1', kind: 'fix', repo: 'hgm-doc', ask: 'x', ran: at(10), done: at(9) } },
+    { role: 'assistant', text: 'e', proposal: { id: 'e1', kind: 'fix', repo: 'hgm-doc', ask: 'y', auto: true, ran: at(4 * 24 * 60), done: at(4 * 24 * 60) } },
+  ])
+  const auto = myAuto()
+  assert.deepEqual(
+    auto.map(({ key, at, ...rest }) => rest),
+    [
+      { agent: 'luke', name: 'Luke', chat: '44444444-4444-4444-8444-444444444444', home: 'luke', text: 'hgm-doc: Footer typo', status: 'working', pr: '', live: false },
+      { agent: 'olivia', name: 'Olivia', chat: '33333333-3333-4333-8333-333333333333', home: 'sophia', text: 'hgm-assistant: Tab label', status: 'done', pr: PR, live: false },
+      { agent: 'luke', name: 'Luke', chat: '55555555-5555-4555-8555-555555555555', home: '', text: 'hgm-doc: Heading size', status: 'stopped', pr: '', live: false },
+    ],
+  )
+  // his tap on Push live shows on its line
+  chat('33333333-3333-4333-8333-333333333333', 'sophia', [
+    { role: 'assistant', text: 'a', proposal: { id: 'a1', kind: 'fix', repo: 'hgm-assistant', ask: 'Tab label.', by: 'Olivia', auto: true, ran: at(30), done: at(20) } },
+    { role: 'assistant', text: 'Done.', job: 'done', proposal: { id: 'a2', kind: 'push', pr: PR, title: 'Tab label', pushed: at(1) } },
+  ])
+  assert.equal(myAuto().find((x) => x.agent === 'olivia').live, true)
+  // a card that ran on its own never waits on his to-do; its Push live card does
+  const todo = myTodo().map((i) => i.text)
+  assert.ok(!todo.some((x) => x.includes('Footer typo')), 'the running auto card is not a Tap Run line')
 })
 
 test("his Done: lines he ticked done in the last 3 days, whose each was, newest first, a step of Sophia's once", () => {

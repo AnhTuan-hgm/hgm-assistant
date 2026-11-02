@@ -63,7 +63,8 @@ export function Progress({ run, className = 'w-72' }: { run: { since: string; us
   )
 }
 /** `by`: who makes it, the agent whose chat proposed it or its repo's developer (lib/agents.mjs makerFor). */
-export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string }
+// `auto`: a simple one that started on its own, with no tap (lib/push.mjs runsOnItsOwn)
+export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string; auto?: boolean }
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
@@ -131,14 +132,21 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
 
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
-      <p className="text-xs font-semibold text-quaternary">Code change · {dev}</p>
+      <p className="flex items-center gap-2 text-xs font-semibold text-quaternary">
+        Code change · {dev}
+        {proposal.auto && (
+          <span title="Simple, so it started on its own; Push live is still your tap" className="rounded-full bg-utility-brand-50 px-1.5 py-px text-[11px] font-semibold text-utility-brand-700 ring-1 ring-utility-brand-200 ring-inset">
+            Auto
+          </span>
+        )}
+      </p>
       <p className="mt-1 text-sm font-semibold text-primary">{proposal.repo}</p>
       {sizing.length > 0 && <p className="mt-0.5 text-xs text-tertiary">{sizing.join(' · ')}</p>}
       <p className="mt-2 text-md whitespace-pre-wrap text-secondary">{proposal.ask}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {ran ? (
           <span className="text-sm font-medium text-success-primary">
-            {waiting ? 'Starts when this reply ends.' : `Started ${time(Date.parse(ran))}.${when}`} It branches, checks and opens a PR; it never merges.
+            {waiting ? 'Starts when this reply ends.' : `Started ${proposal.auto ? 'on its own ' : ''}${time(Date.parse(ran))}.${when}`} It branches, checks and opens a PR; it never merges.
           </span>
         ) : phase === 'cancelled' ? (
           <span className="text-sm text-tertiary">Not run</span>

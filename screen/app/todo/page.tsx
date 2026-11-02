@@ -9,7 +9,7 @@ import { PushCard } from '@/components/push-card'
 import { StepCard } from '@/components/step-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
-import { Line, type Item } from '@/components/todo-column'
+import { AutoStatus, Line, autoItem, type Auto, type Item } from '@/components/todo-column'
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
@@ -47,6 +47,7 @@ const TABS = [
  */
 export default function TodoPage() {
   const [items, setItems] = useState<Item[] | null>(null)
+  const [auto, setAuto] = useState<Auto[]>([]) // code changes that ran on their own (lib/todo.mjs myAuto)
   const [order, setOrder] = useState<Order | null>(null)
   const [who, setWho] = useState('all') // the tab: Sophia's order, or one agent's lines
   const [error, setError] = useState('')
@@ -63,7 +64,9 @@ export default function TodoPage() {
     const load = () =>
       fetch('/api/todo?order=1')
         .then((r) =>
-          r.json().then((j) => (r.ok ? (setItems(j.items), setOrder(j.priorities ?? null), setError('')) : setError(j.error ?? 'Could not load the to-do.'))),
+          r.json().then((j) =>
+            r.ok ? (setItems(j.items), setAuto(j.auto ?? []), setOrder(j.priorities ?? null), setError('')) : setError(j.error ?? 'Could not load the to-do.'),
+          ),
         )
         .catch(() => setError('Could not reach the server.'))
     load()
@@ -241,6 +244,38 @@ export default function TodoPage() {
   const people = AGENTS.filter((a) => (items ?? []).some((i) => i.agent === a.id))
   const whose = people.some((a) => a.id === who) ? who : 'all'
   const shown = whose === 'all' ? rest : (items ?? []).filter((i) => i.agent === whose)
+  const autoShown = whose === 'all' ? auto : auto.filter((a) => a.agent === whose)
+  // A code change that ran on its own: its maker, what it changed, its status and PR; a tap opens the chat it ran in.
+  const autoRow = (x: Auto) => {
+    const a = AGENTS.find((y) => y.id === x.agent)
+    const i = autoItem(x)
+    const body = (
+      <>
+        <span className="flex items-baseline gap-2">
+          <span className="text-sm font-semibold text-primary">{x.name}</span>
+          <span className="text-xs text-tertiary">{ago(x.at)}</span>
+        </span>
+        <span className="block text-sm text-tertiary">{x.text}</span>
+      </>
+    )
+    return (
+      <li key={x.key} className={cx('flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover', open?.item.key === x.key && 'bg-primary_hover')}>
+        {a && <Mark agent={a} className="mt-0.5 size-8 shrink-0" />}
+        <span className="min-w-0 flex-1">
+          {wide ? (
+            <button type="button" onClick={() => show(i)} aria-current={open?.item.key === x.key ? 'true' : undefined} className={cx(ROW, 'block w-full')}>
+              {body}
+            </button>
+          ) : (
+            <a href={href(i)} data-own-tab className={cx(ROW, 'block')}>
+              {body}
+            </a>
+          )}
+          <AutoStatus a={x} />
+        </span>
+      </li>
+    )
+  }
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
@@ -252,7 +287,6 @@ export default function TodoPage() {
         <div className="max-w-3xl px-3 pb-10 md:px-7">
           {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
           {!items && !error && <p className="px-3 text-sm text-tertiary">Loading…</p>}
-          {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
           {people.length > 1 && (
             <div role="tablist" aria-label="Whose lines" className="flex flex-wrap gap-1.5 px-3 pb-3">
               {[{ id: 'all', label: ranked.length ? "Sophia's order" : 'All', n: items?.length ?? 0 }, ...people.map((a) => ({ id: a.id, label: a.name, n: (items ?? []).filter((i) => i.agent === a.id).length, agent: a }))].map((t) => (
@@ -274,6 +308,13 @@ export default function TodoPage() {
               ))}
             </div>
           )}
+          {/* two groups (AnhTuan's Loom, 2026-11-02): what waits for his Run, Push live or Send, then what ran on its own */}
+          {items && (
+            <h2 className="px-3 pt-1 pb-2 text-sm font-semibold text-primary">
+              Needs you <span className="font-normal text-tertiary">· {whose === 'all' ? items.length : shown.length}</span>
+            </h2>
+          )}
+          {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
           {whose === 'all' && order?.working && (
             <p role="status" className="px-3 pb-2 text-sm text-tertiary">
               Sophia is putting these in order…
@@ -361,6 +402,14 @@ export default function TodoPage() {
               <ul className="flex flex-col gap-0.5">{list.map(row)}</ul>
             </div>
           ))}
+          {autoShown.length > 0 && (
+            <section aria-label="Done on its own" className="mt-6 border-t border-secondary pt-4">
+              <h2 className="px-3 pb-2 text-sm font-semibold text-primary">
+                Done on its own <span className="font-normal text-tertiary">· {autoShown.length}</span>
+              </h2>
+              <ul className="flex flex-col gap-0.5">{autoShown.map(autoRow)}</ul>
+            </section>
+          )}
         </div>
       </main>
       {wide && (

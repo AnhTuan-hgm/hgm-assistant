@@ -15,6 +15,32 @@ import { ago } from '@/lib/use-library'
 export type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal | StepProposal }
 /** A line he ticked done lately (lib/todo.mjs myDone). */
 type Done = { key: string; agent: string; name: string; at: string; text: string }
+/** A code change that started on its own, with its job's status and PR (lib/todo.mjs myAuto). */
+// `agent` who made it, `home` whose chat it ran in, which a tap opens
+export type Auto = { key: string; agent: string; name: string; chat: string; home: string; at: string; text: string; status: 'working' | 'done' | 'stopped'; pr: string; live: boolean }
+/** One that ran on its own as a line that opens its chat. */
+export const autoItem = (a: Auto): Item => ({ key: a.key, agent: a.home || a.agent, name: a.name, chat: a.chat, at: a.at, text: a.text, focus: '' })
+
+const AUTO_PILL = {
+  working: 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200',
+  done: 'bg-secondary text-tertiary ring-secondary',
+  stopped: 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200',
+} as const
+
+/** Where one that ran on its own stands, as a pill (Working, PR open, Pushed live, Done, Stopped), and its PR. */
+export function AutoStatus({ a }: { a: Auto }) {
+  const label = a.status === 'working' ? 'Working' : a.status === 'stopped' ? 'Stopped' : a.live ? 'Pushed live' : a.pr ? 'PR open' : 'Done'
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2">
+      <span className={cx('rounded-full px-1.5 py-px text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset', AUTO_PILL[a.status])}>{label}</span>
+      {a.pr && (
+        <a href={a.pr} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-secondary underline underline-offset-2 hover:text-brand-secondary_hover">
+          PR #{a.pr.split('/').pop()}
+        </a>
+      )}
+    </span>
+  )
+}
 
 /** The line, with the part he acts on highlighted (lib/todo.mjs `focus`, the end of the line). */
 export function Line({ i }: { i: Item }) {
@@ -41,6 +67,7 @@ const CHIP = 'flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-
 export function TodoColumn({ current, width, onOpen, onPutAway }: { current: string; width: number | null; onOpen: (i: Item) => void; onPutAway: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null)
   const [done, setDone] = useState<Done[]>([])
+  const [auto, setAuto] = useState<Auto[]>([])
   const [order, setOrder] = useState<{ groups: { keys: string[] }[]; working: boolean } | null>(null)
   const [who, setWho] = useState('all')
   const [error, setError] = useState('')
@@ -49,7 +76,9 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
       fetch('/api/todo?order=1')
         .then((r) =>
           r.json().then((j) =>
-            r.ok ? (setItems(j.items), setDone(j.done ?? []), setOrder(j.priorities ?? null), setError('')) : setError(j.error ?? 'Could not load the to-do.'),
+            r.ok
+              ? (setItems(j.items), setDone(j.done ?? []), setAuto(j.auto ?? []), setOrder(j.priorities ?? null), setError(''))
+              : setError(j.error ?? 'Could not load the to-do.'),
           ),
         )
         .catch(() => setError('Could not reach the server.'))
@@ -77,6 +106,7 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
   const ordered = [...(items ?? [])].sort((a, b) => (rank.get(a.key) ?? rank.size) - (rank.get(b.key) ?? rank.size))
   const shown = who === 'all' ? ordered : ordered.filter((i) => i.agent === who)
   const doneShown = who === 'all' ? done : done.filter((d) => d.agent === who)
+  const autoShown = who === 'all' ? auto : auto.filter((a) => a.agent === who)
   const whoName = AGENTS.find((a) => a.id === who)?.name
   return (
     <aside aria-label="My to-do" style={width ? { width } : undefined} className="flex min-h-0 w-72 shrink-0 flex-col border-r border-secondary xl:w-80">
@@ -106,6 +136,12 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         {error && <p className="px-2 pb-2 text-sm text-error-primary">{error}</p>}
         {!items && !error && <p className="px-2 text-sm text-tertiary">Loading…</p>}
+        {/* two groups (AnhTuan's Loom, 2026-11-02): what waits for his Run, Push live or Send, and what ran on its own */}
+        {items && (
+          <h3 className="px-2 pb-1 text-xs font-semibold text-tertiary">
+            Needs you <span className="font-normal">· {shown.length}</span>
+          </h3>
+        )}
         {who === 'all' && order?.working && (
           <p role="status" className="px-2 pb-2 text-xs text-tertiary">
             Sophia is putting these in order…
@@ -161,6 +197,38 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
             )
           })}
         </ul>
+        {autoShown.length > 0 && (
+          <>
+            <h3 className="mt-3 border-t border-secondary px-2 pt-3 pb-1 text-xs font-semibold text-tertiary">
+              Done on its own <span className="font-normal">· {autoShown.length}</span>
+            </h3>
+            <ul className="flex flex-col gap-0.5">
+              {autoShown.map((x) => {
+                const a = AGENTS.find((y) => y.id === x.agent)
+                return (
+                  <li key={x.key} className={cx('flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-primary_hover', x.chat === current && 'bg-primary_hover')}>
+                    {a && <Mark agent={a} className="mt-0.5 size-7 shrink-0" />}
+                    <span className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => onOpen(autoItem(x))}
+                        aria-current={x.chat === current ? 'true' : undefined}
+                        className="block w-full cursor-pointer rounded text-left outline-focus-ring focus-visible:outline-2"
+                      >
+                        <span className="flex items-baseline gap-2">
+                          <span className="text-sm font-semibold text-primary">{x.name}</span>
+                          <span className="text-xs text-tertiary">{ago(x.at)}</span>
+                        </span>
+                        <span className="block text-sm text-tertiary">{x.text}</span>
+                      </button>
+                      <AutoStatus a={x} />
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
         {doneShown.length > 0 && (
           <details className="mt-3 border-t border-secondary pt-2">
             <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
