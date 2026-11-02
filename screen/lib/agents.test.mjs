@@ -1,6 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, makerFor, makerOf, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+
+test("faceOf: a reply in an agent's chat shows that agent's face, a named line the named one, his own chats none", () => {
+  assert.equal(faceOf('Done. PR #160 is open.', 'olivia')?.id, 'olivia')
+  assert.equal(faceOf('**Olivia:** I made the card.', 'sophia')?.id, 'olivia')
+  assert.equal(faceOf('Your day is clear.', 'sophia')?.id, 'sophia')
+  assert.equal(faceOf('**Nobody:** hi', 'sophia')?.id, 'sophia', 'a name that is no agent')
+  assert.equal(faceOf('Here is your brief.', ''), null)
+  assert.equal(faceOf('Here is your brief.', null), null, 'before the session says whose chat it is')
+})
 
 test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, any other repo Lucas's", () => {
   assert.equal(devFor('hgm-assistant'), 'Olivia')
