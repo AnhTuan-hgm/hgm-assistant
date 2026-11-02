@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { cardChat } from '@/lib/cards'
+import { firstUrl, post } from '@/lib/channel.mjs'
 import { saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal, stepTitle } from '@/lib/proposal.mjs'
@@ -41,5 +42,6 @@ export async function POST(req: Request) {
   chat.notes = [...(chat.notes ?? []), line]
   saveChat(chat)
   if (chat.agent && chat.agent !== 'sophia') report({ agent: chat.agent, asked: `Run step: ${stepTitle(p)}`, said: line, chat: chat.id })
+  else post({ agent: chat.agent ?? '', text: line, link: firstUrl(result.said), chat: chat.id }) // a report is on the Team channel already (lib/channel.mjs)
   return NextResponse.json({ ran: p.ran, result: p.result })
 }

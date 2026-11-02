@@ -1,5 +1,6 @@
 import { devFor } from './agents.mjs'
 import { brainForChat } from './brain.mjs'
+import { post } from './channel.mjs'
 import { getChat, listChats, saveChat } from './chats.mjs'
 import { PR_URL, gh, pushLive } from './push.mjs'
 
@@ -129,5 +130,6 @@ export async function pushListed(url, { push = pushLive, now = new Date() } = {}
     chat.notes = [...(chat.notes ?? []), note]
     saveChat(chat)
   }
+  post({ agent: listed.dev ?? '', text: `AnhTuan pushed live "${listed.title}" from the Review list. ${pushed.said}`, link: url }) // the Team channel (lib/channel.mjs)
   return pushed
 }

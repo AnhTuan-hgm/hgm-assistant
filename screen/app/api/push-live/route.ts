@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { brainForChat, getBrain } from '@/lib/brain.mjs'
+import { post } from '@/lib/channel.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
     const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
     found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Push live on ${found.proposal.pr} at ${at}. ${pushed.said}`]
     saveChat(found.chat)
+    // and every other agent with theirs, on the Team channel (lib/channel.mjs)
+    post({ agent: found.chat.agent ?? '', text: `AnhTuan pushed live "${found.proposal.title || found.proposal.pr}". ${pushed.said}`, link: found.proposal.pr, chat: found.chat.id })
     return NextResponse.json({ pushed })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 })

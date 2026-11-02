@@ -16,6 +16,7 @@ before(async () => {
   process.env.WORK_FILE = path.join(dir, 'work.json')
   process.env.EMMA_FILE = path.join(dir, 'emma.json')
   process.env.REPORTS_FILE = path.join(dir, 'reports.json')
+  process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
   // Echoes each message back and resumes any session but "gone", which it cannot reopen (dies before ready).
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
   fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node

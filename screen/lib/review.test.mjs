@@ -4,9 +4,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-process.env.CHATS_DIR = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-review-')), 'chats') // never his real chats
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-review-'))
+process.env.CHATS_DIR = path.join(dir, 'chats') // never his real chats
+process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // nor his Team channel
+process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 const { getChat, saveChat } = await import('./chats.mjs')
 const { readReview, review, pushListed, shotFile, shotsOf, summaryOf } = await import('./review.mjs')
+const { channelLines } = await import('./channel.mjs')
 
 const SHOT = 'https://github.com/AnhTuan-hgm/hgm-assistant/blob/0a1b2c3/.pr-shots/ai-page-desktop.png?raw=true'
 
@@ -58,6 +62,9 @@ test('pushListed: only a PR on the list; it leaves the list, and a card for it i
   assert.equal(await pushListed(PR, { push }), pushed)
   assert.deepEqual(getChat(id).turns[0].proposal.pushed, pushed)
   assert.match(getChat(id).notes[0], /Push live on .*pull\/86 in the Review list/)
+  // every other agent hears of it on the Team channel, under the PR's developer
+  assert.deepEqual(channelLines().map((l) => [l.agent, l.link]), [['luke', PR]])
+  assert.match(channelLines()[0].text, /^AnhTuan pushed live "Noindex" from the Review list\./)
   assert.equal((await review({ run })).items.some((p) => p.number === 86), false)
   await assert.rejects(pushListed(PR, { push }), /not on the Review list/)
 })

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Monitor01, Plus, Trash01, Users01, XClose } from '@untitledui/icons'
+import { Hash01, Monitor01, Plus, Trash01, Users01, XClose } from '@untitledui/icons'
 import { Mark, type Agent } from '@/components/agent-orbit'
 import { ConfirmDialog, Frame, button, quiet } from '@/components/dialogs'
 import { AGENTS, WHOLE_TEAM } from '@/lib/agents.mjs'
@@ -40,15 +40,19 @@ export function useRooms(group: string) {
 
 const TOOL = 'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50'
 
+const TILE = 'flex shrink-0 cursor-pointer flex-col gap-1.5 rounded-xl px-3 py-2.5 text-left ring-1 outline-focus-ring ring-inset focus-visible:outline-2'
+
 /**
  * The rooms left of the org chart (AnhTuan's Loom and Figma sketch, 2026-10-30), a tile each with its name and faces, the
  * chair first, then + New room. A phone has no room beside the chart, nor the big chart a narrow column (the @container
  * in agent-orbit.tsx): there the tiles run across above it. `small`: beside the small chart, with an agent or room open.
+ * The Team channel comes first, Sophia's, with no delete (lib/channel.mjs); `channel`: it is the one open.
  */
-export function RoomTiles({ rooms, current, wide, small, onOpen, onCreate }: { rooms: Room[]; current: string; wide: boolean; small: boolean; onOpen: (r: Room) => void; onCreate: (body: { name: string; chair: string; members: string[] }) => Promise<string | null> }) {
+export function RoomTiles({ rooms, current, channel, wide, small, onOpen, onChannel, onCreate }: { rooms: Room[]; current: string; channel: boolean; wide: boolean; small: boolean; onOpen: (r: Room) => void; onChannel: () => void; onCreate: (body: { name: string; chair: string; members: string[] }) => Promise<string | null> }) {
   const [making, setMaking] = useState(false)
   // a tile's width when they run across; in the column they fill it
   const across = !small && 'w-36 @min-[48rem]:w-auto'
+  const sophia = agentOf('sophia')
   return (
     // its top level with the chart's (agent-orbit.tsx py-4 / py-6)
     <nav
@@ -58,6 +62,22 @@ export function RoomTiles({ rooms, current, wide, small, onOpen, onCreate }: { r
         !wide ? 'w-full overflow-x-auto pt-2 pb-1' : small ? 'w-32 flex-col pt-4' : 'flex-wrap pt-6 @min-[48rem]:w-44 @min-[48rem]:flex-col',
       )}
     >
+      <button
+        type="button"
+        onClick={onChannel}
+        aria-current={channel ? 'true' : undefined}
+        aria-label="Team channel, kept by Sophia: what the team finished and what you sent, ran or pushed live"
+        className={cx(TILE, across, channel ? 'bg-primary_hover ring-brand' : 'ring-secondary hover:bg-primary_hover')}
+      >
+        <span className="flex items-center gap-1 truncate text-sm font-semibold text-primary">
+          <Hash01 aria-hidden="true" className="size-4 shrink-0 text-fg-quaternary" />
+          Team channel
+        </span>
+        <span aria-hidden="true" className="flex items-center gap-1.5">
+          {sophia && <Mark agent={sophia} className="size-6" />}
+          <span className="truncate text-xs text-tertiary">Sophia keeps it</span>
+        </span>
+      </button>
       {rooms.map((r) => {
         const faces = people(r)
         return (
@@ -67,11 +87,7 @@ export function RoomTiles({ rooms, current, wide, small, onOpen, onCreate }: { r
             onClick={() => onOpen(r)}
             aria-current={current === r.id ? 'true' : undefined}
             aria-label={`${r.name} room: ${faces.map((a) => a.name).join(', ')}`}
-            className={cx(
-              'flex shrink-0 cursor-pointer flex-col gap-1.5 rounded-xl px-3 py-2.5 text-left ring-1 outline-focus-ring ring-inset focus-visible:outline-2',
-              across,
-              current === r.id ? 'bg-primary_hover ring-brand' : 'ring-secondary hover:bg-primary_hover',
-            )}
+            className={cx(TILE, across, current === r.id ? 'bg-primary_hover ring-brand' : 'ring-secondary hover:bg-primary_hover')}
           >
             <span className="truncate text-sm font-semibold text-primary">{r.name}</span>
             <span aria-hidden="true" className="flex items-center -space-x-1.5">
@@ -341,6 +357,74 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
           }}
         />
       )}
+    </div>
+  )
+}
+
+/** One line of the Team channel (lib/channel.mjs). */
+export type ChannelLine = { id: string; at: string; agent: string; text: string; link: string; chat: string }
+
+const when = (at: string) => new Date(at).toLocaleString('en-US', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const linkName = (url: string) => {
+  const pr = url.match(/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/)
+  if (pr) return `${pr[1]} #${pr[2]}`
+  try {
+    return new URL(url).hostname
+  } catch {
+    return 'Link'
+  }
+}
+
+/**
+ * The Team channel, in the team's panel when its tile is open: one line each, newest first, with its time, agent and link
+ * (AnhTuan's Loom, 2026-11-02). Read only: the team's finished work and his Send, Run and Push live fill it. Open chat
+ * shows the chat the line came from.
+ */
+export function ChannelFeed({ lines, onOpenChat }: { lines: ChannelLine[] | null; onOpenChat: (l: ChannelLine) => void }) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+      <h2 className="flex items-center gap-1.5 text-md font-semibold text-primary">
+        <Hash01 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
+        Team channel <span className="font-normal text-tertiary">· Sophia keeps it</span>
+      </h2>
+      <p className="mt-1 text-sm text-tertiary">
+        The last 48 hours: what the team finished, and what you sent, ran or pushed live. Every agent reads it before asking you for anything.
+      </p>
+      {lines === null && <p className="mt-4 text-sm text-tertiary">Loading the channel…</p>}
+      {lines?.length === 0 && <p className="mt-4 text-sm text-tertiary">Nothing in the last 48 hours.</p>}
+      <ul className="mt-3 flex flex-col">
+        {lines?.map((l) => {
+          const a = agentOf(l.agent)
+          return (
+            <li key={l.id} className="flex items-start gap-3 rounded-lg px-2 py-2.5">
+              {a ? <Mark agent={a} className="size-8 shrink-0" /> : <Users01 aria-hidden="true" className="size-8 shrink-0 p-1.5 text-fg-quaternary" />}
+              <div className="min-w-0 flex-1">
+                <p className="flex items-baseline gap-2">
+                  <span className="text-sm font-semibold text-primary">{a?.name ?? 'AnhTuan'}</span>
+                  <time dateTime={l.at} className="text-xs text-tertiary">
+                    {when(l.at)}
+                  </time>
+                </p>
+                <p className="mt-0.5 text-sm break-words text-secondary">{l.text}</p>
+                {(l.link || (l.chat && a)) && (
+                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+                    {l.link && (
+                      <a href={l.link} target="_blank" rel="noreferrer" className="text-brand-secondary underline underline-offset-2">
+                        {linkName(l.link)}
+                      </a>
+                    )}
+                    {l.chat && a && (
+                      <button type="button" onClick={() => onOpenChat(l)} className="cursor-pointer text-secondary underline underline-offset-2 outline-focus-ring hover:text-primary focus-visible:outline-2">
+                        Open chat
+                      </button>
+                    )}
+                  </p>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

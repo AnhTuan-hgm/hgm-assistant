@@ -13,6 +13,7 @@ before(async () => {
   process.env.CHATS_DIR = path.join(dir, 'chats')
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
   process.env.REPORTS_FILE = path.join(dir, 'reports.json')
+  process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
   process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
   process.env.GROUPS_FILE = path.join(dir, 'groups.json')
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
