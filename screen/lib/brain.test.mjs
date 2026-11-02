@@ -177,6 +177,7 @@ before(() => {
   process.env.REPORTS_FILE = path.join(dir, 'reports.json') // reports.mjs reads it per call; never the real file
   process.env.EMMA_FILE = path.join(dir, 'emma.json') // emma.mjs too (Sophia's to-do reads it); never the real file
   process.env.ROOMS_FILE = path.join(dir, 'rooms.json') // rooms.mjs too (the brain asks it of every chat); never the real file
+  process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // channel.mjs too (every agent's turn reads it); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -214,6 +215,9 @@ const make = (t, mod, onIdle = () => {}) => {
   return { brain, events }
 }
 const until = (brain, type) => new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === type && resolve(ev)))
+// What an agent was given without the Team channel ahead of it (lib/channel.mjs), for tests about the notes: earlier
+// tests' reports are on the channel too. With no notes, his line is left as he sent it.
+const noChannel = (s) => s.replace(/\[Team channel[^]*?do not ask him for it again\.\n\n/, '').replace(/^(GOT )?\[AnhTuan\]\n/, '$1')
 
 test('ask() streams ready, delta and turn_end and records the session id', async (t) => {
   const { brain, events } = make(t, await load(ok))
@@ -703,7 +707,7 @@ test('a handoff runs down the team at once, three deep, each answer its own turn
 
   brain.ask('Thanks')
   await settle(5)
-  const sent = getChat(chat.id).turns.at(-1).text
+  const sent = noChannel(getChat(chat.id).turns.at(-1).text)
   assert.match(sent, /^GOT \[Since your last reply\]\n\*\*Lucas:\*\* Leo has it\./)
   assert.match(sent, /\n\[AnhTuan\]\nThanks$/)
   assert.equal(getChat(chat.id).turns.at(-2).text, 'Thanks', 'the chat keeps his own words')
@@ -805,7 +809,7 @@ test('a line sent while a teammate answers a handoff is held, then goes to the m
   assert.doesNotThrow(() => brain.ask('Also the web team needs this week'), 'not refused while Emma answers')
   await settle(() => ends().length === 3) // Sophia hands off, Emma answers, Sophia answers his held line
   assert.deepEqual(ends().map((e) => Boolean(e.more)), [true, true, false], 'the page keeps the turn open until Sophia answers')
-  const turns = getChat(chat.id).turns.map((x) => `${x.role}: ${x.text}`)
+  const turns = getChat(chat.id).turns.map((x) => `${x.role}: ${noChannel(x.text)}`)
   assert.deepEqual(turns.slice(0, 5), [
     'you: Any client asks?',
     'assistant: Asking Emma.',
@@ -819,6 +823,8 @@ test('a line sent while a teammate answers a handoff is held, then goes to the m
 })
 
 test('a teammate finishing a job in their own chat reports to Sophia, who gets it with his next message', async (t) => {
+  // no earlier reports: the echo would hand Lucas's channel back as his report
+  for (const f of [process.env.REPORTS_FILE, process.env.CHANNEL_FILE]) fs.writeFileSync(f, '[]')
   const mod = await load(echo)
   const { getChat } = await import('./chats.mjs')
   const lucas = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'lucas' }) })
@@ -832,12 +838,12 @@ test('a teammate finishing a job in their own chat reports to Sophia, who gets i
   const heard = until(sophia, 'turn_end')
   sophia.ask('Morning')
   await heard
-  const sent = getChat(chat.id).turns.at(-1).text // the echo: what Sophia was given
+  const sent = noChannel(getChat(chat.id).turns.at(-1).text) // the echo: what Sophia was given
   assert.match(sent, /^\[Since your last reply\]\nLucas \(.+\), on "Fix the footer on 30a": Fix the footer on 30a\n\n\[AnhTuan\]\nMorning$/)
   const again = until(sophia, 'turn_end')
   sophia.ask('And now?')
   await again
-  assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'a report reaches her once')
+  assert.equal(noChannel(getChat(chat.id).turns.at(-1).text), 'And now?', 'a report reaches her once')
 })
 
 test("Olivia reviews the team's work: his message brings the others' reports since her last reply, not her own", async (t) => {
@@ -854,11 +860,11 @@ test("Olivia reviews the team's work: his message brings the others' reports sin
   const heard = until(olivia, 'turn_end')
   olivia.ask('How is the team working?')
   await heard
-  assert.match(getChat(chat.id).turns.at(-1).text, /^\[Since your last reply\]\n(.|\n)*Lucas \(.+\), on "Fix the header on Taberg"(.|\n)*\[AnhTuan\]\nHow is the team working\?$/)
+  assert.match(noChannel(getChat(chat.id).turns.at(-1).text), /^\[Since your last reply\]\n(.|\n)*Lucas \(.+\), on "Fix the header on Taberg"(.|\n)*\[AnhTuan\]\nHow is the team working\?$/)
   const again = until(olivia, 'turn_end')
   olivia.ask('And now?')
   await again
-  assert.equal(getChat(chat.id).turns.at(-1).text, 'And now?', 'nothing new, and her own report is not hers to review')
+  assert.equal(noChannel(getChat(chat.id).turns.at(-1).text), 'And now?', 'nothing new, and her own report is not hers to review')
 })
 
 test("Refresh under a reply comes with the developers' latest reports, every time; other lines do not", async (t) => {
@@ -877,12 +883,56 @@ test("Refresh under a reply comes with the developers' latest reports, every tim
     const heard = until(emma, 'turn_end')
     emma.ask(REFRESH_ASK)
     await heard
-    assert.match(getChat(chat.id).turns.at(-1).text, /^\[Since your last reply\]\n(.|\n)*Leo \(.+\), on "Ship the portal emails"/, `refresh ${n}`)
+    assert.match(noChannel(getChat(chat.id).turns.at(-1).text), /^\[Since your last reply\]\n(.|\n)*Leo \(.+\), on "Ship the portal emails"/, `refresh ${n}`)
   }
   const plain = until(emma, 'turn_end')
   emma.ask('Thanks')
   await plain
-  assert.equal(getChat(chat.id).turns.at(-1).text, 'Thanks')
+  assert.equal(noChannel(getChat(chat.id).turns.at(-1).text), 'Thanks')
+})
+
+// AnhTuan's Loom, 2026-11-02: Emma's note to Gillian went at 9:10, then Lucas, who sees only his own chat, asked him to
+// tell Gillian her title was live. Every agent's turn now starts with the Team channel (lib/channel.mjs).
+test('the Team channel: Lucas sees Emma\'s Send to Gillian with the "already done" rule; a handoff and a job in Sophia\'s chat too', async (t) => {
+  const { post } = await import('./channel.mjs')
+  const { getChat } = await import('./chats.mjs')
+  post({ agent: 'emma', text: 'AnhTuan sent this draft to Client Websites (spaces/AAAA5iI), for Gillian Conley: "Hi @Gillian Conley, your new title is live."', chat: 'c-emma' })
+  const mod = await load(echo)
+  const chat = freshChat({ agent: 'lucas' })
+  const lucas = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => lucas.close())
+  const done = until(lucas, 'turn_end')
+  lucas.ask("Gillian's title is merged. What next?")
+  await done
+  const given = getChat(chat.id).turns.at(-1).text // the echo: what Lucas was given
+  assert.match(given, /^\[Team channel, last 48 hours/)
+  assert.match(given, /, Emma: AnhTuan sent this draft to Client Websites \(spaces\/AAAA5iI\), for Gillian Conley: "Hi @Gillian Conley, your new title is live\."/)
+  assert.match(given, /say "already done", with when and by whom, and do not ask him for it again\.\n\n\[AnhTuan\]\nGillian's title is merged\. What next\?$/)
+  assert.equal(getChat(chat.id).turns.at(-2).text, "Gillian's title is merged. What next?", 'the chat keeps his own words')
+
+  // a teammate asked in a handoff has it in their rules, as does a code change job
+  const rules = (args) => args[args.indexOf('--append-system-prompt') + 1]
+  assert.match(rules(mod.handoffArgs('sophia', 'lucas', 'tell AnhTuan what Gillian needs')), /Emma: AnhTuan sent this draft to Client Websites/)
+  assert.match(rules(mod.fixArgs()), /Emma: AnhTuan sent this draft to Client Websites/)
+  // a plain chat, no agent's, gets none
+  const plainChat = freshChat()
+  const plain = new mod.Brain({ onIdle: () => {}, chat: plainChat })
+  t.after(() => plain.close())
+  const said = until(plain, 'turn_end')
+  plain.ask('hi')
+  await said
+  assert.equal(getChat(plainChat.id).turns.at(-1).text, 'hi')
+
+  // a code change job in Sophia's chat reaches no report, so it goes on the channel under its maker
+  const job = await load(fixJob)
+  const sophia = new job.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'sophia' }) })
+  t.after(() => sophia.close())
+  const ended = until(sophia, 'turn_end')
+  sophia.runFix({ id: 'f-ch', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom', by: 'mike' })
+  await ended
+  const { channelLines } = await import('./channel.mjs')
+  const line = channelLines().find((l) => l.agent === 'mike')
+  assert.equal(line?.text, 'Code change for VSL-LANDINGPAGE, finished: PR #9 open')
 })
 
 test('a new chat started in a group joins it when first saved, with no page needed, and a live one can be found again', async (t) => {
