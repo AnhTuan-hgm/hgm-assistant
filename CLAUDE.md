@@ -145,8 +145,10 @@ Read everything. Write only drafts:
   here, never in a client repo (AnhTuan to Noah, 2026-10-30). Its stay layer
   (`stays.md` + `components.html`, 2026-10-30) adds what Untitled UI lacks:
   search pill, range calendar, guest picker, headers, listing card, search
-  results, listing page, with checkout and confirmation as reference only;
-  front end only, a site wires its own PMS.
+  results, listing page, the weddings and events page (2026-11-02; its
+  inquiry form posts to the site's lead route, never a booking), with
+  checkout and confirmation as reference only; front end only, a site wires
+  its own PMS.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
