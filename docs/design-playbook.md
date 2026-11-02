@@ -1,9 +1,10 @@
 # Design playbook
 
-AnhTuan's design lessons for client sites and the portal. Ava and Noah read this
-before any design job. Noah writes what AnhTuan teaches in a session under the
-heading it belongs to, as one fix card for this hub per session (Whole team
-room, 2026-10-30).
+AnhTuan's design lessons for client sites and the portal. Jack, Ava and Noah
+read this before any design job. Jack, the design lead, reads every Loom and
+design comment of AnhTuan's and writes each correction as a rule under the
+heading it belongs to, with its date, as one fix card for this hub, so no note
+is given twice (AnhTuan, 2026-11-02; Noah wrote them from 2026-10-30).
 
 The AI sites design system, `docs/design-system/`, is general: one system for
 every AI client site, each bringing only its brand. It lives only in this hub,
@@ -37,7 +38,9 @@ part of it that carries them.
 
 AnhTuan's checklist for every design job, from his Figma file "THEORIES
 SMALL", Design Principles page (2026-10-31). Ava and Noah go through it before
-a design goes back to him.
+a design goes back to him, and Jack checks every mockup against it, with AA
+contrast and a 390 px phone width, before he tells AnhTuan it is ready
+(2026-11-02).
 
 - Empathy first: who the page is for, the information they need first, and
   the pain it removes.
@@ -73,4 +76,5 @@ Critique questions, asked before giving or asking for feedback:
 - Where in the process is it?
 - What feedback is wanted?
 
-Every design reply from Ava or Noah names the principle behind each change.
+Every design reply from Jack, Ava or Noah names the principle behind each
+change.

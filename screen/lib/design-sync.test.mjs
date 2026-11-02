@@ -51,41 +51,51 @@ const iso = (h) => new Date(Date.now() - h * 3600_000).toISOString()
 const chat = (id, agent, turns) => chats.saveChat({ id, title: 'x', createdAt: iso(5), updatedAt: iso(1), claudeSessionId: '', agent, turns })
 const ended = (brain) => new Promise((resolve) => brain.emitter.on('event', (ev) => (ev.type === 'turn_end' || ev.type === 'error') && !ev.more && resolve(ev)))
 
-test('Design sync: Noah says where it stands, Ava compares, Noah decides; reported to Sophia; then skipped until something moves', async () => {
-  fs.writeFileSync(process.env.ROOMS_FILE, JSON.stringify([{ id: ROOM, name: 'Design', chair: 'noah', members: ['ava'], decisions: [] }]))
-  chat(ROOM, 'noah', [])
+test("Design sync: Jack reviews and is handed AnhTuan's new design comments, Ava compares, Noah decides; reported to Sophia as Jack's; then skipped until something moves", async () => {
+  fs.writeFileSync(process.env.ROOMS_FILE, JSON.stringify([{ id: ROOM, name: 'Design', chair: 'jack', members: ['ava', 'noah'], decisions: [] }]))
+  chat(ROOM, 'jack', [])
   const PR = 'https://github.com/hgmwebteam/paradise-pointe/pull/3'
   chat(NOAH, 'noah', [
+    { role: 'you', text: 'The hero text is too small on phones.', at: iso(4.5) },
     { role: 'assistant', text: 'a', at: iso(4), proposal: { id: 'f', kind: 'fix', repo: 'paradise-pointe', ask: 'Weddings page hero.', ran: iso(3.5), done: iso(3) } },
     { role: 'assistant', text: 'b', at: iso(3), proposal: { id: 'g', kind: 'push', pr: PR, title: 'Weddings', pushed: { mergedAt: iso(2) } } },
   ])
-  assert.deepEqual(sync.noahWork({ id: ROOM }).lines, [`- code change for paradise-pointe: Weddings page hero (job done, PR ${PR} pushed live)`])
+  const work = sync.designWork({ id: ROOM })
+  assert.deepEqual(work.lines, [`- code change for paradise-pointe: Weddings page hero (job done, PR ${PR} pushed live)`])
+  assert.deepEqual(work.comments, [`- ${iso(4.5).slice(0, 10)}, in Noah's chat "x": The hero text is too small on phones.\n  Answered: a`])
 
   assert.equal(sync.startSync(), 'started')
   const brain = brains.brainForChat(ROOM) // the claude it started answers later, so this catches its first event
   await ended(brain)
   const turns = brain.chat.turns
   assert.equal(turns[0].text, sync.SYNC_ASK) // one You line, nobody typed it
-  assert.match(turns[1].text, /code change for paradise-pointe/) // Noah was handed his work
-  assert.match(turns[2].text, /^\*\*Ava:\*\*[^]*code change for paradise-pointe/) // Ava saw Noah's status
+  assert.match(turns[1].text, /^\*\*Jack:\*\*[^]*code change for paradise-pointe/) // Jack, the chair, was handed the work
+  assert.match(turns[1].text, /AnhTuan's design comments since the last sync:\n- [^\n]*hero text is too small on phones/) // and his comments
+  assert.match(turns[2].text, /^\*\*Ava:\*\*[^]*code change for paradise-pointe/) // Ava saw Jack's status
   assert.match(turns[3].text, /^\*\*Noah:\*\*[^]*\*\*Ava:\*\*/) // Noah decides after Ava's answer
   const [r] = JSON.parse(fs.readFileSync(process.env.REPORTS_FILE, 'utf8'))
-  assert.equal(r.agent, 'noah')
+  assert.equal(r.agent, 'jack')
   assert.equal(r.asked, 'Design sync')
-  assert.ok(!r.said.startsWith('**Noah:**') && r.said.includes('**Ava:**'))
+  assert.ok(!r.said.startsWith('**Jack:**') && r.said.includes('**Noah:**'), "Jack's review first, then Noah's answer")
   brain.close()
 
+  // the sync's own lines count as nothing new, and the comments it handed over are not handed again
   assert.equal(sync.startSync(), 'skipped: nothing new since the last sync')
+  const { at } = JSON.parse(fs.readFileSync(process.env.DESIGN_SYNC_FILE, 'utf8'))
+  assert.deepEqual(sync.designWork({ id: ROOM }, at).comments, [])
   fs.writeFileSync(process.env.PAUSE_FILE, JSON.stringify({ until: iso(-1) }))
   assert.equal(sync.startSync(), 'skipped: the team is paused')
   fs.rmSync(process.env.PAUSE_FILE)
   chat(AVA, 'ava', [{ role: 'assistant', text: 'c', at: iso(1), proposal: { id: 'h', kind: 'fix', repo: 'hgm-assistant', ask: 'Tokens.' } }])
-  assert.equal(sync.startSync(), "skipped: a card of Noah's or Ava's waits for his tap")
+  assert.equal(sync.startSync(), "skipped: a card of Jack's, Ava's or Noah's waits for his tap")
   fs.rmSync(path.join(process.env.CHATS_DIR, `${AVA}.json`))
-  // his own message in the room is something new
+  // his own message in the room is something new, and so is one in a designer's own chat
   const room = chats.getChat(ROOM)
   chats.saveChat({ ...room, turns: [...room.turns, { role: 'you', text: 'Make the hero taller.', at: iso(0) }] })
   assert.equal(sync.startSync(Date.now(), () => ({ busy: true })), 'skipped: the Design room is busy')
+  const before = sync.designWork({ id: ROOM }).key
+  chat(AVA, 'ava', [{ role: 'you', text: 'Less beige.', at: iso(0) }])
+  assert.notEqual(sync.designWork({ id: ROOM }).key, before)
 })
 
 test('the Design sync slot: every 15 minutes, weekdays 09:00 to 17:00 Toronto, once a slot', () => {

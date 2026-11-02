@@ -1,9 +1,10 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { agentOf } from './agents.mjs'
+import { REFRESH_ASK, agentOf } from './agents.mjs'
 import { brainForChat, busyAgents, createBrain, getBrain, streamArgs } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
+import { WORK_ASK } from './estimate.mjs'
 import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { report } from './reports.mjs'
@@ -11,25 +12,30 @@ import { roomNamed, roomSoFar } from './rooms.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
- * Design sync (AnhTuan, 2026-11-02): every 15 minutes of the working day (lib/loop.mjs syncTick), when Noah's design work
- * moved since the last sync, one turn in the Design room: Noah, its chair, says where his current design stands; Ava
- * compares it with her references and docs/design-playbook.md and gives at most three improvements; Noah says which he
- * applies and puts the agreed change as one fix card. Ava and Noah's second answer follow as a room member asked straight
- * does (lib/brain.mjs ask `then`), each handed the room as it is by then. Skipped while the team is paused, Noah or Ava is
- * at work, or a card of theirs waits for his tap. Unspoken like any loop turn; a room reports nothing on its own, so the
- * sync reports Noah's last answer to Sophia, which puts it on the Team channel (lib/channel.mjs). The last sync's mark
- * is kept in ~/.hgm-screen/design-sync.json, so a restart does not sync again.
+ * Design sync (AnhTuan, 2026-11-02): every 15 minutes of the working day (lib/loop.mjs syncTick), when the design work
+ * moved since the last sync, one turn in the Design room. Jack, its chair since he joined that day, is handed the design
+ * team's recent work and AnhTuan's design comments since the last sync: he says where the work stands, reviews Noah's
+ * latest mockup against the playbook, the design system, AA contrast and a phone width, and turns each new correction of
+ * AnhTuan's into a playbook rule. Ava compares with her references and gives at most three improvements; Noah says which
+ * fixes he applies and puts the agreed change as one fix card. Ava and Noah follow as a room member asked straight does
+ * (lib/brain.mjs ask `then`), each handed the room as it is by then. Skipped while the team is paused, Jack, Ava or Noah
+ * is at work, or a card of theirs waits for his tap. Unspoken like any loop turn; a room reports nothing on its own, so
+ * the sync reports Jack's review with Noah's answer to Sophia, which puts it on the Team channel (lib/channel.mjs). The
+ * last sync's mark is kept in ~/.hgm-screen/design-sync.json, so a restart does not sync again.
  */
 const file = () => process.env.DESIGN_SYNC_FILE ?? path.join(os.homedir(), '.hgm-screen', 'design-sync.json')
 export const ROOM = 'Design'
+/** Jack and the two he leads: their chats and the room are the design work. */
+const DESIGN_TEAM = ['jack', 'ava', 'noah']
 export const SYNC_ASK =
-  'Design sync, started by the screen every 15 minutes when your design work moved, not by AnhTuan. Say in a few lines where your current design stands: the page or site, what is done, what is left, and its PR or preview link. Ava compares it with her references next and then you decide, so bring nobody in and make no card in this reply.'
+  'Design sync, started by the screen every 15 minutes when the design work moved, not by AnhTuan. First, in a few lines: where the design work stands (the page or site, what is done, what is left, its PR or preview link), and your review of Noah\'s latest mockup against docs/design-playbook.md, docs/design-system/, AA contrast and a 390 px phone width: "Ready for AnhTuan" on a line of its own when it passes, else each fix it needs. Then, for each correction in AnhTuan\'s design comments above that the playbook does not have yet, a rule: propose them as one fix card for this hub (docs/design-playbook.md). Ava compares with her references next and Noah decides after her, so bring nobody in.'
 const AVA_PART =
-  'Your part: compare where Noah says his design stands with your references (stay and hospitality sites, ~/Documents/For_You_Claude, his Figma files, Mobbin) and docs/design-playbook.md, read first. Give at most three improvements, the most valuable first, each in one line with the reference link or the playbook principle behind it. No card, no block.'
+  "Your part: compare where Jack says the design stands, and his review, with your references (stay and hospitality sites, ~/Documents/For_You_Claude, his Figma files, Mobbin) and docs/design-playbook.md, read first. Give at most three improvements, the most valuable first, each in one line with the reference link or the playbook principle behind it. No card, no block."
 const NOAH_PART =
-  "Your part: say which of Ava's improvements you apply, and in one line why not the others. List what you agreed in a ```decisions block, then put that change as one fix card for the repo it belongs in. Nothing worth changing: say so in one line, with no card."
-// ponytail: what the screen recorded, like Olivia's daily review; a PR of his changed on GitHub alone waits for the next.
+  "Your part: say which of Jack's fixes and Ava's improvements you apply, and in one line why not the others. List what you agreed in a ```decisions block, then put that change as one fix card for the mockup in this hub's designs/ folder. Jack said it is ready and nothing is worth changing: say so in one line, with no card."
+// ponytail: what the screen recorded, like Olivia's daily review; a PR changed on GitHub alone waits for the next.
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
+const MAX_COMMENTS = 15
 
 function read() {
   try {
@@ -46,20 +52,34 @@ function save(state) {
   fs.renameSync(tmp, file())
 }
 
+/** One of his own messages, not a turn the screen started (this sync, a work turn, his Refresh tap). */
+const his = (t) => t.role === 'you' && (t.text?.trim() || t.media?.length) && t.text !== SYNC_ASK && t.text !== REFRESH_ASK && !t.text?.startsWith(WORK_ASK)
+
 /**
- * Noah's design work in the last 3 days, from his chats and the Design room he chairs: `lines`, each code change with
- * where it stands, for him; `key`, what moved it, the same when nothing did: each job he ran and when it ended, each PR
- * pushed live, and how many messages AnhTuan wrote in the room. A card not run yet is no change.
+ * The design work in the last 3 days, from Jack's, Ava's and Noah's chats and the Design room: `lines`, each code change
+ * with where it stands; `comments`, AnhTuan's messages there after `since` (a Loom, a note on a mockup), each with the
+ * start of the reply that answered it, for Jack to turn into playbook rules; `key`, what moved it, the same when nothing
+ * did: each job run and when it ended, each PR pushed live, and each message of his. A card not run yet is no change.
  */
-export function noahWork(room, now = Date.now()) {
+export function designWork(room, since = '', now = Date.now()) {
   const marks = []
   const jobs = []
+  const comments = []
   for (const item of listChats()) {
     if (now - Date.parse(item.updatedAt) > RECENT_MS) break // newest first
-    if (item.agent !== 'noah') continue
+    if (item.id !== room.id && !DESIGN_TEAM.includes(item.agent)) continue
+    const where = item.id === room.id ? `the ${ROOM} room` : `${agentOf(item.agent)?.name}'s chat "${item.title}"`
     let job = null
-    for (const { proposal: p } of getChat(item.id)?.turns ?? []) {
-      if (p?.kind === 'fix') {
+    const turns = getChat(item.id)?.turns ?? []
+    turns.forEach((t, i) => {
+      const p = t.proposal
+      if (his(t)) {
+        marks.push(`${item.id}|${t.at}`)
+        if ((t.at ?? '') <= since) return
+        const reply = turns.slice(i + 1).find((x) => x.role === 'assistant')?.text ?? ''
+        const files = t.media?.length ? ` (with ${t.media.length} file${t.media.length > 1 ? 's' : ''} he attached)` : ''
+        comments.push({ at: t.at ?? '', line: `- ${(t.at ?? '').slice(0, 10)}, in ${where}: ${t.text.slice(0, 600)}${files}${reply ? `\n  Answered: ${reply.slice(0, 300)}` : ''}` })
+      } else if (p?.kind === 'fix') {
         job = { what: `code change for ${p.repo}: ${fixTitle(p.ask)}`, how: p.done ? 'job done' : p.ran ? 'job running' : p.cancelled ? 'cancelled' : 'waiting for his Run' }
         jobs.push(job)
         if (p.ran) marks.push(`${p.id}|${p.done ?? ''}`)
@@ -67,10 +87,13 @@ export function noahWork(room, now = Date.now()) {
         if (job) job.how += `, PR ${p.pr}${p.pushed ? ' pushed live' : ' waiting for his Push live'}`
         if (p.pushed) marks.push(`${p.pr}|live`)
       }
-    }
+    })
   }
-  const his = getChat(room.id)?.turns.filter((t) => t.role === 'you' && t.text !== SYNC_ASK).length ?? 0
-  return { key: [`${room.id}|${his}`, ...marks.sort()].join('\n'), lines: jobs.slice(0, 12).map((j) => `- ${j.what} (${j.how})`) }
+  return {
+    key: marks.sort().join('\n'),
+    lines: jobs.slice(0, 12).map((j) => `- ${j.what} (${j.how})`),
+    comments: comments.sort((a, b) => a.at.localeCompare(b.at)).slice(-MAX_COMMENTS).map((c) => c.line),
+  }
 }
 
 /** The Design room's brain: the live one when a page has it open, else its saved chat resumed. */
@@ -79,12 +102,14 @@ function roomBrain(room) {
   return saved && (brainForChat(saved.id) ?? getBrain(createBrain(saved).session))
 }
 
-/** One who answers after Noah's first reply, handed the room as it is when their turn comes. */
+/** One who answers after Jack's first reply, handed the room as it is when their turn comes. */
 const step = (brain, agent, part) => ({
   agent,
   args: () =>
-    streamArgs(agent, [`Design sync in the "${ROOM}" meeting room on AnhTuan's screen, started by the screen, not by him. Noah chairs it; Ava is in it.`, `The room so far:\n${roomSoFar(brain.chat?.turns ?? [])}`, part].join('\n\n')),
+    streamArgs(agent, [`Design sync in the "${ROOM}" meeting room on AnhTuan's screen, started by the screen, not by him. Jack chairs it; Ava and Noah are in it.`, `The room so far:\n${roomSoFar(brain.chat?.turns ?? [])}`, part].join('\n\n')),
 })
+
+const unlabel = (text = '') => text.replace(/^\*\*[^*\n]+:\*\*\s*/, '')
 
 /** One sync slot: the sync, or why it is skipped. A line for the log. */
 export function startSync(now = Date.now(), brainFor = roomBrain) {
@@ -92,21 +117,27 @@ export function startSync(now = Date.now(), brainFor = roomBrain) {
   const room = roomNamed(ROOM)
   if (!room) return `skipped: no ${ROOM} room`
   const busy = busyAgents()
-  const at = ['noah', 'ava'].find((a) => busy.has(a))
+  const at = DESIGN_TEAM.find((a) => busy.has(a))
   if (at) return `skipped: ${agentOf(at).name} is at work`
-  if (myTodo(now).some((i) => i.card && (i.agent === 'noah' || i.agent === 'ava'))) return "skipped: a card of Noah's or Ava's waits for his tap"
-  const { key, lines } = noahWork(room, now)
-  if (key === read().key) return 'skipped: nothing new since the last sync'
+  if (myTodo(now).some((i) => i.card && DESIGN_TEAM.includes(i.agent))) return "skipped: a card of Jack's, Ava's or Noah's waits for his tap"
+  const last = read()
+  const { key, lines, comments } = designWork(room, last.at ?? '', now)
+  if (key === last.key) return 'skipped: nothing new since the last sync'
   const brain = brainFor(room)
   if (!brain) return `skipped: the ${ROOM} room's chat is gone`
   if (brain.busy) return `skipped: the ${ROOM} room is busy`
-  brain.chat.notes = [...(brain.chat.notes ?? []), ['Your design work in the last 3 days, as the screen recorded it:', ...(lines.length ? lines : ['(no code change of yours)'])].join('\n')]
+  brain.chat.notes = [
+    ...(brain.chat.notes ?? []),
+    ['The design work in the last 3 days, as the screen recorded it:', ...(lines.length ? lines : ['(no code change)'])].join('\n'),
+    ["AnhTuan's design comments since the last sync:", ...(comments.length ? comments : ['(none)'])].join('\n'),
+  ]
   const start = brain.chat.turns.length
   const done = (ev) => {
     if ((ev.type !== 'turn_end' && ev.type !== 'error') || ev.more) return
     brain.emitter.off('event', done)
-    const said = brain.chat?.turns.slice(start).findLast((t) => t.role === 'assistant')?.text ?? ''
-    report({ agent: 'noah', asked: 'Design sync', said: said.replace(/^\*\*[^*\n]+:\*\*\s*/, ''), chat: room.id })
+    const said = brain.chat?.turns.slice(start).filter((t) => t.role === 'assistant') ?? []
+    const [jack, noah] = [said[0]?.text, said.length > 1 ? said.at(-1)?.text : '']
+    report({ agent: 'jack', asked: 'Design sync', said: [unlabel(jack), noah].filter(Boolean).join('\n\n'), chat: room.id })
   }
   brain.emitter.on('event', done)
   brain.ask(SYNC_ASK, { scheduled: true, then: [step(brain, 'ava', AVA_PART), step(brain, 'noah', NOAH_PART)] })
