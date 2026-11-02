@@ -11,8 +11,9 @@ import { recentReports } from './reports.mjs'
  * each thing he sent, ran or pushed live, with its time, agent and link. Every agent reads its last 48 hours with each turn
  * (lib/brain.mjs) and says "already done" instead of asking him again; the AI page shows it as a tile beside the meeting
  * rooms, kept by Sophia, with no delete. Its lines are the reports already saved (lib/reports.mjs) and, in
- * ~/.hgm-screen/channel.json, what reaches no report: his Send on a Chat draft, his Push live, and a code change job or Run
- * step in Sophia's chat, a room or a plain chat. Nobody posts to it by hand: no agent-to-agent chatter.
+ * ~/.hgm-screen/channel.json, what reaches no report: his Send on a Chat draft, his Push live, a code change job or Run
+ * step in Sophia's chat, a room or a plain chat, and the team asking each other: each handoff's ask and answer, and a room
+ * member's answer to his @Name or Go round, a line each (Brain.runHandoff, handle). Nobody posts to it by hand.
  * @typedef {{ id: string, at: string, agent: string, text: string, link: string, chat: string }} Line
  */
 const file = () => process.env.CHANNEL_FILE ?? path.join(os.homedir(), '.hgm-screen', 'channel.json')
@@ -76,7 +77,8 @@ const fromReport = (r) => ({
 /** @returns {Line[]} the channel from `hours` ago on, newest first */
 export function channelLines(hours = HOURS, now = Date.now()) {
   const since = new Date(now - hours * 3_600_000).toISOString()
-  const reports = recentReports(500).filter((r) => r.at > since).map(fromReport)
+  // a handoff answer is already its own line, "Leo answered Lucas" (lib/brain.mjs)
+  const reports = recentReports(500).filter((r) => r.at > since && !r.handoff).map(fromReport)
   return [...reports, ...readAll().filter((l) => l.at > since)].sort((a, b) => b.at.localeCompare(a.at))
 }
 
@@ -94,7 +96,7 @@ export function channelNote(now = Date.now()) {
   const lines = channelLines(HOURS, now)
   if (!lines.length) return ''
   return [
-    `[Team channel, last ${HOURS} hours, newest first: what the team finished and what AnhTuan sent, ran or pushed live. Sophia keeps it; nobody writes in it.]`,
+    `[Team channel, last ${HOURS} hours, newest first: what the team finished, what they asked each other, and what AnhTuan sent, ran or pushed live. Sophia keeps it; nobody writes in it.]`,
     ...lines.slice(0, MAX_LINES).map(channelLine),
     'Before you ask AnhTuan to send, tell, check, run, merge or push anything, look for it in the Team channel above. When it is there, it is already done: say "already done", with when and by whom, and do not ask him for it again.',
   ].join('\n')

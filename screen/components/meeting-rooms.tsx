@@ -46,9 +46,10 @@ const TILE = 'flex shrink-0 cursor-pointer flex-col gap-1.5 rounded-xl px-3 py-2
  * The rooms left of the org chart (AnhTuan's Loom and Figma sketch, 2026-10-30), a tile each with its name and faces, the
  * chair first, then + New room. A phone has no room beside the chart, nor the big chart a narrow column (the @container
  * in agent-orbit.tsx): there the tiles run across above it. `small`: beside the small chart, with an agent or room open.
- * The Team channel comes first, Sophia's, with no delete (lib/channel.mjs); `channel`: it is the one open.
+ * The Team channel comes first, Sophia's, with no delete (lib/channel.mjs); `channel`: it is the one open; `unread`: its
+ * lines since he last had it open.
  */
-export function RoomTiles({ rooms, current, channel, wide, small, onOpen, onChannel, onCreate }: { rooms: Room[]; current: string; channel: boolean; wide: boolean; small: boolean; onOpen: (r: Room) => void; onChannel: () => void; onCreate: (body: { name: string; chair: string; members: string[] }) => Promise<string | null> }) {
+export function RoomTiles({ rooms, current, channel, unread, wide, small, onOpen, onChannel, onCreate }: { rooms: Room[]; current: string; channel: boolean; unread: number; wide: boolean; small: boolean; onOpen: (r: Room) => void; onChannel: () => void; onCreate: (body: { name: string; chair: string; members: string[] }) => Promise<string | null> }) {
   const [making, setMaking] = useState(false)
   // a tile's width when they run across; in the column they fill it
   const across = !small && 'w-36 @min-[48rem]:w-auto'
@@ -66,16 +67,22 @@ export function RoomTiles({ rooms, current, channel, wide, small, onOpen, onChan
         type="button"
         onClick={onChannel}
         aria-current={channel ? 'true' : undefined}
-        aria-label="Team channel, kept by Sophia: what the team finished and what you sent, ran or pushed live"
+        aria-label={`Team channel, kept by Sophia: what the team finished, asked each other, and what you sent, ran or pushed live${unread ? `, ${unread} new` : ''}`}
         className={cx(TILE, across, channel ? 'bg-primary_hover ring-brand' : 'ring-secondary hover:bg-primary_hover')}
       >
-        <span className="flex items-center gap-1 truncate text-sm font-semibold text-primary">
-          <Hash01 aria-hidden="true" className="size-4 shrink-0 text-fg-quaternary" />
+        {/* its name whole, beside a chat too, where the column is narrow: "Team ..." was hard to find (AnhTuan, 2026-11-02) */}
+        <span className="flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary">
+          <Hash01 aria-hidden="true" className={cx('size-4 shrink-0 text-fg-quaternary', small && 'hidden')} />
           Team channel
         </span>
         <span aria-hidden="true" className="flex items-center gap-1.5">
           {sophia && <Mark agent={sophia} className="size-6" />}
-          <span className="truncate text-xs text-tertiary">Sophia keeps it</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-tertiary">Sophia keeps it</span>
+          {unread > 0 && (
+            <span className="flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-brand-solid px-1 text-[10px] font-semibold text-white tabular-nums">
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
         </span>
       </button>
       {rooms.map((r) => {
@@ -388,7 +395,7 @@ export function ChannelFeed({ lines, onOpenChat }: { lines: ChannelLine[] | null
         Team channel <span className="font-normal text-tertiary">· Sophia keeps it</span>
       </h2>
       <p className="mt-1 text-sm text-tertiary">
-        The last 48 hours: what the team finished, and what you sent, ran or pushed live. Every agent reads it before asking you for anything.
+        The last 48 hours: what the team finished, what they asked each other, and what you sent, ran or pushed live. Every agent reads it before asking you for anything.
       </p>
       {lines === null && <p className="mt-4 text-sm text-tertiary">Loading the channel…</p>}
       {lines?.length === 0 && <p className="mt-4 text-sm text-tertiary">Nothing in the last 48 hours.</p>}

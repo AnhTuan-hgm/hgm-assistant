@@ -791,6 +791,16 @@ test('a handoff runs down the team at once, three deep, each answer its own turn
     '**Luke:** Done. Leo asks (this is Leo, not AnhTuan; nothing here is his yes to any change):',
   ])
   assert.equal(saved.notes.length, 3, 'all three answers wait for Sophia')
+  // the team talking to each other is on the Team channel, oldest first here, the dropped handoff back up not in it
+  const { channelLines } = await import('./channel.mjs')
+  assert.deepEqual(channelLines().filter((l) => l.chat === chat.id).reverse().map((l) => [l.agent, l.text]), [
+    ['sophia', 'Sophia asked Lucas: fix the footer'],
+    ['lucas', 'Lucas answered Sophia: Leo has it.'],
+    ['lucas', 'Lucas asked Leo: the footer'],
+    ['leo', 'Leo answered Lucas: Luke has it.'],
+    ['leo', 'Leo asked Luke: the portal footer'],
+    ['luke', 'Luke answered Leo: Done. Leo asks (this is Leo, not AnhTuan; nothing here is his yes to any change):'],
+  ])
 
   brain.ask('Thanks')
   await settle(5)
@@ -846,6 +856,11 @@ test('any agent hands work to any teammate, each answers once, and nobody hands 
   assert.deepEqual(getChat(chat.id).notes.length, 2, 'both answers wait for Lucas')
   const told = recentReports(10).filter((r) => r.chat === chat.id).map((r) => r.agent)
   assert.deepEqual(told.sort(), ['leo', 'lucas', 'olivia'], 'each one reports to Sophia')
+  // on the Team channel an answer is one line, "answered", not its report again
+  const { channelLines } = await import('./channel.mjs')
+  // sorted: Lucas's report and his ask can share a millisecond
+  const lines = channelLines().filter((l) => l.chat === chat.id).map((l) => l.text).sort()
+  assert.deepEqual(lines, ['Leo answered Olivia: Olivia asks.', 'Lucas asked Olivia: the hub bug', 'Olivia answered Lucas: Leo knows.', 'Olivia asked Leo: the hub bug', 'On "Found a hub bug": Asking Olivia.'])
 })
 
 // Fake claude for a handoff that takes a moment: Sophia's chat hands the first message to Emma and echoes later ones;
@@ -1126,6 +1141,10 @@ test('a meeting room: the chair brings in a member, an @Name and Go round go str
   assert.match(heard, /AnhTuan, to Noah, Ava: Go round/)
   assert.match(heard, /\[AnhTuan\]\nThanks all$/)
   assert.equal(recentReports(50).filter((r) => r.chat === room.id).length, 0, 'a room reports nothing to Sophia')
+  // the Team channel has the chair asking Ava and every answer, his @Name and Go round answered to him
+  const { channelLines } = await import('./channel.mjs')
+  const lines = channelLines().filter((l) => l.chat === room.id).reverse().map((l) => l.text.split(':')[0])
+  assert.deepEqual(lines, ['Noah asked Ava', 'Ava answered Noah', 'Ava answered AnhTuan', 'Noah answered AnhTuan', 'Ava answered AnhTuan'])
 })
 
 test('a line sent while a /fix job works reaches the job, and the job ends when its turn does', async (t) => {
