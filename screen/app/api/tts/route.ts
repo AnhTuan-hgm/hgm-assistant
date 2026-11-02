@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { rejectForeign } from '@/lib/guard.mjs'
-import { voiceFor, voiceboxFor } from '@/lib/agents.mjs'
+import { agentOf, macVoiceFor, voiceboxFor } from '@/lib/agents.mjs'
 import { pausedUntil } from '@/lib/pause.mjs'
-import { streamSpeech, voiceboxSpeech } from '@/lib/tts'
+import { macSpeech, voiceboxSpeech } from '@/lib/tts'
 
 export const runtime = 'nodejs'
 
@@ -20,12 +20,11 @@ export async function POST(req: Request) {
   if (typeof text !== 'string' || !text.trim() || text.length > 1000) {
     return NextResponse.json({ error: 'text must be 1 to 1000 characters' }, { status: 400 })
   }
-  // An AI team agent speaks in their own voice (lib/agents.mjs voiceFor); any other chat in the screen's voice.
-  const voice = (typeof agent === 'string' && voiceFor(agent)) || undefined
+  const who = typeof agent === 'string' ? agentOf(agent) : null
   // While the team is paused (lib/pause.mjs) no agent is heard: 204, and the page skips the sentence (lib/speaker.ts).
-  if (voice && pausedUntil()) return new Response(null, { status: 204 })
-  // Sophia speaks in his Voicebox profile first (lib/agents.mjs voiceboxFor), her ElevenLabs voice when it fails.
-  const profile = typeof agent === 'string' && voiceboxFor(agent)
-  const local = profile ? await voiceboxSpeech(text.trim(), profile) : null
-  return local ?? streamSpeech(text.trim(), voice)
+  if (who && pausedUntil()) return new Response(null, { status: 204 })
+  // An AI team agent speaks in their own Voicebox profile, else their own Mac voice (lib/agents.mjs voiceboxFor,
+  // macVoiceFor); any other chat in Sophia's, as the terminal does (scripts/speak.sh).
+  const id = who?.id ?? 'sophia'
+  return (await voiceboxSpeech(text.trim(), voiceboxFor(id)!)) ?? macSpeech(text.trim(), macVoiceFor(id))
 }
