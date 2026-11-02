@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, taskOwner, voiceboxFor } from './agents.mjs'
 
 test("faceOf: a reply in an agent's chat shows that agent's face, a named line the named one, his own chats none", () => {
   assert.equal(faceOf('Done. PR #160 is open.', 'olivia')?.id, 'olivia')
@@ -139,21 +139,19 @@ test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
 })
 
-test('voiceFor: each agent has a voice of their own, a chat with no agent has none', () => {
-  const voices = AGENTS.map((a) => voiceFor(a.id))
-  assert.ok(voices.every((v) => /^[A-Za-z0-9]{20}$/.test(v)), 'an ElevenLabs voice id')
-  // Sophia is heard in Voicebox Alex; Sarah is only her fallback, so Olivia can have it
-  const heard = AGENTS.map((a) => voiceboxFor(a.id) ?? voiceFor(a.id))
-  assert.equal(new Set(heard).size, AGENTS.length)
-  assert.equal(voiceboxFor('sophia'), 'Alex', 'his Voicebox profile')
-  assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah when Voicebox is closed')
-  assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah')
-  assert.equal(voiceboxFor('olivia'), null)
-  assert.equal(voiceFor('ava'), 'XrExE9yKIg1WjnnlVkGX', 'Matilda')
-  assert.equal(voiceFor('noah'), 'TX3LPaxmHKxFdv7VOQHJ', 'Liam')
-  assert.equal(voiceFor('jack'), 'JBFqnCBsd6RMkjVDRZzb', 'George')
-  assert.equal(voiceFor('leo'), 'nPczCjzI2devNBz1zQrb', 'Brian')
-  assert.equal(voiceFor('nobody'), null)
+test('voices: each agent speaks in the Voicebox profile of their name and a Mac voice of their own, never ElevenLabs', () => {
+  assert.equal(voiceboxFor('sophia'), 'Alex', 'his own Voicebox profile')
+  for (const a of AGENTS.filter((x) => x.id !== 'sophia')) assert.equal(voiceboxFor(a.id), a.name)
+  assert.equal(new Set(AGENTS.map((a) => voiceboxFor(a.id))).size, AGENTS.length)
+  const mac = AGENTS.map((a) => macVoiceFor(a.id))
+  assert.ok(mac.every((v) => typeof v === 'string' && v.length > 0), 'a Mac voice each')
+  assert.equal(new Set(mac).size, AGENTS.length, 'no two alike')
+  assert.equal(macVoiceFor('leo'), 'Daniel')
+  assert.equal(voiceboxFor('jack'), 'Jack', 'the Voicebox profile of his name')
+  assert.equal(macVoiceFor('jack'), 'Ralph')
+  assert.ok(AGENTS.every((a) => !('voice' in a)), 'no ElevenLabs voice ids left')
+  assert.equal(voiceboxFor('nobody'), null)
+  assert.equal(macVoiceFor('nobody'), null)
 })
 
 test("every agent is told to leave a client site's booking and money flow alone and stop on it", () => {

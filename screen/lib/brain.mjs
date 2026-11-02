@@ -127,8 +127,10 @@ export const ALLOWED_TOOLS = [
   'ToolSearch',
 ].join(',')
 // Noah and Ava edit his Figma files when he asks (lib/agents.mjs FIGMA_EDITORS), in their own chat only: never in a
-// handoff or one-shot, where nothing is his yes. No create_new_file, generate_figma_design or upload_assets.
-const FIGMA_EDIT = 'mcp__figma__use_figma'
+// handoff or one-shot, where nothing is his yes. No create_new_file, generate_figma_design or upload_assets. A mockup goes
+// in as layers (AnhTuan, 2026-11-02): html_to_figma gives a one-time upload URL and scripts/figma-import.mjs posts the page
+// there, their one shell command; the tool guard refuses any other (lib/steps.mjs FIGMA_IMPORT).
+const FIGMA_EDIT = ['mcp__figma__use_figma', 'mcp__figma__html_to_figma', 'Bash(node screen/scripts/figma-import.mjs *)'].join(',')
 // Outside the hub root the brain may read only what the hub CLAUDE.md ("Where things are") sends it to: the client
 // memory, and the hub's own memory. Change this list together with that section.
 /** The AI client sites folder (registry/projects.md canonical paths). The brain reads it; a /fix job may write in it. */
@@ -361,14 +363,16 @@ export function chatSpaces() {
 // and in their own chat (own) Noah and Ava add FIGMA_EDIT. `extra`: more rules, a one-shot's Team channel (streamArgs).
 function brainRules(agent, own = false, extra = '') {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
+  const edits = own && FIGMA_EDITORS.includes(agent)
   return [
-    '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+    '--tools', `Read,Grep,Glob,Skill,ToolSearch${edits ? ',Bash' : ''}`, '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
     '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
-    '--allowedTools', own && FIGMA_EDITORS.includes(agent) ? `${ALLOWED_TOOLS},${FIGMA_EDIT}` : ALLOWED_TOOLS,
+    '--allowedTools', edits ? `${ALLOWED_TOOLS},${FIGMA_EDIT}` : ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
-    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}`), // its SQL is SELECT only, its RSVP has no comment (lib/steps.mjs toolRefusal)
+    // its SQL is SELECT only, its RSVP has no comment, its shell runs only the Figma import (lib/steps.mjs toolRefusal)
+    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash`),
   ]
 }
 

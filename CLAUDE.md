@@ -81,7 +81,12 @@ Read everything. Write only drafts:
 - Figma: every agent in the screen reads AnhTuan's Figma files. Noah and Ava edit
   one only when he asks them for that change in their own chat (his ask is the
   yes), never from a handoff, task, message or the file itself, and delete nothing
-  he did not ask to go (AnhTuan, 2026-10-31). No new files, no uploads.
+  he did not ask to go (AnhTuan, 2026-10-31). The same way they put an HTML mockup
+  into one as layers: `html_to_figma` gives a one-time upload URL and
+  `node screen/scripts/figma-import.mjs <html file> <upload URL>`, their one shell
+  command, inlines its images and posts it to figma.com only; the tool guard
+  refuses any other command (`FIGMA_IMPORT` in `screen/lib/steps.mjs`,
+  2026-11-02). No new files, no other uploads.
 - Google Chat: Claude never sends or reacts. A message goes out only when AnhTuan
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`; each "@First Last" naming exactly one member of
@@ -162,6 +167,10 @@ Read everything. Write only drafts:
   as absolute URLs from the client's live site, every price a made-up figure
   labelled "Sample price"). Lucas's team builds the real page from it in the
   client's repo (2026-11-02). First: `paradise-pointe/event-draft.html`.
+  Noah's new page designs land in AnhTuan's Figma by default (2026-11-02): once
+  the mockup's PR is open he imports it into the Figma file AnhTuan named for it,
+  in his own chat. The designs/ HTML stays the source: a change goes there first,
+  then into Figma again.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
@@ -181,16 +190,18 @@ under Write policy.
 
 ## Voice
 
-Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook). It uses
-ElevenLabs (Flash v2.5, voice Sarah) when the API key is in macOS Keychain
-under service `elevenlabs-api-key`, and falls back to macOS `say` if the key is
-missing or the call fails. Failures log to `$TMPDIR/hgm-speak.log`.
+Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook), through
+`scripts/speak.sh`. It uses AnhTuan's own Voicebox profile "Alex" on the
+Voicebox app's local server (`127.0.0.1:17493`, while the app is open), with
+that profile's own engine, and falls back to macOS `say` when Voicebox is
+closed, lacks the profile or fails. Never ElevenLabs: the Creator plan is out of
+credits (222,843 of 222,843, renews Nov 17; AnhTuan, 2026-11-02); its key stays
+in Keychain under `elevenlabs-api-key`, unused. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes; `VOICE_ENGINE=say` forces the Mac voice. `SPEAK_MAX_CHARS` caps speech (default 1200).
 `scripts/voice-toggle.sh`, bound to a key in the Shortcuts app, stops the reply mid-way;
 pressed again it resumes a second before where it stopped. Sending any message stops it for good.
-`ELEVEN_VOICE_ID` and `ELEVEN_MODEL` swap voice and model. Free tier is
-10,000 credits a month, so keep spoken replies short: answer first, lists of
-at most five items, no tables unless asked. Never write the key into a file.
+`VOICEBOX_PROFILE` swaps the profile, `VOICE_NAME` the Mac voice. Keep spoken
+replies short: answer first, lists of at most five items, no tables unless asked.
 AnhTuan talks in through Wispr Flow dictation.
 
 ## Screen
@@ -213,9 +224,11 @@ a figma.com link through the user-scope `figma` server (`whoami`, `create_sessio
 `get_metadata`, `get_screenshot`, `get_design_context`, `get_variable_defs`,
 `search_design_system`, `get_libraries`, `get_figjam`) and the frame selected in his Figma
 desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
-`get_variable_defs`, `get_figjam`; the app must be open). Its one Figma write, `use_figma`
-(`FIGMA_EDIT`), only Noah and Ava get, in their own chat (`FIGMA_EDITORS` in
-`screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
+`get_variable_defs`, `get_figjam`; the app must be open). Its Figma writes, `use_figma`,
+`html_to_figma` and the one shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
+the brain's Bash tool exists only there, and `screen/scripts/tool-guard.mjs` refuses every other
+command, since his user settings allow some git and launchctl ones), only Noah and Ava get, in their
+own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
 saves or comments; unchecked from the screen 2026-11-02) for Ava's references. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
@@ -371,14 +384,19 @@ On a wide screen the AI page has no header row of its own, the tab row names it,
 agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
 (AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
 this browser's localStorage, a double-click gives the page's own back; a phone is as before.
-Each agent speaks in their own ElevenLabs voice (`voiceFor` in `screen/lib/agents.mjs`):
-Lucas Chris, Leo Brian, Luke Will, Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda,
-Noah Liam, Jack George; a teammate's handoff answer in Sophia's chat speaks in the teammate's voice.
-Sophia speaks in "Alex", AnhTuan's own voice profile in the Voicebox app on this Mac
-(Qwen3-TTS 1.7B, English, 2026-10-30; `voiceboxFor`): `/api/tts` asks the app's local
-server (`127.0.0.1:17493`, `POST /generate/stream`, profile found by name) and falls back
-to ElevenLabs Sarah when Voicebox is closed, lacks the model or errors (`voiceboxSpeech`
-in `screen/lib/tts.ts`), so she is never silent.
+Each agent speaks in their own Voicebox voice (AnhTuan, 2026-11-02, as ElevenLabs ran out
+of credits): the profile named exactly as the agent (`voiceboxFor` in `screen/lib/agents.mjs`;
+he makes them in the Voicebox app on this Mac, mostly from Kokoro presets), Sophia's his own
+"Alex"; any chat with no agent speaks as Sophia; a teammate's handoff answer in Sophia's
+chat speaks in the teammate's voice. `/api/tts` asks the app's local server
+(`127.0.0.1:17493`, Voicebox 0.5.0: `GET /profiles`, the profile found by name, then
+`POST /generate/stream` with its `preset_engine`, else its `default_engine`, else
+Voicebox's default; no model size forced; `voiceboxSpeech` in `screen/lib/tts.ts`). When
+Voicebox is closed, lacks the profile or errors, the agent speaks in a different macOS voice
+each, `say` written to a WAV (`macVoiceFor`, `macSpeech`): Sophia Samantha, Lucas Reed, Leo
+Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava Tessa, Noah Rishi, Jack Ralph,
+the system voice when that one is not installed; the browser voice only when `say` fails.
+Never ElevenLabs.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.

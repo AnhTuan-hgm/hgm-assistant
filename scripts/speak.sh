@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Speak text from stdin and wait for playback to finish. Newest wins: starting a new
 # playback stops whatever speak.sh was already playing, so voices never overlap.
-# ElevenLabs when a key sits in Keychain (service "elevenlabs-api-key"); macOS `say` when the key
-# is missing or the call fails (quota, network). Failures append to $TMPDIR/hgm-speak.log.
+# Voicebox (the app's local server, up while the app is open) in profile "Alex", his own voice,
+# with that profile's own engine; macOS `say` when Voicebox is closed, lacks the profile or fails.
+# Never ElevenLabs (out of credits, 2026-11-02). Failures append to $TMPDIR/hgm-speak.log.
 # Env: VOICE=off mutes. SPEAK_MAX_CHARS caps text at a sentence boundary (default 1200).
-# ELEVEN_VOICE_ID (default Sarah), ELEVEN_MODEL (default eleven_flash_v2_5), VOICE_NAME for say.
+# VOICEBOX_PROFILE (default Alex), VOICE_ENGINE=say forces the Mac voice, VOICE_NAME for say.
 # Both engines render to a file that afplay plays and that is kept as hgm-speak-last.*, so
 # scripts/voice-toggle.sh can stop a reply and resume it from the same point.
 # ponytail: one request then afplay; chunk by sentence and stream when first-word latency matters.
@@ -44,19 +45,35 @@ speak_local() {
   [ -s "$new.aiff" ] && play "$new.aiff"
 }
 
-key="$(security find-generic-password -s elevenlabs-api-key -w 2>/dev/null || true)"
-[ "${VOICE_ENGINE:-}" = say ] && key=""   # VOICE_ENGINE=say forces the Mac voice
-if [ -z "$key" ]; then speak_local; exit 0; fi
+speak_voicebox() {  # writes the reply as WAV to $1; non-zero with one line on stderr when it cannot
+  python3 -I - "$1" "${VOICEBOX_PROFILE:-Alex}" "$text" <<'PY'
+import json, sys, urllib.error, urllib.request
+out, name, text = sys.argv[1:4]
+base = "http://127.0.0.1:17493"  # Voicebox 0.5.0, its /openapi.json
+try:
+    profiles = json.load(urllib.request.urlopen(base + "/profiles", timeout=5))
+    p = next((p for p in profiles if p.get("name") == name), None)
+    if not p:
+        sys.exit(f"voicebox: no profile named {name}")
+    body = {"profile_id": p["id"], "text": text, "language": p.get("language") or "en"}
+    engine = p.get("preset_engine") or p.get("default_engine")  # else Voicebox's own default
+    if engine:
+        body["engine"] = engine
+    req = urllib.request.Request(base + "/generate/stream", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        wav = r.read()
+    open(out, "wb").write(wav)
+except urllib.error.HTTPError as e:
+    sys.exit(f"voicebox http {e.code}: {e.read()[:300]!r}")
+except Exception as e:
+    sys.exit(f"voicebox: {e}")
+PY
+}
 
-tmp="$new.mp3"
-body="$(python3 -I -c 'import sys,json; print(json.dumps({"text": sys.argv[1], "model_id": sys.argv[2]}))' "$text" "${ELEVEN_MODEL:-eleven_flash_v2_5}")"
-code="$(curl -s -m 60 -o "$tmp" -w '%{http_code}' \
-  -X POST "https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_VOICE_ID:-EXAVITQu4vr4xnSDxMaL}?output_format=mp3_44100_128" \
-  -H "xi-api-key: $key" -H "Content-Type: application/json" --data-binary "$body" || echo 000)"
-if [ "$code" = "200" ] && [ -s "$tmp" ]; then
-  play "$tmp"
+if [ "${VOICE_ENGINE:-}" != say ] && err="$(speak_voicebox "$new.wav" 2>&1)" && [ -s "$new.wav" ]; then
+  play "$new.wav"
 else
-  printf '%s elevenlabs http %s: %s\n' "$(date '+%F %T')" "$code" "$(head -c 300 "$tmp" 2>/dev/null | tr '\n' ' ')" >> "$log"
-  rm -f "$tmp"
+  [ -n "${err:-}" ] && printf '%s %s\n' "$(date '+%F %T')" "$err" >> "$log"
+  rm -f "$new.wav"
   speak_local
 fi

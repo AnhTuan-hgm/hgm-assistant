@@ -21,6 +21,11 @@ import { MONEY_LINE, MONEY_PATH, gh } from './push.mjs'
 export const NETLIFY_ENV_TOOL = 'mcp__claude_ai_Netlify__netlify-project-services-updater'
 export const SQL_TOOL = 'mcp__claude_ai_Supabase__execute_sql'
 export const RSVP_TOOL = 'mcp__claude_ai_Google_Calendar__respond_to_event'
+// Noah's and Ava's one shell command, in their own chat (lib/brain.mjs FIGMA_EDIT). Their Bash would also get every Bash
+// rule in his user settings (git apply, git pull, launchctl) in the live checkout, so the guard lets through this exact
+// shape and nothing else: two arguments, no second command, no $( ), no redirect. The script sends only to figma.com.
+const ARG = /("[^"$`\\]+"|'[^']+'|[^\s"'$`\\;&|<>()]+)/.source
+export const FIGMA_IMPORT = new RegExp(`^node screen/scripts/figma-import\\.mjs ${ARG} ${ARG}$`)
 const STEP_TOOLS = { 'netlify-env': NETLIFY_ENV_TOOL, 'supabase-sql': SQL_TOOL }
 const DESTROY = /\b(drop|delete|truncate)\b/i
 
@@ -63,15 +68,16 @@ function sameCall(step, name, input) {
 }
 
 /**
- * The PreToolUse hook's answer for one MCP call (scripts/tool-guard.mjs), '' to let it run. Without `dir`, a call of the
- * brain's: its SQL is read only, and its RSVP carries no note, since a note to the organizer is a message he never tapped
- * Send on (AnhTuan, 2026-11-02). With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only
+ * The PreToolUse hook's answer for one tool call (scripts/tool-guard.mjs), '' to let it run. Without `dir`, a call of the
+ * brain's: its SQL is read only, its RSVP carries no note, since a note to the organizer is a message he never tapped
+ * Send on (AnhTuan, 2026-11-02), and its shell runs only FIGMA_IMPORT. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only
  * once, which the file dir/ran marks.
  */
 export function toolRefusal(name, input = {}, dir = '') {
   if (!dir) {
     if (name === SQL_TOOL) return readOnlySql(input.query)
     if (name === RSVP_TOOL && input.responseComment) return 'An RSVP from the screen carries no comment: answer again without responseComment.'
+    if (name === 'Bash' && !FIGMA_IMPORT.test(input.command ?? '')) return 'The only shell command here is node screen/scripts/figma-import.mjs <html file> <upload URL>, on its own.'
     return ''
   }
   const step = JSON.parse(fs.readFileSync(path.join(dir, 'step.json'), 'utf8'))

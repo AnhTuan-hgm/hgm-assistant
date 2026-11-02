@@ -350,8 +350,8 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
   const hook = JSON.parse(after('--settings')).hooks.PreToolUse[0]
   assert.equal(
     hook.matcher,
-    'mcp__claude_ai_Supabase__execute_sql|mcp__claude_ai_Google_Calendar__respond_to_event',
-    'its SQL and its RSVPs go past the guard: SELECT only, no comment to the organizer',
+    'mcp__claude_ai_Supabase__execute_sql|mcp__claude_ai_Google_Calendar__respond_to_event|Bash',
+    'its SQL, its RSVPs and its shell go past the guard: SELECT only, no comment to the organizer, only the Figma import',
   )
   assert.match(hook.hooks[0].command, /^node ".*screen\/scripts\/tool-guard\.mjs"$/, 'no step folder: the brain is not a Run step job')
 })
@@ -388,14 +388,19 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   }
 })
 
-test("use_figma only in Noah's and Ava's own chats, never in a handoff or for anyone else", async () => {
+test("Figma edits and the import only in Noah's and Ava's own chats, never in a handoff or for anyone else", async () => {
   const { brainArgs, handoffArgs, ALLOWED_TOOLS } = await load(ok)
-  const tools = (args) => args[args.indexOf('--allowedTools') + 1].split(',')
-  assert.ok(!ALLOWED_TOOLS.split(',').includes('mcp__figma__use_figma'))
+  const flag = (args, name) => args[args.indexOf(name) + 1].split(',')
+  const EDITS = ['mcp__figma__use_figma', 'mcp__figma__html_to_figma', 'Bash(node screen/scripts/figma-import.mjs *)']
+  const edits = (args) => EDITS.filter((t) => flag(args, '--allowedTools').includes(t)).length + flag(args, '--tools').includes('Bash')
+  assert.ok(EDITS.every((t) => !ALLOWED_TOOLS.split(',').includes(t)))
   assert.ok(ALLOWED_TOOLS.split(',').includes('mcp__figma-local__get_design_context'), 'every chat reads his Figma')
-  for (const agent of ['noah', 'ava']) assert.ok(tools(brainArgs('', agent)).includes('mcp__figma__use_figma'), agent)
-  for (const agent of ['', 'sophia', 'lucas']) assert.ok(!tools(brainArgs('', agent)).includes('mcp__figma__use_figma'), agent)
-  assert.ok(!tools(handoffArgs('sophia', 'noah', 'tidy the hero frame')).includes('mcp__figma__use_figma'), 'a handoff is never his yes')
+  for (const agent of ['noah', 'ava']) assert.equal(edits(brainArgs('', agent)), 4, agent)
+  for (const agent of ['', 'sophia', 'lucas']) assert.equal(edits(brainArgs('', agent)), 0, agent)
+  assert.equal(edits(handoffArgs('sophia', 'noah', 'tidy the hero frame')), 0, 'a handoff is never his yes')
+  // their shell goes past the tool guard, which lets through only the import (lib/steps.mjs FIGMA_IMPORT)
+  const hook = JSON.parse(brainArgs('', 'noah').at(-1)).hooks.PreToolUse[0]
+  assert.ok(hook.matcher.split('|').includes('Bash') && hook.hooks[0].command.includes('tool-guard.mjs'))
 })
 
 test('idle timer: armed at birth, cancelled by attach(), re-armed by the last detach()', async (t) => {
