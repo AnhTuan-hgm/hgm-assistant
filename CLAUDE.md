@@ -207,7 +207,9 @@ a figma.com link through the user-scope `figma` server (`whoami`, `create_sessio
 desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
 `get_variable_defs`, `get_figjam`; the app must be open). Its one Figma write, `use_figma`
 (`FIGMA_EDIT`), only Noah and Ava get, in their own chat (`FIGMA_EDITORS` in
-`screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It reads Netlify sites and deploys, Supabase
+`screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
+user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
+saves or comments; unchecked from the screen 2026-11-02) for Ava's references. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
 every call goes past `screen/scripts/tool-guard.mjs`, a PreToolUse hook passed with `--settings`
 (`readOnlySql` in `screen/lib/steps.mjs`, 2026-10-30). A live step it cannot take shows as a Run
@@ -268,10 +270,16 @@ Asana tasks; watches everyone's work all day, reports and the PRs they name, and
 fixes what slows the team down unasked, a hub fix as a fix card (2026-10-30); keeps her portal ideas; she gets the others' reports since her last
 reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
 review at 16:00, below) and two
-designers, 2026-10-30, report to Sophia: Ava (brand: brand kits, moodboards,
-research, logos, colours, fonts, brand guidelines for client sites) and Noah
-(web design: design systems, tokens, components and pages for client sites and
-the portal; the developers build first, Noah designs when his review asks). Both
+designers, 2026-10-30, report to Sophia: Ava (inspiration for Noah, her main
+job since 2026-11-02: before he designs a new page or site she finds 5 to 8 real
+references, from stay and hospitality sites like Aman, Walden Retreats and Flohom,
+`~/Documents/For_You_Claude`, his Figma files and Mobbin, each with its link, a
+screenshot, what to borrow and the `docs/design-playbook.md` principle it shows,
+and hands them to Noah; brand kits, moodboards, logos, colours, fonts and brand
+guidelines for client sites are the smaller part) and Noah (web design: design
+systems, tokens, components and pages for client sites and the portal; the
+developers build first, Noah designs when his review asks, and asks Ava for
+inspiration before a new page or site). Both
 read `docs/design-playbook.md` before any design job, Noah writes his lessons
 into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
 Both read a figma.com link he sends, or "my selection" in his Figma desktop app
