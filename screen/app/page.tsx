@@ -10,7 +10,7 @@ import { StepCard, type StepProposal } from '@/components/step-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
-import { AGENTS, REFRESH_ASK } from '@/lib/agents.mjs'
+import { AGENTS, REFRESH_ASK, faceOf, speakerOf } from '@/lib/agents.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef, type ShareWindow } from '@/lib/frame'
@@ -67,13 +67,7 @@ const ORBIT_LABEL: Partial<Record<Status, string>> = {
 // Outside the tab row, a reply that lands while this Chrome tab is hidden marks the tab's title until he comes back.
 const DONE = '🟢 '
 
-/** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */
-const speakerOf = (text: string) => {
-  const name = /^\*\*(\w+):\*\*/.exec(text)?.[1]
-  return AGENTS.find((a) => a.name === name) ?? null
-}
-
-/** Their face beside a reply that opens with their name, so each one speaks in their own face as well as voice. */
+/** Their face beside a reply (`faceOf`), so each one speaks in their own face as well as voice. */
 function WithFace({ who, children }: { who: (typeof AGENTS)[number] | null; children: ReactNode }) {
   if (!who) return <>{children}</>
   return (
@@ -929,7 +923,7 @@ export default function Page() {
           <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
             <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
             {(t.text || t.run || t.job) && (
-              <WithFace who={t.role === 'assistant' ? speakerOf(t.text) : null}>
+              <WithFace who={t.role === 'assistant' ? faceOf(t.text, face) : null}>
                 <div
                   className={cx(
                     'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
