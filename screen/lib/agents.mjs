@@ -343,6 +343,19 @@ export const AGENTS = [
 
 export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
 
+/** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */
+export const speakerOf = (text) => {
+  const name = /^\*\*(\w+):\*\*/.exec(text)?.[1]
+  return AGENTS.find((a) => a.name === name) ?? null
+}
+
+/**
+ * Whose face sits beside a reply: the agent it opens with by name, else the chat's own agent, so every agent reply shows
+ * a face (AnhTuan's Loom, 2026-11-02: Sophia's own replies and all of Olivia's chat had none). His own chats (agent '')
+ * stay without.
+ */
+export const faceOf = (text, agent) => speakerOf(text) ?? agentOf(agent)
+
 /**
  * Each agent speaks in their own ElevenLabs voice (AnhTuan's Loom, 2026-10-28: "Olivia, Sophia, Emma, Leo, and Lucas
  * should have the different voice"; Luke and Mike theirs, 2026-10-29; Ava and Noah, 2026-10-30), premade voices of his
