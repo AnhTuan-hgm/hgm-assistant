@@ -253,6 +253,50 @@
   color: var(--ink);
 }
 
+/* ── ADMIN SLOT: HiddenGem's, on every site's /admin ───────────────────────
+   data-brand="hiddengem" on the admin layout's root. The admin wears
+   HiddenGem's look, not the client's: only the client's logo tile and name
+   change (admin.md). Values from the portal's src/styles/theme.css
+   (hgmwebteam/hgm-doc origin/main 66e1870): Inter for both faces, brand 600
+   #0066DE (:142) and 700, and Tailwind 4's neutral ramp, which theme.css
+   uses without overriding (portal roles in the comments). Every role is set
+   again here, as in the deep block, since a var() resolves where it is
+   declared. Light only: a dark admin is not drawn yet. */
+[data-brand="hiddengem"] {
+  --font-display: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-body:    var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-mono:    var(--font-roboto-mono), 'Roboto Mono', ui-monospace, monospace;  /* codes */
+
+  --accent:       #0066DE;           /* brand 600: 5.3:1 under white */
+  --accent-hover: #004FAA;           /* brand 700 */
+  --accent-ink:   #FFFFFF;
+  --focus-ring:   #0066DE;
+  --range-band:   #E7F0FF;           /* brand 100: the focus glow round a field */
+
+  --radius-card:   var(--radius-xl); /* 12px */
+  --radius-button: var(--radius-md); /* 8px */
+  --button-case:   none;             /* no uppercase labels anywhere in the admin */
+  --button-tracking: 0;
+
+  --bg:        #FFFFFF;              /* bg-primary */
+  --bg-soft:   #FAFAFA;              /* neutral 50, bg-secondary */
+  --bg-inset:  #F5F5F5;              /* neutral 100, bg-tertiary */
+  --card:      #FFFFFF;
+  --bg-deep:   #171717;              /* a logo tile with no logo of its own */
+  --ink:       #171717;              /* neutral 900, text-primary */
+  --ink-soft:  #404040;              /* neutral 700, text-secondary */
+  --ink-faint: #525252;              /* neutral 600, text-tertiary: 7.4:1 on 50 */
+  --line:        #E5E5E5;            /* neutral 200, border-secondary */
+  --line-strong: #D4D4D4;            /* neutral 300, border-primary */
+  --input-bg:   #FFFFFF;
+  --input-line: #737373;             /* neutral 500, 4.7:1: the portal's 300 is 1.5:1, under the 3:1 a field's edge needs */
+  --skeleton:   #F5F5F5;
+
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
 @media (min-width: 768px) {
   :root { --container-pad: 32px; }
 }
