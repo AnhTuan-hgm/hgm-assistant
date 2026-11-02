@@ -148,7 +148,10 @@ Read everything. Write only drafts:
   results, listing page, the weddings and events page (2026-11-02; its
   inquiry form posts to the site's lead route, never a booking), with
   checkout and confirmation as reference only; front end only, a site wires
-  its own PMS.
+  its own PMS. `admin.md` (2026-11-02, Noah's read after the Web Team Sync)
+  is the one admin dashboard standard for every site's `/admin`, with how
+  each differs today; front end only, each site's sign-in method and what
+  its coupon, payment and listing controls do go to Leshan.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.

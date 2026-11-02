@@ -25,7 +25,10 @@
   mockup (Aranya-Stays main 991b77c, public/mockup: search.html, mockup.js,
   cabin.html), set on the shared tokens. The weddings and events page is
   taken from three live pages (stays.md, "Weddings and events page"); its
-  inquiry form posts to a site's lead route, never a booking.
+  inquiry form posts to a site's lead route, never a booking. The admin
+  dashboard is admin.md's standard, from the sites' /admin code (Little River
+  Landing, Flohom and Stay on 30a LIVE, and Noah's read of all 11); front end
+  only, its sign-in method and controls stay each site's.
 -->
 <html lang="en">
 <head>
@@ -803,6 +806,162 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   .done-help .btn { width: 100%; }
 }
 
+/* ══ Admin dashboard (admin.md) ═════════════════════════════════════════ */
+/* the sidebar stays put and the working area scrolls beside it */
+.adm { display: flex; height: 100%; background: var(--bg-soft); }
+.adm-side { display: flex; flex-direction: column; flex: none; width: 240px; overflow-y: auto; border-right: 1px solid var(--line); }
+.adm-side-brand { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 24px 20px 20px; border-bottom: 1px solid var(--line); }
+.adm-side-brand p, .adm-group, .adm-side-foot p { color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); }
+.adm-nav { display: grid; align-content: start; gap: 2px; flex: 1; padding: 16px 12px; }
+.adm-group { padding: 16px 12px 4px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.adm-group:first-child { padding-top: 0; }
+.adm-nav button { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: var(--radius-md); color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; transition: background var(--dur-240) var(--ease-state), color var(--dur-240) var(--ease-state); }
+.adm-nav button:hover, .adm-nav [aria-current="page"] { background: var(--card); color: var(--ink); }
+.adm-nav [aria-current="page"] { font-weight: 600; }
+.adm-nav [aria-current="page"] .icon { color: var(--accent); }
+.adm-nav [aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 var(--radius-xs) var(--radius-xs) 0; background: var(--accent); }
+.adm-side-foot { display: grid; justify-items: start; gap: 8px; padding: 16px 20px 20px; border-top: 1px solid var(--line); }
+.adm-side-foot a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; }
+.adm-side-foot p { overflow-wrap: anywhere; }
+.adm-menu, .adm-close, .adm-scrim { display: none; }
+.adm-main { flex: 1; min-width: 0; overflow-y: auto; }
+.adm-top { position: sticky; top: 0; z-index: var(--z-header); display: flex; align-items: center; gap: 16px; padding: 20px 32px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.adm-top > div { flex: 1; min-width: 0; }
+.adm-top .eyebrow { color: var(--ink-faint); }
+.adm-top h1 { font: 400 var(--display-sm)/var(--display-sm--lh) var(--font-display); }
+.adm-live { flex: none; font-variant-numeric: tabular-nums; }
+.adm-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 32px 48px; }
+.adm-body > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* Needs attention: only what the site's admin already flags */
+.adm-flag { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--warning-bg); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.adm-flag > .icon { margin-top: 2px; color: var(--warning); }
+.adm-flag > div { flex: 1; min-width: 0; }
+.adm-flag li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+/* the numbers */
+.adm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.adm-stat, .adm-card { border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--shadow-xs); }
+.adm-stat { display: grid; align-content: start; gap: 8px; padding: 20px; }
+.adm-stat dt { color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; }
+.adm-stat dd { font-size: var(--display-sm); line-height: var(--display-sm--lh); font-weight: 600; font-variant-numeric: tabular-nums; }
+.adm-stat dd + dd { margin-top: -4px; color: var(--ink-faint); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 400; }
+.adm-own .adm-stat dd:first-of-type { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+.adm-card { padding: 24px; }
+.adm-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 16px; }
+.adm-card-head h2 { font-size: var(--text-lg); line-height: var(--text-lg--lh); font-weight: 600; }
+.adm-card-head p { color: var(--ink-faint); font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+/* the chart: line and area in SVG, stretched; labels, points and tooltips in
+   HTML, so nothing in them stretches with it */
+.adm-chart { position: relative; height: 240px; margin-left: 48px; }
+.adm-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.adm-chart svg * { vector-effect: non-scaling-stroke; }
+.adm-grid { stroke: var(--line); stroke-width: 1; }
+.adm-area { fill: var(--accent); fill-opacity: 0.12; }
+.adm-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.adm-y { position: absolute; right: 100%; bottom: var(--at); margin-right: 8px; translate: 0 50%; }
+.adm-y, .adm-x { color: var(--ink-faint); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.adm-cols button { position: relative; border-radius: 0; }
+.adm-cols button::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line-strong); opacity: 0; }
+.adm-dot { position: absolute; left: 50%; bottom: var(--v); width: 10px; height: 10px; translate: -50% 50%; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--card); opacity: 0; }
+.adm-tip { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--v) + 16px); translate: -50% 0; display: none; padding: 6px 10px; border-radius: var(--radius-md); background: var(--ink); color: var(--bg); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; white-space: nowrap; pointer-events: none; }
+.adm-cols button:first-child .adm-tip { left: 0; translate: 0; }
+.adm-cols button:last-child .adm-tip { left: auto; right: 0; translate: 0; }
+.adm-cols button:is(:hover, :focus-visible)::before, .adm-cols button:is(:hover, :focus-visible) .adm-dot { opacity: 1; }
+.adm-cols button:is(:hover, :focus-visible) .adm-tip { display: block; }
+.adm-cols button:focus-visible { outline-offset: -2px; }
+.adm-x { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 8px 0 0 48px; text-align: center; }
+/* top properties and upcoming check-ins */
+.adm-split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.adm-rank, .adm-list { display: grid; gap: 16px; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.adm-rank li { display: grid; grid-template-columns: 16px 1fr; gap: 0 12px; }
+.adm-rank li > span { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.adm-rank p { display: flex; justify-content: space-between; gap: 12px; }
+.adm-rank p span { font-weight: 600; font-variant-numeric: tabular-nums; }
+.adm-rank i { display: block; height: 8px; margin-top: 6px; border-radius: var(--radius-full); background: var(--bg-inset); }
+.adm-rank i::after { content: ""; display: block; width: var(--w); height: 100%; border-radius: inherit; background: var(--accent); }
+.adm-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-list li + li { padding-top: 16px; border-top: 1px solid var(--line); }
+.adm-list b, .adm-table b { display: block; font-weight: 600; }
+.adm-list span:not(.adm-pill), .adm-table td span:not(.adm-pill) { color: var(--ink-faint); }
+.adm-tag { padding: 2px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; }
+/* status pills: the tone by meaning, the word always shown */
+.adm-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--bg-inset); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; white-space: nowrap; }
+.adm-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.adm-pill.ok { background: var(--success-bg); color: var(--success); }
+.adm-pill.warn { background: var(--warning-bg); color: var(--warning); }
+.adm-pill.bad { background: var(--error-bg); color: var(--error); }
+/* one table for every tab */
+.adm-card.adm-tbl { padding: 0; overflow: hidden; }
+.adm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px; }
+.adm-search { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; min-height: 40px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--radius-md); background: var(--input-bg); color: var(--ink-faint); }
+.adm-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); outline: 0; }
+.adm-search:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 4px var(--range-band); }
+.adm-tools select { min-height: 40px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--radius-md); background: var(--input-bg); }
+.adm-tools > p, .adm-pager p { margin-left: auto; color: var(--ink-faint); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-variant-numeric: tabular-nums; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+.adm-table th { padding: 12px 24px; background: var(--bg-soft); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; text-align: left; }
+.adm-table td { padding: 16px 24px; border-top: 1px solid var(--line); white-space: nowrap; }
+.adm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm-table tbody tr:hover { background: var(--bg-soft); }
+.adm-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--line); }
+.adm-pager p { margin: 0 auto 0 0; }
+.adm-pager div { display: flex; gap: 8px; }
+/* sign-in: one look, whatever the method */
+.adm-signin { display: grid; place-items: center; min-height: 100%; padding: 48px 16px; background: var(--bg-soft); }
+.adm-signin > div { display: grid; justify-items: center; gap: 16px; width: 100%; max-width: 400px; text-align: center; }
+.adm-signin-logo { padding: 16px 20px; border-radius: var(--radius-xl); }
+.adm-signin .eyebrow { color: var(--ink-faint); }
+.adm-signin .form { width: 100%; padding: 32px; border: 1px solid var(--line); border-radius: var(--radius-2xl); background: var(--card); box-shadow: var(--shadow-lg); text-align: left; }
+.adm-pw { display: flex; gap: 8px; }
+.adm-pw input { flex: 1; min-width: 0; }
+.adm-signin > div > p:last-child { font-size: var(--text-xs); line-height: var(--text-xs--lh); color: var(--ink-faint); letter-spacing: 0.08em; text-transform: uppercase; }
+/* below 1024px the sidebar is a drawer from the menu button: a sheet that
+   moves 12px from its edge as it fades in (README, Motion) */
+@keyframes drawer-in { from { opacity: 0; translate: -12px 0; } }
+@container (max-width: 1023px) {
+  .adm-side { display: none; position: fixed; z-index: var(--z-sheet); inset: 0 auto 0 0; width: min(300px, 84%); box-shadow: var(--shadow-2xl); animation: drawer-in var(--dur-320) var(--ease-enter); }
+  .adm.is-open .adm-side { display: flex; }
+  .adm.is-open .adm-scrim { display: block; position: fixed; z-index: calc(var(--z-sheet) - 1); inset: 0; background: var(--scrim); animation: fade-in var(--dur-320) var(--ease-enter); }
+  .adm-nav button { min-height: 44px; }
+  .adm-menu, .adm-close { display: grid; border: 0; background: none; }
+  .adm-menu { margin-left: -8px; }
+  .adm-close { margin: -10px -10px 0 0; }
+  .adm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-split { grid-template-columns: 1fr; }
+}
+@container (max-width: 767px) {
+  .adm-top { gap: 8px; padding: 12px 16px; }
+  .adm-top h1 { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+  .adm-top .eyebrow, .adm-sub, .adm-live-word { display: none; }
+  .adm-live { padding: 0 12px; }
+  .adm-body { gap: 16px; padding: 16px 16px 32px; }
+  .adm-body > div { gap: 16px; }
+  .adm-stats { gap: 12px; }
+  .adm-stat { padding: 16px; }
+  .adm-stat dd:first-of-type { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+  .adm-card { padding: 16px; }
+  .adm-chart { height: 180px; margin-left: 40px; }
+  .adm-x { margin-left: 40px; }
+  .adm-x span:nth-child(even) { visibility: hidden; }
+  .adm-tools { padding: 16px; }
+  .adm-search { flex-basis: 100%; min-height: 44px; }
+  .adm-tools select { flex: 1; min-height: 44px; }
+  /* each row a card: the name and its pill, then label and value */
+  .adm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .adm-table, .adm-table tbody, .adm-table td { display: block; }
+  .adm-table tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px; border-top: 1px solid var(--line); }
+  .adm-table td { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; padding: 0; border: 0; white-space: normal; }
+  .adm-table td::before { content: attr(data-label); color: var(--ink-faint); }
+  .adm-table td:first-child { display: block; grid-column: 1; margin-bottom: 4px; }
+  .adm-table td:last-child { grid-column: 2; grid-row: 1; align-self: start; }
+  .adm-table td:is(:first-child, :last-child)::before { content: none; }
+  .adm-pager { padding: 16px; }
+  .adm-pager p { flex-basis: 100%; }
+  .adm-pager div, .adm-pager .btn { flex: 1; }
+  .adm-signin { place-items: start center; padding-top: 24px; }
+  .adm-signin .form { padding: 24px; }
+}
+
 /* ══ Motion: one stage per motion, Replay plays it (README, Motion) ═════ */
 .ds-switch { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 16px; font-weight: 600; }
 .ds-switch i { position: relative; flex: none; width: 44px; height: 24px; border-radius: var(--radius-full); background: var(--input-line); transition: background var(--dur-240) var(--ease-state); }
@@ -944,13 +1103,19 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
   <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></symbol>
   <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
 </svg>
 
 <div class="ds-wrap">
   <header class="ds-head">
     <p class="eyebrow t-soft">AI sites design system · stay layer</p>
     <h1>Stay components</h1>
-    <p>What Untitled UI does not have: the parts a stay site needs to search, compare and choose a stay. Each is shown on the light surface and on the deep one, at desktop and at 390px. Specs in <a class="link" href="stays.md">stays.md</a>; tokens in <a class="link" href="tokens.css">tokens.css</a>, here with Flohom's brand slot.</p>
+    <p>What Untitled UI does not have: the parts a stay site needs to search, compare and choose a stay. Then the admin dashboard every site keeps at /admin. Each is shown on the light surface and on the deep one, at desktop and at 390px. Specs in <a class="link" href="stays.md">stays.md</a> and <a class="link" href="admin.md">admin.md</a>; tokens in <a class="link" href="tokens.css">tokens.css</a>, here with Flohom's brand slot.</p>
     <nav class="ds-toc" aria-label="Components">
       <a class="chip" href="#contrast">Surfaces and contrast</a>
       <a class="chip" href="#motion">Motion</a>
@@ -964,6 +1129,7 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
       <a class="chip" href="#results">Search results</a>
       <a class="chip" href="#listing">Listing page</a>
       <a class="chip" href="#events">Weddings and events</a>
+      <a class="chip" href="#admin">Admin dashboard</a>
       <a class="chip" href="#checkout">Checkout</a>
       <a class="chip" href="#confirmation">Confirmation</a>
     </nav>
@@ -1138,6 +1304,17 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
         <button type="button" data-state="error" aria-pressed="false">Error</button>
       </div>
       <div class="ds-frames" data-tpl="tpl-events" data-frames="desktop phone" data-h-desktop="900" data-h-phone="800"></div>
+    </section>
+
+    <section class="ds-sec" id="admin">
+      <h2>Admin dashboard</h2>
+      <p>The back office every site keeps at /admin, from <a class="link" href="admin.md">admin.md</a>: the 240px sidebar on the deep surface with its tabs in Main, Insights, Content and Help (a drawer from the menu button below 1024px); the top bar with Updated and Refresh; the Needs attention strip, shown only when the site's admin flags something; the Overview's four numbers, a site's own row (here the tax row of the Hostaway sites), the revenue chart and Top properties beside Upcoming check-ins; one table with pills, 25 a page, whose rows stack as cards on phones; and the sign-in screen. The sidebar's Overview, Reservations and Sign out switch the state too; hover or tab through the chart's months. Names and figures are samples. Front end only: the sign-in method and what Coupons, Payments and Listings do stay as each site has them, and go to Leshan.</p>
+      <div class="ds-states" role="group" aria-label="Admin screen">
+        <button type="button" data-state="overview" aria-pressed="true">Overview</button>
+        <button type="button" data-state="table" aria-pressed="false">Reservations</button>
+        <button type="button" data-state="signin" aria-pressed="false">Sign in</button>
+      </div>
+      <div class="ds-frames" data-tpl="tpl-admin" data-frames="desktop phone" data-h-desktop="900" data-h-phone="800"></div>
     </section>
 
     <section class="ds-sec" id="checkout">
@@ -1761,6 +1938,155 @@ button { cursor: pointer; background: none; border: 0; text-align: inherit; }
   </dialog>
 </template>
 
+<template id="tpl-admin">
+  <div class="adm" data-when="overview table">
+    <aside class="adm-side" data-surface="deep" aria-label="Dashboard">
+      <div class="adm-side-brand">
+        <div><span class="logo">Logo</span><p>Administration</p></div>
+        <button class="icon-btn icon-btn-lg adm-close" type="button" data-adm-close aria-label="Close menu"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <nav class="adm-nav" aria-label="Dashboard">
+        <p class="adm-group">Main</p>
+        <button type="button" data-tab="overview"><svg class="icon"><use href="#i-grid"/></svg>Overview</button>
+        <button type="button" data-tab="table"><svg class="icon"><use href="#i-calendar"/></svg>Reservations</button>
+        <button type="button"><svg class="icon"><use href="#i-card"/></svg>Payments</button>
+        <button type="button"><svg class="icon"><use href="#i-tag"/></svg>Coupons</button>
+        <button type="button"><svg class="icon"><use href="#i-home"/></svg>Listings</button>
+        <p class="adm-group">Insights</p>
+        <button type="button"><svg class="icon"><use href="#i-chart"/></svg>Survey</button>
+        <p class="adm-group">Content</p>
+        <button type="button"><svg class="icon"><use href="#i-mail"/></svg>Emails</button>
+        <p class="adm-group">Help</p>
+        <button type="button"><svg class="icon"><use href="#i-help"/></svg>Support</button>
+      </nav>
+      <div class="adm-side-foot">
+        <a href="#"><svg class="icon icon-sm"><use href="#i-arrow-l"/></svg>Back to site</a>
+        <p>owner@example.com</p>
+        <button class="btn btn-secondary" type="button" data-tab="signin">Sign out</button>
+      </div>
+    </aside>
+    <i class="adm-scrim" data-adm-close aria-hidden="true"></i>
+    <main class="adm-main">
+      <header class="adm-top">
+        <button class="icon-btn icon-btn-lg adm-menu" type="button" data-adm-open aria-label="Menu" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <div data-when="overview"><p class="eyebrow">Dashboard</p><h1>Overview</h1><p class="t-soft adm-sub">Revenue, reservations and arrivals at a glance</p></div>
+        <div data-when="table"><p class="eyebrow">Bookings</p><h1>Reservations</h1><p class="t-soft adm-sub">Direct bookings across your properties</p></div>
+        <button class="btn btn-secondary adm-live" type="button" aria-label="Refresh. Updated 2:32 PM"><svg class="icon icon-sm"><use href="#i-replay"/></svg><span class="adm-live-word">Updated</span>2:32 PM</button>
+      </header>
+      <div class="adm-body">
+        <section class="adm-flag" aria-label="Needs attention">
+          <svg class="icon"><use href="#i-alert"/></svg>
+          <div>
+            <p><b>Needs attention</b></p>
+            <ul>
+              <li>2 charges didn't match the amount the guest was shown<button class="link" type="button" data-tab="table">Review</button></li>
+              <li>1 balance charge was declined<button class="link" type="button" data-tab="table">Review</button></li>
+            </ul>
+          </div>
+        </section>
+
+        <div data-when="overview">
+          <dl class="adm-stats">
+            <div class="adm-stat"><dt>Revenue</dt><dd>$214,800</dd><dd>Collected and upcoming balances</dd></div>
+            <div class="adm-stat"><dt>This month</dt><dd>$6,200</dd><dd>November, to date</dd></div>
+            <div class="adm-stat"><dt>Balances queued</dt><dd>$12,950</dd><dd>7 upcoming charges</dd></div>
+            <div class="adm-stat"><dt>Reservations</dt><dd>312</dd><dd>9 active · 5 of 5 properties live</dd></div>
+          </dl>
+          <dl class="adm-stats adm-own" aria-label="Tax">
+            <div class="adm-stat"><dt>Tax collected</dt><dd>$18,640</dd><dd>All tax lines · 12 months</dd></div>
+            <div class="adm-stat"><dt>City tax</dt><dd>$7,120</dd><dd>12 months</dd></div>
+            <div class="adm-stat"><dt>Sales tax</dt><dd>$11,520</dd><dd>12 months</dd></div>
+            <div class="adm-stat"><dt>Tax this month</dt><dd>$540</dd><dd>On bookings this month</dd></div>
+          </dl>
+
+          <section class="adm-card">
+            <div class="adm-card-head"><h2>Revenue</h2><p>Last 12 months</p></div>
+            <div class="adm-chart">
+              <span class="adm-y" style="--at: 100%">$30k</span><span class="adm-y" style="--at: 66.67%">$20k</span><span class="adm-y" style="--at: 33.33%">$10k</span><span class="adm-y" style="--at: 0%">$0</span>
+              <svg viewBox="0 0 12 100" preserveAspectRatio="none" aria-hidden="true">
+                <path class="adm-grid" d="M0 0H12M0 33.33H12M0 66.67H12M0 100H12"/>
+                <path class="adm-area" d="M0.5 67.3L1.5 58.7L2.5 63L3.5 51.3L4.5 56L5.5 40.3L6.5 25.3L7.5 13L8.5 19L9.5 34.3L10.5 38.7L11.5 79.3V100H0.5Z"/>
+                <path class="adm-line" d="M0.5 67.3L1.5 58.7L2.5 63L3.5 51.3L4.5 56L5.5 40.3L6.5 25.3L7.5 13L8.5 19L9.5 34.3L10.5 38.7L11.5 79.3"/>
+              </svg>
+              <div class="adm-cols" role="group" aria-label="Revenue by month">
+                <button type="button" aria-label="December 2025, $9,800" style="--v: 32.7%"><i class="adm-dot"></i><span class="adm-tip">Dec 2025 · $9,800</span></button>
+                <button type="button" aria-label="January 2026, $12,400" style="--v: 41.3%"><i class="adm-dot"></i><span class="adm-tip">Jan 2026 · $12,400</span></button>
+                <button type="button" aria-label="February 2026, $11,100" style="--v: 37%"><i class="adm-dot"></i><span class="adm-tip">Feb 2026 · $11,100</span></button>
+                <button type="button" aria-label="March 2026, $14,600" style="--v: 48.7%"><i class="adm-dot"></i><span class="adm-tip">Mar 2026 · $14,600</span></button>
+                <button type="button" aria-label="April 2026, $13,200" style="--v: 44%"><i class="adm-dot"></i><span class="adm-tip">Apr 2026 · $13,200</span></button>
+                <button type="button" aria-label="May 2026, $17,900" style="--v: 59.7%"><i class="adm-dot"></i><span class="adm-tip">May 2026 · $17,900</span></button>
+                <button type="button" aria-label="June 2026, $22,400" style="--v: 74.7%"><i class="adm-dot"></i><span class="adm-tip">Jun 2026 · $22,400</span></button>
+                <button type="button" aria-label="July 2026, $26,100" style="--v: 87%"><i class="adm-dot"></i><span class="adm-tip">Jul 2026 · $26,100</span></button>
+                <button type="button" aria-label="August 2026, $24,300" style="--v: 81%"><i class="adm-dot"></i><span class="adm-tip">Aug 2026 · $24,300</span></button>
+                <button type="button" aria-label="September 2026, $19,700" style="--v: 65.7%"><i class="adm-dot"></i><span class="adm-tip">Sep 2026 · $19,700</span></button>
+                <button type="button" aria-label="October 2026, $18,400" style="--v: 61.3%"><i class="adm-dot"></i><span class="adm-tip">Oct 2026 · $18,400</span></button>
+                <button type="button" aria-label="November 2026 to date, $6,200" style="--v: 20.7%"><i class="adm-dot"></i><span class="adm-tip">Nov 2026, to date · $6,200</span></button>
+              </div>
+            </div>
+            <div class="adm-x" aria-hidden="true"><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+          </section>
+
+          <div class="adm-split">
+            <section class="adm-card">
+              <div class="adm-card-head"><h2>Top properties</h2><p>By revenue</p></div>
+              <ol class="adm-rank">
+                <li><span>1</span><div><p>The Boathouse<span>$62,400</span></p><i style="--w: 100%"></i></div></li>
+                <li><span>2</span><div><p>Pine Cabin<span>$48,900</span></p><i style="--w: 78%"></i></div></li>
+                <li><span>3</span><div><p>Lakeview Lodge<span>$41,300</span></p><i style="--w: 66%"></i></div></li>
+                <li><span>4</span><div><p>Ridge House<span>$33,800</span></p><i style="--w: 54%"></i></div></li>
+                <li><span>5</span><div><p>Meadow Cottage<span>$28,400</span></p><i style="--w: 46%"></i></div></li>
+              </ol>
+            </section>
+            <section class="adm-card">
+              <div class="adm-card-head"><h2>Upcoming check-ins</h2><span class="adm-tag">Next 7 days</span></div>
+              <ul class="adm-list">
+                <li><div><b>Maya Chen</b><span>Nov 4 to 8 · 4 nights · The Boathouse</span></div><span class="adm-pill ok">Paid</span></li>
+                <li><div><b>Daniel Ortiz</b><span>Nov 5 to 7 · 2 nights · Pine Cabin</span></div><span class="adm-pill">Balance queued</span></li>
+                <li><div><b>Priya Nair</b><span>Nov 6 to 9 · 3 nights · Ridge House</span></div><span class="adm-pill bad">Balance declined</span></li>
+                <li><div><b>Sam Rivera</b><span>Nov 8 to 10 · 2 nights · Meadow Cottage</span></div><span class="adm-pill ok">Paid</span></li>
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <section class="adm-card adm-tbl" data-when="table" aria-label="Reservations">
+          <div class="adm-tools">
+            <label class="adm-search"><svg class="icon icon-sm"><use href="#i-search"/></svg><span class="sr">Search reservations</span><input type="search" placeholder="Search guest, stay or code"></label>
+            <label><span class="sr">Status</span><select><option>All statuses</option><option>Confirmed</option><option>Balance queued</option><option>Check amount</option><option>Balance declined</option><option>Cancelled</option></select></label>
+            <p>112 reservations</p>
+          </div>
+          <table class="adm-table">
+            <thead><tr><th scope="col">Guest</th><th scope="col">Stay</th><th scope="col">Dates</th><th scope="col" class="num">Nights</th><th scope="col" class="num">Total</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+              <tr><td><b>Maya Chen</b><span>HG-48213</span></td><td data-label="Stay">The Boathouse</td><td data-label="Dates">Nov 4 to 8</td><td data-label="Nights" class="num">4</td><td data-label="Total" class="num">$1,701</td><td><span class="adm-pill ok">Confirmed</span></td></tr>
+              <tr><td><b>Daniel Ortiz</b><span>HG-48207</span></td><td data-label="Stay">Pine Cabin</td><td data-label="Dates">Nov 5 to 7</td><td data-label="Nights" class="num">2</td><td data-label="Total" class="num">$736</td><td><span class="adm-pill">Balance queued</span></td></tr>
+              <tr><td><b>Priya Nair</b><span>HG-48199</span></td><td data-label="Stay">Ridge House</td><td data-label="Dates">Nov 6 to 9</td><td data-label="Nights" class="num">3</td><td data-label="Total" class="num">$1,212</td><td><span class="adm-pill bad">Balance declined</span></td></tr>
+              <tr><td><b>Sam Rivera</b><span>HG-48190</span></td><td data-label="Stay">Meadow Cottage</td><td data-label="Dates">Nov 8 to 10</td><td data-label="Nights" class="num">2</td><td data-label="Total" class="num">$598</td><td><span class="adm-pill ok">Confirmed</span></td></tr>
+              <tr><td><b>Grace Kim</b><span>HG-48184</span></td><td data-label="Stay">Lakeview Lodge</td><td data-label="Dates">Nov 13 to 17</td><td data-label="Nights" class="num">4</td><td data-label="Total" class="num">$2,140</td><td><span class="adm-pill warn">Check amount</span></td></tr>
+              <tr><td><b>Owen Hart</b><span>HG-48171</span></td><td data-label="Stay">The Boathouse</td><td data-label="Dates">Nov 20 to 23</td><td data-label="Nights" class="num">3</td><td data-label="Total" class="num">$1,290</td><td><span class="adm-pill warn">Check amount</span></td></tr>
+              <tr><td><b>Lena Fox</b><span>HG-48166</span></td><td data-label="Stay">Pine Cabin</td><td data-label="Dates">Dec 18 to 22</td><td data-label="Nights" class="num">4</td><td data-label="Total" class="num">$1,488</td><td><span class="adm-pill ok">Confirmed</span></td></tr>
+              <tr><td><b>Theo Banks</b><span>HG-48152</span></td><td data-label="Stay">Ridge House</td><td data-label="Dates">Oct 30 to Nov 1</td><td data-label="Nights" class="num">2</td><td data-label="Total" class="num">$812</td><td><span class="adm-pill">Cancelled</span></td></tr>
+            </tbody>
+          </table>
+          <div class="adm-pager"><p>1 to 25 of 112</p><div><button class="btn btn-secondary" type="button" disabled>Previous</button><button class="btn btn-secondary" type="button">Next</button></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="adm-signin" data-when="signin">
+    <div>
+      <div class="adm-signin-logo" data-surface="deep"><span class="logo">Logo</span></div>
+      <p class="eyebrow">Administration</p>
+      <form class="form" aria-label="Sign in">
+        <label class="full">Password<span class="adm-pw"><input type="password" autocomplete="current-password" placeholder="Your admin password"><button class="btn btn-secondary" type="button">Show</button></span></label>
+        <button class="btn btn-primary btn-lg btn-block full" type="submit" data-tab="overview">Sign in</button>
+      </form>
+      <p>Restricted access</p>
+    </div>
+  </div>
+</template>
+
 <template id="tpl-checkout">
   <header class="hdr co-hdr"><a href="#"><svg class="icon icon-sm"><use href="#i-arrow-l"/></svg>Back</a><span class="logo">Logo</span><span><svg class="icon icon-sm"><use href="#i-lock"/></svg>Secure</span></header>
   <div class="co">
@@ -2267,12 +2593,29 @@ reduceSwitch.addEventListener('click', () => setMotion(reduceSwitch.getAttribute
 const setState = (sec, state) => {
   sec.querySelectorAll('.ds-states [data-state]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.state === state))
   sec.querySelectorAll('[data-when]').forEach((el) => { el.hidden = !el.dataset.when.split(' ').includes(state) })
+  sec.querySelectorAll('.adm-nav [data-tab]').forEach((t) => t.dataset.tab === state ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'))
 }
 document.querySelectorAll('.ds-states').forEach((group) => {
   const sec = group.closest('.ds-sec')
   group.addEventListener('click', (e) => { const b = e.target.closest('[data-state]'); if (b) setState(sec, b.dataset.state) })
   setState(sec, group.querySelector('[aria-pressed="true"]').dataset.state)
 })
+
+// ── admin: a tab is the section's state; below 1024px the sidebar is a
+// drawer from the menu button, closed by a tab, its close or the scrim ──
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-tab]'), open = e.target.closest('[data-adm-open]')
+  if (tab) setState(tab.closest('.ds-sec'), tab.dataset.tab)
+  if (!open && !tab && !e.target.closest('[data-adm-close]')) return
+  const menu = e.target.closest('.screen').querySelector('[data-adm-open]')
+  menu.closest('.adm').classList.toggle('is-open', !!open)
+  menu.setAttribute('aria-expanded', !!open)
+  if (!open && menu.getClientRects().length) menu.focus()
+})
+document.addEventListener('keydown', (e) => { const adm = e.key === 'Escape' && e.target.closest?.('.adm.is-open'); if (adm) adm.querySelector('.adm-scrim').click() })
+// its table changes display on phones, so it keeps its roles (admin.md, Tables)
+const ROLES = { table: 'table', thead: 'rowgroup', tbody: 'rowgroup', tr: 'row', th: 'columnheader', td: 'cell' }
+document.querySelectorAll('.adm-table, .adm-table *').forEach((el) => { if (ROLES[el.localName]) el.setAttribute('role', ROLES[el.localName]) })
 
 // ── contrast: the token pairs, then every text in the frames, on both surfaces.
 // WCAG 2.2 AA: 4.5:1 for text, 3:1 for large text (24px, or 18.66px bold) and
@@ -2298,6 +2641,8 @@ const PAIRS = [
   ['A night between the dates', '--ink', '--range-band'],
   ['Available banner', '--success', '--success-bg'],
   ['Not available banner', '--error', '--error-bg'],
+  ['Admin warning pill', '--warning', '--warning-bg'],
+  ['Text in the Needs attention strip', '--ink', '--warning-bg'],
   ['Text on a deep piece (offer card)', '--on-deep', '--bg-deep'],
   ['Soft text on a deep piece', '--on-deep-soft', '--bg-deep'],
   ['Focus ring on the page', '--focus-ring', '--bg', 3],
