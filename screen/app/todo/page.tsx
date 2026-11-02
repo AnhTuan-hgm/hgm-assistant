@@ -9,14 +9,11 @@ import { PushCard } from '@/components/push-card'
 import { StepCard } from '@/components/step-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
-import { AutoStatus, Line, autoItem, type Auto, type Item } from '@/components/todo-column'
+import { AutoStatus, DoneFold, Line, RefreshButton, autoItem, useTodo, type Auto, type Item } from '@/components/todo-column'
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, useLibrary } from '@/lib/use-library'
-
-// Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first.
-type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
 
 const ROW = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
 
@@ -46,11 +43,9 @@ const TABS = [
  * page. A phone opens the chat as its own page.
  */
 export default function TodoPage() {
-  const [items, setItems] = useState<Item[] | null>(null)
-  const [auto, setAuto] = useState<Auto[]>([]) // code changes that ran on their own (lib/todo.mjs myAuto)
-  const [order, setOrder] = useState<Order | null>(null)
+  // `auto`: code changes that ran on their own (lib/todo.mjs myAuto); `order`: Sophia's (lib/priorities.mjs)
+  const { items, setItems, done, auto, order, check, error, setError, refresh } = useTodo()
   const [who, setWho] = useState('all') // the tab: Sophia's order, or one agent's lines
-  const [error, setError] = useState('')
   const { groups, chats } = useLibrary()
   const ai = groups.find((g) => isAgents(groupLabel(g.name)))
   const wide = useWide()
@@ -60,19 +55,6 @@ export default function TodoPage() {
   const frames = useRef<(HTMLIFrameElement | null)[]>([])
   const [busy, setBusy] = useState(false)
   const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false })
-  useEffect(() => {
-    const load = () =>
-      fetch('/api/todo?order=1')
-        .then((r) =>
-          r.json().then((j) =>
-            r.ok ? (setItems(j.items), setAuto(j.auto ?? []), setOrder(j.priorities ?? null), setError('')) : setError(j.error ?? 'Could not load the to-do.'),
-          ),
-        )
-        .catch(() => setError('Could not reach the server.'))
-    load()
-    const t = setInterval(load, 30_000)
-    return () => clearInterval(t)
-  }, [])
 
   // The chat each agent last had open in the panel, as its page reports it (hgm-chat): a new one is not in the library
   // until its first reply is saved.
@@ -279,10 +261,11 @@ export default function TodoPage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-        <header className="flex items-center gap-3 px-6 pt-8 pb-4 md:px-10">
+        <header className="flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-6 pt-8 pb-4 md:px-10">
           <CheckDone01 aria-hidden="true" className="size-6 text-fg-quaternary" />
           <h1 className="text-display-xs font-semibold text-primary">My to-do</h1>
           {items && <span className="text-md text-tertiary">{items.length}</span>}
+          <RefreshButton check={check} onTap={refresh} />
         </header>
         <div className="max-w-3xl px-3 pb-10 md:px-7">
           {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
@@ -410,6 +393,7 @@ export default function TodoPage() {
               <ul className="flex flex-col gap-0.5">{autoShown.map(autoRow)}</ul>
             </section>
           )}
+          <DoneFold list={whose === 'all' ? done : done.filter((d) => d.agent === whose)} className="mt-6 px-1" />
         </div>
       </main>
       {wide && (

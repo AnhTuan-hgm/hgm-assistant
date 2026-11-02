@@ -80,6 +80,45 @@ export function channelLines(hours = HOURS, now = Date.now()) {
   return [...reports, ...readAll().filter((l) => l.at > since)].sort((a, b) => b.at.localeCompare(a.at))
 }
 
+// How app/api/chat-send (toChannel) words his Send: the space's label (a DM's is "Direct message with <name> (<email>)"),
+// its id, then who it tagged.
+const SENT = 'AnhTuan sent this draft to '
+
+/** Who his Send went to, from its channel line: the person of a direct message and the people it tagged. */
+export function sentTo(text = '') {
+  if (!text.startsWith(SENT)) return []
+  const dm = /^AnhTuan sent this draft to Direct message with (.+?) \(/.exec(text)?.[1]
+  const tagged = /\(spaces\/[\w-]+\), for (.+?): "/.exec(text)?.[1].split(', ') ?? []
+  return [dm, ...tagged].filter(Boolean)
+}
+
+const named = (text, name) => {
+  const first = name.split(' ')[0].replace(/[^\w-]/g, '')
+  return first.length > 1 && new RegExp(`\\b${first}\\b`, 'i').test(text)
+}
+// the words of 5 letters or more that say what a text is about: a file, a site, a topic
+const STOP = new Set(['please', 'thanks', 'thank', 'there', 'their', 'about', 'would', 'could', 'should', 'which', 'after', 'before', 'still', 'today', 'hello', 'great'])
+const words = (s) => new Set((s.toLowerCase().match(/[a-z][\w./-]{4,}/g) ?? []).map((w) => w.replace(/[./-]+$/, '')).filter((w) => w.length > 4 && !STOP.has(w)))
+
+/**
+ * Whether a Send of his came after a report and answers it (AnhTuan's Loom, 2026-11-02, 1:43 PM: Lucas's Hear from card
+ * still offered him a yes for Leshan's RedSky edits after his yes had gone at 1:42), so its card drops its reply buttons:
+ * it went to someone the report names, by first name, and shares a word with it besides their name (Lucas's report and
+ * his yes both name route.ts and guesty-booking.ts; Noah's report on Paradise prices, which only names Leshan, keeps its
+ * buttons).
+ */
+// ponytail: words, not meaning; a Send on another topic that shares a file or site name still counts.
+export function answered(r, lines = channelLines()) {
+  const about = `${r.asked} ${r.said}`
+  const theirs = words(about)
+  return lines.some((l) => {
+    const to = l.at > r.at ? sentTo(l.text) : []
+    if (!to.some((n) => named(about, n))) return false
+    const names = words(to.join(' '))
+    return [...words(l.text.slice(l.text.indexOf(': "') + 3))].some((w) => theirs.has(w) && !names.has(w))
+  })
+}
+
 const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** One line as an agent reads it. */

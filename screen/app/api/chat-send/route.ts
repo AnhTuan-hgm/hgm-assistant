@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { brainForChat, getBrain } from '@/lib/brain.mjs'
 import { post } from '@/lib/channel.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
+import { alreadyDone } from '@/lib/dismissed.mjs'
+import { closeSpace } from '@/lib/emma.mjs'
 import { describeSpace, membersOf, sendDraft } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findMentions } from '@/lib/mentions.mjs'
@@ -73,7 +75,15 @@ export async function POST(req: Request) {
       found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
     }
     saveChat(found.chat)
-    if (first) await toChannel(found.chat.agent ?? '', found.chat.id, found.proposal.space, sent.text).catch(() => {}) // it went: a channel line is no reason to say it failed
+    if (first) {
+      // what Emma listed in that space is answered: off his to-do now, into Done (lib/emma.mjs closeSpace)
+      try {
+        closeSpace(found.proposal.space, alreadyDone(sent.createTime, 'AnhTuan sent his reply there'))
+      } catch (e) {
+        console.error('[chat-send] closing Emma items:', (e as Error).message) // it went: no reason to say it failed
+      }
+      await toChannel(found.chat.agent ?? '', found.chat.id, found.proposal.space, sent.text).catch(() => {}) // nor a channel line
+    }
     return NextResponse.json({ sent })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })

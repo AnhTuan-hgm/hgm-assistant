@@ -4,8 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces, claudeEnv } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
-import { DEVELOPERS, JARVIS, agentOf, emmaKey } from './agents.mjs'
-import { dismissedKeys, handled } from './dismissed.mjs'
+import { DEVELOPERS, JARVIS, agentOf, emmaKey, emmaLine } from './agents.mjs'
+import { dismiss, dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
 
@@ -155,6 +155,18 @@ export async function watchEmma({ force = false, now = Date.now() } = {}) {
   state.error = ''
   state.running = read(active, seen).finally(() => (state.running = null))
   return 'reading'
+}
+
+/**
+ * His Send on a Chat draft answers what she listed in that space (AnhTuan's Loom, 2026-11-02, 1:43 PM: her line still asked
+ * him to sign off Leshan's RedSky edits after his yes had gone at 1:42): her items there go to his Done at once, with
+ * `note`, not at her next read. Returns how many went.
+ */
+// ponytail: every item of the space goes, though his message may answer only one; an ask that comes after it has a new key.
+export function closeSpace(space, note, now = Date.now()) {
+  const items = space ? emmaInbox().items.filter((i) => i.space === space) : []
+  for (const i of items) dismiss(emmaKey(i), emmaLine(i), now, true, note)
+  return items.length
 }
 
 /** Her to-do for the page: the kept list, when she last read, and whether she is reading now. */

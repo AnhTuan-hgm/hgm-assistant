@@ -347,6 +347,15 @@ groups (2026-11-02): Needs you (his Run, Push live, Send and the team's needs) a
 its own, the code changes that ran with no tap in the last 3 days, each under its maker's
 face with its status (Working, PR open, Pushed live, Done, Stopped) and its PR
 (`myAuto` in `screen/lib/todo.mjs`); a job a screen restart killed reads Working until then.
+What is already done leaves it (AnhTuan's Loom, 2026-11-02, 1:43 PM, after his yes to Leshan had
+gone at 1:42 and lines still asked for it): his Send on a Chat draft puts every item Emma listed
+in that space into Done at once (`closeSpace` in `screen/lib/emma.mjs`), and Refresh, on the
+column and on /todo (which now has the Done fold too), has one Sophia one-shot with no tools at all
+(`screen/lib/already.mjs`) read the open lines against the Team channel's last 48 hours; each
+line it shows already done goes to Done with "Already done <time>, <what>". Nothing else is
+written, sent or changed in Asana. A Hear from card drops its reply buttons once a later Send of
+his went to someone its report names and shares a word with it (`answered` in
+`screen/lib/channel.mjs`).
 On a wide screen the AI page has no header row of its own, the tab row names it, and with an
 agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
 (AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
