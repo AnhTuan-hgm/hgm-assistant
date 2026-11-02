@@ -50,7 +50,10 @@ Read everything. Write only drafts:
   rules text only names those words. Aranya-Stays skips it too (AnhTuan,
   2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
   comes out of `NO_MONEY_FLOW` again. The hub's own PR is pulled into the live
-  checkout when that is on main. Agents and /fix jobs still never merge
+  checkout when that is on main; a pull that stops on a conflict is backed out
+  (`git merge --abort`) and the card names the files, and a merge left
+  unfinished there is named instead of pulled over (`pullHub`, 2026-11-02).
+  Agents and /fix jobs still never merge
   themselves; they only put up the card.
   Simple code changes run on their own (AnhTuan's Loom, 2026-11-02): a fix
   card sized simple, made in reply to his own message (not a work turn, queue
