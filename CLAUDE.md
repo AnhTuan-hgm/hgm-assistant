@@ -402,7 +402,13 @@ of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next C
 item she listed that is not only for the team, one turn at a time in their own chat
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
 past the Write policy; an item comes up again a week after it was tried
-(`~/.hgm-screen/work.json`), and each finished turn reports to Sophia. Each
+(`~/.hgm-screen/work.json`), and each finished turn reports to Sophia. With
+nothing of his own to take, Lucas researches instead, at most every 30 minutes and only
+from 09:00 to 17:00 on weekdays (AnhTuan, 2026-11-02; `RESEARCH_ASK` in `work.mjs`, his
+duty in `AGENTS`): the PMS APIs future AI sites will be built on (Guesty, Hospitable,
+Cloudbeds and others like them), read from their official docs in his browser, each
+time the next PMS or open question and never one already covered, reported with doc
+links. It is reading only, never a card. Each
 developer's to-do on the AI page also lists what was handed to them from any chat (code
 changes for their repos, Emma's items for them), marked New since he last opened
 them, and an Asana task they worked on opens that work instead of asking again.
