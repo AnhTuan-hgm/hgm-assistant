@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Check, CheckDone01, XClose } from '@untitledui/icons'
+import { useEffect, useRef, useState } from 'react'
+import { Check, CheckDone01, RefreshCw01, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
 import type { Proposal as ChatProposal } from '@/components/draft-card'
 import type { FixProposal } from '@/components/fix-card'
@@ -13,8 +13,12 @@ import { ago } from '@/lib/use-library'
 
 /** A line of his to-do (lib/todo.mjs); `proposal`: a card waiting for his Run or Send, shown under its line on /todo. */
 export type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal | StepProposal }
-/** A line he ticked done lately (lib/todo.mjs myDone). */
-type Done = { key: string; agent: string; name: string; at: string; text: string }
+/** A line he ticked done lately (lib/todo.mjs myDone); `note` "Already done …" on one that went with no tick. */
+type Done = { key: string; agent: string; name: string; at: string; text: string; note?: string }
+/** Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first. */
+export type Order = { groups: { keys: string[]; title: string; why: string }[]; at: string | null; working: boolean; error: string }
+/** Where Refresh stands (lib/already.mjs). */
+type Refresh = { working: boolean; error: string; at: string | null; folded: number }
 /** A code change that started on its own, with its job's status and PR (lib/todo.mjs myAuto). */
 // `agent` who made it, `home` whose chat it ran in, which a tap opens
 export type Auto = { key: string; agent: string; name: string; chat: string; home: string; at: string; text: string; status: 'working' | 'done' | 'stopped'; pr: string; live: boolean }
@@ -58,6 +62,99 @@ export function Line({ i }: { i: Item }) {
 const CHIP = 'flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-semibold outline-focus-ring focus-visible:outline-2'
 
 /**
+ * His to-do as both My to-do lists read it (this column and app/todo): every 30 seconds, and every 3 while Sophia
+ * refreshes it. `refresh`, his tap on Refresh, has her fold what the Team channel shows is already done into Done.
+ */
+export function useTodo() {
+  const [items, setItems] = useState<Item[] | null>(null)
+  const [done, setDone] = useState<Done[]>([])
+  const [auto, setAuto] = useState<Auto[]>([])
+  const [order, setOrder] = useState<Order | null>(null)
+  const [check, setCheck] = useState<Refresh | null>(null)
+  const [error, setError] = useState('')
+  const tap = useRef<() => void>(() => {})
+  useEffect(() => {
+    let poll: ReturnType<typeof setTimeout> | undefined
+    const load = (refresh = false) =>
+      fetch(`/api/todo?order=1${refresh ? '&refresh=1' : ''}`)
+        .then((r) =>
+          r.json().then((j) => {
+            if (!r.ok) return setError(j.error ?? 'Could not load the to-do.')
+            setItems(j.items)
+            setDone(j.done ?? [])
+            setAuto(j.auto ?? [])
+            setOrder(j.priorities ?? null)
+            setCheck(j.refresh ?? null)
+            setError('')
+            clearTimeout(poll)
+            if (j.refresh?.working) poll = setTimeout(() => load(), 3000)
+          }),
+        )
+        .catch(() => setError('Could not reach the server.'))
+    tap.current = () => void load(true)
+    load()
+    const t = setInterval(() => load(), 30_000)
+    return () => (clearInterval(t), clearTimeout(poll))
+  }, [])
+  return { items, setItems, done, setDone, auto, order, check, error, setError, refresh: () => tap.current() }
+}
+
+/** Refresh, and under it what came of his last tap: Sophia checking, how many went to Done, or why she could not. */
+export function RefreshButton({ check, onTap }: { check: Refresh | null; onTap: () => void }) {
+  // when her last check had ended as he tapped: a newer one is the answer to his tap (no clocks compared)
+  const [before, setBefore] = useState<string | null | undefined>(undefined)
+  const working = !!check?.working
+  return (
+    <>
+      <button
+        type="button"
+        disabled={working}
+        onClick={() => (setBefore(check?.at ?? null), onTap())}
+        title="Sophia checks the Team channel and moves what is already done to Done"
+        className="ml-auto flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+      >
+        <RefreshCw01 aria-hidden="true" className={cx('size-3.5', working && 'motion-safe:animate-spin')} />
+        Refresh
+      </button>
+      {before !== undefined && check && (working || check.at !== before) && (
+        <p role="status" className={cx('basis-full text-xs', check.error && !working ? 'text-error-primary' : 'text-tertiary')}>
+          {working
+            ? 'Sophia is checking the Team channel for what is already done…'
+            : check.error || (check.folded ? `${check.folded} already done, moved to Done.` : 'Nothing here is already done.')}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** The lines he ticked done, or that went as already done with their note, folded at the bottom. */
+export function DoneFold({ list, className }: { list: Done[]; className?: string }) {
+  if (!list.length) return null
+  return (
+    <details className={cx('mt-3 border-t border-secondary pt-2', className)}>
+      <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
+        Done <span className="font-normal">· {list.length}</span>
+      </summary>
+      <ul className="flex flex-col gap-0.5 opacity-60">
+        {list.map((d) => {
+          const a = AGENTS.find((x) => x.id === d.agent)
+          return (
+            <li key={d.key} className="flex items-start gap-2.5 px-2 py-1.5">
+              {a && <Mark agent={a} className="mt-0.5 size-5 shrink-0" />}
+              <span className="min-w-0 flex-1 text-xs text-tertiary">
+                <span className="font-semibold text-secondary">{d.name}</span> · {ago(d.at)}
+                <span className="block text-sm">{d.text}</span>
+                {d.note && <span className="mt-0.5 block font-medium text-secondary">{d.note}</span>}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </details>
+  )
+}
+
+/**
  * My to-do down the AI page's left side (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29): the lines of
  * /todo (lib/todo.mjs) in Sophia's order, each with its agent's face, staying put while he opens one agent after
  * another. A chip per agent shows only theirs; what he ticked done is folded at the bottom. A line opens its agent with
@@ -65,27 +162,8 @@ const CHIP = 'flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-
  * dragged it to with an agent or room open (agent-orbit.tsx), else its own.
  */
 export function TodoColumn({ current, width, onOpen, onPutAway }: { current: string; width: number | null; onOpen: (i: Item) => void; onPutAway: () => void }) {
-  const [items, setItems] = useState<Item[] | null>(null)
-  const [done, setDone] = useState<Done[]>([])
-  const [auto, setAuto] = useState<Auto[]>([])
-  const [order, setOrder] = useState<{ groups: { keys: string[] }[]; working: boolean } | null>(null)
+  const { items, setItems, done, setDone, auto, order, check, error, setError, refresh } = useTodo()
   const [who, setWho] = useState('all')
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const load = () =>
-      fetch('/api/todo?order=1')
-        .then((r) =>
-          r.json().then((j) =>
-            r.ok
-              ? (setItems(j.items), setDone(j.done ?? []), setAuto(j.auto ?? []), setOrder(j.priorities ?? null), setError(''))
-              : setError(j.error ?? 'Could not load the to-do.'),
-          ),
-        )
-        .catch(() => setError('Could not reach the server.'))
-    load()
-    const t = setInterval(load, 30_000)
-    return () => clearInterval(t)
-  }, [])
 
   /** His tick or cross, as on /todo (lib/dismissed.mjs): either puts it away on every list, and a ticked one goes to Done. */
   const putAway = async (i: Item, ticked: boolean) => {
@@ -110,10 +188,11 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
   const whoName = AGENTS.find((a) => a.id === who)?.name
   return (
     <aside aria-label="My to-do" style={width ? { width } : undefined} className="flex min-h-0 w-72 shrink-0 flex-col border-r border-secondary xl:w-80">
-      <div className="flex items-center gap-2 px-4 pt-4 pb-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-4 pb-2">
         <CheckDone01 aria-hidden="true" className="size-5 text-fg-quaternary" />
         <h2 className="text-md font-semibold text-primary">My to-do</h2>
         {items && <span className="text-sm text-tertiary">{items.length}</span>}
+        <RefreshButton check={check} onTap={refresh} />
       </div>
       <div role="tablist" aria-label="Whose lines" className="flex shrink-0 flex-wrap gap-1 border-b border-secondary px-3 pb-3">
         {[{ id: 'all', label: 'All', n: items?.length ?? 0 }, ...AGENTS.map((a) => ({ id: a.id, label: a.name, n: (items ?? []).filter((i) => i.agent === a.id).length, agent: a }))].map(
@@ -229,27 +308,7 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
             </ul>
           </>
         )}
-        {doneShown.length > 0 && (
-          <details className="mt-3 border-t border-secondary pt-2">
-            <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
-              Done <span className="font-normal">· {doneShown.length}</span>
-            </summary>
-            <ul className="flex flex-col gap-0.5 opacity-60">
-              {doneShown.map((d) => {
-                const a = AGENTS.find((x) => x.id === d.agent)
-                return (
-                  <li key={d.key} className="flex items-start gap-2.5 px-2 py-1.5">
-                    {a && <Mark agent={a} className="mt-0.5 size-5 shrink-0" />}
-                    <span className="min-w-0 flex-1 text-xs text-tertiary">
-                      <span className="font-semibold text-secondary">{d.name}</span> · {ago(d.at)}
-                      <span className="block text-sm">{d.text}</span>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </details>
-        )}
+        <DoneFold list={doneShown} />
       </div>
     </aside>
   )

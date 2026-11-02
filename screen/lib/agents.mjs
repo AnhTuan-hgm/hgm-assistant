@@ -415,6 +415,9 @@ export const WHOLE_TEAM = 'Whole team'
  */
 export const emmaKey = (i) => `emma:${i.space}:${i.when ? i.when.slice(0, 19) : i.what.slice(0, 80)}`
 
+/** One of Emma's items as a line of his to-do (lib/todo.mjs), and as it goes to his Done (lib/emma.mjs closeSpace). */
+export const emmaLine = (i) => `${i.from || 'Someone'}${i.where ? ` (${i.where})` : ''}: ${i.what}${i.next ? ` Next: ${i.next}` : ''}`
+
 /**
  * `list` in the order he dragged it into on the AI page (lib/order.mjs `keys`): the lines he placed first, top first, then
  * the rest as they came, so a new line joins at the bottom. `keyOf` gives a line's to-do key.
