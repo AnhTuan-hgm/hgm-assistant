@@ -8,7 +8,7 @@ type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean
 /** Cap on /api/tts requests in flight at once; the later sentences of a long reply wait for a slot, in order. */
 const MAX_IN_FLIGHT = 2
 
-/** Speaks streamed text sentence by sentence: ElevenLabs via /api/tts, browser voice as fallback. */
+/** Speaks streamed text sentence by sentence: Voicebox or the Mac voice via /api/tts, browser voice as fallback. */
 export class Speaker {
   private buffer = ''
   private queue: Promise<void> = Promise.resolve()
@@ -22,7 +22,7 @@ export class Speaker {
   private paused = false
   private resumers: Array<() => void> = [] // the chain, waiting at the next sentence until resume()
 
-  /** The AI team agent whose voice the next sentences use (lib/agents.mjs voiceFor); '' for the screen's own. */
+  /** The AI team agent whose voice the next sentences use (lib/agents.mjs voiceboxFor); '' for the screen's own. */
   agent = ''
 
   constructor(private opts: Opts) {}
