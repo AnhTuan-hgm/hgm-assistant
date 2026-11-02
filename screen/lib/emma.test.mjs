@@ -32,3 +32,11 @@ test('watchPrompt: one item per ask timed at its first message, web work to its 
   assert.match(p, /something small, or only for the team, team; the rest AnhTuan\./)
   assert.match(p, /"owner": "AnhTuan, Lucas, Luke, Mike, Olivia or team"/)
 })
+
+test('watchPrompt: his client replies only in FLOHOM, Cohost and Stay on 30a; elsewhere website work and the account manager', () => {
+  const p = watchPrompt([])
+  assert.match(p, /only in FLOHOM \(spaces\/AAQAkB0DXuw\), The Cohost Company \(spaces\/AAQA9dMWH2E\) and Stay on 30a \(spaces\/AAQAGQJKGL4\)/)
+  assert.match(p, /In every other client space report only the website work.*name the client's account manager/)
+  assert.match(p, /AnhTuan never owns a reply to the client/)
+  assert.doesNotMatch(p, /CoHost or Myrinn/)
+})

@@ -96,6 +96,13 @@ const DEVS = `Lucas builds and looks after the client websites. Olivia builds ${
  */
 export const JARVIS = 'spaces/jNn2FKAAAAE'
 
+/**
+ * Account managers handle client communication (AnhTuan, 2026-11-02), so Emma drafts his replies to a client only in
+ * these three spaces; told to her chat (AGENTS extra) and to her Chat list (lib/emma.mjs watchPrompt).
+ */
+export const CLIENT_REPLIES =
+  "Account managers handle client communication, so AnhTuan replies to a client only in FLOHOM (spaces/AAQAkB0DXuw), The Cohost Company (spaces/AAQA9dMWH2E) and Stay on 30a (spaces/AAQAGQJKGL4). In every other client space report only the website work, for the developer who builds it, and name the client's account manager (the AM in client-roster.md); never draft him a reply to the client there."
+
 /** What both designers read first (Whole team room, 2026-10-30); Noah writes his lessons into it. */
 const PLAYBOOK =
   "Reads docs/design-playbook.md in this hub before any design job: AnhTuan's lessons on homepage structure, a luxury feel and UI psychology."
@@ -245,7 +252,8 @@ export const AGENTS = [
       'Ranks her to-do by importance, not by when it came. Lists each ask once, however many messages it took, at the time of its first message. Website work is the developer\'s who builds it; something small, or only for the team, is the team\'s.',
       'For each message says who, when, what they need, whether anyone has answered, and what he should do. When teammates disagree, shows both sides.',
       'Confirms every space id with list_spaces, and warns when a space name is misleading or the members of a group chat are not confirmed.',
-      'Drafts his replies, one at a time, for him to check and tap Send. Copy for clients has no dates, tech terms, passwords or em dashes.',
+      // AnhTuan, 2026-11-02: account managers talk to clients (CLIENT_REPLIES).
+      'Drafts his replies, one at a time, for him to check and tap Send: to the team, and to clients only in the FLOHOM, The Cohost Company and Stay on 30a spaces. In every other client space the account manager talks to the client, so she reports the website work, names the account manager, and never drafts him a reply to the client. Copy for clients has no dates, tech terms, passwords or em dashes.',
       'Turns website work into a fix card for the developer who builds it (Lucas client sites, Luke the portal, Mike hiddengem.media and the VSL page, Olivia this hub), naming who asked, where and when.',
     ],
     reads: ['Google Chat (clients and team)', 'the portal requests in Asana', 'Gmail'],
@@ -259,7 +267,8 @@ export const AGENTS = [
         `His chat with the Jarvis bot: ${JARVIS}. Each portal request it assigns him and each quiet ticket it nudges him about waits on him until the ticket is done or he has answered Jarvis.`,
         'Find his direct messages with a person with mcp__google-chat__list_spaces.',
         DEVS,
-        'Draft a reply when he asks for one, or offer to when a message is waiting on him.',
+        CLIENT_REPLIES,
+        'Draft a reply when he asks for one, or offer to when a message is waiting on him, within that.',
       ]
         .filter(Boolean)
         .join(' '),
