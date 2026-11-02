@@ -909,7 +909,9 @@ export default function Page() {
           const el = e.currentTarget
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
         }}
-        className="mx-auto flex w-full max-w-180 flex-1 flex-col overflow-y-auto px-4 md:px-8"
+        // break-words: a long URL, path or id in a reply or card wraps, so a narrow chat never scrolls sideways (AnhTuan's
+        // Loom, 2026-11-02: dragged narrower on the AI page, the list scrolled off its messages)
+        className="mx-auto flex w-full max-w-180 flex-1 flex-col overflow-y-auto px-4 break-words md:px-8"
       >
         {/* Few messages sit at the bottom, by the reply box, like a chat; more than fit scroll as usual. */}
         <div aria-hidden="true" className="grow" />
