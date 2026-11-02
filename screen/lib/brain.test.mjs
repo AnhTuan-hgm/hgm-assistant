@@ -348,17 +348,24 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
   assert.deepEqual(args.slice(args.indexOf('--add-dir') + 1, args.indexOf('--allowedTools')), ADD_DIRS)
   assert.equal(after('--disallowedTools'), 'Read(**/.env*)', 'no .env file may be read: the hub keeps the Asana token in one')
   const hook = JSON.parse(after('--settings')).hooks.PreToolUse[0]
-  assert.equal(hook.matcher, 'mcp__claude_ai_Supabase__execute_sql', 'its SQL goes past the guard, so it stays SELECT only')
+  assert.equal(
+    hook.matcher,
+    'mcp__claude_ai_Supabase__execute_sql|mcp__claude_ai_Google_Calendar__respond_to_event',
+    'its SQL and its RSVPs go past the guard: SELECT only, no comment to the organizer',
+  )
   assert.match(hook.hooks[0].command, /^node ".*screen\/scripts\/tool-guard\.mjs"$/, 'no step folder: the brain is not a Run step job')
 })
 
 // The only connector writes the brain may make: calendar adds AnhTuan asks for (2026-10-07), what the daily loop
-// skills do to his own tasks and Work: blocks (2026-10-16) and images he asks for, which spend credits (2026-10-30).
-// Never Gmail, Chat or Drive; Supabase only reads. A live step is a Run step card he taps (lib/steps.mjs).
+// skills do to his own tasks and Work: blocks (2026-10-16), images he asks for, which spend credits (2026-10-30), and
+// an RSVP to an invite he asks about (2026-11-02). Never Gmail, Chat or Drive; Supabase only reads. A live step is a
+// Run step card he taps (lib/steps.mjs).
 const BRAIN_WRITES = [
   'mcp__claude_ai_Google_Calendar__create_event',
   'mcp__claude_ai_Google_Calendar__update_event',
   'mcp__claude_ai_Google_Calendar__delete_event',
+  // no comment to the organizer: every call goes past scripts/tool-guard.mjs first (lib/steps.mjs toolRefusal)
+  'mcp__claude_ai_Google_Calendar__respond_to_event',
   'mcp__claude_ai_Asana__create_tasks',
   'mcp__claude_ai_Asana__update_tasks',
   'mcp__claude_ai_Higgsfield__generate_image',

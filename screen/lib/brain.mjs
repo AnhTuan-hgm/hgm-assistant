@@ -16,7 +16,7 @@ import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
 import { runsOnItsOwn } from './push.mjs'
-import { SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
+import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
 
@@ -47,6 +47,7 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Google_Calendar__create_event', // the one write: AnhTuan asked (2026-10-07) that calendar adds he requests just happen
   'mcp__claude_ai_Google_Calendar__update_event', // daily loop skills (his own Work: blocks), AnhTuan 2026-10-16
   'mcp__claude_ai_Google_Calendar__delete_event', // daily loop skills (his own Work: blocks), AnhTuan 2026-10-16
+  'mcp__claude_ai_Google_Calendar__respond_to_event', // RSVP to an invite when AnhTuan asks for that event, AnhTuan 2026-11-02
   'mcp__claude_ai_Gmail__search_threads',
   'mcp__claude_ai_Gmail__get_thread',
   'mcp__claude_ai_Asana__get_my_tasks',
@@ -367,7 +368,7 @@ function brainRules(agent, own = false, extra = '') {
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', own && FIGMA_EDITORS.includes(agent) ? `${ALLOWED_TOOLS},${FIGMA_EDIT}` : ALLOWED_TOOLS,
     '--disallowedTools', SECRET_READS,
-    '--settings', guardSettings(SQL_TOOL), // its SQL is SELECT only (lib/steps.mjs readOnlySql)
+    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}`), // its SQL is SELECT only, its RSVP has no comment (lib/steps.mjs toolRefusal)
   ]
 }
 
