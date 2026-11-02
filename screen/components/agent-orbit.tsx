@@ -200,7 +200,7 @@ function SiteCell({ site }: { site?: Site }) {
 function JobProgress({ t, state }: { t: Todo; state: State }) {
   if (t.took)
     return (
-      <div className="w-36 py-1">
+      <div className="w-36 max-w-full py-1">
         <div className="h-2 rounded-md bg-fg-brand-primary" />
         <p className="mt-1.5 text-xs font-medium text-tertiary">Took {t.took} min</p>
       </div>
@@ -985,7 +985,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <SiteCell site={t.site} />
         </td>
         <td className={cx(cell, '@max-[40rem]:order-2')}>{state ? <Pill state={state} /> : <span className="text-sm text-quaternary @max-[40rem]:hidden">—</span>}</td>
-        <td className={cx(cell, 'max-w-80 @max-[40rem]:order-4 @max-[40rem]:max-w-none @max-[40rem]:min-w-0 @max-[40rem]:basis-full')}>
+        <td className={cx(cell, '@max-[40rem]:order-4 @max-[40rem]:min-w-0 @max-[40rem]:basis-full')}>
           <button
             type="button"
             data-line={t.key}
@@ -1444,7 +1444,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         {side && open && (
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
             {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
-                double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). */}
+                double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
+                the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
+                columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
             {items?.list && (
               <div>
                 <div className="flex items-center gap-2">
@@ -1469,15 +1471,15 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   </p>
                 )}
                 <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
-                  <table className="w-full border-collapse text-left @max-[40rem]:block">
+                  <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
                     <thead className="@max-[40rem]:hidden">
                       <tr className="text-xs font-semibold text-tertiary">
                         <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
-                        <th scope="col" className="px-3 py-3 font-semibold">Status</th>
+                        <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
                         <th scope="col" className="px-3 py-3 font-semibold">Task</th>
-                        <th scope="col" className="px-3 py-3 font-semibold">Handed by</th>
-                        <th scope="col" className="px-3 py-3 font-semibold">Progress</th>
-                        <th scope="col" className="w-0 py-3 pr-2">
+                        <th scope="col" className="w-24 px-3 py-3 font-semibold">Handed by</th>
+                        <th scope="col" className="w-36 px-3 py-3 font-semibold">Progress</th>
+                        <th scope="col" className="w-18 py-3 pr-2">
                           <span className="sr-only">Done or remove</span>
                         </th>
                       </tr>
