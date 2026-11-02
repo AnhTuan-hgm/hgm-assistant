@@ -311,7 +311,7 @@ function Lines<T>({ rows, stateOf, row }: { rows: T[]; stateOf: (x: T) => State;
     </ul>
   )
 }
-type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
+type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string; replies?: string[] }
 type AsanaTask = { gid: string; name: string; due: string; url: string; projects: string[] }
 type Idea = { title: string; why: string }
 type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
@@ -1104,14 +1104,28 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
    * turn's reply), shown on the card and said at once. Never a new turn: asking them "what you did" started one that did
    * the finished job again and even handed it on, Lucas to Leo re-reading Sanity (AnhTuan's Loom, 2026-11-02).
    */
-  const [heard, setHeard] = useState<{ agent: string; text: string } | null>(null)
+  const [heard, setHeard] = useState<{ agent: string; text: string; chat: string; replies: string[] } | null>(null)
   const hear = (r: Report) => {
     done(r)
     const text = r.said?.trim() || 'Nothing new to report'
-    setHeard({ agent: r.agent, text })
+    setHeard({ agent: r.agent, text, chat: r.chat, replies: r.replies ?? [] })
     voiceOut.current?.postMessage('orbit') // he asked: the other screen pages stop, as when he uses one (app/page.tsx)
     announce.current?.pause()
     void say(text, r.agent)
+  }
+  /** Close the card, as Close does. */
+  const unhear = () => {
+    if (heard && announcing === heard.agent) announce.current?.pause()
+    setHeard(null)
+  }
+  /** One of the card's answers, sent as his message in the chat the report came from (the chat page sends `ask`). */
+  const answer = (text: string) => {
+    if (!heard) return
+    unhear()
+    const src = `/?chat=${heard.chat}&ask=${encodeURIComponent(text)}`
+    if (!wide) return window.location.assign(src)
+    pickAgent(heard.agent)
+    show(src, heard.chat, heard.agent)
   }
   // Her own lines below are said once, when this tab is the one in front (the tab row's hgm-active).
   const [front, setFront] = useState(() => !inTab())
@@ -1452,16 +1466,27 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               <p className="max-h-48 overflow-y-auto text-sm break-words whitespace-pre-wrap text-secondary">
                 <span className="font-semibold text-primary">{nameOf(heard.agent)}:</span> {heard.text.replace(/\*\*/g, '')}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (announcing === heard.agent) announce.current?.pause()
-                  setHeard(null)
-                }}
-                className="mt-2 h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
-              >
-                Close
-              </button>
+              {/* the short answers the report asks for, one tap each (AnhTuan's Loom of Emma's card, 2026-11-02), then Close */}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {heard.chat &&
+                  heard.replies.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => answer(r)}
+                      className="h-8 cursor-pointer rounded-lg bg-brand-solid px-3 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  onClick={unhear}
+                  className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         )}

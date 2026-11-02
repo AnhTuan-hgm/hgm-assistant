@@ -521,8 +521,10 @@ export class Brain {
     const room = ev.type === 'turn_end' ? roomOf(this.chat?.id) : null
     if (ev.type === 'turn_end') {
       // what the agent needs from him, kept on the turn (#save), and in a meeting room what its chair says was agreed
-      const { rest: body, needs, decisions } = takeNeeds(this.raw)
+      const { rest: body, needs, decisions, replies } = takeNeeds(this.raw)
       this.needs = needs
+      this.replies = replies // his one-tap answers, under this reply (app/page.tsx) and on its report (lib/reports.mjs)
+      if (replies.length) ev = { ...ev, replies }
       const { text, draft } = extractProposal(body)
       answer = text
       const rest = this.#reveal(text) // a tail held back as a possible block start that never became one
@@ -595,7 +597,7 @@ export class Brain {
       // A code change job reports its last message, the Done line with its PR: its whole narration cut at 1500 lost that.
       if (ev.type === 'turn_end' && agent && agent !== 'sophia' && speaker !== 'sophia' && answer.trim() && !room) {
         const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
-        report({ agent: speaker, asked, said: fixBy && last ? last : answer, chat: this.chat.id })
+        report({ agent: speaker, asked, said: fixBy && last ? last : answer, chat: this.chat.id, replies: this.replies ?? [] })
       } else if (ended && fixBy) {
         // one in Sophia's chat, a room or a plain chat reaches no report: the Team channel has it still (lib/channel.mjs)
         const said = last || answer
@@ -697,12 +699,13 @@ export class Brain {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
       // `at`: when the reply landed, shown beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply")
-      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.steps && { steps: this.steps }), ...(job && { job }), ...(title && { title }) })
+      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.replies?.length && { replies: this.replies }), ...(this.steps && { steps: this.steps }), ...(job && { job }), ...(title && { title }) })
     }
     this.reply = ''
     this.steps = 0
     this.proposal = null
     this.needs = null
+    this.replies = null
     this.dirty = false
     this.chat.updatedAt = new Date().toISOString()
     try {
