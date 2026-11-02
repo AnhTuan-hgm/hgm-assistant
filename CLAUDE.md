@@ -371,15 +371,13 @@ On a wide screen the AI page has no header row of its own, the tab row names it,
 agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
 (AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
 this browser's localStorage, a double-click gives the page's own back; a phone is as before.
-Each agent speaks in their own Voicebox voice (AnhTuan, 2026-11-02, as ElevenLabs ran out
-of credits): the profile named exactly as the agent (`voiceboxFor` in `screen/lib/agents.mjs`;
-he makes them in the Voicebox app on this Mac, mostly from Kokoro presets), Sophia's his own
-"Alex"; any chat with no agent speaks as Sophia; a teammate's handoff answer in Sophia's
-chat speaks in the teammate's voice. `/api/tts` asks the app's local server
+Every agent speaks in AnhTuan's own Voicebox profile "Alex" (AnhTuan, 2026-11-02: "all members
+should speak like Alex"; `voiceboxFor` in `screen/lib/agents.mjs`), as ElevenLabs ran out of
+credits; any chat with no agent speaks as Sophia. `/api/tts` asks the app's local server
 (`127.0.0.1:17493`, Voicebox 0.5.0: `GET /profiles`, the profile found by name, then
 `POST /generate/stream` with its `preset_engine`, else its `default_engine`, else
 Voicebox's default; no model size forced; `voiceboxSpeech` in `screen/lib/tts.ts`). When
-Voicebox is closed, lacks the profile or errors, the agent speaks in a different macOS voice
+Voicebox is closed, lacks "Alex" or errors, each agent speaks in a different macOS voice
 each, `say` written to a WAV (`macVoiceFor`, `macSpeech`): Sophia Samantha, Lucas Reed, Leo
 Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava Tessa, Noah Rishi, the system
 voice when that one is not installed; the browser voice only when `say` fails. Never

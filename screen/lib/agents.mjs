@@ -135,7 +135,6 @@ export const AGENTS = [
     id: 'sophia',
     name: 'Sophia',
     role: 'Assistant · runs the team',
-    voicebox: 'Alex', // his own Voicebox profile (his Loom in the Whole team room, 2026-10-30); everyone else's is their name
     macVoice: 'Samantha',
     reportsTo: 'AnhTuan',
     about: 'Talk to her first: she runs your day and directs the team.',
@@ -376,17 +375,13 @@ export const speakerOf = (text) => {
 export const faceOf = (text, agent) => speakerOf(text) ?? agentOf(agent)
 
 /**
- * Each agent speaks in their own voice (AnhTuan's Loom, 2026-10-28: "Olivia, Sophia, Emma, Leo, and Lucas should have
- * the different voice"), in Voicebox since ElevenLabs ran out of credits (AnhTuan, 2026-11-02): the Voicebox profile
- * named as the agent (lib/tts.ts voiceboxSpeech), Sophia's his own "Alex". Null for a chat with no agent.
+ * Every agent speaks in his own Voicebox profile "Alex" (lib/tts.ts voiceboxSpeech; AnhTuan, 2026-11-02: "all members
+ * should speak like Alex"). Null for a chat with no agent.
  */
-export const voiceboxFor = (id) => {
-  const a = agentOf(id)
-  return a ? (a.voicebox ?? a.name) : null
-}
+export const voiceboxFor = (id) => (agentOf(id) ? 'Alex' : null)
 
 /**
- * The macOS voice an agent falls back to when Voicebox is closed or lacks their profile (lib/tts.ts macSpeech), a
+ * The macOS voice an agent falls back to when Voicebox is closed, lacks "Alex" or fails (lib/tts.ts macSpeech), a
  * different English voice each. Null for a chat with no agent.
  */
 export const macVoiceFor = (id) => agentOf(id)?.macVoice ?? null

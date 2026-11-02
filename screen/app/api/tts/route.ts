@@ -23,8 +23,8 @@ export async function POST(req: Request) {
   const who = typeof agent === 'string' ? agentOf(agent) : null
   // While the team is paused (lib/pause.mjs) no agent is heard: 204, and the page skips the sentence (lib/speaker.ts).
   if (who && pausedUntil()) return new Response(null, { status: 204 })
-  // An AI team agent speaks in their own Voicebox profile, else their own Mac voice (lib/agents.mjs voiceboxFor,
-  // macVoiceFor); any other chat in Sophia's, as the terminal does (scripts/speak.sh).
+  // Every AI team agent speaks in his Voicebox profile "Alex", else their own Mac voice (lib/agents.mjs voiceboxFor,
+  // macVoiceFor); any other chat as Sophia, as the terminal does (scripts/speak.sh).
   const id = who?.id ?? 'sophia'
   return (await voiceboxSpeech(text.trim(), voiceboxFor(id)!)) ?? macSpeech(text.trim(), macVoiceFor(id))
 }
