@@ -243,7 +243,10 @@ or a meeting room (`makerFor`, kept on the card as `by`, 2026-10-30), so a hub
 card from Sophia's chat runs as Olivia; Emma (communications: client Chat spaces
 in his Clients section, portal requests in Asana project 1211787699775340, his
 DMs with the HiddenGem team, the team spaces and his Jarvis bot DM
-(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies), Olivia (builds this
+(`JARVIS` in `screen/lib/agents.mjs`), drafts his replies; to a client only in
+FLOHOM, The Cohost Company and Stay on 30a, since account managers talk to the
+rest, where she reports website work and names the AM, `CLIENT_REPLIES`,
+2026-11-02), Olivia (builds this
 hub herself, turning her own and his ideas into hub fix cards, and works its
 Asana tasks; watches everyone's work all day, reports and the PRs they name, and
 fixes what slows the team down unasked, a hub fix as a fix card (2026-10-30); keeps her portal ideas; she gets the others' reports since her last
