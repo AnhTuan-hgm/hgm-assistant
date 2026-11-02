@@ -81,6 +81,13 @@ test('Whole team room, 2026-10-30: Leo keeps triage and review, Lucas maps the A
   assert.match(agentPrompt('emma'), /Ranks her to-do by importance, not by when it came/)
 })
 
+test("Ava's main job is inspiration for Noah, and Noah asks her before a new design (AnhTuan, 2026-11-02)", () => {
+  assert.match(agentPrompt('ava'), /Her main job is inspiration for Noah\. Before he designs a new page or site, she finds 5 to 8 real references/)
+  assert.match(agentPrompt('ava'), /link, a screenshot .*what Noah should borrow from it, and the docs\/design-playbook\.md principle it shows/)
+  assert.match(agentPrompt('ava'), /A smaller part of her job: a client's brand/)
+  assert.match(agentPrompt('noah'), /Asks Ava for inspiration before he designs a new page or site/)
+})
+
 test('Noah reads the AI sites design system in this hub, never a client repo (AnhTuan, 2026-10-30)', () => {
   assert.match(agentPrompt('noah'), /Reads docs\/design-system\/ in this hub before any AI client site design job/)
   assert.match(agentPrompt('noah'), /never in a client repo/)

@@ -114,6 +114,11 @@ export const ALLOWED_TOOLS = [
   'mcp__figma-local__get_design_context',
   'mcp__figma-local__get_variable_defs',
   'mcp__figma-local__get_figjam',
+  // Search Mobbin, a user-scope MCP server, for the references Ava brings Noah (AnhTuan, 2026-11-02). Read only: no
+  // collections, saves or comments.
+  'mcp__mobbin__search_screens',
+  'mcp__mobbin__search_sections',
+  'mcp__mobbin__search_flows',
   ...BROWSER_TOOLS,
   // No bare Read, Grep or Glob here: a bare name pre-approves every path. They exist through --tools and by default
   // work only inside the hub root and --add-dir.
