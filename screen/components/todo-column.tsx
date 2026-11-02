@@ -133,7 +133,7 @@ export function TodoColumn({ current, width, onOpen, onPutAway }: { current: str
           ),
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
         {error && <p className="px-2 pb-2 text-sm text-error-primary">{error}</p>}
         {!items && !error && <p className="px-2 text-sm text-tertiary">Loading…</p>}
         {/* two groups (AnhTuan's Loom, 2026-11-02): what waits for his Run, Push live or Send, and what ran on its own */}
