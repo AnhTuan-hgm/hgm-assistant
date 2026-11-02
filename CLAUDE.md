@@ -155,6 +155,11 @@ Read everything. Write only drafts:
   name change; AnhTuan's Loom, 2026-11-02); front end only, each site's
   sign-in method and what its coupon, payment and listing controls do go to
   Leshan, and a tab without its data shows its empty state, never sample rows.
+- `designs/`: Noah's page mockups, `designs/<client>/<page>.html`, each one
+  self-contained HTML/CSS file that opens by double-click (Google Fonts, photos
+  as absolute URLs from the client's live site, every price a made-up figure
+  labelled "Sample price"). Lucas's team builds the real page from it in the
+  client's repo (2026-11-02). First: `paradise-pointe/event-draft.html`.
 - Client facts (46-client roster, portal in Supabase, Drive doc ids):
   `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/`.
   Read `client-roster.md` there before any client question. Do not copy it.
@@ -282,7 +287,10 @@ and hands them to Noah; brand kits, moodboards, logos, colours, fonts and brand
 guidelines for client sites are the smaller part) and Noah (web design: design
 systems, tokens, components and pages for client sites and the portal; the
 developers build first, Noah designs when his review asks, and asks Ava for
-inspiration before a new page or site). Both
+inspiration before a new page or site; Noah designs, Lucas builds (AnhTuan,
+2026-11-02): his work ends as a standalone HTML/CSS mockup in `designs/` or an
+edit in AnhTuan's Figma, never code in a client site repo, and building it goes
+to Lucas's team). Both
 read `docs/design-playbook.md` before any design job, Noah writes his lessons
 into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
 Both read a figma.com link he sends, or "my selection" in his Figma desktop app

@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Paradise Pointe event draft: Noah's mockup of the events page, for Lucas's
+  team (Brandon) to build in the paradise-pointe repo. It lives only in this
+  hub and is never deployed. One self-contained file that opens by
+  double-click: fonts from Google Fonts, photos and links as absolute
+  stayparadisepointe.com URLs, and the form sends nothing.
+
+  From paradise-pointe PR #2's public/event-draft/index.html (45e7b32,
+  Nov 2, 2026). Every price is a made-up figure labelled "Sample price"; the
+  client gives the real ones. Anything the client has not given us reads
+  "To confirm".
+
+  Order is the weddings and events pattern (hub docs/design-system/stays.md,
+  from waldenretreats.com/weddings, ashevillerivercabins.com/groups/weddings and
+  live /events/), with Noah's additions from huttonbrickyards.com (Nov 2, 2026):
+  a hero that sells the weekend, the Grotto and Summit side by side before the
+  venue blocks, a Friday to Sunday weekend, more ways to celebrate, and an
+  inquiry that starts with date and guest count. Sections: hero, venues (the
+  side-by-side first), guest stays, the weekend, photos and couples' words, more
+  ways to celebrate, getting here, questions, the inquiry form. One "Start your
+  inquiry" is on screen at a time: the hero's, then a fixed one that hides over
+  the form. No countdowns or "dates left".
+
+  The styles below are copied from app/globals.css (tokens, base, the /events/
+  .ev* bands) and components/property/InquiryForm.css (.iq fields), plus the
+  draft's own .ed* rules. In the real page they come from those files.
+-->
+<meta name="robots" content="noindex, nofollow">
+<title>Event draft | Paradise Pointe</title>
+<link rel="icon" href="https://stayparadisepointe.com/favicon.ico">
+<!-- The site self-hosts these through next/font in app/layout.tsx. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap">
+<style>
+/* ── Tokens (app/globals.css :root, only those used here) ───────────────────── */
+:root {
+  --warm-100: #fcf0d8;
+  --warm-300: #f4c57d;
+  --warm-500: #eb8d2e;
+  --warm-550: #ea8b2c;
+  --neutral-25: #fafafa;
+  --neutral-50: #f7f7f7;
+  --neutral-200: #dfdfdf;
+  --neutral-450: #a3a3a3;
+  --neutral-800: #363636;
+  --alpha-white-30: rgba(255, 255, 255, 0.3);
+
+  --font-display: 'Lora', ui-serif, Georgia, serif;
+  --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --d2-size: 48px;   --d2-lh: 56px;
+  --d2b-size: 36px;  --d2b-lh: 48px;
+  --d3-size: 30px;   --d3-lh: 40px;
+  --d5-size: 24px;   --d5-lh: 32px;
+  --title-size: 20px; --title-lh: 32px;
+  --body-size: 17px;  --body-lh: 24px;
+  --copy-size: 16px;  --copy-lh: 24px;
+  --xs-size: 14px;
+
+  --content-width: 1120px;
+
+  --space-1: 8px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-5: 24px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+  --radius-pill: 100px;
+
+  --bg-coll: #0a1014;
+  --bg-panel-band: #141414;
+  --bg-signup: #ededed;
+  --panel-bg: #151515;
+  --panel-border: #292929;
+
+  --heading: #fefbf5;
+  --heading-alt: #fbfcfe;
+  --body-strong: #fbfcfe;
+  --eyebrow: var(--warm-550);
+  --cream: #f8deb0;
+
+  --header-h: 64px;
+}
+
+/* ── Base (app/globals.css) ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-coll);
+  color: var(--body-strong);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+h1, h2, h3 { font-family: var(--font-display); color: var(--heading); margin: 0; }
+h2 { font-size: var(--d2-size); line-height: var(--d2-lh); font-weight: 400; letter-spacing: -1px; }
+h3 { font-size: var(--d3-size); line-height: var(--d3-lh); font-weight: 500; }
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+ul { margin: 0; padding: 0; list-style: none; }
+img { max-width: 100%; display: block; }
+:focus-visible { outline: 2px solid var(--warm-500); outline-offset: 2px; }
+
+/* ── /events/ bands (app/globals.css .ev*) ──────────────────────────────────── */
+.evEyebrow { display: block; font-size: var(--body-size); line-height: var(--body-lh); font-weight: 500; color: #ea8b2c; }
+
+.evPill {
+  align-self: flex-start;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  color: var(--cream);
+  background: #333438;
+  border: 1px solid #424242;
+  border-radius: var(--radius-pill);
+  transition: background-color 0.2s ease;
+}
+.evPill:hover, .evPill:focus-visible { background: #45464a; }
+
+.evHero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 600px;
+  padding-inline: var(--space-20);
+  overflow: hidden;
+  background: #050505 url('https://stayparadisepointe.com/assets/ev-hero.jpg') 50% 50% / cover no-repeat;
+}
+.evHero::before { content: ''; position: absolute; inset: 0; background: #030508; opacity: 0.8; pointer-events: none; }
+.evHero__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: center;
+}
+.evHero__title { max-width: 752px; margin: 0; font-family: var(--font-display); font-size: 60px; line-height: 72px; font-weight: 500; color: #fff; }
+.evHero__sub { max-width: 520px; font-size: var(--body-size); line-height: var(--body-lh); color: var(--bg-signup); }
+
+.evVenue { padding-inline: var(--space-3); background: var(--bg-coll); }
+.evVenue__inner { width: 100%; max-width: var(--content-width); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-8); }
+.evVenue--first .evVenue__inner { padding-block: var(--space-24) var(--space-12); }
+.evVenue--second .evVenue__inner { padding-block: var(--space-12) var(--space-24); }
+.evVenue__head { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.evVenue__headLeft { display: flex; flex-direction: column; padding: var(--space-2); }
+.evVenue__sectionTitle { font-size: var(--d2-size); line-height: var(--d2-lh); font-weight: 400; letter-spacing: normal; color: var(--body-strong); }
+.evVenue__headBody { max-width: 488px; padding: var(--space-3) var(--space-2); color: #fafafa; }
+.evVenue__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-12); align-items: start; }
+@media (min-width: 1024px) { .evVenue__grid { min-height: 700px; } }
+/* The Summit reverses the columns without reordering the markup. */
+.evVenue__grid--mirror .evPhotos { order: 2; }
+
+.evPhotos { display: flex; gap: var(--space-3); }
+.evPhotos > * { min-width: 0; flex: 1; }
+.evPhotos img { display: block; width: 100%; border-radius: var(--radius-lg); object-fit: cover; }
+.evPhotos__tall { height: 516px; border: 3px solid #333; }
+.evPhotos__stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.evPhotos__stack img { height: 250px; }
+
+.evDetail { display: flex; flex-direction: column; gap: var(--space-2); }
+.evDetail__name { font-size: var(--d2b-size); line-height: var(--d2b-lh); font-weight: 500; color: var(--body-strong); }
+.evDetail__body { padding-block: var(--space-2); color: #f7f7f7; }
+
+.evStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); padding-block: var(--space-3); border-top: 1px solid #9e9e9e; }
+.evStat { display: flex; flex-direction: column; gap: 4px; }
+.evStat__value { font-family: var(--font-display); font-size: var(--d3-size); line-height: var(--d3-lh); }
+.evStat__label { color: #a3a3a3; }
+
+.evFeatures { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); padding-block: var(--space-3); }
+.evFeatures li { display: inline-flex; align-items: baseline; gap: var(--space-1); color: #f7f7f7; }
+.evFeatures li::before { content: '•'; }
+
+/* The cream pricing panel. */
+.evPrice { display: flex; flex-direction: column; gap: 4px; padding: var(--space-6) var(--space-3); background: #fcf0d8; border-radius: 8px; color: #363636; }
+.evPrice__eyebrow { font-weight: 500; }
+.evPrice__note { padding-bottom: var(--space-3); }
+.evPrice__note a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.evPrice__row { display: flex; justify-content: space-between; gap: var(--space-8); }
+.evPrice__value { font-weight: 500; }
+.evPrice__asOf { padding-top: var(--space-2); font-size: var(--xs-size); line-height: 20px; color: #545454; }
+
+/* Mockup only: every price is made up, and says so next to the figure. */
+.edSample { display: inline-block; margin-left: 6px; padding: 0 8px; border: 1px dashed currentColor; border-radius: var(--radius-pill); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; vertical-align: 1px; }
+
+/* ── Grotto form fields (components/property/InquiryForm.css .iq) ───────────── */
+.iq { display: flex; flex-direction: column; gap: var(--space-3); }
+.iq__field { display: block; width: 100%; }
+.iq__field input, .iq__field textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--space-12);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid #7b7b7b;
+  border-radius: 12px;
+  background-color: #666666;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 16px; /* iOS zoom floor - do not lower */
+  line-height: var(--body-lh);
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.iq__field textarea { height: 264px; padding-block: var(--space-3); resize: vertical; }
+.iq__field input:focus-visible, .iq__field textarea:focus-visible { outline: none; border-color: var(--warm-300); box-shadow: 0 0 0 3px rgba(238, 162, 73, 0.35); }
+.iq__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--space-12);
+  margin-top: var(--space-1);
+  padding-inline: var(--space-5);
+  border: 1px solid #204c6c;
+  border-radius: var(--radius-full);
+  background-color: #152a3c;
+  color: #9cc8e4;
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: var(--space-5);
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.iq__submit:hover { background-color: #204c6c; color: #ffffff; }
+.iq__submit:focus-visible { outline: 2px solid var(--warm-300); outline-offset: 3px; }
+.iq--sent { display: flex; flex-direction: column; gap: var(--space-1); }
+.iq__sentTitle { color: var(--cream); font-size: var(--title-size); line-height: var(--title-lh); }
+.iq__sentBody { color: #f7f7f7; }
+
+/* ── The draft's own (was app/event-draft/event-draft.css) ──────────────────── */
+
+/* Stands in for the site header, which sits over the hero. */
+.edTop { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; height: var(--header-h); padding-inline: var(--space-8); }
+.edTop img { width: 168px; height: auto; }
+
+.edDraftNote { margin: 0 0 var(--space-3); padding: 4px var(--space-3); background: var(--warm-100); border-radius: var(--radius-pill); color: var(--neutral-800); font-size: var(--xs-size); line-height: 20px; }
+
+/* The capacity row makes this hero taller than live's, so it clears the header. */
+.edHero { padding-block: calc(var(--header-h) + var(--space-5)) var(--space-12); }
+.edCap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); width: 100%; max-width: 560px; margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--alpha-white-30); }
+.edCap__item { display: flex; flex-direction: column; gap: 4px; }
+.edCap__value { font-family: var(--font-display); font-size: var(--d3-size); line-height: var(--d3-lh); color: var(--heading-alt); }
+.edCap__label { margin: 0; font-size: var(--xs-size); line-height: 20px; color: var(--neutral-200); }
+.edHero__cta { align-self: center; margin-top: var(--space-3); }
+
+/* The one primary: the cream fill of .btn--cream:hover (app/globals.css). */
+.edPrimary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--space-1) var(--space-8); border-radius: var(--radius-full); background: var(--cream); color: #1a1a1a; font-size: var(--copy-size); line-height: 24px; font-weight: 500; transition: background-color 0.18s ease; }
+.edPrimary:hover { background: var(--heading); }
+
+/* The fixed "Start your inquiry": shown by the script once the hero's has
+   scrolled away, hidden again while the form is on screen. */
+.edSticky { position: fixed; z-index: 10; right: var(--space-8); bottom: var(--space-8); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s; }
+.edSticky.is-on { opacity: 1; visibility: visible; transform: none; }
+@media (prefers-reduced-motion: reduce) { .edSticky { transition: none; } }
+
+/* The Grotto and The Summit side by side, under the Event Spaces head. */
+.edChoose { width: 100%; border-collapse: collapse; text-align: left; }
+.edChoose thead th { padding: 0 var(--space-3) var(--space-5) 0; vertical-align: bottom; }
+.edChoose thead img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: var(--space-3); border-radius: var(--radius-lg); }
+.edChoose__name { display: block; font-family: var(--font-display); font-size: var(--d5-size); line-height: var(--d5-lh); font-weight: 500; color: var(--heading-alt); }
+.edChoose tbody th, .edChoose tbody td { padding: var(--space-3) var(--space-3) var(--space-3) 0; border-top: 1px solid var(--panel-border); vertical-align: top; }
+.edChoose tbody th { width: 22%; font-weight: 500; color: var(--neutral-450); }
+.edChoose tbody td { color: var(--neutral-50); }
+.edChoose tfoot td { padding-top: var(--space-5); border-top: 1px solid var(--panel-border); }
+#grotto, #summit { scroll-margin-top: var(--header-h); }
+
+/* Friday to Sunday: a rule across with a dot per day (down the side on phones). */
+.edDays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.edDay { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-8); border-top: 1px solid var(--panel-border); }
+.edDay::before { content: ''; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--warm-500); }
+.edDay .edDist { margin: var(--space-2) 0 0; }
+
+/* Five cards: the two wedding ones wide, then three. */
+.edWays { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-5); }
+.edWays > * { grid-column: span 2; }
+.edWays > :nth-child(-n + 2) { grid-column: span 3; }
+
+/* Inquiry, step one: date and guest count. The script disables and hides the
+   rest so the browser checks only those two, then opens it on Continue. */
+.edForm__rest { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.edForm__rest[hidden] { display: none; }
+
+.edBand { padding: var(--space-24) var(--space-3); background: var(--bg-coll); }
+.edBand--alt { background: var(--bg-panel-band); }
+.edBand__inner { width: 100%; max-width: var(--content-width); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.edBand__title { margin: 0 0 var(--space-5); font-size: var(--d2b-size); line-height: var(--d2b-lh); font-weight: 500; color: var(--heading-alt); }
+.edNote { font-size: var(--copy-size); line-height: var(--copy-lh); color: var(--neutral-450); }
+
+.edStays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.edCard { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-8); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-2xl); }
+.edCard__eyebrow { font-size: var(--copy-size); line-height: var(--copy-lh); font-weight: 500; color: var(--eyebrow); }
+.edCard__title { font-size: var(--d5-size); line-height: var(--d5-lh); color: var(--heading-alt); }
+.edCard__body { color: var(--neutral-50); }
+.edCard__facts { padding-bottom: var(--space-3); color: var(--cream); }
+
+/* Four columns, the first photo two by two. */
+.edGallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.edGallery img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
+.edGallery img:first-child { grid-column: span 2; grid-row: span 2; }
+
+.edQuotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); margin-top: var(--space-8); }
+.edQuote { margin: 0; padding: var(--space-8); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-2xl); }
+.edQuote__text { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--d5-size); line-height: var(--d5-lh); color: var(--neutral-25); }
+.edQuote__who { color: var(--neutral-450); }
+
+.edWhere { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); align-items: start; }
+.edWhere__address { margin-bottom: var(--space-3); color: var(--neutral-450); }
+.edDist { margin: 0 0 var(--space-6); }
+.edDist__row { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--panel-border); }
+.edDist__row dt { color: var(--neutral-50); }
+.edDist__row dd { margin: 0; font-weight: 500; color: var(--heading-alt); }
+.edWhere__map { width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: var(--radius-lg); }
+
+.edFaq { max-width: 760px; }
+.edFaq__row { border-bottom: 1px solid var(--panel-border); }
+.edFaq__row summary { display: flex; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding-block: var(--space-3); font-weight: 500; color: var(--heading-alt); cursor: pointer; list-style: none; }
+.edFaq__row summary::-webkit-details-marker { display: none; }
+.edFaq__row summary::after { content: '+'; color: var(--eyebrow); }
+.edFaq__row[open] summary::after { content: '−'; }
+.edFaq__row p { padding-bottom: var(--space-3); color: var(--neutral-450); }
+
+.edInquiry { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-12); align-items: start; }
+#inquiry { scroll-margin-top: var(--header-h); }
+.edInquiry__body { margin-bottom: var(--space-3); color: var(--neutral-450); }
+.edInquiry__body a { color: var(--warm-300); }
+
+.edForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-8); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-2xl); color-scheme: dark; }
+.edForm[hidden], .iq__submit[hidden] { display: none; }
+.edForm__full { grid-column: 1 / -1; }
+.edForm__label { display: block; margin-bottom: var(--space-1); font-size: var(--copy-size); line-height: var(--copy-lh); color: var(--neutral-50); }
+.edForm__note { font-size: var(--xs-size); line-height: 20px; color: var(--neutral-450); }
+
+/* ── Tablets and phones (app/globals.css /events/ mobile, plus the draft's) ─── */
+@media (max-width: 1023px) {
+  .evVenue__head, .evVenue__grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-8); }
+  .evVenue__grid--mirror .evPhotos { order: 0; }
+  .edWhere, .edInquiry { grid-template-columns: minmax(0, 1fr); }
+  .edWays > *, .edWays > :nth-child(-n + 2) { grid-column: span 3; }
+}
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .evPill { min-height: 48px; }
+}
+@media (max-width: 767px) {
+  .edTop { justify-content: center; padding-inline: var(--space-3); }
+  .evHero { min-height: 480px; padding-inline: var(--space-3); }
+  .evHero__title { font-size: var(--d2-size); line-height: var(--d2-lh); }
+  .evVenue--first .evVenue__inner, .evVenue--second .evVenue__inner { padding-block: var(--space-12); }
+  .evPhotos__tall { height: 320px; }
+  .evPhotos__stack img { height: 152px; }
+  .evFeatures { gap: 0 var(--space-2); }
+  .evPill { align-self: stretch; }
+  /* "Sample price" goes under its figure instead of wrapping beside it. */
+  .evPrice__value { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+  .evPrice__value .edSample { margin-left: 0; }
+
+  .edBand { padding-block: var(--space-12); }
+  .edStays, .edQuotes, .edForm, .edForm__rest, .edWays { grid-template-columns: minmax(0, 1fr); }
+  .edWays > *, .edWays > :nth-child(-n + 2) { grid-column: auto; }
+  .edPrimary { align-self: stretch; }
+  .edSticky { left: var(--space-3); right: var(--space-3); bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+  /* Each row's label goes full width above the two venues, which stay side by side. */
+  .edChoose, .edChoose thead, .edChoose tbody, .edChoose tfoot { display: block; }
+  .edChoose tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-3); }
+  .edChoose tr > td:first-child:empty { display: none; }
+  .edChoose thead th, .edChoose tbody td { padding-right: 0; }
+  .edChoose tbody th { grid-column: 1 / -1; width: auto; padding-bottom: 0; }
+  .edChoose tbody td { padding-top: var(--space-1); border-top: 0; }
+  .edChoose tfoot .evPill { align-self: auto; width: 100%; padding-inline: var(--space-2); }
+
+  .edDays { grid-template-columns: minmax(0, 1fr); gap: 0; padding-left: 6px; }
+  .edDay { padding: 0 0 var(--space-8) var(--space-6); border-top: 0; border-left: 1px solid var(--panel-border); }
+  .edDay:last-child { padding-bottom: 0; }
+  .edDay::before { top: 6px; left: -6px; }
+  .edCard, .edQuote, .edForm { padding: var(--space-5); }
+  .edGallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The first photo goes full width instead of two by two. */
+  .edGallery img:first-child { grid-row: auto; aspect-ratio: 2 / 1; }
+  .iq__field textarea { height: 200px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Hero · live's photo, the weekend framing (Hutton Brickyards), the capacity
+     row with only numbers the client gave, and one way in. Live's title stays
+     as the eyebrow. -->
+<section class="evHero edHero">
+  <header class="edTop">
+    <a href="https://stayparadisepointe.com/"><img src="https://stayparadisepointe.com/assets/paradise-pointe-logo.svg" alt="Paradise Pointe" width="168" height="40"></a>
+  </header>
+  <div class="evHero__inner">
+    <p class="edDraftNote">Mockup for Brandon. Prices are samples, and the form sends nothing.</p>
+    <span class="evEyebrow">Weddings, Events &amp; Retreats</span>
+    <h1 class="evHero__title">Where a wedding becomes a weekend</h1>
+    <p class="evHero__sub">Say your vows in a cave overlooking Nickajack Lake or at a gazebo with panoramic bluff views, then keep everyone close in the Grant Summit Cabins right next door.</p>
+    <dl class="edCap">
+      <div class="edCap__item"><dt class="edCap__value">30</dt><dd class="edCap__label">Guests at The Grotto</dd></div>
+      <div class="edCap__item"><dt class="edCap__value">70</dt><dd class="edCap__label">Guests at The Summit</dd></div>
+      <div class="edCap__item"><dt class="edCap__value">3–9</dt><dd class="edCap__label">Summit cabins for your guests</dd></div>
+    </dl>
+    <a class="edPrimary edHero__cta" href="#inquiry">Start your inquiry</a>
+  </div>
+</section>
+<a class="edPrimary edSticky" id="ed-sticky" href="#inquiry">Start your inquiry</a>
+
+<!-- Venues · live's two blocks, word for word, except the prices: made up, each labelled "Sample price". -->
+<section class="evVenue evVenue--first">
+  <div class="evVenue__inner">
+    <header class="evVenue__head">
+      <div class="evVenue__headLeft">
+        <span class="evEyebrow">Host With Us</span>
+        <h2 class="evVenue__sectionTitle">Event Spaces</h2>
+      </div>
+      <p class="evVenue__headBody">For weddings, reunions, retreats, or celebrations, Paradise Pointe offers two ways to gather: an intimate cave-style event space or a full cabin buyout for a weekend with your group.</p>
+    </header>
+
+    <!-- Side by side, so a couple picks in seconds. Every cell is from live's
+         two blocks below; "Best for" is our reading of their capacity and
+         spaces, for the client to confirm. -->
+    <table class="edChoose">
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col"><img src="https://stayparadisepointe.com/assets/st-the-grotto-4.webp" alt="" width="450" height="253" loading="lazy" decoding="async"><span class="edChoose__name">The Grotto</span></th>
+          <th scope="col"><img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-5.webp" alt="" width="450" height="253" loading="lazy" decoding="async"><span class="edChoose__name">The Summit</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Guests</th><td>Up to 30</td><td>Up to 70</td></tr>
+        <tr><th scope="row">Indoor or outdoor</th><td>Indoor, a cave-style space with a fireplace</td><td>Outdoor gazebo, or the indoor Hummingbird Cabin space</td></tr>
+        <tr><th scope="row">View</th><td>Nickajack Lake and the mountains</td><td>Panoramic bluff views</td></tr>
+        <tr><th scope="row">Best for</th><td>Smaller weddings and gatherings, rain or shine</td><td>Larger weddings, with guests in the cabins next door</td></tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td></td>
+          <td><a class="evPill" href="#grotto">See The Grotto</a></td>
+          <td><a class="evPill" href="#summit">See The Summit</a></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="evVenue__grid" id="grotto">
+      <div class="evPhotos">
+        <img class="evPhotos__tall" src="https://stayparadisepointe.com/assets/ev-grotto-1.jpg" alt="The Grotto - event space" width="260" height="516" loading="lazy" decoding="async">
+        <div class="evPhotos__stack">
+          <img src="https://stayparadisepointe.com/assets/ev-grotto-2.jpg" alt="The Grotto - detail 1" width="260" height="250" loading="lazy" decoding="async">
+          <img src="https://stayparadisepointe.com/assets/ev-grotto-3.jpg" alt="The Grotto - detail 2" width="260" height="250" loading="lazy" decoding="async">
+        </div>
+      </div>
+
+      <div class="evDetail">
+        <h3 class="evDetail__name">The Grotto</h3>
+        <p class="evDetail__body">Perfect for weddings, family reunions, corporate retreats, celebrations, and private gatherings, The Grotto comfortably accommodates up to 30 guests.</p>
+        <dl class="evStats">
+          <div class="evStat"><dt class="evStat__value">30</dt><dd class="evStat__label">GUESTS</dd></div>
+          <div class="evStat"><dt class="evStat__value">Cave</dt><dd class="evStat__label">STYLE</dd></div>
+          <div class="evStat"><dt class="evStat__value">Lake</dt><dd class="evStat__label">VIEW</dd></div>
+        </dl>
+        <ul class="evFeatures">
+          <li>Tables &amp; Chairs</li>
+          <li>Mountain View</li>
+          <li>Indoor Fireplace</li>
+          <li>Private Entrance</li>
+          <li>Patio / Balcony</li>
+          <li>Free Parking</li>
+        </ul>
+        <div class="evPrice">
+          <span class="evPrice__eyebrow">Cave Event Space · Bryant, AL</span>
+          <p class="evPrice__note">Pricing reflects non-wedding events. Please reach out to <a href="mailto:ambassador@enjoyuniquestays.com">ambassador@enjoyuniquestays.com</a> for wedding pricing.</p>
+          <div class="evPrice__row"><span>Monday – Thursday</span><span class="evPrice__value">$280 <span class="edSample">Sample price</span></span></div>
+          <div class="evPrice__row"><span>Friday – Sunday</span><span class="evPrice__value">$480 <span class="edSample">Sample price</span></span></div>
+          <p class="evPrice__asOf">Sample prices, made up for this mockup. The client gives the real ones.</p>
+        </div>
+        <a class="evPill" href="https://stayparadisepointe.com/property/the-grotto/">View More Details</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="evVenue evVenue--second">
+  <div class="evVenue__inner">
+    <div class="evVenue__grid evVenue__grid--mirror" id="summit">
+      <div class="evPhotos">
+        <img class="evPhotos__tall" src="https://stayparadisepointe.com/assets/ev-summit-1.webp" alt="The Summit - event space" width="260" height="516" loading="lazy" decoding="async">
+        <div class="evPhotos__stack">
+          <img src="https://stayparadisepointe.com/assets/ev-summit-2.jpg" alt="The Summit - detail 1" width="260" height="250" loading="lazy" decoding="async">
+          <img src="https://stayparadisepointe.com/assets/ev-summit-3.jpg" alt="The Summit - detail 2" width="260" height="250" loading="lazy" decoding="async">
+        </div>
+      </div>
+
+      <div class="evDetail">
+        <h3 class="evDetail__name">The Summit</h3>
+        <p class="evDetail__body">Host your wedding, retreat, or reunion at our scenic outdoor gazebo or the indoor Hummingbird Cabin space, both offering panoramic bluff views. For easy group lodging, you can book between 3 and 9 of our neighboring Grant Summit Cabins, located right next door.</p>
+        <p class="evDetail__body">Each cabin at The Summit offers panoramic views, private patios, and easy access to the indoor pool, Little Tails Farm, and Paradise Pointe’s signature experiences.</p>
+        <dl class="evStats">
+          <div class="evStat"><dt class="evStat__value">70</dt><dd class="evStat__label">GUESTS</dd></div>
+          <div class="evStat"><dt class="evStat__value">Gazebo</dt><dd class="evStat__label">CABIN SPACE</dd></div>
+          <div class="evStat"><dt class="evStat__value">Summit</dt><dd class="evStat__label">VIEWS</dd></div>
+        </dl>
+        <ul class="evFeatures">
+          <li>Private Patios</li>
+          <li>Fire Pits</li>
+          <li>Lake &amp; Mountain Views</li>
+          <li>Pet-Friendly Options</li>
+          <li>Indoor Pool Access</li>
+          <li>Concierge Support</li>
+        </ul>
+        <div class="evPrice">
+          <span class="evPrice__eyebrow">Group booking</span>
+          <div class="evPrice__row"><span>Book individual cabins</span><span class="evPrice__value">From $240 a night <span class="edSample">Sample price</span></span></div>
+          <div class="evPrice__row"><span>Full collection buyout</span><span class="evPrice__value">From $6,500 <span class="edSample">Sample price</span></span></div>
+          <p class="evPrice__asOf">Sample prices, made up for this mockup. The client gives the real ones.</p>
+        </div>
+        <a class="evPill" href="https://stayparadisepointe.com/property/al-gsc-the-summit/">View More Details</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Guest stays · a cabin block guests book themselves, or a buyout. The cards only
+     repeat what live says; no rate, hold or code is wired. -->
+<section class="edBand edBand--alt">
+  <div class="edBand__inner">
+    <span class="evEyebrow">Guest stays</span>
+    <h2 class="edBand__title">Keep everyone close</h2>
+    <div class="edStays">
+      <article class="edCard">
+        <span class="edCard__eyebrow">Cabin block</span>
+        <h3 class="edCard__title">Your guests book their own cabins</h3>
+        <p class="edCard__body">Book between 3 and 9 of our neighboring Grant Summit Cabins, located right next door to The Summit.</p>
+        <p class="edCard__facts">From $240 a night <span class="edSample">Sample price</span> · 3 to 9 cabins · sleeps To confirm</p>
+        <a class="evPill" href="https://stayparadisepointe.com/the-summit-cabins/">See the Summit cabins</a>
+      </article>
+      <article class="edCard">
+        <span class="edCard__eyebrow">Buyout</span>
+        <h3 class="edCard__title">The whole collection for your group</h3>
+        <p class="edCard__body">A full cabin buyout for a weekend with your group.</p>
+        <p class="edCard__facts">From $6,500 <span class="edSample">Sample price</span> · cabins included: To confirm</p>
+        <a class="evPill" href="#inquiry">Ask about a buyout</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- The weekend · Hutton Brickyards' idea: sell the weekend, not only the day.
+     Each day's line uses only what live says (the cabins, fire pits, indoor
+     pool, Little Tails Farm, the indoor spaces); every time, meal and rule is
+     "To confirm" until the client gives it. -->
+<section class="edBand">
+  <div class="edBand__inner">
+    <span class="evEyebrow">The weekend</span>
+    <h2 class="edBand__title">Friday to Sunday, all in one place</h2>
+    <ol class="edDays">
+      <li class="edDay">
+        <span class="edCard__eyebrow">Friday</span>
+        <h3 class="edCard__title">Arrive</h3>
+        <p class="edCard__body">Your guests settle into the Grant Summit Cabins, and the night ends around the fire pits.</p>
+        <dl class="edDist">
+          <div class="edDist__row"><dt>Check-in</dt><dd>To confirm</dd></div>
+          <div class="edDist__row"><dt>Welcome dinner</dt><dd>To confirm</dd></div>
+        </dl>
+      </li>
+      <li class="edDay">
+        <span class="edCard__eyebrow">Saturday</span>
+        <h3 class="edCard__title">The wedding</h3>
+        <p class="edCard__body">A slow morning at the indoor pool or Little Tails Farm, then the ceremony in The Grotto or at The Summit’s gazebo.</p>
+        <dl class="edDist">
+          <div class="edDist__row"><dt>Ceremony and reception</dt><dd>To confirm</dd></div>
+          <div class="edDist__row"><dt>Catering and bar</dt><dd>To confirm</dd></div>
+          <div class="edDist__row"><dt>If it rains</dt><dd>Indoor space at both</dd></div>
+        </dl>
+      </li>
+      <li class="edDay">
+        <span class="edCard__eyebrow">Sunday</span>
+        <h3 class="edCard__title">Farewell</h3>
+        <p class="edCard__body">One last morning together before everyone heads home.</p>
+        <dl class="edDist">
+          <div class="edDist__row"><dt>Farewell brunch</dt><dd>To confirm</dd></div>
+          <div class="edDist__row"><dt>Checkout</dt><dd>To confirm</dd></div>
+        </dl>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- Photos and couples' words · real photos only, named quotes only. -->
+<section class="edBand edBand--alt">
+  <div class="edBand__inner">
+    <span class="evEyebrow">Real celebrations</span>
+    <h2 class="edBand__title">Moments at Paradise Pointe</h2>
+    <div class="edGallery">
+      <img src="https://stayparadisepointe.com/assets/st-the-grotto-1.webp" alt="The Grotto" loading="lazy" decoding="async">
+      <img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-2.webp" alt="Reception tables at The Summit" loading="lazy" decoding="async">
+      <img src="https://stayparadisepointe.com/assets/st-the-grotto-3.webp" alt="The Grotto" loading="lazy" decoding="async">
+      <img src="https://stayparadisepointe.com/assets/st-al-gsc-hummingbird-1.webp" alt="Hummingbird Cabin at The Summit" loading="lazy" decoding="async">
+      <img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-3.webp" alt="The Summit" loading="lazy" decoding="async">
+    </div>
+    <p class="edNote">Venue photos from the listings. Photos from real weddings and their photographers: To confirm.</p>
+    <div class="edQuotes">
+      <figure class="edQuote">
+        <blockquote class="edQuote__text">A couple’s own words: To confirm.</blockquote>
+        <figcaption class="edQuote__who">Names and date: To confirm</figcaption>
+      </figure>
+      <figure class="edQuote">
+        <blockquote class="edQuote__text">A couple’s own words: To confirm.</blockquote>
+        <figcaption class="edQuote__who">Names and date: To confirm</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- More ways to celebrate · live's title already promises retreats. Facts are
+     live's capacities; what an elopement or proposal includes is "To confirm". -->
+<section class="edBand">
+  <div class="edBand__inner">
+    <span class="evEyebrow">More ways to celebrate</span>
+    <h2 class="edBand__title">Not only weddings</h2>
+    <div class="edWays">
+      <article class="edCard">
+        <span class="edCard__eyebrow">The Grotto</span>
+        <h3 class="edCard__title">Micro-weddings</h3>
+        <p class="edCard__body">A cave-style space with an indoor fireplace and a view over the lake, made for a small guest list.</p>
+        <p class="edCard__facts">Up to 30 guests</p>
+      </article>
+      <article class="edCard">
+        <span class="edCard__eyebrow">The Grotto or The Summit</span>
+        <h3 class="edCard__title">Elopements</h3>
+        <p class="edCard__body">Just the two of you and a witness or two, in the cave or at the edge of the bluff.</p>
+        <p class="edCard__facts">What’s included: To confirm</p>
+      </article>
+      <article class="edCard">
+        <span class="edCard__eyebrow">The Summit</span>
+        <h3 class="edCard__title">Reunions</h3>
+        <p class="edCard__body">Bring the whole family together and fill the cabins next door, with the indoor pool and Little Tails Farm close by.</p>
+        <p class="edCard__facts">Up to 70 guests · 3 to 9 cabins</p>
+      </article>
+      <article class="edCard">
+        <span class="edCard__eyebrow">The Grotto or The Summit</span>
+        <h3 class="edCard__title">Retreats</h3>
+        <p class="edCard__body">Corporate and group retreats: meet by the Grotto’s fireplace or in the Hummingbird Cabin space.</p>
+        <p class="edCard__facts">Up to 30 or up to 70 guests</p>
+      </article>
+      <article class="edCard">
+        <span class="edCard__eyebrow">The Grotto or The Summit</span>
+        <h3 class="edCard__title">Proposals</h3>
+        <p class="edCard__body">Ask the question by the fire in the cave, or out on the bluff with the view all around you.</p>
+        <p class="edCard__facts">What’s included: To confirm</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Getting here · live's drive times and its map. -->
+<section class="edBand edBand--alt">
+  <div class="edBand__inner edWhere">
+    <div>
+      <span class="evEyebrow">Getting here</span>
+      <h2 class="edBand__title">Bryant, Alabama</h2>
+      <p class="edWhere__address">11211 Alabama 73, Bryant, AL 35958</p>
+      <dl class="edDist">
+        <div class="edDist__row"><dt>Chattanooga</dt><dd>35 minutes</dd></div>
+        <div class="edDist__row"><dt>Nashville</dt><dd>2 hours</dd></div>
+        <div class="edDist__row"><dt>Knoxville</dt><dd>2.5 hours</dd></div>
+        <div class="edDist__row"><dt>Atlanta</dt><dd>2.5 hours</dd></div>
+        <div class="edDist__row"><dt>Birmingham</dt><dd>2.5 hours</dd></div>
+        <div class="edDist__row"><dt>Nearest airport</dt><dd>To confirm</dd></div>
+      </dl>
+      <a class="evPill" href="https://www.google.com/maps/dir/?api=1&amp;destination=11211%20Alabama%2073%2C%20Bryant%2C%20AL%2035958" target="_blank" rel="noopener noreferrer">Get directions</a>
+    </div>
+    <iframe class="edWhere__map" title="Paradise Pointe on Google Maps" src="https://maps.google.com/maps?q=Paradise%20Pointe%2011211%20AL-73%2C%20Bryant%2C%20AL%2035958%2C%20United%20States&amp;t=m&amp;z=9&amp;output=embed&amp;iwloc=near" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+</section>
+
+<!-- Questions · one open at a time. -->
+<section class="edBand">
+  <div class="edBand__inner edFaq">
+    <span class="evEyebrow">Questions</span>
+    <h2 class="edBand__title">Planning your event</h2>
+    <details class="edFaq__row" name="event-faq">
+      <summary>How many guests can each venue hold?</summary>
+      <p>The Grotto comfortably accommodates up to 30 guests. The Summit holds up to 70.</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>What does a venue cost?</summary>
+      <p>The Grotto: Monday – Thursday $280 <span class="edSample">Sample price</span>, Friday – Sunday $480 <span class="edSample">Sample price</span>. Pricing reflects non-wedding events. Please reach out to ambassador@enjoyuniquestays.com for wedding pricing. The Summit: cabins from $240 a night <span class="edSample">Sample price</span>, a full buyout from $6,500 <span class="edSample">Sample price</span>.</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>Can our guests stay on site?</summary>
+      <p>Yes. Book between 3 and 9 of the Grant Summit Cabins right next to The Summit, or ask us about a full buyout.</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>What holds our date, and is there a deposit?</summary>
+      <p>To confirm</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>Can we bring our own caterer and drinks?</summary>
+      <p>To confirm</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>Are set-up and clean-up included?</summary>
+      <p>The Grotto has tables and chairs. Set-up and clean-up: To confirm.</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>What if it rains?</summary>
+      <p>The Grotto is an indoor cave-style space with a fireplace. At The Summit, the indoor Hummingbird Cabin space sits beside the outdoor gazebo.</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>Are pets welcome?</summary>
+      <p>The Summit has pet-friendly options. The Grotto: To confirm.</p>
+    </details>
+    <details class="edFaq__row" name="event-faq">
+      <summary>Is there a noise curfew?</summary>
+      <p>To confirm</p>
+    </details>
+  </div>
+</section>
+
+<!-- Inquiry · the form replaces live's "Email Our Team" link. -->
+<section class="edBand edBand--alt" id="inquiry">
+  <div class="edBand__inner edInquiry">
+    <div>
+      <span class="evEyebrow">Let's Plan Something Memorable</span>
+      <h2 class="edBand__title">Tell us about your event.</h2>
+      <p class="edInquiry__body">Share a few details, your date, guest count, and what you’re dreaming up, and our team will be in touch to walk you through options at The Grotto, The Summit, or both.</p>
+      <p class="edInquiry__body">We reply within: To confirm.</p>
+      <p class="edInquiry__body">Or write to <a href="mailto:ambassador@enjoyuniquestays.com">ambassador@enjoyuniquestays.com</a></p>
+    </div>
+
+    <!-- DRAFT: this form sends nothing. method="dialog" outside a <dialog> makes
+         Send a no-op even with scripts off; the browser still checks the required
+         fields, and the script below only swaps in the "nothing was sent" note.
+         Brandon wires it to the site's lead route (POST /api/inquiry/, as
+         components/property/InquiryForm.tsx does), never to Guesty, a reservation
+         or Stripe. The two dates are what the couple hopes for; nothing checks
+         them against availability.
+         Two steps: date and guest count, then Continue opens the rest. With
+         scripts off the whole form shows at once and Continue stays hidden. -->
+    <form class="iq edForm" id="ed-form" method="dialog">
+      <label class="iq__field">
+        <span class="edForm__label">Preferred date</span>
+        <input name="date" type="date" required>
+      </label>
+      <label class="iq__field">
+        <span class="edForm__label">Guest count</span>
+        <input name="guests" type="number" min="1" inputmode="numeric" required>
+      </label>
+      <button class="iq__submit edForm__full" id="ed-next" type="submit" hidden>Continue</button>
+      <fieldset class="edForm__rest" id="ed-rest">
+        <label class="iq__field edForm__full">
+          <span class="edForm__label">Backup date (optional)</span>
+          <input name="backupDate" type="date">
+        </label>
+        <label class="iq__field edForm__full">
+          <span class="edForm__label">Name</span>
+          <input name="name" type="text" autocomplete="name" required maxlength="120">
+        </label>
+        <label class="iq__field">
+          <span class="edForm__label">Email</span>
+          <input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254">
+        </label>
+        <label class="iq__field">
+          <span class="edForm__label">Phone (optional)</span>
+          <input name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="32">
+        </label>
+        <label class="iq__field edForm__full">
+          <span class="edForm__label">Message (optional)</span>
+          <textarea name="message" rows="6" maxlength="4000"></textarea>
+        </label>
+        <button class="iq__submit edForm__full" type="submit">Send inquiry</button>
+        <p class="edForm__note edForm__full">This sends your details to our events team. It doesn’t book or hold a date.</p>
+      </fieldset>
+    </form>
+    <div class="iq iq--sent edForm" id="ed-sent" role="status" hidden>
+      <p class="iq__sentTitle">Draft only: nothing was sent.</p>
+      <p class="iq__sentBody">This form is not wired yet. The live version sends to the events team.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  var form = document.getElementById('ed-form')
+  var next = document.getElementById('ed-next')
+  var rest = document.getElementById('ed-rest')
+
+  // Step one. A disabled fieldset is skipped by the browser's check, so Continue
+  // (and Enter) checks only the date and guest count.
+  next.hidden = false
+  rest.disabled = rest.hidden = true
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault()
+    if (rest.disabled) {
+      next.remove()
+      rest.disabled = rest.hidden = false
+      form.elements.namedItem('name').focus()
+      return
+    }
+    form.hidden = true
+    document.getElementById('ed-sent').hidden = false
+  })
+
+  // One "Start your inquiry" on screen: the hero's, else the fixed one, and
+  // neither while the form is in view.
+  var sticky = document.getElementById('ed-sticky')
+  var inView = new Map()
+  var watch = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { inView.set(en.target, en.isIntersecting) })
+    sticky.classList.toggle('is-on', !Array.from(inView.values()).some(Boolean))
+  })
+  watch.observe(document.querySelector('.edHero__cta'))
+  watch.observe(document.getElementById('inquiry'))
+</script>
+</body>
+</html>
