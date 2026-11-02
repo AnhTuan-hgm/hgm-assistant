@@ -18,10 +18,16 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
   guest picker, headers, listing card, search results, listing page, the
   weddings and events page; checkout and confirmation as reference only),
   front end only, each with its motion.
-- `components.html`: every stay component live at desktop and 390px, on the
-  light and the deep surface, with every token pair and every text measured
-  against WCAG AA in the browser, and each motion with a Replay button and a
-  Reduced motion switch. Open it in a browser from this folder.
+- `admin.md`: the admin dashboard every site keeps at `/admin` (sidebar, top
+  bar with Updated and Refresh, Needs attention strip, Overview, chart,
+  tables, sign-in screen) and how each site's differs today, front end only:
+  each site's sign-in method and what its coupon, payment and listing
+  controls do stay as they are and go to Leshan.
+- `components.html`: every stay component and the admin dashboard live at
+  desktop and 390px, on the light and the deep surface, with every token pair
+  and every text measured against WCAG AA in the browser, and each motion
+  with a Replay button and a Reduced motion switch. Open it in a browser from
+  this folder.
 
 ## Sources and as-of
 
