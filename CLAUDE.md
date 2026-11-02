@@ -494,6 +494,10 @@ waiting for his Run or Send; the rest stay on his to-do. A developer or Emma tak
 new item while a card of theirs waits for his tap. After hours (outside weekdays
 09:00 to 17:00) it is as quiet, without Sophia's two lines, so her "just finished"
 card and the replies to turns the team or the loop starts on its own are never spoken.
+Its Hear from button shows the report that job saved (`reports.mjs`: a fix job's Done
+line and PR, a turn's reply), or "Nothing new to report", and says it at once in the
+agent's voice; it starts no turn, handoff or browser (AnhTuan's Loom, 2026-11-02, after
+"Tell me yourself" sent Lucas to Leo re-reading Sanity).
 
 ## Project facts for agents
 
