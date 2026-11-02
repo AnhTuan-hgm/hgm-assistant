@@ -25,9 +25,11 @@ type Proposal = ChatProposal | FixProposal | PushProposal | StepProposal
 type Run = { since: string; usual: Usual | null; title?: string }
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end).
 // `run`: the fix job or work turn this bubble is, while it runs; `job`: how it ended, `title` what it was (Job).
+// `replies`: the short answers it asks him for, one-tap buttons under it while it is the last turn (lib/proposal.mjs).
 type Turn = {
   role: 'you' | 'assistant'
   text: string
+  replies?: string[]
   proposal?: Proposal
   media?: string[]
   at?: string
@@ -451,8 +453,12 @@ export default function Page() {
             run?: Run | null
             job?: 'done' | 'stopped'
             title?: string
+            replies?: string[]
           }
           const job = ev.job
+          // the reply that asks him for a short answer gets its buttons (lib/brain.mjs, turn_end), a teammate's to come or not
+          const replies = ev.type === 'turn_end' ? ev.replies : undefined
+          if (replies?.length) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, replies } : x)))
           if (job) {
             // A fix job or work turn ended (turn_end or error): its bubble becomes one Done line, and Done is all that is
             // said of it (AnhTuan's Loom, 2026-10-30); a work turn nobody asked for stays unsaid (lib/quiet.mjs).
@@ -974,6 +980,23 @@ export default function Page() {
                 )}
               </div>
             )}
+            {/* One tap answers it: the button's words go as his message here (AnhTuan's Loom of Emma's chat, 2026-11-02:
+                "say 'accept'"). Only while nothing came after it, so an answered one leaves no stale buttons. */}
+            {t.replies?.length && i === turns.length - 1 ? (
+              <div className="mt-1 flex flex-wrap gap-2">
+                {t.replies.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    disabled={!session}
+                    onClick={() => send(r)}
+                    className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40"
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {t.role === 'you' && t.at && (
               <span className="mt-0.5 block text-xs text-quaternary">
                 {said(t.at)}

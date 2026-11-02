@@ -54,7 +54,11 @@ export const NEEDS_MARK = '```needs'
 // What a meeting room's chair says was agreed, one line each, for the room's Decisions (lib/rooms.mjs). Taken out with
 // the needs block, the same way.
 export const DECISIONS_MARK = '```decisions'
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, NEEDS_MARK, DECISIONS_MARK]
+// The short answers a reply asks him for, one per line, as buttons under it and on Sophia's Hear from card; a tap sends
+// it as his message in that chat (AnhTuan's Loom of Emma's chat, 2026-11-02: "say 'accept'"). Taken out the same way.
+export const REPLIES_MARK = '```replies'
+export const MAX_REPLIES = 3
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK]
 
 /** The reply without the block that opens with `mark`, and the block's lines. */
 function takeBlock(raw, mark) {
@@ -74,11 +78,15 @@ function takeBlock(raw, mark) {
   return { rest, lines }
 }
 
-/** The reply without its needs and decisions blocks, and their lines: what the agent waits on him for, what was agreed. */
+/**
+ * The reply without its needs, decisions and replies blocks, and their lines: what the agent waits on him for, what was
+ * agreed, and the short answers he can send with one tap.
+ */
 export function takeNeeds(raw) {
   const n = takeBlock(raw, NEEDS_MARK)
   const d = takeBlock(n.rest, DECISIONS_MARK)
-  return { rest: d.rest, needs: n.lines, decisions: d.lines }
+  const r = takeBlock(d.rest, REPLIES_MARK)
+  return { rest: r.rest, needs: n.lines, decisions: d.lines, replies: r.lines.slice(0, MAX_REPLIES).map((l) => l.slice(0, 80)) }
 }
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
 // A fix ask can be long: a detailed ask makes a better fix (AnhTuan, 2026-10-16, after a 1000 cap silently dropped a
