@@ -10,24 +10,35 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
 2026-10-30). A site gets the tokens by a normal fix card on that site.
 
 - `tokens.css`: the tokens, with the brand slot filled with Flohom's values as
-  the example, the deep surface set behind `data-surface="deep"`, and the
-  motion tokens.
+  the example, the deep surface set behind `data-surface="deep"`, the motion
+  tokens, and the admin slot behind `data-brand="hiddengem"`.
 - This file: how to use them, motion, the components, the homepage order,
   phone rules, do and don't, and where each site stands today.
 - `stays.md`: the stay layer Untitled UI lacks (search pill, range calendar,
   guest picker, headers, listing card, search results, listing page, the
   weddings and events page; checkout and confirmation as reference only),
   front end only, each with its motion.
-- `admin.md`: the admin dashboard every site keeps at `/admin` (sidebar, top
-  bar with Updated and Refresh, Needs attention strip, Overview, chart,
-  tables, sign-in screen) and how each site's differs today, front end only:
-  each site's sign-in method and what its coupon, payment and listing
-  controls do stay as they are and go to Leshan.
-- `components.html`: every stay component and the admin dashboard live at
-  desktop and 390px, on the light and the deep surface, with every token pair
-  and every text measured against WCAG AA in the browser, and each motion
-  with a Replay button and a Reduced motion switch. Open it in a browser from
-  this folder.
+- `admin.md`: the admin dashboard every site keeps at `/admin` (sidebar,
+  page header with Updated and Refresh, Needs attention strip, each tab,
+  tables, empty states, sign-in screen) and how each site's differs today,
+  front end only: each site's sign-in method and any coupon, payment or
+  listing behaviour stay as they are and go to Leshan.
+- `components.html`: every stay component live at desktop and 390px, on the
+  light and the deep surface, and the admin dashboard's nine screens, light,
+  with every token pair and every text measured against WCAG AA in the
+  browser, and each motion with a Replay button and a Reduced motion switch.
+  Open it in a browser from this folder.
+
+## The admin uses HiddenGem's slot
+
+The `/admin` of every site wears HiddenGem's look, not the client's (AnhTuan,
+2026-11-02): the admin slot in `tokens.css` (`data-brand="hiddengem"` on the
+admin root: Inter, HiddenGem blue `#0066DE`, the portal's neutrals, 12px
+cards, 8px buttons, no uppercase labels, Roboto Mono for codes). Only the
+client's logo tile and name change. The client's brand slot below never
+reaches the admin. Any coupon, payment or listing behaviour there stays
+Leshan's, and a tab without its data shows its empty state, never sample
+rows. Details in `admin.md`.
 
 ## Sources and as-of
 
