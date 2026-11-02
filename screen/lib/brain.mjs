@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
+import { channelNote, firstUrl, gist, post } from './channel.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
@@ -182,9 +183,13 @@ const MAX_NOTE = 6000 // one teammate's answer as the manager gets it; the chat 
 
 /**
  * His message with what happened since the agent's last reply: what the team answered or reported (runHandoff, lib/
- * reports.mjs) and the drafts he sent from this chat (app/api/chat-send).
+ * reports.mjs) and the drafts he sent from this chat (app/api/chat-send); for an AI team agent the Team channel first
+ * (lib/channel.mjs), so nobody asks him for what another chat already did.
  */
-const withNotes = (notes, text) => (notes?.length ? `[Since your last reply]\n${notes.join('\n\n')}\n\n[AnhTuan]\n${text}` : text)
+const withNotes = (notes, text, channel = '') => {
+  const lead = [channel, notes?.length && `[Since your last reply]\n${notes.join('\n\n')}`].filter(Boolean)
+  return lead.length ? `${lead.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
+}
 /** His message to a meeting room's chair, with the room as it is now (lib/rooms.mjs roomNote). */
 const inRoom = (chat, text) => {
   const room = roomOf(chat?.id)
@@ -263,6 +268,8 @@ const FIX_SHELL = [
 const FIX_PLAN =
   'Before you change anything, write your plan as a short numbered to-do list, then finish every item before your report. Do not stop to ask what you can find out or decide yourself.'
 export function fixArgs() {
+  // the Team channel as the job starts, so its Your turn lines do not ask for what another chat already did (lib/channel.mjs)
+  const channel = channelNote()
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
@@ -272,7 +279,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the screen shows a progress bar while it runs, then one Done line with the rest under Details (app/page.tsx Job)
-    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\nYour text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
@@ -344,12 +351,12 @@ export function chatSpaces() {
 }
 
 // The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role,
-// and in their own chat (own) Noah and Ava add FIGMA_EDIT.
-function brainRules(agent, own = false) {
+// and in their own chat (own) Noah and Ava add FIGMA_EDIT. `extra`: more rules, a one-shot's Team channel (streamArgs).
+function brainRules(agent, own = false, extra = '') {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   return [
     '--tools', 'Read,Grep,Glob,Skill,ToolSearch', '--permission-prompts', 'none', '--setting-sources', 'user,project',
-    '--append-system-prompt', role ? `${SCREEN_PROMPT}\n\n${role}` : SCREEN_PROMPT,
+    '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
     '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', own && FIGMA_EDITORS.includes(agent) ? `${ALLOWED_TOOLS},${FIGMA_EDIT}` : ALLOWED_TOOLS,
@@ -372,8 +379,11 @@ export function brainArgs(resumeId = '', agent = '') {
 /** One question to an agent that answers once, as one JSON result (lib/ideas.mjs): a one-shot brain with their role. */
 export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...brainRules(agent)]
 
-/** A one-shot brain with an agent's role, its answer streamed into a chat (Brain.runHandoff). */
-const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to)]
+/**
+ * A one-shot brain with an agent's role, its answer streamed into a chat (Brain.runHandoff): a handoff, or a room member
+ * asked straight. Each is one turn, so the Team channel goes in its rules (lib/channel.mjs).
+ */
+const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to, false, channelNote())]
 
 /** One question from an agent to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
@@ -502,6 +512,7 @@ export class Brain {
     const from = this.speaking ?? this.chat?.agent // who is talking: the chat's agent, or a teammate answering a handoff
     let handoff = null
     let answer = '' // the whole turn's text, his lines sent mid-way left out
+    let last = '' // a job's last message, the report he reads
     let held = null // his lines held during a handoff, delivered once the last one is done
     let next = null // the next meeting room member to answer him straight (ask)
     let later = null // his next message that waited for this reply to end (ask)
@@ -519,7 +530,7 @@ export class Brain {
       // it is working notes, which the page folds (AnhTuan's Loom, 2026-10-28: "when I read this, it's hard for me to
       // understand"). Notes that are only the name label are none.
       // its last message without the card block it may end with (a fix job's push-live), as the reply has it
-      const last = this.job ? extractProposal(takeNeeds(ev.result ?? '').rest).text.trim() : ''
+      last = this.job ? extractProposal(takeNeeds(ev.result ?? '').rest).text.trim() : ''
       const at = last ? this.reply.lastIndexOf(last) : -1
       this.steps = at > 0 && this.reply.slice(0, at).replace(/^\*\*[^*\n]+:\*\*/, '').trim() ? at : 0
       if (this.steps) ev = { ...ev, steps: this.steps }
@@ -551,8 +562,9 @@ export class Brain {
       // A message sent mid-reply that claude has not taken in yet: it answers it as a turn of its own right after this one.
       const more = this.echoes && this.untaken > 0 && (this.jobIn !== null || this.proc !== null)
       // A code change job's last turn ends its time (lib/estimate.mjs), saved with the turn below.
-      if (this.fix && (!more || ev.type === 'error')) {
-        this.fix.done = new Date().toISOString()
+      const ended = this.fix && (!more || ev.type === 'error') ? this.fix : null
+      if (ended) {
+        ended.done = new Date().toISOString()
         this.fix = null
       }
       // A fix job or work turn that ends: its reply shows as one Done line with the rest folded (app/page.tsx).
@@ -574,9 +586,14 @@ export class Brain {
       // Sophia herself answering a handoff in another agent's chat reports nothing to herself.
       const agent = this.chat?.agent
       const speaker = this.speaking ?? agent
+      // A code change job reports its last message, the Done line with its PR: its whole narration cut at 1500 lost that.
       if (ev.type === 'turn_end' && agent && agent !== 'sophia' && speaker !== 'sophia' && answer.trim() && !room) {
         const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
-        report({ agent: speaker, asked, said: answer, chat: this.chat.id })
+        report({ agent: speaker, asked, said: fixBy && last ? last : answer, chat: this.chat.id })
+      } else if (ended && fixBy) {
+        // one in Sophia's chat, a room or a plain chat reaches no report: the Team channel has it still (lib/channel.mjs)
+        const said = last || answer
+        post({ agent: ended.by ?? '', text: `Code change for ${ended.repo}, ${job === 'stopped' ? 'stopped' : 'finished'}: ${gist(said) || fixTitle(ended.ask)}`, link: firstUrl(said), chat: this.chat?.id ?? '' })
       }
       this.speaking = null
       if (more) handoff = null // his line comes first; the manager can hand it over again
@@ -624,7 +641,12 @@ export class Brain {
       delete this.chat.notes
       this.dirty = true
     }
-    this.#write(inRoom(this.chat, withNotes(notes, lines.join('\n\n'))))
+    this.#write(inRoom(this.chat, withNotes(notes, lines.join('\n\n'), this.#channel())))
+  }
+
+  /** The Team channel for this chat's turn: every AI team agent's, a room's chair too; none for a plain chat. */
+  #channel() {
+    return this.chat?.agent ? channelNote() : ''
   }
 
   /**
@@ -752,7 +774,7 @@ export class Brain {
     this.round =straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) }))
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
-    const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text))
+    const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text, this.#channel()))
     if (this.chat) {
       if (straight.length) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan, to ${straight.map((id) => agentOf(id)?.name).join(', ')}: ${text}`]
       else delete this.chat.notes

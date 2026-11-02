@@ -7,7 +7,7 @@ import { store, useStored } from '@/components/chat-sidebar'
 import { Frame, button, quiet } from '@/components/dialogs'
 import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
-import { Decisions, RoomHeader, RoomTiles, useRooms, type Room } from '@/components/meeting-rooms'
+import { ChannelFeed, Decisions, RoomHeader, RoomTiles, useRooms, type ChannelLine, type Room } from '@/components/meeting-rooms'
 import { ReviewList, useReview } from '@/components/review-list'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
@@ -524,7 +524,7 @@ function readTold() {
 // The room, or the agent and their chat, open in this tab (sessionStorage), so a reload opens it again rather than Sophia
 // (AnhTuan's Loom, 2026-10-31 8:53 AM: the page went blank and came back on Sophia, out of the Whole team room).
 const OPEN_KEY = 'hgm-ai-open'
-function readOpen(): { room?: string; agent?: string; chat?: string } {
+function readOpen(): { room?: string; agent?: string; chat?: string; channel?: boolean } {
   try {
     return JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}')
   } catch {
@@ -620,6 +620,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const { rooms, load: loadRooms, change: changeRooms } = useRooms(group.id)
   const [roomId, setRoomId] = useState<string | null>(null)
   const room = rooms?.find((r) => r.id === roomId) ?? null
+  // The Team channel (lib/channel.mjs): its tile shows it in the team's panel, in place of the team list.
+  const [channel, setChannel] = useState(false)
+  const [lines, setLines] = useState<ChannelLine[] | null>(null)
   const roomIds = new Set((rooms ?? []).map((r) => r.id))
   const chats = all.filter((c) => !roomIds.has(c.id))
   // Set only when an agent, a past chat or a to-do is pressed, so a chats refresh cannot reload it. `chat` is the chat
@@ -665,6 +668,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setReports(j.reports))
         .catch(() => {})
+      fetch('/api/agents/channel')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => setLines(j?.lines ?? []))
+        .catch(() => setLines([]))
       fetch('/api/agents/pause')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && pausedTill(j.until))
@@ -800,6 +807,23 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setPick(null)
     setRoomId(r.id)
     show(src, r.id, '')
+  }
+  /** The Team channel in the team's panel: the whole team on the chart, the channel beside it; a phone has it below. */
+  const openChannel = () => {
+    setPick(null)
+    setRoomId(null)
+    setChannel(true)
+    if (!wide) requestAnimationFrame(() => document.getElementById('team-channel')?.scrollIntoView({ behavior: 'smooth' }))
+  }
+  /** Open chat on a channel line: its room, or its agent with that chat, as a line of My to-do does. */
+  const openLineChat = (l: ChannelLine) => {
+    const r = rooms?.find((x) => x.id === l.chat)
+    if (r) return openRoom(r)
+    const a = AGENTS.find((x) => x.id === l.agent)
+    if (!a) return
+    if (!wide) return window.location.assign(`/?chat=${l.chat}`)
+    pickAgent(a.id)
+    show(`/?chat=${l.chat}`, l.chat, a.id)
   }
   /** Ask the open agent about a to-do, in the chat on the right (the chat page sends `ask` once it is open). */
   const ask = (a: Agent, t: Todo) => {
@@ -1144,6 +1168,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     if (!loaded || !rooms || !wide || greeted.current || window.name === ORBIT_FRAME) return // rooms: her latest chat is not a room's
     greeted.current = true
     const was = readOpen()
+    if (was.channel) return openChannel()
     const r = rooms.find((x) => x.id === was.room)
     if (r) return openRoom(r)
     const a = AGENTS.find((x) => x.id === was.agent) ?? AGENTS[0]
@@ -1155,9 +1180,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   useEffect(() => {
     if (!greeted.current) return
     try {
-      sessionStorage.setItem(OPEN_KEY, JSON.stringify(roomId ? { room: roomId } : pick ? { agent: pick, chat: frame.chat } : {}))
+      sessionStorage.setItem(OPEN_KEY, JSON.stringify(roomId ? { room: roomId } : pick ? { agent: pick, chat: frame.chat } : channel ? { channel } : {}))
     } catch {}
-  }, [roomId, pick, frame.chat])
+  }, [roomId, pick, frame.chat, channel])
 
   // The chat page in the frame talks to its parent as if it were the tab row (lib/frame.ts), as in the TEAM orbit.
   useEffect(() => {
@@ -1305,9 +1330,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <RoomTiles
               rooms={rooms}
               current={room?.id ?? ''}
+              channel={channel && !side}
               wide={wide}
               small={side}
               onOpen={(r) => openRoom(r)}
+              onChannel={openChannel}
               // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
               onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
             />
@@ -1327,6 +1354,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 onClick={() => {
                   setPick(null)
                   setRoomId(null)
+                  setChannel(false)
                 }}
                 aria-label="You: the whole team"
                 // relative so his face paints over the line, as the agents' faces do
@@ -1564,7 +1592,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       </section>
       {side && <Edge label="Resize the chat" size={CHAT_W} sized="after" width={chatW} onDrag={dragChat} />}
       <aside
-        aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : 'The team'}
+        aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : 'The team'}
         // unset, half of what My to-do leaves (its w-72, xl:w-80), the work panel the other half; a narrower window
         // takes from the chat once the work panel is at WORK_MIN
         style={side && chatW ? { flexBasis: chatW } : undefined}
@@ -1633,6 +1661,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               onSend={(q) => frameRef.current?.contentWindow?.postMessage({ type: 'hgm-queue-send', ...q } satisfies ToTab, window.location.origin)}
             />
           </>
+        ) : channel ? (
+          <div id="team-channel" className="flex min-h-0 flex-1 flex-col">
+            <ChannelFeed lines={lines} onOpenChat={openLineChat} />
+          </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
             <h2 className="text-md font-semibold text-primary">The team</h2>

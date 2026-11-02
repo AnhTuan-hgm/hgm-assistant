@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import { brainForChat, getBrain } from '@/lib/brain.mjs'
+import { post } from '@/lib/channel.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
 import { describeSpace, membersOf, sendDraft } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
+import { findMentions } from '@/lib/mentions.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
 
 export const runtime = 'nodejs'
@@ -19,6 +21,16 @@ function lookup(session: string | null, chatId: string | null, id: string | null
   const proposal = findProposal(chat, id)
   if (!proposal) return { error: NextResponse.json({ error: 'That draft was not found.' }, { status: 404 }) }
   return { chat, proposal }
+}
+
+/**
+ * His Send on the Team channel, so no other agent asks him to send it again (lib/channel.mjs): the space by name, and who
+ * it was for, the people it tags. Both lookups were made for the send itself and are cached.
+ */
+async function toChannel(agent: string, chat: string, space: string, text: string) {
+  const where = await describeSpace(space).then((s) => s.label).catch(() => '')
+  const tagged = text.includes('@') ? findMentions(text, await membersOf(space).catch(() => [])).map((m) => m.name) : []
+  post({ agent, text: `AnhTuan sent this draft to ${where ? `${where} (${space})` : space}${tagged.length ? `, for ${tagged.join(', ')}` : ''}: "${text}"`, chat })
 }
 
 /** Who the draft goes to, checked with Google, who in that space it can tag, and whether it was already sent. */
@@ -61,6 +73,7 @@ export async function POST(req: Request) {
       found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
     }
     saveChat(found.chat)
+    if (first) await toChannel(found.chat.agent ?? '', found.chat.id, found.proposal.space, sent.text).catch(() => {}) // it went: a channel line is no reason to say it failed
     return NextResponse.json({ sent })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })

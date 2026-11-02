@@ -451,6 +451,18 @@ own Stop sharing or the room closing ends it. A room reports nothing to Sophia, 
 outside the screen, and code changes in it stay fix cards he taps. A phone opens a room as its
 chat page, without the header or Decisions.
 
+The Team channel is the first tile in that column, Sophia's, with no delete (`screen/lib/channel.mjs`,
+AnhTuan's Loom, 2026-11-02, after Lucas asked him to tell Gillian her title was live although Emma's
+note had gone at 9:10): one line each, with time, agent and link, for every report `reports.mjs`
+saved and, in `~/.hgm-screen/channel.json`, what reaches no report: his Send on a Chat draft (the
+space and who it tags), his Push live (card or Review list), and a code change job or Run step in
+Sophia's chat, a room or a plain chat. Nobody writes in it by hand. Every agent's turn starts with
+its last 48 hours (newest 60 lines), in their own chat, a room's chair, a handoff, an @Name and a
+/fix job, with the rule to look there before asking him for anything and to say "already done"
+instead. Its tile shows it in the team's panel in place of the team list; Open chat on a line opens
+the chat it came from. A fix job now reports its last message (the Done line and PR) to Sophia, not
+its narration cut at 1500 characters.
+
 Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
 Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no
 agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,
