@@ -26,6 +26,10 @@ export const RSVP_TOOL = 'mcp__claude_ai_Google_Calendar__respond_to_event'
 // shape and nothing else: two arguments, no second command, no $( ), no redirect. The script sends only to figma.com.
 const ARG = /("[^"$`\\]+"|'[^']+'|[^\s"'$`\\;&|<>()]+)/.source
 export const FIGMA_IMPORT = new RegExp(`^node screen/scripts/figma-import\\.mjs ${ARG} ${ARG}$`)
+// Every agent's one read of a PR (Olivia's daily review, 2026-11-02: at 3:01 PM Lucas could not read stay-on-30a #9, guessed,
+// and sent AnhTuan to the page; it was merged at 3:04 against its own "Do not merge yet"). One PR by full URL in the two
+// owners, --json and field names only: no --web, --jq, --template or other flag, no second command, $( ), pipe or redirect.
+export const PR_VIEW = /^gh pr view https:\/\/github\.com\/(AnhTuan-hgm|hgmwebteam)\/[\w.-]+\/pull\/\d+ --json [A-Za-z]+(,[A-Za-z]+)*$/
 const STEP_TOOLS = { 'netlify-env': NETLIFY_ENV_TOOL, 'supabase-sql': SQL_TOOL }
 const DESTROY = /\b(drop|delete|truncate)\b/i
 
@@ -70,14 +74,17 @@ function sameCall(step, name, input) {
 /**
  * The PreToolUse hook's answer for one tool call (scripts/tool-guard.mjs), '' to let it run. Without `dir`, a call of the
  * brain's: its SQL is read only, its RSVP carries no note, since a note to the organizer is a message he never tapped
- * Send on (AnhTuan, 2026-11-02), and its shell runs only FIGMA_IMPORT. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only
- * once, which the file dir/ran marks.
+ * Send on (AnhTuan, 2026-11-02), and its shell runs only PR_VIEW, and FIGMA_IMPORT when `figma` says this is Noah's or
+ * Ava's own chat. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only once, which the
+ * file dir/ran marks.
  */
-export function toolRefusal(name, input = {}, dir = '') {
+export function toolRefusal(name, input = {}, dir = '', figma = false) {
   if (!dir) {
     if (name === SQL_TOOL) return readOnlySql(input.query)
     if (name === RSVP_TOOL && input.responseComment) return 'An RSVP from the screen carries no comment: answer again without responseComment.'
-    if (name === 'Bash' && !FIGMA_IMPORT.test(input.command ?? '')) return 'The only shell command here is node screen/scripts/figma-import.mjs <html file> <upload URL>, on its own.'
+    const cmd = input.command ?? ''
+    if (name === 'Bash' && !PR_VIEW.test(cmd) && !(figma && FIGMA_IMPORT.test(cmd)))
+      return `The only shell command here is gh pr view https://github.com/<AnhTuan-hgm or hgmwebteam>/<repo>/pull/<number> --json <fields>, on its own${figma ? ', or node screen/scripts/figma-import.mjs <html file> <upload URL>' : ''}.`
     return ''
   }
   const step = JSON.parse(fs.readFileSync(path.join(dir, 'step.json'), 'utf8'))
@@ -90,9 +97,12 @@ export function toolRefusal(name, input = {}, dir = '') {
   return ''
 }
 
-/** --settings for a claude whose MCP calls `matcher` names go through the hook first; `dir` for a Run step job. */
-export const guardSettings = (matcher, dir = '') => {
-  const command = `node "${path.join(HUB_ROOT, 'screen/scripts/tool-guard.mjs')}"${dir ? ` "${dir}"` : ''}`
+/**
+ * --settings for a claude whose calls `matcher` names go through the hook first; `dir` for a Run step job, `figma` for
+ * Noah's or Ava's own chat, where the import may run (argv[3], so argv[2] stays the step folder).
+ */
+export const guardSettings = (matcher, dir = '', figma = false) => {
+  const command = `node "${path.join(HUB_ROOT, 'screen/scripts/tool-guard.mjs')}"${dir || figma ? ` "${dir}"` : ''}${figma ? ' figma' : ''}`
   return JSON.stringify({ hooks: { PreToolUse: [{ matcher, hooks: [{ type: 'command', command }] }] } })
 }
 

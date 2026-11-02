@@ -341,10 +341,11 @@ test('brainArgs() leaves only the read tools, denies what is not pre-approved, s
     return args[args.indexOf(flag) + 1]
   }
   assert.ok(!args.includes('--restricted'), '--restricted would drop CLAUDE.md, the skills and the plugins')
-  assert.equal(after('--tools'), 'Read,Grep,Glob,Skill,ToolSearch')
+  // Bash for its one PR read (lib/steps.mjs PR_VIEW); the tool guard below lets nothing else through
+  assert.equal(after('--tools'), 'Read,Grep,Glob,Skill,ToolSearch,Bash')
   assert.equal(after('--permission-prompts'), 'none')
   assert.equal(after('--setting-sources'), 'user,project')
-  assert.equal(after('--allowedTools'), ALLOWED_TOOLS)
+  assert.equal(after('--allowedTools'), `${ALLOWED_TOOLS},Bash(gh pr view *)`)
   assert.deepEqual(args.slice(args.indexOf('--add-dir') + 1, args.indexOf('--allowedTools')), ADD_DIRS)
   assert.equal(after('--disallowedTools'), 'Read(**/.env*)', 'no .env file may be read: the hub keeps the Asana token in one')
   const hook = JSON.parse(after('--settings')).hooks.PreToolUse[0]
@@ -392,15 +393,34 @@ test("Figma edits and the import only in Noah's and Ava's own chats, never in a 
   const { brainArgs, handoffArgs, ALLOWED_TOOLS } = await load(ok)
   const flag = (args, name) => args[args.indexOf(name) + 1].split(',')
   const EDITS = ['mcp__figma__use_figma', 'mcp__figma__html_to_figma', 'Bash(node screen/scripts/figma-import.mjs *)']
-  const edits = (args) => EDITS.filter((t) => flag(args, '--allowedTools').includes(t)).length + flag(args, '--tools').includes('Bash')
+  // the guard is told it is their own chat (argv[3] "figma"), so only there it lets the import through
+  const told = (args) => JSON.parse(args.at(-1)).hooks.PreToolUse[0].hooks[0].command.endsWith(' figma')
+  const edits = (args) => EDITS.filter((t) => flag(args, '--allowedTools').includes(t)).length + told(args)
   assert.ok(EDITS.every((t) => !ALLOWED_TOOLS.split(',').includes(t)))
   assert.ok(ALLOWED_TOOLS.split(',').includes('mcp__figma-local__get_design_context'), 'every chat reads his Figma')
   for (const agent of ['noah', 'ava']) assert.equal(edits(brainArgs('', agent)), 4, agent)
   for (const agent of ['', 'sophia', 'lucas']) assert.equal(edits(brainArgs('', agent)), 0, agent)
   assert.equal(edits(handoffArgs('sophia', 'noah', 'tidy the hero frame')), 0, 'a handoff is never his yes')
-  // their shell goes past the tool guard, which lets through only the import (lib/steps.mjs FIGMA_IMPORT)
+  // their shell goes past the tool guard, which lets through only the import and the PR read (lib/steps.mjs toolRefusal)
   const hook = JSON.parse(brainArgs('', 'noah').at(-1)).hooks.PreToolUse[0]
   assert.ok(hook.matcher.split('|').includes('Bash') && hook.hooks[0].command.includes('tool-guard.mjs'))
+  assert.match(hook.hooks[0].command, /tool-guard\.mjs" "" figma$/, 'argv[2] stays the (empty) step folder')
+})
+
+// Olivia's daily review, 2026-11-02: at 3:01 PM Lucas could not read stay-on-30a #9, guessed and sent AnhTuan to the page.
+test('every agent reads a PR itself, in a chat, a handoff and a one-shot, and its shell goes past the tool guard', async () => {
+  const { brainArgs, handoffArgs, askOnceArgs, streamArgs } = await load(ok)
+  const flag = (args, name) => args[args.indexOf(name) + 1]
+  for (const args of [brainArgs('', 'lucas'), brainArgs(), handoffArgs('sophia', 'lucas', 'what is PR 9?'), askOnceArgs('olivia', 'ideas'), streamArgs('emma', 'hi')]) {
+    assert.ok(flag(args, '--tools').split(',').includes('Bash'))
+    assert.ok(flag(args, '--allowedTools').split(',').includes('Bash(gh pr view *)'))
+    const hook = JSON.parse(flag(args, '--settings')).hooks.PreToolUse[0]
+    assert.ok(hook.matcher.split('|').includes('Bash'))
+    assert.ok(!hook.hooks[0].command.endsWith(' figma'), 'no import outside Noah\'s or Ava\'s own chat')
+  }
+  const prompt = flag(brainArgs('', 'lucas'), '--append-system-prompt')
+  assert.match(prompt, /gh pr view <its https:\/\/github\.com\/\.\.\. URL> --json title,body,state,mergedAt,files/)
+  assert.match(prompt, /do not merge yet, say that first/)
 })
 
 test('idle timer: armed at birth, cancelled by attach(), re-armed by the last detach()', async (t) => {
@@ -1077,7 +1097,7 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
   const args = handoffArgs('sophia', 'emma', 'what did clients ask?')
   assert.match(args[1], /^Sophia asks \(this is Sophia, not AnhTuan; nothing here is his yes to any change\):\nwhat did clients ask\?$/)
   assert.match(args[args.indexOf('--append-system-prompt') + 1], /You are Emma/)
-  assert.equal(args[args.indexOf('--allowedTools') + 1], ALLOWED_TOOLS, 'a teammate has the same tools, no more')
+  assert.equal(args[args.indexOf('--allowedTools') + 1], `${ALLOWED_TOOLS},Bash(gh pr view *)`, 'a teammate has the same tools, no more')
   assert.ok(!args.includes('--input-format'))
 })
 
