@@ -389,7 +389,7 @@ export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 
  * A one-shot brain with an agent's role, its answer streamed into a chat (Brain.runHandoff): a handoff, or a room member
  * asked straight. Each is one turn, so the Team channel goes in its rules (lib/channel.mjs).
  */
-const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to, false, channelNote())]
+export const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to, false, channelNote())]
 
 /** One question from an agent to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
@@ -739,9 +739,10 @@ export class Brain {
    * after it, to keep his order: it goes as a turn of its own once the reply ends (handle), video watched, even if no
    * page is open by then (AnhTuan's Loom, 2026-10-30: "Still answering the last one" in Noah's Design room). Returns
    * true when it waits. Throws 'busy' only for a scheduled turn, which the daily loop skips. `waited`: handle() sends
-   * it now, its You line in the chat already.
+   * it now, its You line in the chat already. `then`: who answers after the chat's agent, one after another, as a room
+   * member asked straight does, each `{ agent, args }` (lib/design-sync.mjs).
    */
-  ask(text, { media = [], scheduled = false, waited = false } = {}) {
+  ask(text, { media = [], scheduled = false, waited = false, then = [] } = {}) {
     if (!this.proc) {
       // A resume that never reached ready (claude could not reopen that session) is not tried again: the next turn
       // starts a fresh session in the same chat, so the Daily chat (lib/loop.mjs) cannot fail every slot for good.
@@ -787,7 +788,7 @@ export class Brain {
     const room = videos.length ? null : roomOf(this.chat?.id)
     const straight = room ? straightTo(room, text) : []
     this.attached = room ? mediaNote(images, [], docs) : ''
-    this.round =straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) }))
+    this.round = [...straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) })), ...then]
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
     const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text, this.#channel()))
@@ -870,7 +871,7 @@ export class Brain {
    * A handoff (lib/agents.mjs): the teammate, a one-shot brain with their role, answers at once as the next assistant
    * turn of this chat, under their name. Their answer also waits in chat.notes for the chat's agent (ask). Started by
    * handle() when the asker's turn ends, so the chat is already busy. A meeting room member he asked straight (ask)
-   * answers the same way, with `args` of their own.
+   * answers the same way, with `args` of their own, or a function that makes them now, after the answers before it.
    */
   runHandoff(from, { agent, ask, args = handoffArgs(from, agent, ask) }) {
     this.busy = true
@@ -879,7 +880,7 @@ export class Brain {
     this.#newTurn()
     this.reply = ''
     this.dirty = Boolean(this.chat)
-    this.#runJob(args, 'handoff')
+    this.#runJob(typeof args === 'function' ? args() : args, 'handoff')
   }
 
   /**

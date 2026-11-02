@@ -380,8 +380,23 @@ its evidence, and at most three fixes naming who does each, the top one as a fix
 card when it is code. Its reply is unspoken like any loop turn, reports to Sophia
 like any turn of hers, and the run is skipped, not run later, while the team is
 paused. It sees only what the screen recorded: a PR made or merged outside it
-counts only when a report names it. `LOOP=off` in the server's environment
-turns it off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
+counts only when a report names it. Every 15 minutes from 09:00 to 17:00 on
+weekdays the loop also runs the Design sync (`screen/lib/design-sync.mjs`,
+`syncTick` in `loop.mjs`, 2026-11-02): when Noah's design work moved since the
+last sync (a code change job of his run or finished, a PR of his pushed live, or
+a new message of AnhTuan's in the Design room, all from his chats and that room
+in the last 3 days; the mark kept in `~/.hgm-screen/design-sync.json`), one turn
+in the Design room: Noah, handed his recent code changes, says where his current
+design stands; then Ava compares it with her references and
+`docs/design-playbook.md` and gives at most three improvements; then Noah says
+which he applies and puts the agreed change as one fix card, with a decisions
+block. Ava and Noah's second answer run as a room member asked straight does,
+each handed the room as it is by then (`then` on `Brain.ask`). Nothing new since
+the last sync, the team paused, Noah or Ava at work, or a card of theirs waiting
+for his tap: skipped, not run later. It is unspoken like any loop turn, and
+though a room reports nothing on its own, the sync reports Noah's last answer to
+Sophia, so it is on the Team channel too. Like the review, it sees only what the
+screen recorded. `LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
 Working copies stop filling the disk (`screen/lib/worktrees.mjs`, AnhTuan's Loom
@@ -474,7 +489,8 @@ says was agreed and each card made there. Share screen there (AnhTuan's Loom, 20
 Chrome for a screen, window or tab; while the Sharing badge shows, each message he sends in the
 room, typed or spoken, carries one PNG of it taken as he sends, uploaded like a file he attached,
 and a member the chair brings in gets it too. Nothing is sent between messages; Stop, Chrome's
-own Stop sharing or the room closing ends it. A room reports nothing to Sophia, sends nothing
+own Stop sharing or the room closing ends it. A room reports nothing to Sophia (the Design
+sync, above, reports once itself), sends nothing
 outside the screen, and code changes in it stay fix cards he taps. A phone opens a room as its
 chat page, without the header or Decisions.
 
