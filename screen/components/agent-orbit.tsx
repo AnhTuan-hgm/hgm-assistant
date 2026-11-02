@@ -1344,14 +1344,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
       {/* My to-do on the left, its own scroll, so it stays while he opens agents; a phone has /todo */}
       {wide && <TodoColumn current={frame.chat} width={side ? todoW : null} onOpen={openLine} onPutAway={() => pick && loadTodo(pick, false, true)} />}
       {side && <Edge label="Resize the work panel" size={TODO_W} sized="before" width={todoW} onDrag={dragTodo} />}
       <section
         aria-label="AI team"
         className={cx(
-          '@container shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10',
+          '@container shrink-0 overscroll-contain px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10',
           side ? 'lg:flex lg:min-w-90 lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto',
         )}
       >
@@ -1537,7 +1537,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         {!side && <ReviewList {...reviewList} className="mx-auto w-full max-w-140" />}
         {side && room && <Decisions room={room} />}
         {side && open && (
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
+          // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside this panel it
+          // escaped its scroll and made the page taller than the window, so scrolling past the end moved the whole page
+          // up over a blank band (AnhTuan's Loom, 2026-11-02); overscroll-contain keeps a scroll at its end in here
+          <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain rounded-xl px-4 py-4 ring-1 ring-secondary">
             {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
                 double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
                 the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
@@ -1733,7 +1736,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <ChannelFeed lines={lines} onOpenChat={openLineChat} onSummarize={summarize} />
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6">
             <h2 className="text-md font-semibold text-primary">The team</h2>
             <ul className="mt-3 flex flex-col gap-1">
               {AGENTS.map((a) => (
