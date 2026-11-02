@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { moneyHits, pushLive, runsOnItsOwn } from './push.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { moneyHits, pullHub, pushLive, runsOnItsOwn } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
 const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
@@ -74,4 +78,50 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', rules), pull: async () => 'pulled' })
   assert.equal(hub.said, 'pulled')
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'the hub has no booking or money flow, only rules that name it')
+})
+
+test('pullHub backs out a pull that stops on a conflict, refuses to pull over an unfinished merge, and pulls a clean one', async () => {
+  // Real git in a scratch folder: an upstream repo and a "live" clone of it, both on main.
+  const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
+  const cfg = ['-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', '-c', 'init.defaultBranch=main']
+  const g = (dir, ...args) => execFileSync('git', [...cfg, '-C', dir, ...args], { encoding: 'utf8', stdio: 'pipe', env }).trim()
+  const run = (dir) => async (args) => g(dir, ...args)
+  const commit = (dir, file, text) => { writeFileSync(join(dir, file), text); g(dir, 'add', file); g(dir, 'commit', '-qm', file) }
+  const root = mkdtempSync(join(tmpdir(), 'pull-hub-'))
+  const up = join(root, 'up'), live = join(root, 'live')
+  execFileSync('git', [...cfg, 'init', '-q', '-b', 'main', up], { env })
+  commit(up, 'CLAUDE.md', 'one\n')
+  execFileSync('git', [...cfg, 'clone', '-q', up, live], { env })
+
+  // Both sides change the same line: the pull stops, is aborted, and the live screen is as it was.
+  commit(live, 'CLAUDE.md', 'live\n')
+  commit(up, 'CLAUDE.md', 'upstream\n')
+  const before = g(live, 'rev-parse', 'HEAD')
+  assert.equal(await pullHub(run(live)), 'The pull into the live screen stopped on a conflict in CLAUDE.md, so nothing changed.')
+  assert.equal(g(live, 'rev-parse', 'HEAD'), before)
+  assert.equal(g(live, 'status', '--porcelain'), '')
+  assert.throws(() => g(live, 'rev-parse', '-q', '--verify', 'MERGE_HEAD'), 'no merge left open')
+
+  // A merge someone left half done is named, not called "changes not committed", and nothing is pulled.
+  assert.throws(() => g(live, 'pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main'))
+  assert.equal(await pullHub(run(live)), 'A merge into the live screen is unfinished (conflict in CLAUDE.md), so it was not pulled.')
+  g(live, 'merge', '--abort')
+
+  // Upstream moves on with no clash: pulled.
+  g(live, 'reset', '-q', '--hard', 'origin/main')
+  commit(up, 'notes.md', 'new\n')
+  assert.match(await pullHub(run(live)), /^Pulled into the live screen/)
+  assert.equal(g(live, 'show', 'HEAD:notes.md'), 'new')
+
+  // A pull that fails with no conflict (network, auth) is still an error, and nothing is aborted.
+  const calls = []
+  const offline = async (args) => {
+    calls.push(args[0])
+    if (args[0] === 'branch') return 'main'
+    if (args[0] === 'rev-parse') throw new Error('no MERGE_HEAD')
+    if (args[0] === 'pull') throw new Error('Could not resolve host: github.com')
+    return ''
+  }
+  await assert.rejects(pullHub(offline), /Could not resolve host/)
+  assert.ok(!calls.includes('merge'), 'merge --abort only after a conflict')
 })
