@@ -498,6 +498,10 @@ Its Hear from button shows the report that job saved (`reports.mjs`: a fix job's
 line and PR, a turn's reply), or "Nothing new to report", and says it at once in the
 agent's voice; it starts no turn, handoff or browser (AnhTuan's Loom, 2026-11-02, after
 "Tell me yourself" sent Lucas to Leo re-reading Sanity).
+A reply that asks him for a short answer ends with a ```replies block (up to three answers, as he would type them;
+`REPLIES_MARK` in `screen/lib/proposal.mjs`, the rule in `TEAM`): each is a button under that reply while nothing came
+after it, and on the Hear from card above Close, kept on the turn and its report; a tap sends its words as his message in
+that agent's chat, the card's by opening the report's chat with them (AnhTuan's Loom of Emma's chat, 2026-11-02).
 
 ## Project facts for agents
 

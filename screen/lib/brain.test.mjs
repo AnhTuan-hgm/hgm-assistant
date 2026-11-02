@@ -427,6 +427,26 @@ test('a chat brain saves each finished turn with the session id from ready', asy
   assert.deepEqual(saved.turns.map(plain), [{ role: 'you', text: 'what is   due today' }, { role: 'assistant', text: 'hello' }])
 })
 
+test("a reply's short answers never show as text, go with turn_end, and land on its saved turn and its report", async (t) => {
+  const bin = path.join(dir, 'fake-replies')
+  fs.writeFileSync(bin, fakeChunks(['Gillian invited you. Accept?\n```repl', 'ies\nAccept\nDecline\n```']), { mode: 0o755 })
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const { recentReports } = await import('./reports.mjs')
+  const chat = freshChat({ agent: 'emma' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  const events = []
+  brain.emitter.on('event', (ev) => events.push(ev))
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  brain.ask('Anything for me?')
+  const end = await done
+  assert.deepEqual(end.replies, ['Accept', 'Decline'])
+  assert.equal(events.filter((e) => e.type === 'delta').map((e) => e.text).join('').trimEnd(), 'Gillian invited you. Accept?')
+  assert.deepEqual(getChat(chat.id).turns.at(-1).replies, ['Accept', 'Decline'])
+  assert.deepEqual(recentReports(50).find((r) => r.chat === chat.id)?.replies, ['Accept', 'Decline'])
+})
+
 test("a turn the team takes on its own is a job: its turn_start carries the bar, its end says how it went; the loop's is not", async (t) => {
   const mod = await load(ok)
   const { getChat } = await import('./chats.mjs')
