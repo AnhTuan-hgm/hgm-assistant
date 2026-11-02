@@ -23,11 +23,14 @@ function read() {
   }
 }
 
-/** Put a line away, `done` when he ticked it rather than removed it; old ones are dropped on the way. */
-export function dismiss(key, text = '', now = Date.now(), done = false) {
+/**
+ * Put a line away, `done` when he ticked it rather than removed it; old ones are dropped on the way. `note`: why it went
+ * without his tick, shown under it in Done (alreadyDone).
+ */
+export function dismiss(key, text = '', now = Date.now(), done = false, note = '') {
   if (typeof key !== 'string' || !key || key.length > 400) throw new Error('a key of 1 to 400 characters')
   const kept = Object.fromEntries(Object.entries(read()).filter(([, v]) => now - Date.parse(v.at) < KEEP_MS))
-  kept[key] = { at: new Date(now).toISOString(), text: String(text).slice(0, 300), ...(done && { done: true }) }
+  kept[key] = { at: new Date(now).toISOString(), text: String(text).slice(0, 300), ...(done && { done: true }), ...(note && { note: String(note).slice(0, 200) }) }
   fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
   const tmp = `${file()}.${process.pid}.tmp`
   fs.writeFileSync(tmp, JSON.stringify(kept, null, 2), { mode: 0o600 })
@@ -39,6 +42,18 @@ export const doneLines = () =>
   Object.entries(read())
     .filter(([, v]) => v.done)
     .map(([key, v]) => ({ key, ...v }))
+
+const TZ = 'America/Toronto'
+const day = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ })
+
+/**
+ * The note on a line that went to Done because it was already done (his Send, app/api/chat-send; Sophia's Refresh,
+ * lib/already.mjs): "Already done 1:42 PM, AnhTuan sent Leshan his yes", with the weekday when it was not today.
+ */
+export function alreadyDone(at, what, now = Date.now()) {
+  const time = new Date(at).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', ...(day(at) !== day(now) && { weekday: 'short' }) })
+  return `Already done ${time}, ${what}`
+}
 
 /** The keys of the lines he put away. */
 export const dismissedKeys = () => new Set(Object.keys(read()))

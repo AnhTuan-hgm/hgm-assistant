@@ -1,4 +1,4 @@
-import { AGENTS, agentOf, emmaAsk, emmaKey, makerOf, projectOf } from './agents.mjs'
+import { AGENTS, agentOf, emmaAsk, emmaKey, emmaLine, makerOf, projectOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
@@ -43,7 +43,7 @@ export function myTodo(now = Date.now()) {
   const inbox = emmaInbox()
   for (const x of inbox.items) {
     if (x.owner === 'team') continue // a developer's item is his to see too (Whole team room, 2026-10-30)
-    const text = `${x.from || 'Someone'}${x.where ? ` (${x.where})` : ''}: ${x.what}${x.next ? ` Next: ${x.next}` : ''}`
+    const text = emmaLine(x)
     items.push({ key: emmaKey(x), agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text, focus: x.next || x.what, ask: emmaAsk(x), project: projectOf(text) || x.where })
   }
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
@@ -90,7 +90,8 @@ export function myAuto(now = Date.now()) {
  * The lines of his to-do he ticked done in the last 3 days, newest first, for the Done fold of My to-do on the AI page
  * (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29). Whose each was comes from its key: Emma's own, or the
  * chat it came from; an agent's Asana task, report or idea is not one of his to-do lines. A step of Sophia's he ticked
- * puts all its lines away with her text, so that text shows once.
+ * puts all its lines away with her text, so that text shows once. `note`: "Already done …" on a line that went with no
+ * tick (lib/dismissed.mjs alreadyDone).
  */
 export function myDone(now = Date.now()) {
   const agentOfChat = new Map(listChats().map((c) => [c.id, c.agent]))
@@ -102,6 +103,6 @@ export function myDone(now = Date.now()) {
       const agent = agentOf(d.key.startsWith('emma:') ? 'emma' : agentOfChat.get(d.key.replace(/-(n\d+|card)$/, '')))
       if (!agent || seen.has(d.text)) return []
       seen.add(d.text)
-      return [{ key: d.key, agent: agent.id, name: agent.name, at: d.at, text: d.text }]
+      return [{ key: d.key, agent: agent.id, name: agent.name, at: d.at, text: d.text, ...(d.note && { note: d.note }) }]
     })
 }
