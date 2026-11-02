@@ -76,6 +76,8 @@ function Job({ agent, className }: { agent: Agent; className?: string }) {
 /** An agent's chats in this group, newest joined first (a new chat joins at the top). */
 const chatsOf = (a: Agent, chats: ChatItem[]) => chats.filter((c) => c.agent === a.id)
 const newChat = (a: Agent, group: Group) => `/?group=${group.id}&agent=${a.id}`
+/** What Summarize on the Team channel asks Sophia, word for word. */
+const SUMMARIZE = 'Summarize the Team channel since this morning: the few things that need me, what was done, and the noise'
 
 /** Where a line's work stands (lib/agent-status.mjs workStatus); '' for none of these. */
 type State = 'needs' | 'working' | 'done' | ''
@@ -825,6 +827,19 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     if (!wide) return window.location.assign(`/?chat=${l.chat}`)
     pickAgent(a.id)
     show(`/?chat=${l.chat}`, l.chat, a.id)
+  }
+  /**
+   * Summarize on the channel: his ask, as his message in Sophia's chat, which she answers from the channel every turn
+   * already carries (AnhTuan's Loom, 2026-11-02). One message, no turn of its own.
+   */
+  const summarize = () => {
+    const a = AGENTS.find((x) => x.id === 'sophia')
+    if (!a) return
+    const at = kept.current[a.id] || chatsOf(a, chats)[0]?.id
+    const src = `${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(SUMMARIZE)}`
+    if (!wide) return window.location.assign(src)
+    pickAgent(a.id)
+    show(src, at ?? '', a.id)
   }
   /** Ask the open agent about a to-do, in the chat on the right (the chat page sends `ask` once it is open). */
   const ask = (a: Agent, t: Todo) => {
@@ -1715,7 +1730,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </>
         ) : channel ? (
           <div id="team-channel" className="flex min-h-0 flex-1 flex-col">
-            <ChannelFeed lines={lines} onOpenChat={openLineChat} />
+            <ChannelFeed lines={lines} onOpenChat={openLineChat} onSummarize={summarize} />
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
