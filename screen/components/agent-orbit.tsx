@@ -16,6 +16,7 @@ import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
+import { splitLong, stripInline } from '@/lib/strip.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -682,7 +683,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     return () => clearInterval(t)
   }, [])
   const [voice, setVoice] = useState({ status: 'idle', paused: false, canPlay: false, agent: '' })
-  const [announcing, setAnnouncing] = useState(false) // Sophia saying her card out loud
+  const [announcing, setAnnouncing] = useState('') // who says a line of this page out loud: Sophia's card, or a report he asked to hear
   const [todo, setTodo] = useState<{ id: string; list: TodoList | null; error: string } | null>(null)
   // When he last opened each agent before this time: anything handed to them after it shows as New (AnhTuan's Loom,
   // 2026-10-28: "can we have something just like a new here indicator").
@@ -1099,22 +1100,18 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setTold(r.at)
   }
   /**
-   * The agent tells him themselves, in the chat where they did the job and in their own voice. Not through Sophia's chat:
-   * a code change running there took the ask as one of his lines, and her chat filled with other people's work
-   * (AnhTuan's Loom, 2026-10-28: "this is ... from Lucas, not from Sophia").
+   * The agent tells him in their own voice what they already reported (lib/reports.mjs: a fix job's Done line and PR, a
+   * turn's reply), shown on the card and said at once. Never a new turn: asking them "what you did" started one that did
+   * the finished job again and even handed it on, Lucas to Leo re-reading Sanity (AnhTuan's Loom, 2026-11-02).
    */
+  const [heard, setHeard] = useState<{ agent: string; text: string } | null>(null)
   const hear = (r: Report) => {
     done(r)
-    const a = AGENTS.find((x) => x.id === r.agent)
-    if (!a) return
-    const text = `Tell me yourself, in a few lines: what you did on "${short(r.asked)}", what changed, and what you need from me.`
-    const src = `/?chat=${r.chat}&ask=${encodeURIComponent(text)}`
-    if (!wide) return window.location.assign(src) // a phone has no room beside the orbit, as in `go`
-    if (pick !== a.id) loadTodo(a.id)
-    setRoomId(null)
-    setPick(a.id)
-    markSeen(a.id)
-    show(src, r.chat, a.id)
+    const text = r.said?.trim() || 'Nothing new to report'
+    setHeard({ agent: r.agent, text })
+    voiceOut.current?.postMessage('orbit') // he asked: the other screen pages stop, as when he uses one (app/page.tsx)
+    announce.current?.pause()
+    void say(text, r.agent)
   }
   // Her own lines below are said once, when this tab is the one in front (the tab row's hgm-active).
   const [front, setFront] = useState(() => !inTab())
@@ -1128,23 +1125,33 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   useEffect(() => {
     if (!quiet) announce.current?.pause()
   }, [quiet])
+  const voiceOut = useRef<BroadcastChannel | null>(null)
   useEffect(() => {
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('hgm-voice')
     if (channel) channel.onmessage = () => announce.current?.pause()
+    voiceOut.current = channel
     return () => channel?.close()
   }, [])
-  const say = (text: string) =>
-    fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, agent: 'sophia' }) })
-      .then((r) => (r.ok ? r.blob() : null))
+  /** A line in `agent`'s voice, piece by piece within the speech route's limit (lib/strip.mjs, as lib/speaker.ts). */
+  const say = (text: string, agent = 'sophia'): Promise<void> => {
+    const [piece, ...rest] = splitLong(stripInline(text))
+    if (!piece) return Promise.resolve()
+    return fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: piece, agent }) })
+      .then((r) => (r.ok && r.status !== 204 ? r.blob() : null)) // 204: the team is paused, no agent is heard
       .then((b) => {
         if (!b) return
         const audio = new Audio(URL.createObjectURL(b))
         announce.current = audio
-        audio.onplay = () => setAnnouncing(true)
-        audio.onended = audio.onpause = () => setAnnouncing(false)
+        audio.onplay = () => setAnnouncing(agent)
+        audio.onpause = () => setAnnouncing('')
+        audio.onended = () => {
+          setAnnouncing('')
+          if (rest.length && announce.current === audio) void say(rest.join(' '), agent)
+        }
         return audio.play()
       })
       .catch(() => {})
+  }
   // Her "just finished" card waits on the page unsaid, day (lib/quiet.mjs) and night (AnhTuan, 2026-10-28).
   // The quiet cycle's own lines, the only ones she says unasked (lib/quiet.mjs): "Break." as a break
   // starts, and "Back to work" as focus starts with the three oldest cards waiting for his Run or Send (lib/todo.mjs);
@@ -1233,8 +1240,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       })
       .catch(() => {})
   // Whose face pulses: the agent whose voice the open chat is speaking in (a teammate's handoff answer speaks in theirs, and
-  // in a room each one in theirs), or Sophia saying her card.
-  const speakingId = announcing ? 'sophia' : speaking && (open || room) && wide ? voice.agent || open?.id || room?.chair || '' : ''
+  // in a room each one in theirs), or Sophia saying her card, or the agent whose report he asked to hear.
+  const speakingId = announcing || (speaking && (open || room) && wide ? voice.agent || open?.id || room?.chair || '' : '')
   // the chart is small, with the agent's work or the room's Decisions under it and their chat beside it
   const side = Boolean((open || room) && wide)
   const items = todo?.id === pick ? todo : null
@@ -1438,6 +1445,26 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             </button>
           )}
         </div>
+        {heard && byId[heard.agent] && (
+          <div className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
+            <Mark agent={byId[heard.agent]} className="size-8 shrink-0" state={announcing === heard.agent ? 'speaking' : undefined} />
+            <div className="min-w-0 flex-1">
+              <p className="max-h-48 overflow-y-auto text-sm break-words whitespace-pre-wrap text-secondary">
+                <span className="font-semibold text-primary">{nameOf(heard.agent)}:</span> {heard.text.replace(/\*\*/g, '')}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (announcing === heard.agent) announce.current?.pause()
+                  setHeard(null)
+                }}
+                className="mt-2 h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
         {head && (
           <div role="status" className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
             <Mark agent={AGENTS[0]} className="size-8 shrink-0" />
