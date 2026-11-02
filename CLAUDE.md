@@ -202,7 +202,9 @@ credits (222,843 of 222,843, renews Nov 17; AnhTuan, 2026-11-02); its key stays
 in Keychain under `elevenlabs-api-key`, unused. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes; `VOICE_ENGINE=say` forces the Mac voice. `SPEAK_MAX_CHARS` caps speech (default 1200).
 `scripts/voice-toggle.sh`, bound to a key in the Shortcuts app, stops the reply mid-way;
-pressed again it resumes a second before where it stopped. Sending any message stops it for good.
+pressed again it resumes a second before where it stopped. Sending any message stops it for good,
+except OKK, which pauses it like the key, and PLAYY, which plays it again from the pause. The reply to
+either word is not spoken (`scripts/on-prompt.sh`, the UserPromptSubmit hook).
 `VOICEBOX_PROFILE` swaps the profile, `VOICE_NAME` the Mac voice. Keep spoken
 replies short: answer first, lists of at most five items, no tables unless asked.
 AnhTuan talks in through Wispr Flow dictation.
