@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractProposal } from './proposal.mjs'
-import { NETLIFY_ENV_TOOL, SQL_TOOL, readOnlySql, runStep, stepArgs, stepRefusal, toolRefusal } from './steps.mjs'
+import { NETLIFY_ENV_TOOL, RSVP_TOOL, SQL_TOOL, readOnlySql, runStep, stepArgs, stepRefusal, toolRefusal } from './steps.mjs'
 
 const SITE = '3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b'
 const REF = 'iymhjrmmgwrxdggcvmjn'
@@ -73,6 +73,13 @@ test('toolRefusal: a step job makes only the call on its card, and only once; th
   assert.equal(toolRefusal(SQL_TOOL, { project_id: REF, query: 'select 1' }), '')
   assert.match(toolRefusal(SQL_TOOL, { project_id: REF, query: 'update clients set name = 1' }), /SELECT only/)
   assert.equal(toolRefusal('mcp__claude_ai_Asana__get_task', { task_gid: '1' }), '')
+})
+
+test('toolRefusal: the brain answers an invite, but never with a note to the organizer', () => {
+  const rsvp = (extra = {}) => ({ eventId: 'e1', responseStatus: 'accepted', ...extra })
+  assert.equal(toolRefusal(RSVP_TOOL, rsvp()), '')
+  assert.equal(toolRefusal(RSVP_TOOL, rsvp({ responseComment: '' })), '')
+  assert.match(toolRefusal(RSVP_TOOL, rsvp({ responseComment: 'See you there!' })), /no comment/)
 })
 
 test('scripts/tool-guard.mjs blocks with exit 2, lets a read through, and blocks when it cannot tell', () => {
