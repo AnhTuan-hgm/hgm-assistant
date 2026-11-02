@@ -228,10 +228,14 @@ a figma.com link through the user-scope `figma` server (`whoami`, `create_sessio
 `search_design_system`, `get_libraries`, `get_figjam`) and the frame selected in his Figma
 desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
 `get_variable_defs`, `get_figjam`; the app must be open). Its Figma writes, `use_figma`,
-`html_to_figma` and the one shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
-the brain's Bash tool exists only there, and `screen/scripts/tool-guard.mjs` refuses every other
-command, since his user settings allow some git and launchctl ones), only Noah and Ava get, in their
-own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
+`html_to_figma` and the shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
+`screen/scripts/tool-guard.mjs`, told it is their own chat, lets it through), only Noah and Ava get, in their
+own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot.
+Every agent reads a PR itself (Olivia's daily review, 2026-11-02, after Lucas guessed at stay-on-30a #9 and it was
+merged against its own "Do not merge yet"): each chat, handoff and one-shot has Bash, and the tool guard lets through only
+`gh pr view https://github.com/<AnhTuan-hgm or hgmwebteam>/<repo>/pull/<n> --json <fields>`, no other flag, pipe or second
+command, since his user settings allow some git and launchctl ones (`PR_VIEW` in `screen/lib/steps.mjs`); before saying
+what a PR is or sending him to it they read its title, body, state, mergedAt and files, and say "do not merge yet" first. It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
 saves or comments; unchecked from the screen 2026-11-02) for Ava's references. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
