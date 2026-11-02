@@ -1,4 +1,4 @@
-import { agentOf, emmaAsk, emmaKey, projectOf } from './agents.mjs'
+import { AGENTS, agentOf, emmaAsk, emmaKey, makerOf, projectOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
@@ -48,6 +48,42 @@ export function myTodo(now = Date.now()) {
   }
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
   return items.filter((i) => !gone.has(i.key)).sort((a, b) => b.at.localeCompare(a.at))
+}
+
+const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
+
+/**
+ * The code changes that started on their own in the last 3 days (lib/push.mjs runsOnItsOwn), newest first, for the "Done
+ * on its own" group of My to-do (AnhTuan's Loom, 2026-11-02), each under its maker's face: `status` 'working' until its
+ * job ends, then 'done' or 'stopped', and `pr` the pull request its job opened (the Push live card it ended with, or a
+ * link in its reply), `live` once that card was pushed. Its Push live card is a "Needs you" line of its own.
+ */
+// ponytail: a job a screen restart killed never stamps `done`, so it reads Working until its 3 days are up.
+export function myAuto(now = Date.now()) {
+  const items = []
+  for (const item of listChats()) {
+    const turns = getChat(item.id)?.turns ?? []
+    for (const [i, t] of turns.entries()) {
+      const p = t.proposal
+      if (p?.kind !== 'fix' || !p.auto || !p.ran || now - Date.parse(p.ran) > RECENT_MS) continue
+      const end = p.done ? turns.slice(i + 1).find((x) => x.job) : null
+      const push = end?.proposal?.kind === 'push' ? end.proposal : null
+      const maker = AGENTS.find((a) => a.name === makerOf(p))
+      items.push({
+        key: `${item.id}-auto-${p.id}`,
+        agent: maker?.id ?? '',
+        name: maker?.name ?? makerOf(p),
+        chat: item.id,
+        home: agentOf(item.agent)?.id ?? '', // whose chat it ran in, which a tap opens: a hub card from Sophia's runs as Olivia
+        at: p.ran,
+        text: `${p.repo}: ${fixTitle(p.ask)}`,
+        status: !p.done ? 'working' : end?.job === 'stopped' ? 'stopped' : 'done',
+        pr: push?.pr ?? PR_LINK.exec(end?.text ?? '')?.[0] ?? '',
+        live: Boolean(push?.pushed),
+      })
+    }
+  }
+  return items.sort((a, b) => b.at.localeCompare(a.at))
 }
 
 /**

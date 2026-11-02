@@ -23,6 +23,27 @@ const HUB = 'anhtuan-hgm/hgm-assistant'
 // this list once Aranya takes real bookings or gets a Stripe key.
 const NO_MONEY_FLOW = new Set([HUB, 'hgmwebteam/hgm-doc', 'anhtuanbui-design/hgm-doc', 'hgmwebteam/aranya-stays'])
 
+// What a code change that starts on its own may not name, beyond a booking or money flow (MONEY_PATH, MONEY_LINE): auth,
+// secrets, env values and SQL (AnhTuan's Loom, 2026-11-02).
+// ponytail: words again, and the cheap side once more: a false alarm ("Facebook" names "book") only waits for his Run.
+const NOT_ON_ITS_OWN = /\b(auth(entic\w*|ori[sz]\w*)?|oauth|log[ -]?in|sign[ -]?in|passwords?|secrets?|credentials?|api[ _-]?keys?|env|environment variables?|\w*sql|migrations?)\b/i
+
+/**
+ * Whether a code change card starts its /fix job at once, as if he tapped Run (AnhTuan's Loom, 2026-11-02, "simple code
+ * changes run on their own"): its size is simple, it answers his own message (`his`: not a work turn, a queue item, a
+ * scheduled run or a handoff he did not start), its ask names no booking or money flow, auth, secrets, env or SQL, and
+ * its repo is one this check names as having no booking or money flow, so a client website's card always waits for his
+ * Run. Push live stays his tap for every PR.
+ */
+export function runsOnItsOwn(card, his) {
+  const repo = String(card.repo ?? '').toLowerCase()
+  return (
+    card.kind === 'fix' && card.size === 'simple' && his === true &&
+    ![MONEY_PATH, MONEY_LINE, NOT_ON_ITS_OWN].some((words) => words.test(card.ask ?? '')) &&
+    [...NO_MONEY_FLOW].some((slug) => slug.split('/')[1] === repo)
+  )
+}
+
 /** gh's output, as text or, with `encoding` 'buffer', as bytes (a screenshot, lib/review.mjs). */
 export const gh = (args, encoding = 'utf8') =>
   new Promise((resolve, reject) =>

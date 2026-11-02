@@ -15,6 +15,7 @@ import { extractProposal, fixTitle, takeNeeds, visibleText } from './proposal.mj
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
+import { runsOnItsOwn } from './push.mjs'
 import { SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -321,7 +322,7 @@ export const SCREEN_PROMPT = [
   '<the ask, one or two lines, opening with what changes in a few plain words as its own sentence (it names the work on his to-do), e.g. "Social Media Management text on home and Services.", and including the route or page when he named one>',
   '```',
   'The size says how big the job is: simple is text or a one-file tweak; medium is one feature over a few files; complex is server and page together, a new data file or a migration. Give the size only, never minutes or a time: the card works out how long it usually takes from the team\'s past jobs.',
-  'His tap on Run starts /fix for it (branch, change, checks, a PR; never a merge) and its progress shows in this chat. Never say it was started or done: only his tap starts it.',
+  'His tap on Run starts /fix for it (branch, change, checks, a PR; never a merge) and its progress shows in this chat. A simple one he asked for himself, in the hub, the portal or Aranya, whose ask names no booking, availability, checkout, payment, pricing, deposits, refunds, auth, secrets, env or SQL, starts on its own once your reply ends and its card says Auto; never size a change simple to make that happen. Either way never say it was started or done: the card shows that.',
   'When the ask came from an email or a Chat message, name the sender and subject (or the space and date) in the ask so the job can open it.',
   'When he says "push live" (or asks to merge or ship) for a pull request in any repo: say in one line which PR it is, then end your reply with this block and nothing after it:',
   '```push-live',
@@ -417,6 +418,7 @@ export class Brain {
     this.fix = null // that job's card, stamped done when its last turn ends (handle)
     this.run = null // a fix job or work turn under way here, { since, usual }, for the page's progress bar (app/page.tsx)
     this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
+    this.his = false // the turns in flight answer his own message (ask), not a scheduled turn or a job (lib/push.mjs runsOnItsOwn)
     this.asked = [] // teammates handed to since his last message or work turn (runHandoff): at most MAX_HOPS, each once
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
     this.later = [] // his messages that wait for this reply to end, each { text, media }, then go as turns of their own (ask)
@@ -550,7 +552,11 @@ export class Brain {
         const usual = by ? estimateFor(by, draft.size) : null
         // a Run step the screen will not run shows why, with no Run button (lib/steps.mjs)
         const refused = draft.kind === 'step' ? stepRefusal(draft) : ''
-        this.proposal = { id: crypto.randomUUID(), ...draft, ...(by && { by }), ...(usual && { usual }), ...(refused && { refused }) }
+        // a simple one he asked for starts on its own, as if he tapped Run, once this reply ends; marked Auto on its card
+        // (AnhTuan's Loom, 2026-11-02). Not while another waits: one at a time, so that one is his Run as before.
+        const auto = !this.waiting && runsOnItsOwn(draft, this.his)
+        this.proposal = { id: crypto.randomUUID(), ...draft, ...(by && { by }), ...(usual && { usual }), ...(refused && { refused }), ...(auto && { auto: true, ran: new Date().toISOString() }) }
+        if (auto) this.waiting = this.proposal
         this.#emit({ type: 'proposal', proposal: this.proposal })
         ev = { ...ev, result: text }
       }
@@ -634,6 +640,7 @@ export class Brain {
   #deliver(lines) {
     if (!this.proc) this.start()
     this.asked = []
+    this.his = true // his own lines
     this.#newTurn()
     this.reply = ''
     const notes = this.#news()
@@ -762,6 +769,7 @@ export class Brain {
     }
     this.busy = true
     this.asked = []
+    this.his = !scheduled // and so do the handoffs that follow it; a loop run, work turn or queue item does not
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
     // A turn the team takes on its own (lib/work.mjs) shows as a progress bar against their past ones (lib/estimate.mjs).
     const worker = scheduled && text.startsWith(WORK_ASK) && this.chat?.agent
@@ -832,6 +840,7 @@ export class Brain {
 
   #startFix(proposal) {
     this.busy = true
+    this.his = false // a card the job itself ends with is no answer to him
     this.#newTurn()
     this.reply = ''
     this.dirty = true
@@ -843,7 +852,8 @@ export class Brain {
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
     const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
-    if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}: ${this.fixBy} is making it.`]
+    const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}`
+    if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.`]
     this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply
     this.#runJob(fixArgs(), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
