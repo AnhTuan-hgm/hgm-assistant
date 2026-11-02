@@ -15,8 +15,9 @@ Noah's knowledge: it is never committed to a client repo (AnhTuan to Noah,
 - This file: how to use them, motion, the components, the homepage order,
   phone rules, do and don't, and where each site stands today.
 - `stays.md`: the stay layer Untitled UI lacks (search pill, range calendar,
-  guest picker, headers, listing card, search results, listing page; checkout
-  and confirmation as reference only), front end only, each with its motion.
+  guest picker, headers, listing card, search results, listing page, the
+  weddings and events page; checkout and confirmation as reference only),
+  front end only, each with its motion.
 - `components.html`: every stay component live at desktop and 390px, on the
   light and the deep surface, with every token pair and every text measured
   against WCAG AA in the browser, and each motion with a Replay button and a
