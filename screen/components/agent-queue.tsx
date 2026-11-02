@@ -115,7 +115,7 @@ export function AgentQueue({
         {name} takes the next one when free, one at a time, here in this chat. Drag one onto the message box, or tap its arrow, to send it now.
       </p>
       {items.length > 0 && (
-        <ol className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
+        <ol className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto overscroll-contain">
           {items.map((x, i) => (
             <li
               key={x.id}

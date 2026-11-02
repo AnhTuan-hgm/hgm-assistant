@@ -382,7 +382,7 @@ const linkName = (url: string) => {
  */
 export function ChannelFeed({ lines, onOpenChat, onSummarize }: { lines: ChannelLine[] | null; onOpenChat: (l: ChannelLine) => void; onSummarize: () => void }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="flex items-center gap-1.5 text-md font-semibold text-primary">
           <Hash01 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
@@ -443,7 +443,7 @@ export function ChannelFeed({ lines, onOpenChat, onSummarize }: { lines: Channel
 export function Decisions({ room }: { room: Room }) {
   const list = [...room.decisions].reverse()
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl px-4 py-4 ring-1 ring-secondary">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl px-4 py-4 ring-1 ring-secondary">
       <h2 className="text-sm font-semibold text-primary">
         Decisions <span className="font-normal text-tertiary">· {list.length}</span>
       </h2>
