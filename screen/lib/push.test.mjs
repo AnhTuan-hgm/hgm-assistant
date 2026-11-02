@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { moneyHits, pushLive } from './push.mjs'
+import { moneyHits, pushLive, runsOnItsOwn } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
 const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
@@ -10,6 +10,35 @@ const diff = (files, lines = []) => files.map((f) => `diff --git a/${f} b/${f}\n
 test('a push-live block becomes a push card; a link that is not a PR does not', () => {
   assert.deepEqual(extractProposal(`Ready.\n\`\`\`push-live\n${PR}\nPinned Stories: one action\n\`\`\``), { text: 'Ready.', draft: { kind: 'push', pr: PR, title: 'Pinned Stories: one action' } })
   assert.equal(extractProposal('x\n```push-live\nhttps://evil.example/pull/1\n```').draft, null)
+})
+
+test('runsOnItsOwn: a simple card he asked for, in a repo with no money flow, naming none of the words; anything else waits for Run', () => {
+  const card = (over = {}) => ({ kind: 'fix', repo: 'hgm-doc', size: 'simple', ask: 'Footer typo on the portal. Fix "Copyrigth" in the footer.', ...over })
+  assert.equal(runsOnItsOwn(card(), true), true)
+  // the repos push.mjs does not check: the hub, the portal and Aranya, any case
+  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays']) assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
+  // every other repo gets the money check at Push live, so its card waits: client sites, hiddengem.media, VSL
+  for (const repo of ['stay-on-30a', 'flohom', 'HiddenGem-Media', 'VSL-LANDINGPAGE', 'hgm-doc-fork', '']) assert.equal(runsOnItsOwn(card({ repo }), true), false, repo)
+  // only simple: medium, complex and a card from before sizes wait
+  for (const size of ['medium', 'complex', undefined]) assert.equal(runsOnItsOwn(card({ size }), true), false, String(size))
+  // only in answer to his own message: a work turn, queue item, loop run or a handoff he did not start is not
+  assert.equal(runsOnItsOwn(card(), false), false)
+  assert.equal(runsOnItsOwn(card(), undefined), false)
+  // only a code change card
+  assert.equal(runsOnItsOwn(card({ kind: 'push' }), true), false)
+  assert.equal(runsOnItsOwn(card({ kind: 'step' }), true), false)
+  // an ask that names a booking or money flow, auth, secrets, env or SQL, in any form, waits for his Run
+  for (const ask of [
+    'Move the booking button.', 'Restyle BookingWidget.tsx.', 'Book now text.', 'Show availability dates.', 'Checkout page spacing.', 'check-out copy.',
+    'Payment form label.', 'Pricing table heading.', 'Show the price in bold.', 'Deposits copy.', 'Refund policy link.', 'Stripe logo.',
+    'Auth redirect.', 'Supabase Auth email.', 'Fix authentication.', 'Authorize staff.', 'OAuth button.', 'Login page title.', 'log in link.', 'Sign in copy.',
+    'Rotate the secret.', 'Client secrets.', 'Password reset text.', 'Add the API key.', 'Update .env.local.', 'Set the ENV value.', 'Environment variable for X.',
+    'Run this SQL.', 'PostgreSQL query.', 'Add a migration.',
+  ]) assert.equal(runsOnItsOwn(card({ ask }), true), false, ask)
+  // words that only look close still run
+  for (const ask of ['Author name on the SOP page.', 'Use the design tokens for the card.', 'Social Media Management text on home and Services.', 'Envelope icon in the footer.']) {
+    assert.equal(runsOnItsOwn(card({ ask }), true), true, ask)
+  }
 })
 
 test('moneyHits: booking or payment files and lines stop it; copy about surveys does not', () => {
