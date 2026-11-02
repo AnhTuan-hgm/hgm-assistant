@@ -469,8 +469,13 @@ The Team channel is the first tile in that column, Sophia's, with no delete (`sc
 AnhTuan's Loom, 2026-11-02, after Lucas asked him to tell Gillian her title was live although Emma's
 note had gone at 9:10): one line each, with time, agent and link, for every report `reports.mjs`
 saved and, in `~/.hgm-screen/channel.json`, what reaches no report: his Send on a Chat draft (the
-space and who it tags), his Push live (card or Review list), and a code change job or Run step in
-Sophia's chat, a room or a plain chat. Nobody writes in it by hand. Every agent's turn starts with
+space and who it tags), his Push live (card or Review list), a code change job or Run step in
+Sophia's chat, a room or a plain chat, and the team talking to each other (AnhTuan, 2026-11-02):
+each handoff as "Lucas asked Leo: <its first line>" and, once it lands, "Leo answered Lucas: <first
+line>", and a room member's answer to his @Name or Go round as "Ava answered AnhTuan"
+(`Brain.runHandoff`, `handle`); a handoff answer's report stays Sophia's but is not a second line.
+Nobody writes in it by hand. Its tile counts the lines since he last had it open (`hgm-agent-seen`,
+key `channel`). Every agent's turn starts with
 its last 48 hours (newest 60 lines), in their own chat, a room's chair, a handoff, an @Name and a
 /fix job, with the rule to look there before asking him for anything and to say "already done"
 instead. Its tile shows it in the team's panel in place of the team list; Open chat on a line opens

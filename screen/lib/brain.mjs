@@ -386,6 +386,9 @@ export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 
  */
 const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to, false, channelNote())]
 
+/** An agent's name on a Team channel line; '' is AnhTuan, who asked a room member straight. */
+const nameOf = (id) => agentOf(id)?.name ?? 'AnhTuan'
+
 /** One question from an agent to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
   const name = (id) => agentOf(id)?.name ?? id
@@ -414,6 +417,7 @@ export class Brain {
     this.job = null // the /fix job or the handoff in flight, if any (runFix, runHandoff)
     this.jobIn = null // the /fix job's stdin while it listens for his lines (runFix)
     this.speaking = null // the AI team agent answering a handoff in this chat (runHandoff)
+    this.askedBy = '' // who asked them: the agent handing off, or '' for AnhTuan's @Name or Go round in a room (runHandoff)
     this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
     this.fix = null // that job's card, stamped done when its last turn ends (handle)
     this.run = null // a fix job or work turn under way here, { since, usual }, for the page's progress bar (app/page.tsx)
@@ -587,6 +591,8 @@ export class Brain {
       }
       // A teammate's answer also waits for the manager, who gets it with his next message (ask).
       if (ev.type === 'turn_end' && this.speaking && this.chat) this.chat.notes = [...(this.chat.notes ?? []), answer.slice(0, MAX_NOTE)]
+      // It lands on the Team channel too, under the ask (runHandoff); so does a room member's answer to his @Name or Go round.
+      if (ev.type === 'turn_end' && this.speaking && (last || answer).trim()) post({ agent: this.speaking, text: `${nameOf(this.speaking)} answered ${nameOf(this.askedBy)}: ${gist(last || answer)}`, chat: this.chat?.id ?? '' })
       // Anyone on the team but Sophia reports a finished job to her (lib/reports.mjs): a turn in their own chat, a fix job's too.
       // A meeting room reports nothing: its Decisions are its record, and a Go round would make one report a line.
       // Sophia herself answering a handoff in another agent's chat reports nothing to herself.
@@ -595,7 +601,7 @@ export class Brain {
       // A code change job reports its last message, the Done line with its PR: its whole narration cut at 1500 lost that.
       if (ev.type === 'turn_end' && agent && agent !== 'sophia' && speaker !== 'sophia' && answer.trim() && !room) {
         const asked = this.chat.turns.findLast((x) => x.role === 'you')?.text ?? ''
-        report({ agent: speaker, asked, said: fixBy && last ? last : answer, chat: this.chat.id })
+        report({ agent: speaker, asked, said: fixBy && last ? last : answer, chat: this.chat.id, handoff: Boolean(this.speaking) })
       } else if (ended && fixBy) {
         // one in Sophia's chat, a room or a plain chat reaches no report: the Team channel has it still (lib/channel.mjs)
         const said = last || answer
@@ -868,6 +874,10 @@ export class Brain {
     this.busy = true
     this.asked.push(agent)
     this.speaking = agent
+    this.askedBy = from
+    // The team asking each other shows on the Team channel (AnhTuan, 2026-11-02: Lucas to Leo about Gillian's Sanity doc
+    // was seen only in Lucas's chat): the ask here, the answer when it lands (handle). His own @Name is his message.
+    if (from) post({ agent: from, text: `${nameOf(from)} asked ${nameOf(agent)}: ${gist(ask)}`, chat: this.chat?.id ?? '' })
     this.#newTurn()
     this.reply = ''
     this.dirty = Boolean(this.chat)

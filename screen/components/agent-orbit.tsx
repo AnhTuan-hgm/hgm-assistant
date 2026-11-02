@@ -815,11 +815,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setChannel(true)
     if (!wide) requestAnimationFrame(() => document.getElementById('team-channel')?.scrollIntoView({ behavior: 'smooth' }))
   }
-  /** Open chat on a channel line: its room, or its agent with that chat, as a line of My to-do does. */
+  /**
+   * Open chat on a channel line: its room, or the chat with its own agent, as a line of My to-do does. "Leo answered
+   * Lucas" happened in Lucas's chat, so it opens as Lucas's; the line's agent only when the chat is not in this group.
+   */
   const openLineChat = (l: ChannelLine) => {
     const r = rooms?.find((x) => x.id === l.chat)
     if (r) return openRoom(r)
-    const a = AGENTS.find((x) => x.id === l.agent)
+    const a = AGENTS.find((x) => x.id === (chats.find((c) => c.id === l.chat)?.agent ?? l.agent))
     if (!a) return
     if (!wide) return window.location.assign(`/?chat=${l.chat}`)
     pickAgent(a.id)
@@ -1237,6 +1240,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const speakingId = announcing ? 'sophia' : speaking && (open || room) && wide ? voice.agent || open?.id || room?.chair || '' : ''
   // the chart is small, with the agent's work or the room's Decisions under it and their chat beside it
   const side = Boolean((open || room) && wide)
+  // The Team channel's lines since he last had it open, a count on its tile; while it is open they are read. The first
+  // visit starts from now, as the dots do (readSeen).
+  const reading = channel && !side
+  useEffect(() => {
+    if (reading || !readSeen().channel) markSeen('channel')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- markSeen is new each render; lines arriving while it is open are read
+  }, [reading, lines])
+  const unread = reading ? 0 : (lines ?? []).filter((l) => l.at > (seen.channel ?? '')).length
   const items = todo?.id === pick ? todo : null
   // the open details follow the row as its status moves on, and close when the row goes
   const current = detail && [...(items?.list?.handed ?? []), ...(items?.list?.items ?? [])].find((x) => x.key === detail.key)
@@ -1330,7 +1341,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <RoomTiles
               rooms={rooms}
               current={room?.id ?? ''}
-              channel={channel && !side}
+              channel={reading}
+              unread={unread}
               wide={wide}
               small={side}
               onOpen={(r) => openRoom(r)}
