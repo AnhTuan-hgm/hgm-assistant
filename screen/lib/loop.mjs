@@ -2,6 +2,7 @@ import { myTasks, torontoDay } from './asana.mjs'
 import { FIX_ADD_DIRS, brainForChat, createBrain, fixRunning, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { startReview } from './daily-review.mjs'
+import { startSync } from './design-sync.mjs'
 import { watchEmma } from './emma.mjs'
 import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
@@ -158,9 +159,20 @@ export async function reviewTick(now = new Date(), state = g.__hgmLoop, start = 
   return "Olivia's daily review started"
 }
 
+/**
+ * The Design room's sync (lib/design-sync.mjs, AnhTuan 2026-11-02): every 15 minutes of the working day, weekdays 09:00
+ * to 17:00, once a slot. A line for the log, or null when not due.
+ */
+export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSync) {
+  const minute = Math.floor(now.getTime() / 60_000)
+  if (!quietPhase(now) || Number(torontoMinute(now).slice(-2)) % 15 !== 0 || state.sync === minute) return null
+  state.sync = minute
+  return `design sync ${start(now.getTime())}`
+}
+
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', sync: 0, timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -200,9 +212,16 @@ export function startLoop() {
     reviewTick()
       .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[review]', err.message))
+    // Noah and Ava sync in the Design room every 15 minutes of the working day when his design work moved (lib/design-sync.mjs).
+    try {
+      const did = syncTick()
+      if (did) console.log(`[design] ${torontoMinute(new Date())} ${did}`)
+    } catch (err) {
+      console.error('[design]', err.message)
+    }
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, the Design sync every 15 min 09:00 to 17:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
   )
 }

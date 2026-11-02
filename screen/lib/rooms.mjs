@@ -67,6 +67,16 @@ export function listRooms(group = '') {
 /** The room whose chat this is, or null. Never seeds: the brain asks this of every chat. */
 export const roomOf = (id) => (id && read()?.find((r) => r.id === id)) || null
 
+/** The room with this name, or null. Never seeds, like roomOf: the loop asks it (lib/design-sync.mjs). */
+export const roomNamed = (name) => read()?.find((r) => r.name === name) ?? null
+
+/** The room's last turns, for one who answers there outside the chair's session (straightAsk, lib/design-sync.mjs). */
+export const roomSoFar = (turns) =>
+  turns
+    .slice(-8)
+    .map((t) => `${t.role === 'you' ? 'AnhTuan: ' : ''}${t.text.slice(0, 1500)}`)
+    .join('\n\n')
+
 /** His New room: a name, a chair and members. It goes first, above the ones before it (AnhTuan, 2026-10-30). */
 export function createRoom({ name, chair, members = [] } = {}, group = '') {
   if (!cleanName(name)) throw new Error('name: required')
@@ -143,10 +153,7 @@ export function straightTo(room, text) {
 /** What a member asked straight is told: the room, its last turns, and his message or the go round. */
 export function straightAsk(room, agent, text, turns) {
   const others = [room.chair, ...room.members].filter((id) => id !== agent).map(nameOf)
-  const so = turns
-    .slice(-8)
-    .map((t) => `${t.role === 'you' ? 'AnhTuan: ' : ''}${t.text.slice(0, 1500)}`)
-    .join('\n\n')
+  const so = roomSoFar(turns)
   const round = text === GO_ROUND
   return [
     round
