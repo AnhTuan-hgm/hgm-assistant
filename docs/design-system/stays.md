@@ -22,7 +22,9 @@ money flow. Restyling or rewiring them there goes to AnhTuan, who takes it to
 Leshan; never through this system or a fix card (`CLAUDE.md`, Write policy).
 The search pill, calendar, guest picker, cards and results only send a guest
 to a stay with their dates and guests; adopting them on a live site still
-starts with that question, because they feed availability.
+starts with that question, because they feed availability. The weddings and
+events page's inquiry form is a lead, not a booking: it posts to the site's
+lead route and nothing else (that section, "Inquiry form").
 
 ## Sources and as-of
 
@@ -43,6 +45,8 @@ Read 2026-10-30 (evening, America/Toronto):
   styles as above and the Aranya mockup's `mockup.css` and `mockup.js` on
   `fix/aranya-motion` (uncommitted), moved onto the scale.
 - Live pages were not measured. Values below are what the code sets.
+- The weddings and events page: three live pages read 2026-11-02, listed in
+  that section. Its values are the system's own, set on the tokens here.
 
 Where Flohom and Aranya differ, or where Flohom's value is off the shared
 scale, the system takes one rule and says so under "From the sources".
@@ -510,6 +514,204 @@ The search over the homepage hero.
   `--line`, `--line-strong`, `--shadow-xl`, `--field-h`, `--success`,
   `--success-bg`, `--error`, `--error-bg`, `--skeleton`, `--scrim`,
   `--bar-pad`, `--z-bar`, `--z-sheet`.
+
+## Weddings and events page
+
+The page a stay site keeps for weddings, events and retreats (`/weddings`,
+or `/events` when it hosts more than weddings). It shows the venue and the
+stays around it and gathers an inquiry. It never books, holds a date, prices
+a date or takes a card: the client's own team answers each inquiry.
+
+- **Sources.** Read live 2026-11-02 (11:15, America/Toronto) from each page's
+  accessibility tree; their code and computed styles were not read.
+  - waldenretreats.com/weddings (not a HiddenGem client): a hero film; an
+    intro and a "Wedding Inquiry Form" link, repeated four times down the
+    page; Property Overview (a photo slider, distances, 96 acres, 15 tents);
+    Event Lodge (3,500 sq ft, 150 seated) and Outdoor Spaces; two named
+    couple quotes ("Kyra & Wick", "Carl & Estefani") either side of a
+    25-photo wedding gallery; distances to two airports and a town over an
+    illustrated area map; eight FAQ rows; Venue Pricing; then the form, in
+    an iframe (name, email, phone, guest count, budget, preferred date, "Is
+    this date flexible?", how you heard, a message).
+  - ashevillerivercabins.com/groups/weddings: "Weddings"; an intro with the
+    capacity (150 wedding guests, cabins and Airstreams for 100); Venue
+    Highlights; Ceremony & Reception; Venue Fees & Accommodation Blocks (no
+    figures, "contact us"); Property Features, one slide per space with
+    Learn More; Request Information (first and last name, email, phone,
+    wedding size, preferred date, secondary date, details). No gallery,
+    quotes, FAQ or map.
+  - stayparadisepointe.com/events (Paradise Pointe, a HiddenGem AI site,
+    `hgmwebteam/paradise-pointe`): "Weddings, Events & Retreats"; "two ways
+    to gather"; Event Spaces, each a photo set (one large, two details), a
+    line, a stat row ("30 Guests · Cave Style · Lake View"), six features,
+    the client's price lines with their note ("Pricing reflects non-wedding
+    events") and View More Details; for The Summit, Group booking
+    (individual cabins "from listing rate", a full buyout "custom quote");
+    one guest quote with no name; "Tell us about your event" with an Email
+    Our Team link and no form.
+- **Order.** The site's header (Book now stays, for the stays); hero; venue
+  spaces; guest stays; real weddings (the gallery, then couple quotes);
+  getting here (distances and the map); questions; the inquiry form; the
+  footer. A site drops a section it has nothing real for and keeps the order
+  of the rest, as on the homepage (README, Homepage section order).
+- **Hero.** A real photo or film of the venue under the hero's scrim, the H1
+  ("Weddings at Walden", "Weddings, events and retreats"), one line, a
+  capacity row, and one primary "Start your inquiry" (large) that goes to
+  the form (`href="#inquiry"`, the form's section with `scroll-margin-top`
+  of `--header-h`). The capacity row is two to four numbers the client gave,
+  in a `<dl>`, each number at `--display-sm` over its label at `--text-sm`
+  500: guests seated, guests on site for the ceremony, guests who sleep on
+  site, acres. No search pill: this page sells a day, not dates.
+- **Venue spaces.** The section title and a lead (the client's intro, two
+  short paragraphs at most), then one block per space, every one on the page
+  rather than in a slider: the photo set on one side, the words on the other,
+  swapping sides from the second block; one column below 1024px, photos
+  first.
+  - Photo set: one large photo and two details (`2fr 1fr` over two rows, 8px
+    gaps, 4:3, `--radius-card` on the outer corners). A photo opens that
+    space's photo tour, the listing page's lightbox.
+  - The space's name (`--display-sm`) and one line in `--ink-soft`.
+  - Stat row: three or four facts between two `--line` rules, each a value
+    at `--display-xs` over a label at `--text-xs` 600, uppercase, in
+    `--ink-faint` ("120 / Seated", "3,000 sq ft / Indoors", "River / View").
+  - Features: up to eight in two columns (one on phones), each after a check
+    in `--accent`.
+  - Price: only when the client gives one, as their own lines (label left,
+    figure right) with their note under it in `--text-sm` `--ink-soft`, word
+    for word. No price given: no price line and no "Contact us for pricing";
+    the form is the way to ask. A figure here is the client's published
+    venue fee, never one the page works out.
+  - "View The Lodge", a text link, only when the space has a page of its own.
+- **Guest stays.** Two cards side by side (one column on phones): `--card`, a
+  `--line` border, `--radius-card`, `--shadow-xs`, 32px padding (24 on
+  phones). Each has an eyebrow in `--ink-faint`, a title at `--display-xs`,
+  a line, the client's terms and facts in one line ("From the listing rate ·
+  12 cabins, sleeps 64"), and a secondary large button (full width on
+  phones). A site with only one of the two shows one card.
+  - Room block: guests book their own cabins on the site, as any guest does.
+    "See the cabins" opens the search results page.
+  - Buyout: the whole property for the group, "Custom quote" or the client's
+    figure. "Ask about a buyout" goes to the form.
+  - A block's rate, a hold on cabins, a group code or a buyout price wired
+    into the PMS is the booking and money flow (above): the cards only say
+    what the client wrote and link to the site's normal search. Anything more
+    goes to AnhTuan, who takes it to Leshan.
+- **Real weddings.** Gallery: five photos from the client's own weddings in a
+  grid of squares at `--radius-md`, four columns with the first two by two
+  (two columns on phones, the first full width); under it a line crediting
+  the photographers and "Show all 24 photos" (secondary, large; full width on
+  phones), both opening the photo tour. Then the couples' words on the
+  listing page's review cards (`--bg-soft`, `--radius-3xl`): the quote, cut
+  at six lines, then the couple's names and "Married October 2025". One to
+  three, three across; a rail on phones (86% wide). More than three take the
+  listing page's rail and arrows.
+- **Getting here.** The distances on the left, the map on the right (one
+  column below 1024px, the map under). Distances as label and value lines:
+  the nearest airports, the nearest town, the city most couples come from,
+  each "18 miles · 25 min" as the client gives them. The map is
+  click-to-activate (README, Location map): the venue's pin under "Use the
+  map", so it never traps the scroll. A client's own illustrated area map
+  (Walden's) can stand in its place as an image with `alt`.
+- **Questions.** The listing page's Things to know rows, at most
+  `--paragraph-max` wide, all closed at load, one open at a time
+  (`<details name>`). Questions and answers from the client, word for word,
+  such as where pricing starts, what holds a date, the deposit, whether
+  guests must stay on site, caterers and drinks, set-up and clean-up, pets,
+  the rain plan and the noise curfew. An answer about a deposit says what the
+  client says; nothing on this page takes one.
+- **Inquiry form.** The last section, `id="inquiry"`. On the left an eyebrow
+  in `--accent` ("Inquire"), the title ("Tell us about your day"), how soon
+  the client answers, and their events email as a line. On the right the form
+  on `--card` (`--line` border, `--radius-card`, `--shadow-md`, 32px padding,
+  20 on phones), its fields in the checkout's style (`--input-bg`,
+  `--input-line`, 44px tall, 16px text, a `--focus-ring` edge), two columns,
+  one on phones. One column below 1024px, the words first.
+  - Fields, in this order: Name (full width), Email, Phone, Guest count
+    (`type="number"`, `min="1"`, `inputmode="numeric"`), Preferred date,
+    Backup date (both `type="date"`), Message (full width). Name, email,
+    guest count and preferred date are required; the others say
+    "(optional)". `autocomplete` on name, email and tel. No budget, no "how
+    did you hear", no card.
+  - The two dates are plain date fields, not the range calendar: they say
+    what the couple hopes for. Nothing checks them against availability, and
+    the page never says a date is open.
+  - Send inquiry (primary, large, full width); under it "This sends your
+    details to our events team. It doesn't book or hold a date."
+  - States. Ready. A field wrong: the browser's own check on Send, then each
+    wrong field takes `aria-invalid` and a line under it in `--error` ("Add
+    your email", "Add a date"). Sending: the button disabled with its
+    spinner, "Sending". Sent: the form gives way to a panel (`role="status"`,
+    focus to its title) with a `--success` tick on `--success-bg`, "Thanks,
+    Maya. Your inquiry is in.", what happens next in the client's words, and
+    "Nothing is booked or charged until you and our team agree a date."
+    Error: an alert on `--error-bg` over the button, "We couldn't send your
+    inquiry. Try again, or write to" the events email; the fields keep what
+    was typed.
+  - Where it goes: a `POST` to the lead route the site already has, with the
+    page as its source: Aranya's `/api/leads`, Paradise Pointe's
+    `/api/inquiry`, Flohom's lead forms through FLOHOM Bridge
+    (`registry/ai-sites.md`, hand-written 2026-10-30). Never a PMS call,
+    never a reservation (a Guesty "inquiry" reservation is one), never
+    Stripe. A site with no lead route gets one by a fix card on that site
+    (`registry/ai-sites.md`, the shared fixes, item 11).
+- **Rules.**
+  - Real photos only: the venue and the client's own weddings, each
+    photographer credited, with the client's say-so. No stock, no generated
+    images, no other venue's photos.
+  - Real quotes only: a named couple, in their own words, from the client.
+    None yet: the quotes go and the gallery stands alone (design playbook,
+    no sample reviews). An unnamed line, as Paradise Pointe's "A Word from
+    Guests", gets the couple's names from the client or goes.
+  - Facts from the client: capacities, sizes, distances, prices, the deposit
+    and the house rules come from the client in writing (an Asana task, an
+    email, their own document). A number they did not give is left out,
+    never estimated or rounded up (README, Do and don't).
+  - No fake urgency: no "only 3 dates left", no countdowns (design
+    playbook, ethical design).
+- **Deep.** The whole page, or one band of a light page (the guest stays or
+  the form, usually), takes `data-surface="deep"`. The hero is the same over
+  its photo. Stat labels stay `--ink-faint`; the feature checks take the deep
+  `--accent`; the guest stay cards and the form are `--card` with a white 14%
+  border; the quotes sit on `--bg-soft` as wells; the fields are on
+  `--input-bg` and `--input-line`, and the date fields' icons follow
+  `color-scheme: dark` from `tokens.css`; the sent tick and the error alert
+  are Untitled UI's dark success and error (400 on 950); the map needs its
+  provider's dark style.
+- **Motion.** As the listing page: each photo arrives on its own `load`
+  event, a fade over its blurred placeholder in `--dur-400` on
+  `--ease-enter`, and darkens on hover at `--dur-240`; the photo tour is the
+  lightbox; question rows open at once and their chevron turns. "Start your
+  inquiry" jumps to the form. Nothing enters: the spaces, stat rows, cards,
+  quotes, words and the form are in place at load. While sending, the
+  button's spinner turns; the sent panel shows at once.
+- **Reduced.** The hover darkening and the chevrons stay. Photos show at
+  once, the lightbox opens and closes at once, the spinner holds still
+  beside "Sending".
+- **Tokens.** None new. `--card`, `--bg-soft`, `--input-bg`, `--input-line`,
+  `--focus-ring`, `--line`, `--ink-soft`, `--ink-faint`, `--accent`,
+  `--success`, `--success-bg`, `--error`, `--error-bg`, `--radius-card`,
+  `--radius-3xl`, `--radius-md`, `--shadow-xs`, `--shadow-md`,
+  `--display-md`, `--display-sm`, `--display-xs`, `--header-h`,
+  `--paragraph-max`.
+
+What the system changed from the sources:
+
+| Seen | The system |
+| --- | --- |
+| Walden: the inquiry link four times down the page | "Start your inquiry" in the hero and the buyout card, then the form |
+| Walden: the form in an iframe, nine questions, budget and "how did you hear" required | seven fields in the page, four required |
+| Walden and Asheville: each space in a slider | one block per space, its photo set on the page |
+| Walden: Venue Pricing after the FAQ | each price with its space, only when the client gives one |
+| Asheville: First Name and Last Name | one Name field |
+| Asheville: Secondary Date | Backup date |
+| Asheville: Venue Fees & Accommodation Blocks as a paragraph | the two guest stay cards |
+| Paradise Pointe: Email Our Team, no form | the form, with the email as a line beside it |
+| Paradise Pointe: "A Word from Guests", no name | a named couple, or no quote |
+
+Kept as is: Paradise Pointe's photo set, stat row and price lines under the
+client's note; Walden's named couple quotes beside a real wedding gallery,
+its distances and its questions; Asheville's capacity in the opening lines
+and its preferred and secondary dates.
 
 ## Checkout (reference only)
 
