@@ -9,8 +9,8 @@ process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
 process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.GROUPS_FILE = path.join(dir, 'groups.json')
 const { GO_ROUND } = await import('./agents.mjs')
-const { addDecisions, cardLine, createRoom, deleteRoom, listRooms, roomNote, roomOf, setMembers, straightAsk, straightTo } = await import('./rooms.mjs')
-const { getChat } = await import('./chats.mjs')
+const { addDecisions, cardLine, createRoom, deleteRoom, listRooms, roomNote, roomOf, seatChair, setMembers, straightAsk, straightTo } = await import('./rooms.mjs')
+const { getChat, saveChat } = await import('./chats.mjs')
 const { createGroup, listGroups } = await import('./groups.mjs')
 
 test('roomOf never makes the rooms; the first listRooms makes Design, Dev and Whole team, their chats in the AI group', () => {
@@ -21,13 +21,13 @@ test('roomOf never makes the rooms; the first listRooms makes Design, Dev and Wh
   assert.deepEqual(
     rooms.map((r) => [r.name, r.chair, r.members]),
     [
-      ['Design', 'noah', ['ava']],
+      ['Design', 'jack', ['ava', 'noah']],
       ['Dev', 'lucas', ['leo', 'luke', 'mike']],
-      ['Whole team', 'sophia', ['lucas', 'leo', 'luke', 'mike', 'emma', 'olivia', 'ava', 'noah']],
+      ['Whole team', 'sophia', ['lucas', 'leo', 'luke', 'mike', 'emma', 'olivia', 'jack', 'ava', 'noah']],
     ],
   )
   const chat = getChat(rooms[0].id)
-  assert.deepEqual([chat.title, chat.agent, chat.turns], ['Design', 'noah', []], "a room's chat is the chair's, titled by the room")
+  assert.deepEqual([chat.title, chat.agent, chat.turns], ['Design', 'jack', []], "a room's chat is the chair's, titled by the room")
   assert.deepEqual(listGroups()[0].chatIds.toSorted(), rooms.map((r) => r.id).toSorted())
   assert.equal(listRooms(ai.id).length, 3, 'made once')
 })
@@ -64,6 +64,23 @@ test('Decisions keep what the chair agreed and each card, the newest 50', () => 
   addDecisions(design.id, Array.from({ length: 60 }, (_, i) => `d${i}`))
   assert.equal(roomOf(design.id).decisions.length, 50)
   assert.equal(roomOf(design.id).decisions.at(-1).text, 'd59')
+})
+
+test("seatChair: the Design room Noah chaired becomes Jack's, Noah stays in it, its chat is Jack's, Jack joins Whole team; once", () => {
+  const rooms = listRooms()
+  const design = rooms.find((r) => r.name === 'Design')
+  const whole = rooms.find((r) => r.name === 'Whole team')
+  // as the live screen has them, made before Jack joined
+  fs.writeFileSync(process.env.ROOMS_FILE, JSON.stringify(rooms.map((r) =>
+    r === design ? { ...r, chair: 'noah', members: ['ava'] } : r === whole ? { ...r, members: r.members.filter((m) => m !== 'jack') } : r)))
+  saveChat({ ...getChat(design.id), agent: 'noah', claudeSessionId: 'kept', turns: [{ role: 'you', text: 'Hero taller' }] })
+  assert.deepEqual(seatChair('Design', 'jack'), ['Design room: Jack chairs it'])
+  assert.deepEqual([roomOf(design.id).chair, roomOf(design.id).members], ['jack', ['noah', 'ava']])
+  assert.ok(roomOf(whole.id).members.includes('jack'))
+  const chat = getChat(design.id)
+  assert.deepEqual([chat.agent, chat.claudeSessionId, chat.turns.length], ['jack', 'kept', 1], 'the room keeps its history')
+  assert.deepEqual(seatChair('Design', 'jack'), [], 'run again, nothing to change')
+  assert.deepEqual(seatChair('Nowhere', 'jack'), [])
 })
 
 test('Go round asks everyone, the chair first; an @Name asks only members he named, once each', () => {
