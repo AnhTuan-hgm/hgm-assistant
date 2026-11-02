@@ -139,10 +139,8 @@ test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
 })
 
-test('voices: each agent speaks in the Voicebox profile of their name and a Mac voice of their own, never ElevenLabs', () => {
-  assert.equal(voiceboxFor('sophia'), 'Alex', 'his own Voicebox profile')
-  for (const a of AGENTS.filter((x) => x.id !== 'sophia')) assert.equal(voiceboxFor(a.id), a.name)
-  assert.equal(new Set(AGENTS.map((a) => voiceboxFor(a.id))).size, AGENTS.length)
+test('voices: every agent speaks in his Voicebox profile Alex, with a Mac voice of their own, never ElevenLabs', () => {
+  for (const a of AGENTS) assert.equal(voiceboxFor(a.id), 'Alex', a.id)
   const mac = AGENTS.map((a) => macVoiceFor(a.id))
   assert.ok(mac.every((v) => typeof v === 'string' && v.length > 0), 'a Mac voice each')
   assert.equal(new Set(mac).size, AGENTS.length, 'no two alike')
