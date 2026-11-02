@@ -20,6 +20,7 @@ import { MONEY_LINE, MONEY_PATH, gh } from './push.mjs'
  */
 export const NETLIFY_ENV_TOOL = 'mcp__claude_ai_Netlify__netlify-project-services-updater'
 export const SQL_TOOL = 'mcp__claude_ai_Supabase__execute_sql'
+export const RSVP_TOOL = 'mcp__claude_ai_Google_Calendar__respond_to_event'
 const STEP_TOOLS = { 'netlify-env': NETLIFY_ENV_TOOL, 'supabase-sql': SQL_TOOL }
 const DESTROY = /\b(drop|delete|truncate)\b/i
 
@@ -63,11 +64,16 @@ function sameCall(step, name, input) {
 
 /**
  * The PreToolUse hook's answer for one MCP call (scripts/tool-guard.mjs), '' to let it run. Without `dir`, a call of the
- * brain's: its SQL is read only. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only
+ * brain's: its SQL is read only, and its RSVP carries no note, since a note to the organizer is a message he never tapped
+ * Send on (AnhTuan, 2026-11-02). With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only
  * once, which the file dir/ran marks.
  */
 export function toolRefusal(name, input = {}, dir = '') {
-  if (!dir) return name === SQL_TOOL ? readOnlySql(input.query) : ''
+  if (!dir) {
+    if (name === SQL_TOOL) return readOnlySql(input.query)
+    if (name === RSVP_TOOL && input.responseComment) return 'An RSVP from the screen carries no comment: answer again without responseComment.'
+    return ''
+  }
   const step = JSON.parse(fs.readFileSync(path.join(dir, 'step.json'), 'utf8'))
   if (!sameCall(step, name, input)) return 'Only the exact step on the card may run, nothing else.'
   try {
