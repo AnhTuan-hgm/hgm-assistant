@@ -149,13 +149,18 @@ function Reply({ text }: { text: string }) {
     const head = HEADING.exec(line)
     const item = ITEM.exec(line)
     if (!line.trim()) out.push(<div key={i} aria-hidden="true" className="h-2" />)
-    else if (turn)
+    else if (turn) {
+      // the options a Your turn line lists under it stay in its box (AnhTuan's Loom, 2026-11-03)
+      const end = turnEnd(lines, i)
       out.push(
         <div key={i} className="my-1.5 rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
           <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">Your turn</span>
           <Rich text={line.slice(turn[0].length)} />
+          {end > i + 1 && <Reply text={lines.slice(i + 1, end).join('\n')} />}
         </div>,
       )
+      i = end - 1
+    }
     else if (head)
       out.push(
         <div key={i} role="heading" aria-level={Math.min(head[1].length + 2, 6)} className={cx('mt-3 mb-1 font-semibold text-primary first:mt-0', head[1].length < 3 ? 'text-lg' : 'text-md')}>
@@ -204,11 +209,24 @@ const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
 const headOf = (t: Turn) => (/^\s*(?:\*\*)?not done/i.test(t.text.replace(LABEL_MARK, '')) ? 'Not done' : t.job === 'stopped' ? 'Stopped' : 'Done')
 /** Its PR: the Push live card's, else the first PR link it gives. */
 const prOf = (t: Turn) => (t.proposal && 'pr' in t.proposal ? t.proposal.pr : PR_LINK.exec(t.text)?.[0]) ?? ''
-const yourTurns = (text: string) =>
-  text
-    .split('\n')
-    .filter((l) => YOUR_TURN.test(l))
-    .join('\n')
+/** Where a Your turn line's options end: the list items and indented lines under it, up to a blank line, heading or plain line. */
+const turnEnd = (lines: string[], i: number) => {
+  let end = i + 1
+  while (end < lines.length && (ITEM.test(lines[end]) || /^\s+\S/.test(lines[end])) && !YOUR_TURN.test(lines[end]) && !HEADING.test(lines[end])) end++
+  return end
+}
+/** The Your turn lines of a report, each with the options under it (the spoken line and the box both read this). */
+const yourTurns = (text: string) => {
+  const lines = text.split('\n')
+  const keep: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    if (!YOUR_TURN.test(lines[i])) continue
+    const end = turnEnd(lines, i)
+    keep.push(...lines.slice(i, end))
+    i = end - 1
+  }
+  return keep.join('\n')
+}
 
 /**
  * A fix job or work turn (AnhTuan's Loom, 2026-10-30): a progress bar while it runs; once it ends, one line, Done and its
