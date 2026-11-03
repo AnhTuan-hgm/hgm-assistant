@@ -26,6 +26,13 @@
   inquiry" is on screen at a time: the hero's, then a fixed one that hides over
   the form. No countdowns or "dates left".
 
+  Accents (AnhTuan, Nov 2, 2026): the photos are a wedding album on the one
+  light paper band, with a still leaf shadow in its top corner; Pinyon Script
+  says at most five words in four places only (the line above the hero title,
+  the album cover, the Venues and Inquiry lead-ins), cream or gold on dark,
+  never gold on paper; three thin gold sprigs mark seams between dark bands,
+  each more than a screen from the next.
+
   The styles below are copied from app/globals.css (tokens, base, the /events/
   .ev* bands) and components/property/InquiryForm.css (.iq fields), plus the
   draft's own .ed* rules. In the real page they come from those files.
@@ -36,7 +43,7 @@
 <!-- The site self-hosts these through next/font in app/layout.tsx. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Pinyon+Script&display=swap">
 <style>
 /* ── Tokens (app/globals.css :root, only those used here) ───────────────────── */
 :root {
@@ -53,6 +60,14 @@
 
   --font-display: 'Lora', ui-serif, Georgia, serif;
   --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-script: 'Pinyon Script', cursive;
+
+  /* The draft's accents: navy ink and gold line art, the album's paper. */
+  --navy: #162438;
+  --gold: #d4ae40;
+  --paper: #fefbf5;
+  --ink-muted: #4a5568;
+  --ease-state: cubic-bezier(0.4, 0, 0.6, 1);
 
   --d2-size: 48px;   --d2-lh: 56px;
   --d2b-size: 36px;  --d2b-lh: 48px;
@@ -319,10 +334,79 @@ img { max-width: 100%; display: block; }
 .edCard__body { color: var(--neutral-50); }
 .edCard__facts { padding-bottom: var(--space-3); color: var(--cream); }
 
-/* Four columns, the first photo two by two. */
-.edGallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.edGallery img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
-.edGallery img:first-child { grid-column: span 2; grid-row: span 2; }
+/* Pinyon Script: at most five words, in four places only. Cream or gold on
+   dark, navy on paper, never gold on paper; never body text, buttons, nav,
+   labels, prices or captions. */
+.edScript { margin: 0 0 var(--space-2); font-family: var(--font-script); font-size: var(--d2-size); line-height: 60px; font-weight: 400; font-synthesis: none; letter-spacing: 0; color: var(--cream); text-wrap: balance; }
+.edScript--gold { color: var(--gold); }
+
+/* A thin gold sprig on the seam between two dark bands (never on paper). */
+.edSprig { position: relative; }
+.edSprig::before { content: ''; position: absolute; z-index: 1; top: 0; left: 50%; width: 240px; height: 24px; transform: translate(-50%, -50%); pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='24' fill='none' stroke='%23d4ae40' stroke-width='1.25' stroke-linecap='round'%3E%3Cdefs%3E%3ClinearGradient id='a' gradientUnits='userSpaceOnUse' x1='0' x2='92'%3E%3Cstop offset='0' stop-color='%23d4ae40' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23d4ae40'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' gradientUnits='userSpaceOnUse' x1='240' x2='148'%3E%3Cstop offset='0' stop-color='%23d4ae40' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23d4ae40'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 12H92' stroke='url(%23a)'/%3E%3Cpath d='M148 12H240' stroke='url(%23b)'/%3E%3Cpath d='M100 12H140M116 12C114 7 110 5 107 5C108 9 112 12 116 12ZM110 12C108 17 104 19 101 19C102 15 106 12 110 12ZM104 12C102 8 98 6 95 6C96 10 100 12 104 12ZM124 12C126 7 130 5 133 5C132 9 128 12 124 12ZM130 12C132 17 136 19 139 19C138 15 134 12 130 12ZM136 12C138 8 142 6 145 6C144 10 140 12 136 12Z' stroke-linejoin='round'/%3E%3Ccircle cx='120' cy='12' r='1.75'/%3E%3C/svg%3E") center / 240px 24px no-repeat; }
+
+/* ── The album band: paper with a 3.5% grain, a still leaf shadow ─────────── */
+.edPaper { position: relative; overflow: hidden; color: var(--navy); background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .086 0 0 0 0 .141 0 0 0 0 .22 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E") 0 0 / 200px 200px; }
+.edPaper .edBand__inner { position: relative; z-index: 1; }
+.edPaper .evEyebrow { color: var(--navy); }
+.edPaper .edNote, .edPaper .edQuote__who { color: var(--ink-muted); }
+.edPaper .edQuote { background: #fff; border-color: rgba(22, 36, 56, 0.12); }
+.edPaper .edQuote__text { color: var(--navy); }
+/* Light through a branch: navy at 12%, multiplied and blurred, from the top
+   right across 40% of the band. Text sits left of it or under the opaque album. */
+.edShadow { position: absolute; top: 0; right: 0; width: 40%; height: auto; opacity: 0.12; mix-blend-mode: multiply; filter: blur(3px); pointer-events: none; }
+
+/* The album. Wider than a phone it is a book of leaves, each turned about the
+   spine by rotateY, its cover centred while closed. A leaf rises over its
+   stack at the half turn (the delayed z-index). Phones get one page at a time
+   on a scroll-snap track. Reduced motion: the script crossfades the stage. */
+.album { --pw: clamp(300px, 34vw, 440px); display: flex; flex-direction: column; align-items: center; gap: var(--space-5); margin-top: var(--space-5); }
+.album__stage { width: calc(var(--pw) * 2); height: calc(var(--pw) * 1.25); view-transition-name: ed-album; }
+.album__book { position: relative; width: 100%; height: 100%; perspective: 2400px; filter: drop-shadow(0 18px 22px rgba(22, 36, 56, 0.2)); transform: translateX(-25%); transition: transform 400ms var(--ease-state); touch-action: pan-y; }
+.album.is-open .album__book { transform: none; }
+.album__leaf { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; z-index: calc(4 - var(--i)); transform-origin: 0 50%; transform-style: preserve-3d; transition: transform 400ms var(--ease-state), z-index 0s 200ms; }
+.album__leaf.is-turned { z-index: calc(var(--i) + 1); transform: rotateY(-180deg); }
+.album__face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.album__face--back { transform: rotateY(180deg); }
+.album__base { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; }
+
+.album__face, .album__base { display: flex; flex-direction: column; gap: var(--space-3); padding: 28px; overflow: hidden; background: #fbf6ec; border-radius: 2px; }
+/* The fold darkens toward the spine: a right page's left edge, a left page's right. */
+.album__face::after, .album__base::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(22, 36, 56, 0.22), rgba(22, 36, 56, 0.06) 6%, transparent 14%); }
+.album__face--back::after { background: linear-gradient(to left, rgba(22, 36, 56, 0.22), rgba(22, 36, 56, 0.06) 6%, transparent 14%); }
+
+/* The cover: navy linen, a gold line emblem, the title in Pinyon Script. */
+.album__cover { align-items: center; justify-content: center; gap: var(--space-5); padding: 48px 40px; text-align: center; color: var(--cream); border-radius: 3px 6px 6px 3px; background:
+  repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+  repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+  radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, 0.07), transparent 60%),
+  var(--navy); }
+.album__cover::after { background: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.12) 3%, transparent 5%, rgba(255, 255, 255, 0.07) 5.5%, transparent 6.5%); }
+.album__emblem { flex-shrink: 0; color: var(--gold); }
+.album__mark { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+.album__open { min-height: 44px; margin-top: var(--space-3); padding: 0 var(--space-5); border: 1px solid rgba(212, 174, 64, 0.6); border-radius: var(--radius-pill); background: transparent; color: var(--cream); font: 500 var(--xs-size) / 20px var(--font-body); letter-spacing: 0.04em; cursor: pointer; transition: background-color 240ms var(--ease-state); }
+.album__open::after { content: ''; position: absolute; inset: 0; }
+.album__open:hover { background: rgba(212, 174, 64, 0.14); }
+
+/* Endpapers: the emblem again, in navy. */
+.album__end { align-items: center; justify-content: center; color: var(--navy); text-align: center; }
+
+/* A photo on its mat, the caption under it. Two to a page share the height. */
+.album__shot { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: var(--space-1); margin: 0; }
+.album__mat { flex: 1; min-height: 0; padding: 12px; background: #fff; box-shadow: 0 1px 2px rgba(22, 36, 56, 0.14), 0 0 0 1px rgba(22, 36, 56, 0.05); }
+.album__mat img { width: 100%; height: 100%; object-fit: cover; box-shadow: 0 0 0 1px rgba(22, 36, 56, 0.18); }
+.album__shot figcaption { font-size: var(--xs-size); line-height: 20px; color: var(--ink-muted); text-align: center; }
+
+.album__nav { display: flex; align-items: center; gap: var(--space-3); }
+.album__arrow { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 1px solid rgba(22, 36, 56, 0.24); border-radius: 50%; background: transparent; color: var(--navy); cursor: pointer; transition: background-color 240ms var(--ease-state); }
+.album__arrow:hover { background: rgba(22, 36, 56, 0.06); }
+.album__arrow[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+.album__arrow[aria-disabled='true']:hover { background: transparent; }
+.album__count { min-width: 64px; font-size: var(--xs-size); line-height: 20px; color: var(--ink-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.album :focus-visible { outline-color: var(--navy); }
+.album__cover :focus-visible { outline-color: var(--cream); }
+
+::view-transition-old(ed-album), ::view-transition-new(ed-album) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+@media (prefers-reduced-motion: reduce) { .album__book, .album__leaf { transition: none; } }
 
 .edQuotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); margin-top: var(--space-8); }
 .edQuote { margin: 0; padding: var(--space-8); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: var(--radius-2xl); }
@@ -399,10 +483,18 @@ img { max-width: 100%; display: block; }
   .edDay:last-child { padding-bottom: 0; }
   .edDay::before { top: 6px; left: -6px; }
   .edCard, .edQuote, .edForm { padding: var(--space-5); }
-  .edGallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* The first photo goes full width instead of two by two. */
-  .edGallery img:first-child { grid-row: auto; aspect-ratio: 2 / 1; }
   .iq__field textarea { height: 200px; }
+
+  .edScript { font-size: var(--d2b-size); line-height: 44px; }
+
+  /* The album: one page at a time, swiped on a snap track in reading order
+     (the leaves step aside, so their faces line up). */
+  .album__stage { width: 100%; height: auto; }
+  .album__book { display: flex; overflow-x: auto; padding-block: 16px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; perspective: none; filter: none; transform: none; transition: none; touch-action: auto; }
+  .album__book::-webkit-scrollbar { display: none; }
+  .album__leaf { display: contents; }
+  .album__face, .album__base { position: relative; inset: auto; left: auto; flex: 0 0 100%; width: auto; height: auto; aspect-ratio: 4 / 5; padding: 20px; transform: none; scroll-snap-align: start; scroll-snap-stop: always; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); }
+  .album__cover { padding: 40px 24px; }
 }
 </style>
 </head>
@@ -418,6 +510,7 @@ img { max-width: 100%; display: block; }
   <div class="evHero__inner">
     <p class="edDraftNote">Mockup for Brandon. Prices are samples, and the form sends nothing.</p>
     <span class="evEyebrow">Weddings, Events &amp; Retreats</span>
+    <p class="edScript">Gather at the Pointe</p>
     <h1 class="evHero__title">Where a wedding becomes a weekend</h1>
     <p class="evHero__sub">Say your vows in a cave overlooking Nickajack Lake or at a gazebo with panoramic bluff views, then keep everyone close in the Grant Summit Cabins right next door.</p>
     <dl class="edCap">
@@ -435,7 +528,7 @@ img { max-width: 100%; display: block; }
   <div class="evVenue__inner">
     <header class="evVenue__head">
       <div class="evVenue__headLeft">
-        <span class="evEyebrow">Host With Us</span>
+        <p class="edScript edScript--gold">Host with us</p>
         <h2 class="evVenue__sectionTitle">Event Spaces</h2>
       </div>
       <p class="evVenue__headBody">For weddings, reunions, retreats, or celebrations, Paradise Pointe offers two ways to gather: an intimate cave-style event space or a full cabin buyout for a weekend with your group.</p>
@@ -547,7 +640,7 @@ img { max-width: 100%; display: block; }
 
 <!-- Guest stays · a cabin block guests book themselves, or a buyout. The cards only
      repeat what live says; no rate, hold or code is wired. -->
-<section class="edBand edBand--alt">
+<section class="edBand edBand--alt edSprig">
   <div class="edBand__inner">
     <span class="evEyebrow">Guest stays</span>
     <h2 class="edBand__title">Keep everyone close</h2>
@@ -611,17 +704,137 @@ img { max-width: 100%; display: block; }
   </div>
 </section>
 
-<!-- Photos and couples' words · real photos only, named quotes only. -->
-<section class="edBand edBand--alt">
+<!-- Photos and couples' words · real photos only, named quotes only. A wedding
+     album on the page's one paper band: a closed cover, then two-page spreads
+     (one page at a time on phones). Click, Enter, a swipe or the arrow keys
+     open and turn it. The leaf shadow is still and sits under the album. -->
+<section class="edBand edPaper" aria-labelledby="ed-album-title">
+  <svg class="edShadow" viewBox="0 0 600 560" aria-hidden="true" focusable="false">
+    <defs><path id="ed-leaf" d="M0 0C22-17 64-19 104 0C64 19 22 17 0 0Z"/></defs>
+    <g fill="none" stroke="#162438" stroke-linecap="round">
+      <path stroke-width="7" d="M640-20C540 40 450 90 380 150S240 268 130 342"/>
+      <path stroke-width="5" d="M452 100C410 66 362 44 290 34"/>
+      <path stroke-width="5" d="M318 200C306 268 290 340 250 430"/>
+      <path stroke-width="4" d="M566 0C566 70 544 140 500 210"/>
+    </g>
+    <g fill="#162438">
+      <use href="#ed-leaf" transform="translate(590 8) rotate(100) scale(1.1)"/>
+      <use href="#ed-leaf" transform="translate(560 24) rotate(200) scale(1.2)"/>
+      <use href="#ed-leaf" transform="translate(520 48) rotate(105)"/>
+      <use href="#ed-leaf" transform="translate(480 70) rotate(195) scale(1.15)"/>
+      <use href="#ed-leaf" transform="translate(430 112) rotate(110) scale(1.2)"/>
+      <use href="#ed-leaf" transform="translate(395 140) rotate(190)"/>
+      <use href="#ed-leaf" transform="translate(350 175) rotate(115) scale(1.1)"/>
+      <use href="#ed-leaf" transform="translate(300 212) rotate(185)"/>
+      <use href="#ed-leaf" transform="translate(255 240) rotate(120) scale(.95)"/>
+      <use href="#ed-leaf" transform="translate(205 280) rotate(180) scale(.9)"/>
+      <use href="#ed-leaf" transform="translate(165 315) rotate(125) scale(.85)"/>
+      <use href="#ed-leaf" transform="translate(130 342) rotate(150) scale(.9)"/>
+      <use href="#ed-leaf" transform="translate(420 78) rotate(245) scale(.9)"/>
+      <use href="#ed-leaf" transform="translate(390 62) rotate(165) scale(.95)"/>
+      <use href="#ed-leaf" transform="translate(350 48) rotate(250) scale(.85)"/>
+      <use href="#ed-leaf" transform="translate(318 40) rotate(170) scale(.85)"/>
+      <use href="#ed-leaf" transform="translate(290 34) rotate(205) scale(.8)"/>
+      <use href="#ed-leaf" transform="translate(312 250) rotate(60) scale(.9)"/>
+      <use href="#ed-leaf" transform="translate(302 290) rotate(150) scale(.95)"/>
+      <use href="#ed-leaf" transform="translate(285 340) rotate(70) scale(.85)"/>
+      <use href="#ed-leaf" transform="translate(270 385) rotate(145) scale(.85)"/>
+      <use href="#ed-leaf" transform="translate(250 430) rotate(105) scale(.8)"/>
+      <use href="#ed-leaf" transform="translate(562 80) rotate(60) scale(.9)"/>
+      <use href="#ed-leaf" transform="translate(550 125) rotate(150) scale(.9)"/>
+      <use href="#ed-leaf" transform="translate(530 165) rotate(70) scale(.85)"/>
+      <use href="#ed-leaf" transform="translate(500 210) rotate(110) scale(.8)"/>
+    </g>
+  </svg>
+  <!-- The emblem, drawn once: a bluff over the lake, with the sun. -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+    <symbol id="ed-emblem" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="60" cy="60" r="56" vector-effect="non-scaling-stroke"/>
+      <circle cx="60" cy="60" r="51" stroke-dasharray="1 4" vector-effect="non-scaling-stroke"/>
+      <circle cx="80" cy="37" r="6" vector-effect="non-scaling-stroke"/>
+      <path d="M20 72L37 55L45 61L60 41L74 57L82 51L100 72" vector-effect="non-scaling-stroke"/>
+      <path d="M26 80H94M34 87H86M45 94H75" vector-effect="non-scaling-stroke"/>
+    </symbol>
+  </svg>
   <div class="edBand__inner">
     <span class="evEyebrow">Real celebrations</span>
-    <h2 class="edBand__title">Moments at Paradise Pointe</h2>
-    <div class="edGallery">
-      <img src="https://stayparadisepointe.com/assets/st-the-grotto-1.webp" alt="The Grotto" loading="lazy" decoding="async">
-      <img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-2.webp" alt="Reception tables at The Summit" loading="lazy" decoding="async">
-      <img src="https://stayparadisepointe.com/assets/st-the-grotto-3.webp" alt="The Grotto" loading="lazy" decoding="async">
-      <img src="https://stayparadisepointe.com/assets/st-al-gsc-hummingbird-1.webp" alt="Hummingbird Cabin at The Summit" loading="lazy" decoding="async">
-      <img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-3.webp" alt="The Summit" loading="lazy" decoding="async">
+    <div class="album" id="ed-album" role="group" aria-label="Photo album. The arrow keys turn the pages.">
+      <div class="album__stage">
+        <div class="album__book">
+          <div class="album__leaf" style="--i: 0">
+            <div class="album__face album__face--front album__cover">
+              <svg class="album__emblem" width="96" height="96" aria-hidden="true" focusable="false"><use href="#ed-emblem"/></svg>
+              <h2 class="edScript album__title" id="ed-album-title">Moments at Paradise Pointe</h2>
+              <p class="album__mark">The Grotto · The Summit</p>
+              <button class="album__open" id="ed-album-open" type="button">Open the album</button>
+            </div>
+            <div class="album__face album__face--back album__end">
+              <svg width="64" height="64" aria-hidden="true" focusable="false"><use href="#ed-emblem"/></svg>
+              <p class="album__mark">Paradise Pointe · Bryant, Alabama</p>
+            </div>
+          </div>
+          <div class="album__leaf" style="--i: 1">
+            <div class="album__face album__face--front">
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-the-grotto-1.webp" alt="A ceremony in The Grotto's cave room, guests on white chairs" loading="lazy" decoding="async"></div>
+                <figcaption>The Grotto</figcaption>
+              </figure>
+            </div>
+            <div class="album__face album__face--back">
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-2.webp" alt="Round tables set for a reception under a beamed ceiling" loading="lazy" decoding="async"></div>
+                <figcaption>The Summit</figcaption>
+              </figure>
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-al-gsc-hummingbird-1.webp" alt="Hummingbird Cabin's living room with a stone fireplace" loading="lazy" decoding="async"></div>
+                <figcaption>Hummingbird Cabin</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="album__leaf" style="--i: 2">
+            <div class="album__face album__face--front">
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-the-grotto-3.webp" alt="Ceremony chairs and a flower arch on a deck above the valley" loading="lazy" decoding="async"></div>
+                <figcaption>The Grotto</figcaption>
+              </figure>
+            </div>
+            <div class="album__face album__face--back">
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-3.webp" alt="The gazebo and rows of ceremony chairs above the lake" loading="lazy" decoding="async"></div>
+                <figcaption>The Summit</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="album__leaf" style="--i: 3">
+            <div class="album__face album__face--front">
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-the-grotto-2.webp" alt="An aisle between white chairs on the bluff, set for a ceremony" loading="lazy" decoding="async"></div>
+                <figcaption>The Grotto</figcaption>
+              </figure>
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-al-gsc-hummingbird-2.webp" alt="Hummingbird Cabin's sitting room under white beams" loading="lazy" decoding="async"></div>
+                <figcaption>Hummingbird Cabin</figcaption>
+              </figure>
+            </div>
+            <div class="album__face album__face--back">
+              <figure class="album__shot">
+                <div class="album__mat"><img src="https://stayparadisepointe.com/assets/st-al-gsc-the-summit-4.webp" alt="The lake and the wooded valley from above" loading="lazy" decoding="async"></div>
+                <figcaption>The Summit</figcaption>
+              </figure>
+            </div>
+          </div>
+          <!-- Inside the back cover, under every leaf; last on a phone's track. -->
+          <div class="album__base album__end">
+            <svg width="64" height="64" aria-hidden="true" focusable="false"><use href="#ed-emblem"/></svg>
+            <p class="album__mark">Paradise Pointe · Bryant, Alabama</p>
+          </div>
+        </div>
+      </div>
+      <div class="album__nav">
+        <button class="album__arrow" id="ed-album-prev" type="button" aria-label="Previous page" aria-disabled="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 15L7.5 10L12.5 5"/></svg></button>
+        <p class="album__count" id="ed-album-count" aria-live="polite">Cover</p>
+        <button class="album__arrow" id="ed-album-next" type="button" aria-label="Next page"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 15L12.5 10L7.5 5"/></svg></button>
+      </div>
     </div>
     <p class="edNote">Venue photos from the listings. Photos from real weddings and their photographers: To confirm.</p>
     <div class="edQuotes">
@@ -679,7 +892,7 @@ img { max-width: 100%; display: block; }
 </section>
 
 <!-- Getting here · live's drive times and its map. -->
-<section class="edBand edBand--alt">
+<section class="edBand edBand--alt edSprig">
   <div class="edBand__inner edWhere">
     <div>
       <span class="evEyebrow">Getting here</span>
@@ -744,10 +957,10 @@ img { max-width: 100%; display: block; }
 </section>
 
 <!-- Inquiry · the form replaces live's "Email Our Team" link. -->
-<section class="edBand edBand--alt" id="inquiry">
+<section class="edBand edBand--alt edSprig" id="inquiry">
   <div class="edBand__inner edInquiry">
     <div>
-      <span class="evEyebrow">Let's Plan Something Memorable</span>
+      <p class="edScript edScript--gold">Let’s plan something memorable</p>
       <h2 class="edBand__title">Tell us about your event.</h2>
       <p class="edInquiry__body">Share a few details, your date, guest count, and what you’re dreaming up, and our team will be in touch to walk you through options at The Grotto, The Summit, or both.</p>
       <p class="edInquiry__body">We reply within: To confirm.</p>
@@ -837,6 +1050,74 @@ img { max-width: 100%; display: block; }
   })
   watch.observe(document.querySelector('.edHero__cta'))
   watch.observe(document.getElementById('inquiry'))
+
+  // The album. Wider than a phone, k counts the leaves turned (0: the closed
+  // cover); on a phone the track's scroll position is the page. Reduced motion
+  // crossfades the stage where the browser has view transitions, else swaps.
+  var album = document.getElementById('ed-album')
+  var book = album.querySelector('.album__book')
+  var leaves = album.querySelectorAll('.album__leaf')
+  var openBtn = document.getElementById('ed-album-open')
+  var prevBtn = document.getElementById('ed-album-prev')
+  var nextBtn = document.getElementById('ed-album-next')
+  var count = document.getElementById('ed-album-count')
+  var phone = matchMedia('(max-width: 767px)')
+  var calm = matchMedia('(prefers-reduced-motion: reduce)')
+  var N = leaves.length
+  var k = 0
+
+  function page() { return Math.round(book.scrollLeft / book.clientWidth) }
+
+  function show() {
+    var at = phone.matches ? page() : k
+    var last = phone.matches ? 2 * N : N
+    leaves.forEach(function (leaf, i) { leaf.classList.toggle('is-turned', i < k) })
+    album.classList.toggle('is-open', k > 0)
+    // Off the cover its button goes inert, so focus moves on to Next first.
+    if (at > 0 && document.activeElement === openBtn) nextBtn.focus({ preventScroll: true })
+    openBtn.inert = at > 0
+    prevBtn.setAttribute('aria-disabled', at === 0)
+    nextBtn.setAttribute('aria-disabled', at === last)
+    count.textContent = at ? at + ' of ' + last : 'Cover'
+  }
+
+  function swap(change) {
+    if (calm.matches && document.startViewTransition) document.startViewTransition(change)
+    else change()
+  }
+
+  function go(d) {
+    if (phone.matches) {
+      var left = (page() + d) * book.clientWidth
+      swap(function () { book.scrollTo({ left: left, behavior: calm.matches ? 'instant' : 'smooth' }) })
+    } else {
+      k = Math.min(N, Math.max(0, k + d))
+      swap(show)
+    }
+  }
+
+  // A drag on the cover also clicks it, so the cover opens only while closed.
+  openBtn.addEventListener('click', function () { if (phone.matches || k === 0) go(1) })
+  prevBtn.addEventListener('click', function () { go(-1) })
+  nextBtn.addEventListener('click', function () { go(1) })
+  album.addEventListener('keydown', function (e) {
+    var d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    if (!d) return
+    e.preventDefault()
+    go(d)
+  })
+
+  // A swipe across the book turns it; a phone's track swipes natively.
+  var x0 = null
+  book.addEventListener('pointerdown', function (e) { x0 = e.clientX })
+  book.addEventListener('pointerup', function (e) {
+    var dx = x0 === null ? 0 : e.clientX - x0
+    x0 = null
+    if (!phone.matches && Math.abs(dx) > 40) go(dx < 0 ? 1 : -1)
+  })
+  book.addEventListener('scroll', function () { if (phone.matches) show() }, { passive: true })
+  phone.addEventListener('change', show)
+  show()
 </script>
 </body>
 </html>

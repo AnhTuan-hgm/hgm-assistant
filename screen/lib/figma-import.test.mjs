@@ -48,7 +48,7 @@ test('local images go in as data URIs, a non-image file is left as is, srcset is
 test("the tool guard lets Noah's shell run the import and nothing else", () => {
   const url = 'https://www.figma.com/api/upload/abc'
   for (const ok of [`${RUN} designs/paradise-pointe/event-draft.html ${url}`, `${RUN} "/Users/anhtuan/Documents/Me/Tuan Anh/designs/x.html" '${url}'`])
-    assert.equal(toolRefusal('Bash', { command: ok }), '', ok)
+    assert.equal(toolRefusal('Bash', { command: ok }, '', true), '', ok)
   for (const bad of [
     'git apply x.patch',
     'launchctl kickstart -k gui/501/com.hgm.screen',
@@ -58,5 +58,5 @@ test("the tool guard lets Noah's shell run the import and nothing else", () => {
     `${RUN} a.html ${url} > out.txt`,
     `${RUN} a.html`,
     `node screen/scripts/tool-guard.mjs a.html ${url}`,
-  ]) assert.match(toolRefusal('Bash', { command: bad }), /only shell command/, bad)
+  ]) assert.match(toolRefusal('Bash', { command: bad }, '', true), /only shell command/, bad)
 })

@@ -1,9 +1,52 @@
-import { execFile } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const WAV = { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }
+
+let cachedKey: string | null | undefined
+
+/** ElevenLabs key from macOS Keychain, read once per server process. Null when absent. */
+export function elevenKey(): string | null {
+  if (cachedKey !== undefined) return cachedKey
+  try {
+    cachedKey = execFileSync('security', ['find-generic-password', '-s', 'elevenlabs-api-key', '-w'], { encoding: 'utf8' }).trim() || null
+  } catch {
+    cachedKey = null
+  }
+  return cachedKey
+}
+
+export const VOICE_ID = process.env.ELEVEN_VOICE_ID ?? 'EXAVITQu4vr4xnSDxMaL' // Sarah
+export const MODEL_ID = process.env.ELEVEN_MODEL ?? 'eleven_flash_v2_5'
+let elevenError = ''
+
+/**
+ * Stream one sentence from ElevenLabs in a voice of his account (lib/agents.mjs voiceFor). Null when the key is missing
+ * or the call fails (credits, network, an unknown voice id), so the caller falls back to the next voice. Each new
+ * failure is logged once.
+ */
+export async function streamSpeech(text: string, voice: string = VOICE_ID): Promise<Response | null> {
+  const key = elevenKey()
+  if (!key) return null
+  try {
+    const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': key, 'content-type': 'application/json' },
+      body: JSON.stringify({ text, model_id: MODEL_ID }),
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!upstream.ok || !upstream.body) throw new Error(`${upstream.status} ${(await upstream.text()).slice(0, 200)}`)
+    elevenError = ''
+    return new Response(upstream.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } })
+  } catch (e) {
+    const msg = (e as Error).message
+    if (msg !== elevenError) console.error(`[tts] elevenlabs ${voice}, using the next voice:`, msg)
+    elevenError = msg
+    return null
+  }
+}
 
 /** The Voicebox app's own server on this Mac (Voicebox 0.5.0, its /openapi.json); up only while the app is open. */
 const VOICEBOX = 'http://127.0.0.1:17493'
@@ -16,7 +59,7 @@ type Profile = { id: string; name: string; language?: string | null; preset_engi
  * One sentence in a Voicebox voice profile, found by name, as a whole WAV, in that profile's own engine: a preset
  * profile (a Kokoro voice) its preset_engine, else the default_engine set on it, else Voicebox's own default (qwen,
  * at its default model size). Null when Voicebox is closed, has no such profile or model, or fails, so the caller
- * falls back to the Mac voice. Read in full before answering, so a failure mid-sentence still falls back instead of
+ * falls back to the next voice. Read in full before answering, so a failure mid-sentence still falls back instead of
  * cutting the speaker off.
  */
 export async function voiceboxSpeech(text: string, profile: string): Promise<Response | null> {
@@ -38,7 +81,7 @@ export async function voiceboxSpeech(text: string, profile: string): Promise<Res
     return new Response(wav, { headers: WAV })
   } catch (e) {
     const msg = (e as Error).message
-    if (lastError.get(profile) !== msg) console.error(`[tts] voicebox ${profile}, using the Mac voice:`, msg)
+    if (lastError.get(profile) !== msg) console.error(`[tts] voicebox ${profile}, using the next voice:`, msg)
     lastError.set(profile, msg)
     return null
   }

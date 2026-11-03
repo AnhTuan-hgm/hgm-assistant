@@ -92,6 +92,40 @@ test('scripts/tool-guard.mjs blocks with exit 2, lets a read through, and blocks
   assert.equal(hook('not json').status, 2, 'fails closed: exit 1 would let the call through')
 })
 
+// Olivia's daily review, 2026-11-02: Lucas could not read stay-on-30a #9 and guessed; it was merged against its own body.
+test("toolRefusal: every agent's shell reads one PR in the exact shape; the Figma import only in Noah's or Ava's own chat", () => {
+  const view = (owner, rest = ' --json title,body,state,mergedAt,files') => `gh pr view https://github.com/${owner}/stay-on-30a/pull/9${rest}`
+  for (const owner of ['AnhTuan-hgm', 'hgmwebteam']) {
+    assert.equal(toolRefusal('Bash', { command: view(owner) }), '', owner)
+    assert.equal(toolRefusal('Bash', { command: view(owner, ' --json body') }), '', owner)
+  }
+  for (const bad of [
+    view('someone-else'),
+    view('hgmwebteam', ' --web'),
+    view('hgmwebteam', ' --json body --web'),
+    view('hgmwebteam', ' --json body --jq .body'),
+    view('hgmwebteam', ' --json body; rm -rf designs'),
+    view('hgmwebteam', ' --json $(cat .env.local)'),
+    view('hgmwebteam', ' --json body | sh'),
+    view('hgmwebteam', ' --json body > out.txt'),
+    view('hgmwebteam', ''),
+    'gh pr view 9 --json body',
+    'gh pr merge https://github.com/hgmwebteam/stay-on-30a/pull/9 --squash',
+    'git pull --ff-only origin main',
+  ]) assert.match(toolRefusal('Bash', { command: bad }), /only shell command/, bad)
+
+  const IMPORT = 'node screen/scripts/figma-import.mjs designs/paradise-pointe/event-draft.html https://www.figma.com/api/upload/abc'
+  assert.match(toolRefusal('Bash', { command: IMPORT }), /only shell command/, "not from a chat that isn't Noah's or Ava's")
+  assert.equal(toolRefusal('Bash', { command: IMPORT }, '', true), '', "Noah's or Ava's own chat")
+  assert.equal(toolRefusal('Bash', { command: view('hgmwebteam') }, '', true), '', 'they read PRs too')
+
+  // through the hook itself: argv[3] "figma" marks their chat, argv[2] stays the step folder
+  const hook = (command, ...argv) => spawnSync(process.execPath, [GUARD, ...argv], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8' })
+  assert.equal(hook(view('AnhTuan-hgm')).status, 0)
+  assert.equal(hook(IMPORT).status, 2)
+  assert.equal(hook(IMPORT, '', 'figma').status, 0)
+})
+
 test('runStep: gh makes the repo, the Netlify CLI starts the build, a connector step goes to its job; a refused one never runs', async () => {
   const calls = []
   const run = async (args) => (calls.push(['gh', ...args]), 'https://github.com/hgmwebteam/aranya-mockup\n')

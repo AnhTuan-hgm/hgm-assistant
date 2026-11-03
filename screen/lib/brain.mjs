@@ -151,7 +151,7 @@ export const ADD_DIRS = [
   // .env.local files; SECRET_READS keeps them out of reach, as for the AI sites below.
   path.join(os.homedir(), 'Documents/HiddenGem 💎/hiddengem-media'),
   // The AI client sites, read only (AnhTuan, 2026-10-21). Most hold a .env.local; SECRET_READS below keeps those out of
-  // reach, and the brain has no shell to cat them with.
+  // reach, and the brain's shell runs only gh pr view or the Figma import (lib/steps.mjs toolRefusal), never cat.
   AI_SITES_DIR,
   // Where mcp__google-chat__download_chat_attachment saves, so the brain can look at an image someone sent in Chat.
   path.join(os.homedir(), '.workspace-mcp/attachments'),
@@ -361,18 +361,22 @@ export function chatSpaces() {
 
 // The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role,
 // and in their own chat (own) Noah and Ava add FIGMA_EDIT. `extra`: more rules, a one-shot's Team channel (streamArgs).
+// Every agent reads a PR itself (PR_VIEW in lib/steps.mjs; Olivia's daily review, 2026-11-02), so every one has Bash; the
+// tool guard is the real gate, since his user settings allow some git and launchctl commands.
+const PR_READ = 'Bash(gh pr view *)'
 function brainRules(agent, own = false, extra = '') {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   const edits = own && FIGMA_EDITORS.includes(agent)
   return [
-    '--tools', `Read,Grep,Glob,Skill,ToolSearch${edits ? ',Bash' : ''}`, '--permission-prompts', 'none', '--setting-sources', 'user,project',
+    '--tools', 'Read,Grep,Glob,Skill,ToolSearch,Bash', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
     '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
-    '--allowedTools', edits ? `${ALLOWED_TOOLS},${FIGMA_EDIT}` : ALLOWED_TOOLS,
+    '--allowedTools', `${ALLOWED_TOOLS},${PR_READ}${edits ? `,${FIGMA_EDIT}` : ''}`,
     '--disallowedTools', SECRET_READS,
-    // its SQL is SELECT only, its RSVP has no comment, its shell runs only the Figma import (lib/steps.mjs toolRefusal)
-    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash`),
+    // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, or in Noah's or Ava's own chat runs the
+    // Figma import (lib/steps.mjs toolRefusal)
+    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash`, '', edits),
   ]
 }
 

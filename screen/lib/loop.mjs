@@ -212,7 +212,7 @@ export function startLoop() {
     reviewTick()
       .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[review]', err.message))
-    // Noah and Ava sync in the Design room every 15 minutes of the working day when his design work moved (lib/design-sync.mjs).
+    // Jack, Ava and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
     try {
       const did = syncTick()
       if (did) console.log(`[design] ${torontoMinute(new Date())} ${did}`)

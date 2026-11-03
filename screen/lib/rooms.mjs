@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { AGENTS, GO_ROUND, WHOLE_TEAM, agentOf } from './agents.mjs'
-import { newChatId, saveChat } from './chats.mjs'
+import { getChat, newChatId, saveChat } from './chats.mjs'
 import { moveChat } from './groups.mjs'
 import { fixTitle, stepTitle } from './proposal.mjs'
 
@@ -17,9 +17,9 @@ import { fixTitle, stepTitle } from './proposal.mjs'
 const file = () => process.env.ROOMS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'rooms.json')
 const MAX_DECISIONS = 50
 
-/** The three he started with: Design, Dev and the whole team, each with its chair first. */
+/** The three he started with: Design, Dev and the whole team, each with its chair first. Jack chairs Design since 2026-11-02. */
 const SEED = [
-  ['Design', 'noah', ['ava']],
+  ['Design', 'jack', ['ava', 'noah']],
   ['Dev', 'lucas', ['leo', 'luke', 'mike']],
   [WHOLE_TEAM, 'sophia', AGENTS.map((a) => a.id)],
 ]
@@ -85,6 +85,27 @@ export function createRoom({ name, chair, members = [] } = {}, group = '') {
   const room = make(cleanName(name), chair, members, group)
   save([room, ...rooms])
   return room
+}
+
+/**
+ * Jack took the Design room's chair from Noah (AnhTuan, 2026-11-02). When the server starts (instrumentation.ts), the
+ * room named `name` chaired by someone else gets `chair`: the one before stays in it as a member, its chat becomes the new
+ * chair's (so its next reply is in his job description and voice, with the room's history), and the new chair joins the
+ * Whole team room. Run again, it finds nothing to change. Lines for the log.
+ */
+// ponytail: checks at every start, like lib/rename-agent.mjs; delete it, and its call, once a restart has carried it over.
+export function seatChair(name, chair) {
+  const rooms = read()
+  const room = rooms?.find((r) => r.name === name)
+  if (!room || room.chair === chair || !agentOf(chair)) return []
+  room.members = cleanMembers([room.chair, ...room.members], chair)
+  room.chair = chair
+  const chat = getChat(room.id)
+  if (chat) saveChat({ ...chat, agent: chair })
+  const whole = rooms.find((r) => r.name === WHOLE_TEAM)
+  if (whole && whole.chair !== chair && !whole.members.includes(chair)) whole.members.push(chair)
+  save(rooms)
+  return [`${name} room: ${nameOf(chair)} chairs it`]
 }
 
 /** His + and × on the room's faces: who is in it besides the chair. */

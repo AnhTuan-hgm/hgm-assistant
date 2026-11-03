@@ -80,12 +80,29 @@ export async function prInfo(url, run = gh) {
   return { title: j.title, state: j.state, mergedAt: j.mergedAt || null, draft: Boolean(j.isDraft), money }
 }
 
-/** The hub's live checkout pulled, when it is on main with nothing uncommitted; else why not (another session's branch). */
-async function pullHub(run = git) {
+/**
+ * The hub's live checkout pulled, when it is on main with nothing uncommitted; else why not (another session's branch, a
+ * merge left unfinished). A pull that stops on a conflict is backed out with `git merge --abort`, safe as the pull only
+ * runs on a clean tree, so the live screen is never left half-merged (Olivia's daily review, 2026-11-02: the pull after
+ * #174 stopped on CLAUDE.md, so #173, #175 and #176 were never pulled).
+ */
+export async function pullHub(run = git) {
   const branch = await run(['branch', '--show-current'])
   if (branch !== 'main') return `The live screen is on ${branch || 'no branch'} now, so it was not pulled.`
+  const conflicts = async () => (await run(['diff', '--name-only', '--diff-filter=U'])).split('\n').filter(Boolean).join(', ')
+  if (await run(['rev-parse', '-q', '--verify', 'MERGE_HEAD']).catch(() => '')) {
+    const files = await conflicts()
+    return `A merge into the live screen is unfinished${files ? ` (conflict in ${files})` : ''}, so it was not pulled.`
+  }
   if (await run(['status', '--porcelain', '--untracked-files=no'])) return 'The live screen has changes not committed, so it was not pulled.'
-  await run(['pull', '--no-rebase', '--no-edit', 'origin', 'main'])
+  try {
+    await run(['pull', '--no-rebase', '--no-edit', 'origin', 'main'])
+  } catch (err) {
+    const files = await conflicts()
+    if (!files) throw err
+    await run(['merge', '--abort'])
+    return `The pull into the live screen stopped on a conflict in ${files}, so nothing changed.`
+  }
   return 'Pulled into the live screen: page changes show on reload, server changes wait for a restart.'
 }
 

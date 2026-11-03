@@ -2,11 +2,12 @@
 # Speak text from stdin and wait for playback to finish. Newest wins: starting a new
 # playback stops whatever speak.sh was already playing, so voices never overlap.
 # Voicebox (the app's local server, up while the app is open) in profile "Alex", his own voice,
-# with that profile's own engine; macOS `say` when Voicebox is closed, lacks the profile or fails.
-# Never ElevenLabs (out of credits, 2026-11-02). Failures append to $TMPDIR/hgm-speak.log.
+# with that profile's own engine; then ElevenLabs Sarah, with the key from Keychain (service
+# "elevenlabs-api-key"); then macOS `say`. Failures append to $TMPDIR/hgm-speak.log.
 # Env: VOICE=off mutes. SPEAK_MAX_CHARS caps text at a sentence boundary (default 1200).
-# VOICEBOX_PROFILE (default Alex), VOICE_ENGINE=say forces the Mac voice, VOICE_NAME for say.
-# Both engines render to a file that afplay plays and that is kept as hgm-speak-last.*, so
+# VOICEBOX_PROFILE (default Alex), ELEVEN_VOICE_ID (default Sarah), ELEVEN_MODEL (default
+# eleven_flash_v2_5), VOICE_ENGINE=say forces the Mac voice, VOICE_NAME for say.
+# Every engine renders to a file that afplay plays and that is kept as hgm-speak-last.*, so
 # scripts/voice-toggle.sh can stop a reply and resume it from the same point.
 # ponytail: one request then afplay; chunk by sentence and stream when first-word latency matters.
 [ "${VOICE:-on}" = "off" ] && exit 0
@@ -70,10 +71,23 @@ except Exception as e:
 PY
 }
 
-if [ "${VOICE_ENGINE:-}" != say ] && err="$(speak_voicebox "$new.wav" 2>&1)" && [ -s "$new.wav" ]; then
-  play "$new.wav"
-else
-  [ -n "${err:-}" ] && printf '%s %s\n' "$(date '+%F %T')" "$err" >> "$log"
-  rm -f "$new.wav"
-  speak_local
-fi
+speak_eleven() {  # writes the reply as MP3 to $1; non-zero with one line in the log when it cannot
+  local key body code
+  key="$(security find-generic-password -s elevenlabs-api-key -w 2>/dev/null || true)"
+  [ -n "$key" ] || { printf '%s elevenlabs: no key in Keychain\n' "$(date '+%F %T')" >> "$log"; return 1; }
+  body="$(python3 -I -c 'import sys,json; print(json.dumps({"text": sys.argv[1], "model_id": sys.argv[2]}))' "$text" "${ELEVEN_MODEL:-eleven_flash_v2_5}")"
+  code="$(curl -s -m 60 -o "$1" -w '%{http_code}' \
+    -X POST "https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_VOICE_ID:-EXAVITQu4vr4xnSDxMaL}?output_format=mp3_44100_128" \
+    -H "xi-api-key: $key" -H "Content-Type: application/json" --data-binary "$body" || echo 000)"
+  [ "$code" = "200" ] && [ -s "$1" ] && return 0
+  printf '%s elevenlabs http %s: %s\n' "$(date '+%F %T')" "$code" "$(head -c 300 "$1" 2>/dev/null | tr '\n' ' ')" >> "$log"
+  return 1
+}
+
+if [ "${VOICE_ENGINE:-}" = say ]; then speak_local; exit 0; fi
+if err="$(speak_voicebox "$new.wav" 2>&1)" && [ -s "$new.wav" ]; then play "$new.wav"; exit 0; fi
+[ -n "${err:-}" ] && printf '%s %s\n' "$(date '+%F %T')" "$err" >> "$log"
+rm -f "$new.wav"
+if speak_eleven "$new.mp3"; then play "$new.mp3"; exit 0; fi
+rm -f "$new.mp3"
+speak_local

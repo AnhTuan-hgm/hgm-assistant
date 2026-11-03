@@ -50,7 +50,10 @@ Read everything. Write only drafts:
   rules text only names those words. Aranya-Stays skips it too (AnhTuan,
   2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
   comes out of `NO_MONEY_FLOW` again. The hub's own PR is pulled into the live
-  checkout when that is on main. Agents and /fix jobs still never merge
+  checkout when that is on main; a pull that stops on a conflict is backed out
+  (`git merge --abort`) and the card names the files, and a merge left
+  unfinished there is named instead of pulled over (`pullHub`, 2026-11-02).
+  Agents and /fix jobs still never merge
   themselves; they only put up the card.
   Simple code changes run on their own (AnhTuan's Loom, 2026-11-02): a fix
   card sized simple, made in reply to his own message (not a work turn, queue
@@ -140,8 +143,10 @@ Read everything. Write only drafts:
   desktop and mobile header, homepage section order, mobile differences). Lucas
   writes it and Noah reviews it (2026-10-30); not written yet.
 - `docs/design-playbook.md`: AnhTuan's design lessons (homepage structure,
-  luxury feel, UI psychology). Ava and Noah read it before any design job; Noah
-  adds each session's lessons as one fix card (2026-10-30).
+  luxury feel, UI psychology). Jack, Ava and Noah read it before any design job;
+  Jack turns each correction in AnhTuan's Looms and design comments into a rule
+  there, as one fix card, so no note is given twice (2026-11-02; Noah wrote the
+  lessons from 2026-10-30).
 - `docs/design-system/`: the one design system every AI client site shares
   (`README.md` + `tokens.css`): Untitled UI PRO v8 type pairs, 4px spacing,
   radius, shadows, a brand slot for each client's colours and fonts, components,
@@ -191,14 +196,17 @@ under Write policy.
 Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook), through
 `scripts/speak.sh`. It uses AnhTuan's own Voicebox profile "Alex" on the
 Voicebox app's local server (`127.0.0.1:17493`, while the app is open), with
-that profile's own engine, and falls back to macOS `say` when Voicebox is
-closed, lacks the profile or fails. Never ElevenLabs: the Creator plan is out of
-credits (222,843 of 222,843, renews Nov 17; AnhTuan, 2026-11-02); its key stays
-in Keychain under `elevenlabs-api-key`, unused. Failures log to `$TMPDIR/hgm-speak.log`.
+that profile's own engine. When Voicebox is closed, lacks the profile or fails, it
+speaks in ElevenLabs Sarah (Creator plan, credits back: 223,075 of 497,843 used,
+renews Nov 17; AnhTuan, 2026-11-03), with the key from Keychain (`elevenlabs-api-key`,
+model `eleven_flash_v2_5`), and then in macOS `say`. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes; `VOICE_ENGINE=say` forces the Mac voice. `SPEAK_MAX_CHARS` caps speech (default 1200).
 `scripts/voice-toggle.sh`, bound to a key in the Shortcuts app, stops the reply mid-way;
-pressed again it resumes a second before where it stopped. Sending any message stops it for good.
-`VOICEBOX_PROFILE` swaps the profile, `VOICE_NAME` the Mac voice. Keep spoken
+pressed again it resumes a second before where it stopped. Sending any message stops it for good,
+except OKK, which pauses it like the key, and PLAYY, which plays it again from the pause. The reply to
+either word is not spoken (`scripts/on-prompt.sh`, the UserPromptSubmit hook).
+`VOICEBOX_PROFILE` swaps the profile, `ELEVEN_VOICE_ID` and `ELEVEN_MODEL` the ElevenLabs
+voice and model, `VOICE_NAME` the Mac voice. Never write the key into a file. Keep spoken
 replies short: answer first, lists of at most five items, no tables unless asked.
 AnhTuan talks in through Wispr Flow dictation.
 
@@ -223,10 +231,14 @@ a figma.com link through the user-scope `figma` server (`whoami`, `create_sessio
 `search_design_system`, `get_libraries`, `get_figjam`) and the frame selected in his Figma
 desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
 `get_variable_defs`, `get_figjam`; the app must be open). Its Figma writes, `use_figma`,
-`html_to_figma` and the one shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
-the brain's Bash tool exists only there, and `screen/scripts/tool-guard.mjs` refuses every other
-command, since his user settings allow some git and launchctl ones), only Noah and Ava get, in their
-own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot. It searches Mobbin through the
+`html_to_figma` and the shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
+`screen/scripts/tool-guard.mjs`, told it is their own chat, lets it through), only Noah and Ava get, in their
+own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot.
+Every agent reads a PR itself (Olivia's daily review, 2026-11-02, after Lucas guessed at stay-on-30a #9 and it was
+merged against its own "Do not merge yet"): each chat, handoff and one-shot has Bash, and the tool guard lets through only
+`gh pr view https://github.com/<AnhTuan-hgm or hgmwebteam>/<repo>/pull/<n> --json <fields>`, no other flag, pipe or second
+command, since his user settings allow some git and launchctl ones (`PR_VIEW` in `screen/lib/steps.mjs`); before saying
+what a PR is or sending him to it they read its title, body, state, mergedAt and files, and say "do not merge yet" first. It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
 saves or comments; unchecked from the screen 2026-11-02) for Ava's references. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
@@ -288,8 +300,17 @@ hub herself, turning her own and his ideas into hub fix cards, and works its
 Asana tasks; watches everyone's work all day, reports and the PRs they name, and
 fixes what slows the team down unasked, a hub fix as a fix card (2026-10-30); keeps her portal ideas; she gets the others' reports since her last
 reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
-review at 16:00, below) and two
-designers, 2026-10-30, report to Sophia: Ava (inspiration for Noah, her main
+review at 16:00, below) and Jack (design lead, 2026-11-02) report to Sophia.
+Jack leads Ava and Noah and learns AnhTuan's design taste: he reads every Loom and
+design comment of AnhTuan's (the Design sync hands him the new ones from the Design
+room and Ava's, Noah's and his own chats) and turns each correction into a rule in
+`docs/design-playbook.md` as one hub fix card, so no note is given twice; writes the
+brief for each design job, has Ava bring references first, then Noah drafts; reviews
+every mockup against the playbook, `docs/design-system/`, AA contrast and a 390 px
+phone width and sends it back to Noah until it is ready for AnhTuan; and chairs the
+Design room and the Design sync. Design only: mockups in `designs/` or his Figma,
+building goes to Lucas's team, booking or money to Leshan through AnhTuan; he reads
+Figma but does not edit it. The two designers he leads, 2026-10-30: Ava (inspiration for Noah, her main
 job since 2026-11-02: before he designs a new page or site she finds 5 to 8 real
 references, from stay and hospitality sites like Aman, Walden Retreats and Flohom,
 `~/Documents/For_You_Claude`, his Figma files and Mobbin, each with its link, a
@@ -297,13 +318,14 @@ screenshot, what to borrow and the `docs/design-playbook.md` principle it shows,
 and hands them to Noah; brand kits, moodboards, logos, colours, fonts and brand
 guidelines for client sites are the smaller part) and Noah (web design: design
 systems, tokens, components and pages for client sites and the portal; the
-developers build first, Noah designs when his review asks, and asks Ava for
-inspiration before a new page or site; Noah designs, Lucas builds (AnhTuan,
+developers build first, Noah designs from Jack's brief when his review asks, asks
+Ava for inspiration before a new page or site when the brief did not bring it, and
+fixes what Jack sends back; Noah designs, Lucas builds (AnhTuan,
 2026-11-02): his work ends as a standalone HTML/CSS mockup in `designs/` or an
 edit in AnhTuan's Figma, never code in a client site repo, and building it goes
 to Lucas's team). Both
-read `docs/design-playbook.md` before any design job, Noah writes his lessons
-into it, and Noah reviews the AI sites' front end map Lucas writes (2026-10-30).
+read `docs/design-playbook.md` before any design job, and Noah reviews the AI
+sites' front end map Lucas writes (2026-10-30).
 Both read a figma.com link he sends, or "my selection" in his Figma desktop app
 (`create_session` first, the figma-design-to-code skill before `get_design_context`), and
 edit his file when he asks (the figma-use skill first); Noah compares what he reads with
@@ -340,14 +362,15 @@ developer who builds it, small or team-only items by `team`, and every item not
 the team's on his My to-do, 2026-10-30) plus the
 TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
-`~/.hgm-screen/ideas.json`, New ideas writes them again); Ava and Noah have no
-list of their own yet.
+`~/.hgm-screen/ideas.json`, New ideas writes them again); Jack, Ava and Noah have
+no list of their own yet.
 
 In the tab row, Home is the HiddenGem gem, then four fixed tabs that never close:
 AI team, Web team, My to-do (with its count) and Summary; Calendar, Google Chat and
 Asana are icons at its right end. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
-with Ava on his left and Noah on his right on a line through his face (his Figma sketch, 2026-10-30), Sophia,
+with Jack on his left on a line through his face and Ava and Noah under Jack (2026-11-02; the designers sat on
+that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, blue at work. On a wide screen My to-do sits in a column at its left
@@ -371,19 +394,20 @@ On a wide screen the AI page has no header row of its own, the tab row names it,
 agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
 (AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
 this browser's localStorage, a double-click gives the page's own back; a phone is as before.
-Each agent speaks in their own Voicebox voice (AnhTuan, 2026-11-02, as ElevenLabs ran out
-of credits): the profile named exactly as the agent (`voiceboxFor` in `screen/lib/agents.mjs`;
-he makes them in the Voicebox app on this Mac, mostly from Kokoro presets), Sophia's his own
-"Alex"; any chat with no agent speaks as Sophia; a teammate's handoff answer in Sophia's
-chat speaks in the teammate's voice. `/api/tts` asks the app's local server
+Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
+back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
+Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Lucas Chris, Leo Brian, Luke Will,
+Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda, Noah Liam, Jack George. Sophia, and any
+chat with no agent, speaks in AnhTuan's own Voicebox profile "Alex" first, then ElevenLabs Sarah;
+every other agent speaks in ElevenLabs first, then "Alex" (`voiceboxFor`; the order in
+`screen/app/api/tts/route.ts`). For "Alex", `/api/tts` asks the app's local server
 (`127.0.0.1:17493`, Voicebox 0.5.0: `GET /profiles`, the profile found by name, then
 `POST /generate/stream` with its `preset_engine`, else its `default_engine`, else
-Voicebox's default; no model size forced; `voiceboxSpeech` in `screen/lib/tts.ts`). When
-Voicebox is closed, lacks the profile or errors, the agent speaks in a different macOS voice
-each, `say` written to a WAV (`macVoiceFor`, `macSpeech`): Sophia Samantha, Lucas Reed, Leo
-Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava Tessa, Noah Rishi, the system
-voice when that one is not installed; the browser voice only when `say` fails. Never
-ElevenLabs.
+Voicebox's default; no model size forced; `voiceboxSpeech`). When both fail, each agent
+speaks in a different macOS voice, `say` written to a WAV (`macVoiceFor`, `macSpeech`):
+Sophia Samantha, Lucas Reed, Leo Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava
+Tessa, Noah Rishi, Jack Ralph, the system voice when that one is not installed; the browser
+voice only when `say` fails.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.
@@ -420,20 +444,24 @@ like any turn of hers, and the run is skipped, not run later, while the team is
 paused. It sees only what the screen recorded: a PR made or merged outside it
 counts only when a report names it. Every 15 minutes from 09:00 to 17:00 on
 weekdays the loop also runs the Design sync (`screen/lib/design-sync.mjs`,
-`syncTick` in `loop.mjs`, 2026-11-02): when Noah's design work moved since the
-last sync (a code change job of his run or finished, a PR of his pushed live, or
-a new message of AnhTuan's in the Design room, all from his chats and that room
-in the last 3 days; the mark kept in `~/.hgm-screen/design-sync.json`), one turn
-in the Design room: Noah, handed his recent code changes, says where his current
-design stands; then Ava compares it with her references and
+`syncTick` in `loop.mjs`, 2026-11-02): when the design work moved since the
+last sync (a code change job run or finished, a PR pushed live, or a new message
+of AnhTuan's, all from Jack's, Ava's and Noah's chats and the Design room in the
+last 3 days; the mark kept in `~/.hgm-screen/design-sync.json`), one turn in the
+Design room, which Jack chairs (`seatChair` in `screen/lib/rooms.mjs` moved the
+chair from Noah at the first start after he joined): Jack, handed the team's recent
+code changes and AnhTuan's design comments since the last sync (each with the start
+of the reply that answered it), says where the design stands, reviews Noah's latest
+mockup ("Ready for AnhTuan" or each fix it needs) and puts each new correction as a
+playbook rule in one fix card; then Ava compares it with her references and
 `docs/design-playbook.md` and gives at most three improvements; then Noah says
 which he applies and puts the agreed change as one fix card, with a decisions
-block. Ava and Noah's second answer run as a room member asked straight does,
-each handed the room as it is by then (`then` on `Brain.ask`). Nothing new since
-the last sync, the team paused, Noah or Ava at work, or a card of theirs waiting
-for his tap: skipped, not run later. It is unspoken like any loop turn, and
-though a room reports nothing on its own, the sync reports Noah's last answer to
-Sophia, so it is on the Team channel too. Like the review, it sees only what the
+block. Ava and Noah answer as a room member asked straight does, each handed the
+room as it is by then (`then` on `Brain.ask`). Nothing new since the last sync,
+the team paused, Jack, Ava or Noah at work, or a card of theirs waiting for his
+tap: skipped, not run later. It is unspoken like any loop turn, and though a room
+reports nothing on its own, the sync reports Jack's review with Noah's answer under
+it to Sophia, as Jack's, so it is on the Team channel too. Like the review, it sees only what the
 screen recorded. `LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 

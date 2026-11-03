@@ -9,6 +9,13 @@ export async function register() {
   } catch (err) {
     console.error('[rename]', err)
   }
+  // Jack chairs the Design room from 2026-11-02 (lib/rooms.mjs seatChair), before the loop's first Design sync
+  try {
+    const { seatChair } = await import('@/lib/rooms.mjs')
+    for (const line of seatChair('Design', 'jack')) console.log(`[rooms] ${line}`)
+  } catch (err) {
+    console.error('[rooms]', err)
+  }
   const { startLoop } = await import('@/lib/loop.mjs')
   startLoop()
 }

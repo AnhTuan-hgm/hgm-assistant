@@ -30,6 +30,7 @@ const LOOK: Record<string, string> = {
   mike: FOLDER_HEX.slate,
   emma: FOLDER_HEX.pink,
   olivia: FOLDER_HEX.yellow,
+  jack: FOLDER_HEX.peach,
   ava: FOLDER_HEX.violet,
   noah: FOLDER_HEX.slate,
 }
@@ -340,7 +341,7 @@ async function asanaTasks() {
  * due-today Asana tasks; each developer his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
  * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
  * the time) and the TEAM people waiting on him; Olivia, a developer for the hub, her hub tasks and then her ideas for the
- * portal (lib/ideas.mjs, `fresh` for new ones); Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
+ * portal (lib/ideas.mjs, `fresh` for new ones); Jack, Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   const list = await todoOf(id, fresh)
@@ -610,7 +611,7 @@ const short = (raw: string) => {
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
- * Luke, Mike, Emma, Olivia, Ava and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
+ * Luke, Mike, Emma, Olivia, Jack, Ava and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
  * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
  * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
  * The meeting rooms sit left of the chart (components/meeting-rooms.tsx); a room open shows like an agent, its Decisions
@@ -1338,7 +1339,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         </span>
         <span className="text-sm font-semibold text-primary">{a.name}</span>
       {/* the small chart, or a phone's, has no room for the roles; the lists have them */}
-        {!side && <span className="-mt-1.5 hidden max-w-40 truncate text-xs text-tertiary sm:block">{a.role}</span>}
+        {/* cut to its column, so Ava's under Jack stays inside the chart */}
+        {!side && <span className="-mt-1.5 hidden max-w-[min(10rem,100%)] truncate text-xs text-tertiary sm:block">{a.role}</span>}
       </button>
     )
   }
@@ -1357,9 +1359,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
             the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
-            leads them (AnhTuan, 2026-10-29); the designers beside him, Ava on his left and Noah on his right, on a line
-            through his face, as his Figma sketch has them (AnhTuan's Loom, 2026-10-30). The meeting rooms are a column
-            left of it, as his Figma sketch has them; a phone has them across the top. */}
+            leads them (AnhTuan, 2026-10-29); Jack, the design lead, beside him on a line through his face, with Ava and
+            Noah under Jack, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
+            2026-10-30). The meeting rooms are a column left of it, as his Figma sketch has them; a phone has them across
+            the top. */}
         {/* the big chart needs its width: with too little beside it the tiles run across above it instead */}
         <div className={cx('flex shrink-0', !wide ? 'flex-col' : side ? 'items-start gap-4' : 'flex-col @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:gap-4')}>
           {rooms && (
@@ -1378,32 +1381,48 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <div className={cx('mx-auto flex w-full min-w-0 flex-1 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
             {seat(byId.olivia)}
             <Link className={side ? 'h-4' : 'h-6'} />
-            {/* the faces sit lower by half the difference to his, so all three centres are on the line */}
-            <div className={cx('relative grid shrink-0 grid-cols-3 items-start justify-items-center', side ? 'w-44' : 'w-72 sm:w-80')}>
+            {/* Jack's face sits lower by half the difference to his, so both centres are on the line; the columns are the
+                ones Emma, Leo and Lucas sit in, so Jack's team has the room on his left and the line down to Sophia runs on */}
+            <div className="relative grid w-full shrink-0 grid-cols-3 items-start justify-items-center">
               <span
                 aria-hidden="true"
-                className={cx('absolute right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
+                className={cx('absolute right-1/2 left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
               />
-              <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.ava)}</div>
-              <button
-                type="button"
-                onClick={() => {
-                  setPick(null)
-                  setRoomId(null)
-                  setChannel(false)
-                }}
-                aria-label="You: the whole team"
-                // relative so his face paints over the line, as the agents' faces do
-                className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
-              >
-                <Face
-                  src={me?.avatar ?? null}
-                  name={me?.name ?? 'AnhTuan'}
-                  className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick || room ? 'ring-transparent' : 'ring-brand')}
-                />
-                <span className="text-sm font-semibold text-primary">You</span>
-              </button>
-              <div className={side ? 'mt-0.5' : 'mt-1 sm:mt-2'}>{seat(byId.noah)}</div>
+              <div className={cx('flex flex-col items-center', side ? 'mt-0.5' : 'mt-1 sm:mt-2')}>
+                {seat(byId.jack)}
+                <Link className={side ? 'h-3' : 'h-5'} />
+                <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-24' : 'w-36 sm:w-44')}>
+                  <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
+                  {(['ava', 'noah'] as const).map((id) => (
+                    <div key={id} className="flex min-w-0 flex-col items-center">
+                      <Link className={side ? 'h-3' : 'h-5'} />
+                      {seat(byId[id])}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {/* his line down to Sophia runs past Jack's team */}
+              <div className="relative flex flex-col items-center self-stretch">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPick(null)
+                    setRoomId(null)
+                    setChannel(false)
+                  }}
+                  aria-label="You: the whole team"
+                  // relative so his face paints over the line, as the agents' faces do
+                  className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+                >
+                  <Face
+                    src={me?.avatar ?? null}
+                    name={me?.name ?? 'AnhTuan'}
+                    className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick || room ? 'ring-transparent' : 'ring-brand')}
+                  />
+                  <span className="text-sm font-semibold text-primary">You</span>
+                </button>
+                <Link className="flex-1" />
+              </div>
             </div>
             <Link className={side ? 'h-4' : 'h-6'} />
             {seat(byId.sophia)}
