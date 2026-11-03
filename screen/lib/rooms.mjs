@@ -4,7 +4,7 @@ import path from 'node:path'
 import { AGENTS, GO_ROUND, WHOLE_TEAM, agentOf } from './agents.mjs'
 import { getChat, newChatId, saveChat } from './chats.mjs'
 import { moveChat } from './groups.mjs'
-import { fixTitle, stepTitle } from './proposal.mjs'
+import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 
 /**
  * Meeting rooms on the AI page (AnhTuan's Loom and Figma sketch, 2026-10-30): a chat with members and a chair. The chair is
@@ -142,6 +142,7 @@ export const cardLine = (d) =>
   d.kind === 'fix' ? `Card: code change for ${d.repo}: ${fixTitle(d.ask)}`
   : d.kind === 'push' ? `Card: Push live for ${d.title || d.pr}`
   : d.kind === 'step' ? `Card: live step: ${stepTitle(d)}`
+  : d.kind === 'command' ? `Card: command: ${commandTitle(d)}`
   : `Card: Chat draft for ${d.space}`
 
 const nameOf = (id) => agentOf(id)?.name ?? id

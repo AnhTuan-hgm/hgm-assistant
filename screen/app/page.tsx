@@ -7,6 +7,7 @@ import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-car
 import { FixCard, Progress, type FixProposal, type Usual } from '@/components/fix-card'
 import { PushCard, type PushProposal } from '@/components/push-card'
 import { StepCard, type StepProposal } from '@/components/step-card'
+import { CommandCard, type CommandProposal } from '@/components/command-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
@@ -17,7 +18,7 @@ import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef, type
 import { announce, send as sendJson } from '@/lib/use-library'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
-type Proposal = ChatProposal | FixProposal | PushProposal | StepProposal
+type Proposal = ChatProposal | FixProposal | PushProposal | StepProposal | CommandProposal
 /**
  * A fix job or work turn under way (lib/brain.mjs `run`): since when, how long such jobs usually take (lib/estimate.mjs),
  * and a fix job's title, its ask as his to-do names it (lib/proposal.mjs fixTitle).
@@ -1006,6 +1007,8 @@ export default function Page() {
                 <PushCard session={session} proposal={t.proposal} />
               ) : 'step' in t.proposal ? (
                 <StepCard session={session} proposal={t.proposal} />
+              ) : 'command' in t.proposal ? (
+                <CommandCard session={session} proposal={t.proposal} />
               ) : (
                 <DraftCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
               ))}
