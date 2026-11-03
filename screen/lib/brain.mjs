@@ -277,6 +277,15 @@ const FIX_SHELL = [
 // Plan first, then finish (AnhTuan to Olivia, 2026-10-30: "write out the to-do list and then you finish the list").
 const FIX_PLAN =
   'Before you change anything, write your plan as a short numbered to-do list, then finish every item before your report. Do not stop to ask what you can find out or decide yourself.'
+// Every job works in a fresh worktree off origin/main, so a dirty live checkout never stops it (AnhTuan, 2026-11-03: five jobs
+// stopped at step 2 of the skill that day: Emma, Olivia, Jack, Mike, Luke). Here, not in the skill, because it wins over it.
+// The hub's worktrees go under its own .claude/worktrees (gitignored there); another repo's go in the folder beside it, a
+// folder the job may write in (FIX_ADD_DIRS), so the daily tidy finds them too.
+const FIX_WORKTREE = [
+  'Step 2 of the /fix skill does not apply: never stop because the live checkout is dirty, and never edit, stash, reset or discard anything in it.',
+  'From the repo\'s live folder, run `git -C <live folder> fetch origin`, then `git -C <live folder> worktree add -b fix/<short-slug> <worktree folder> origin/main`, and do all the work in that worktree folder (use the project\'s stated base branch instead if its CLAUDE.md names one).',
+  'The worktree folder is `<hub>/.claude/worktrees/<short-slug>` for hgm-assistant, else `<the folder the repo sits in>/.wt-<repo>-<short-slug>`. If the branch or folder already exists, add a suffix to the slug; never reuse one.',
+].join(' ')
 export function fixArgs() {
   // the Team channel as the job starts, so its Your turn lines do not ask for what another chat already did (lib/channel.mjs)
   const channel = channelNote()
@@ -289,7 +298,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the screen shows a progress bar while it runs, then one Done line with the rest under Details (app/page.tsx Job)
-    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_WORKTREE}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
