@@ -328,7 +328,7 @@ export default function Page() {
   const muted = useRef(false) // barge-in: the rest of the interrupted reply is shown but not spoken
   const nextBubble = useRef(false) // a turn_end with more: claude's answer to a line sent mid-reply starts its own bubble
   const running = useRef<Run | null>(null) // a fix job or work turn under way here: its bubble is a bar, and unspoken (Job)
-  const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceboxFor)
+  const chatAgent = useRef('') // this chat's AI team agent, whose voice its replies speak in (lib/agents.mjs voiceFor)
   // whose photo the empty chat shows: the agent's, '' for his own, null until the session says (AnhTuan's Loom, 2026-10-30:
   // Sophia's empty chat showed his photo)
   const [face, setFace] = useState<string | null>(null)

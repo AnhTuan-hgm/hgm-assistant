@@ -196,16 +196,17 @@ under Write policy.
 Replies are spoken aloud by `scripts/speak-reply.sh` (Stop hook), through
 `scripts/speak.sh`. It uses AnhTuan's own Voicebox profile "Alex" on the
 Voicebox app's local server (`127.0.0.1:17493`, while the app is open), with
-that profile's own engine, and falls back to macOS `say` when Voicebox is
-closed, lacks the profile or fails. Never ElevenLabs: the Creator plan is out of
-credits (222,843 of 222,843, renews Nov 17; AnhTuan, 2026-11-02); its key stays
-in Keychain under `elevenlabs-api-key`, unused. Failures log to `$TMPDIR/hgm-speak.log`.
+that profile's own engine. When Voicebox is closed, lacks the profile or fails, it
+speaks in ElevenLabs Sarah (Creator plan, credits back: 223,075 of 497,843 used,
+renews Nov 17; AnhTuan, 2026-11-03), with the key from Keychain (`elevenlabs-api-key`,
+model `eleven_flash_v2_5`), and then in macOS `say`. Failures log to `$TMPDIR/hgm-speak.log`.
 `VOICE=off claude` mutes; `VOICE_ENGINE=say` forces the Mac voice. `SPEAK_MAX_CHARS` caps speech (default 1200).
 `scripts/voice-toggle.sh`, bound to a key in the Shortcuts app, stops the reply mid-way;
 pressed again it resumes a second before where it stopped. Sending any message stops it for good,
 except OKK, which pauses it like the key, and PLAYY, which plays it again from the pause. The reply to
 either word is not spoken (`scripts/on-prompt.sh`, the UserPromptSubmit hook).
-`VOICEBOX_PROFILE` swaps the profile, `VOICE_NAME` the Mac voice. Keep spoken
+`VOICEBOX_PROFILE` swaps the profile, `ELEVEN_VOICE_ID` and `ELEVEN_MODEL` the ElevenLabs
+voice and model, `VOICE_NAME` the Mac voice. Never write the key into a file. Keep spoken
 replies short: answer first, lists of at most five items, no tables unless asked.
 AnhTuan talks in through Wispr Flow dictation.
 
@@ -393,17 +394,20 @@ On a wide screen the AI page has no header row of its own, the tab row names it,
 agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
 (AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
 this browser's localStorage, a double-click gives the page's own back; a phone is as before.
-Every agent speaks in AnhTuan's own Voicebox profile "Alex" (AnhTuan, 2026-11-02: "all members
-should speak like Alex"; `voiceboxFor` in `screen/lib/agents.mjs`), as ElevenLabs ran out of
-credits; any chat with no agent speaks as Sophia. `/api/tts` asks the app's local server
+Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
+back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
+Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Lucas Chris, Leo Brian, Luke Will,
+Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda, Noah Liam, Jack George. Sophia, and any
+chat with no agent, speaks in AnhTuan's own Voicebox profile "Alex" first, then ElevenLabs Sarah;
+every other agent speaks in ElevenLabs first, then "Alex" (`voiceboxFor`; the order in
+`screen/app/api/tts/route.ts`). For "Alex", `/api/tts` asks the app's local server
 (`127.0.0.1:17493`, Voicebox 0.5.0: `GET /profiles`, the profile found by name, then
 `POST /generate/stream` with its `preset_engine`, else its `default_engine`, else
-Voicebox's default; no model size forced; `voiceboxSpeech` in `screen/lib/tts.ts`). When
-Voicebox is closed, lacks "Alex" or errors, each agent speaks in a different macOS voice
-each, `say` written to a WAV (`macVoiceFor`, `macSpeech`): Sophia Samantha, Lucas Reed, Leo
-Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava Tessa, Noah Rishi, Jack Ralph,
-the system voice when that one is not installed; the browser voice only when `say` fails.
-Never ElevenLabs.
+Voicebox's default; no model size forced; `voiceboxSpeech`). When both fail, each agent
+speaks in a different macOS voice, `say` written to a WAV (`macVoiceFor`, `macSpeech`):
+Sophia Samantha, Lucas Reed, Leo Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava
+Tessa, Noah Rishi, Jack Ralph, the system voice when that one is not installed; the browser
+voice only when `say` fails.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.

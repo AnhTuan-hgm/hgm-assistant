@@ -137,6 +137,7 @@ export const AGENTS = [
     id: 'sophia',
     name: 'Sophia',
     role: 'Assistant · runs the team',
+    voice: 'EXAVITQu4vr4xnSDxMaL', // ElevenLabs Sarah, after his Voicebox "Alex"
     macVoice: 'Samantha',
     reportsTo: 'AnhTuan',
     about: 'Talk to her first: she runs your day and directs the team.',
@@ -160,6 +161,7 @@ export const AGENTS = [
     id: 'lucas',
     name: 'Lucas',
     role: 'Dev lead · client sites',
+    voice: 'iP95p4xoKVk53GoZ742B', // Chris: charming, down-to-earth
     macVoice: 'Reed',
     reportsTo: 'Sophia',
     about: 'Leads the developers and builds the client websites.',
@@ -181,6 +183,7 @@ export const AGENTS = [
     id: 'leo',
     name: 'Leo',
     role: 'Lead · HiddenGem code',
+    voice: 'nPczCjzI2devNBz1zQrb', // Brian: deep, resonant
     macVoice: 'Daniel',
     reportsTo: 'Lucas',
     about: "On Lucas's team: leads Luke and Mike, triages and reviews their work.",
@@ -202,6 +205,7 @@ export const AGENTS = [
     id: 'luke',
     name: 'Luke',
     role: 'Developer · the portal',
+    voice: 'bIHbv24MWmeRgasZH58o', // Will: relaxed, young
     macVoice: 'Eddy',
     reportsTo: 'Leo',
     about: "On Leo's team: the client portal and its SOPs.",
@@ -221,6 +225,7 @@ export const AGENTS = [
     id: 'mike',
     name: 'Mike',
     role: 'Developer · hiddengem.media',
+    voice: 'IKne3meq5aSn9XLyUdCD', // Charlie: Australian, natural
     macVoice: 'Rocko',
     reportsTo: 'Leo',
     about: "On Leo's team: hiddengem.media and the VSL landing page.",
@@ -240,6 +245,7 @@ export const AGENTS = [
     id: 'emma',
     name: 'Emma',
     role: 'Communications',
+    voice: 'cgSgspJ2msm6clMCkdW9', // Jessica: bright, warm
     macVoice: 'Karen',
     reportsTo: 'Sophia',
     about: 'Reads what clients and the HiddenGem team send him, and drafts his replies.',
@@ -274,6 +280,7 @@ export const AGENTS = [
     id: 'olivia',
     name: 'Olivia',
     role: 'Builds the hub · reviews the team',
+    voice: 'EXAVITQu4vr4xnSDxMaL', // Sarah: mature, reassuring (Sophia's too, but Sophia speaks in Alex first)
     macVoice: 'Moira',
     reportsTo: 'Sophia',
     about: "Builds this hub and its screen, watches everyone's work all day, reviews it at 4 PM and fixes what slows the team down; ideas for the portal.",
@@ -302,6 +309,7 @@ export const AGENTS = [
     id: 'jack',
     name: 'Jack',
     role: 'Design lead',
+    voice: 'JBFqnCBsd6RMkjVDRZzb', // George: warm British narrator, a premade voice no one else uses
     macVoice: 'Ralph',
     reportsTo: 'Sophia',
     about: "Leads Ava and Noah, learns AnhTuan's design taste, and sends a mockup to him only once it is ready.",
@@ -328,6 +336,7 @@ export const AGENTS = [
     id: 'ava',
     name: 'Ava',
     role: 'Inspiration · brand',
+    voice: 'XrExE9yKIg1WjnnlVkGX', // Matilda: warm, friendly
     macVoice: 'Tessa',
     reportsTo: 'Jack',
     about: 'Finds the real references Noah designs from; brand kits for the client sites.',
@@ -354,6 +363,7 @@ export const AGENTS = [
     id: 'noah',
     name: 'Noah',
     role: 'Web designer',
+    voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
     macVoice: 'Rishi',
     reportsTo: 'Jack',
     about: 'Design systems and page design for the client sites and the portal.',
@@ -404,14 +414,21 @@ export const speakerOf = (text) => {
 export const faceOf = (text, agent) => speakerOf(text) ?? agentOf(agent)
 
 /**
- * Every agent speaks in his own Voicebox profile "Alex" (lib/tts.ts voiceboxSpeech; AnhTuan, 2026-11-02: "all members
- * should speak like Alex"). Null for a chat with no agent.
+ * Each agent's own ElevenLabs voice, a premade voice of his account (lib/tts.ts streamSpeech; back on 2026-11-03 when his
+ * credits came back): first for everyone but Sophia, who speaks in "Alex" first (app/api/tts/route.ts). Null for a chat
+ * with no agent.
+ */
+export const voiceFor = (id) => agentOf(id)?.voice ?? null
+
+/**
+ * His own Voicebox profile "Alex" (lib/tts.ts voiceboxSpeech; AnhTuan, 2026-11-02: "all members should speak like
+ * Alex"): Sophia's first voice, everyone else's when ElevenLabs fails. Null for a chat with no agent.
  */
 export const voiceboxFor = (id) => (agentOf(id) ? 'Alex' : null)
 
 /**
- * The macOS voice an agent falls back to when Voicebox is closed, lacks "Alex" or fails (lib/tts.ts macSpeech), a
- * different English voice each. Null for a chat with no agent.
+ * The macOS voice an agent falls back to when ElevenLabs and Voicebox both fail (lib/tts.ts macSpeech), a different
+ * English voice each. Null for a chat with no agent.
  */
 export const macVoiceFor = (id) => agentOf(id)?.macVoice ?? null
 
