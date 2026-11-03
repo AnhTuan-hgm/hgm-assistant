@@ -9,6 +9,7 @@ import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { ChannelFeed, Decisions, RoomHeader, RoomTiles, useRooms, type ChannelLine, type Room } from '@/components/meeting-rooms'
 import { ReviewList, useReview } from '@/components/review-list'
+import { DesignFolder } from '@/components/design-folder'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, GO_ROUND, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
@@ -1554,6 +1555,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         )}
         {!side && <ReviewList {...reviewList} className="mx-auto w-full max-w-140" />}
+        {!side && <DesignFolder className="mx-auto w-full max-w-140" />}
         {side && room && <Decisions room={room} />}
         {side && open && (
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside this panel it
