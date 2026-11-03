@@ -135,8 +135,8 @@ export const AGENTS = [
     id: 'sophia',
     name: 'Sophia',
     role: 'Assistant · runs the team',
-    voicebox: 'Alex', // his Voicebox profile (Qwen3-TTS 1.7B, English; his Loom in the Whole team room, 2026-10-30)
-    voice: 'EXAVITQu4vr4xnSDxMaL', // ElevenLabs Sarah, only when Voicebox is closed or fails, so she is never silent
+    voicebox: 'Alex', // his own Voicebox profile (his Loom in the Whole team room, 2026-10-30); everyone else's is their name
+    macVoice: 'Samantha',
     reportsTo: 'AnhTuan',
     about: 'Talk to her first: she runs your day and directs the team.',
     duties: [
@@ -159,7 +159,7 @@ export const AGENTS = [
     id: 'lucas',
     name: 'Lucas',
     role: 'Dev lead · client sites',
-    voice: 'iP95p4xoKVk53GoZ742B', // Chris: charming, down-to-earth
+    macVoice: 'Reed',
     reportsTo: 'Sophia',
     about: 'Leads the developers and builds the client websites.',
     duties: [
@@ -180,7 +180,7 @@ export const AGENTS = [
     id: 'leo',
     name: 'Leo',
     role: 'Lead · HiddenGem code',
-    voice: 'nPczCjzI2devNBz1zQrb', // Brian: deep, resonant
+    macVoice: 'Daniel',
     reportsTo: 'Lucas',
     about: "On Lucas's team: leads Luke and Mike, triages and reviews their work.",
     duties: [
@@ -201,7 +201,7 @@ export const AGENTS = [
     id: 'luke',
     name: 'Luke',
     role: 'Developer · the portal',
-    voice: 'bIHbv24MWmeRgasZH58o', // Will: relaxed, young
+    macVoice: 'Eddy',
     reportsTo: 'Leo',
     about: "On Leo's team: the client portal and its SOPs.",
     duties: [
@@ -220,7 +220,7 @@ export const AGENTS = [
     id: 'mike',
     name: 'Mike',
     role: 'Developer · hiddengem.media',
-    voice: 'IKne3meq5aSn9XLyUdCD', // Charlie: Australian, natural
+    macVoice: 'Rocko',
     reportsTo: 'Leo',
     about: "On Leo's team: hiddengem.media and the VSL landing page.",
     duties: [
@@ -239,7 +239,7 @@ export const AGENTS = [
     id: 'emma',
     name: 'Emma',
     role: 'Communications',
-    voice: 'cgSgspJ2msm6clMCkdW9', // Jessica: bright, warm
+    macVoice: 'Karen',
     reportsTo: 'Sophia',
     about: 'Reads what clients and the HiddenGem team send him, and drafts his replies.',
     duties: [
@@ -273,7 +273,7 @@ export const AGENTS = [
     id: 'olivia',
     name: 'Olivia',
     role: 'Builds the hub · reviews the team',
-    voice: 'EXAVITQu4vr4xnSDxMaL', // Sarah: mature, reassuring (Sophia's before she took Alex, 2026-10-30)
+    macVoice: 'Moira',
     reportsTo: 'Sophia',
     about: "Builds this hub and its screen, watches everyone's work all day, reviews it at 4 PM and fixes what slows the team down; ideas for the portal.",
     // AnhTuan's Loom, 2026-10-30: "let her just like see everybody work and just come up with ... a better idea of
@@ -301,7 +301,7 @@ export const AGENTS = [
     id: 'ava',
     name: 'Ava',
     role: 'Inspiration · brand',
-    voice: 'XrExE9yKIg1WjnnlVkGX', // Matilda: warm, friendly
+    macVoice: 'Tessa',
     reportsTo: 'Sophia',
     about: 'Finds the real references Noah designs from; brand kits for the client sites.',
     // AnhTuan's Loom, 2026-10-30: "this designer will take care of a brand kit ... mood board research". Her main job
@@ -327,7 +327,7 @@ export const AGENTS = [
     id: 'noah',
     name: 'Noah',
     role: 'Web designer',
-    voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
+    macVoice: 'Rishi',
     reportsTo: 'Sophia',
     about: 'Design systems and page design for the client sites and the portal.',
     // AnhTuan's Loom, 2026-10-30: "who's taking care of ... design system ... component and website design".
@@ -376,17 +376,20 @@ export const speakerOf = (text) => {
 export const faceOf = (text, agent) => speakerOf(text) ?? agentOf(agent)
 
 /**
- * Each agent speaks in their own ElevenLabs voice (AnhTuan's Loom, 2026-10-28: "Olivia, Sophia, Emma, Leo, and Lucas
- * should have the different voice"; Luke and Mike theirs, 2026-10-29; Ava and Noah, 2026-10-30), premade voices of his
- * account. Null for a chat with no agent.
+ * Each agent speaks in their own voice (AnhTuan's Loom, 2026-10-28: "Olivia, Sophia, Emma, Leo, and Lucas should have
+ * the different voice"), in Voicebox since ElevenLabs ran out of credits (AnhTuan, 2026-11-02): the Voicebox profile
+ * named as the agent (lib/tts.ts voiceboxSpeech), Sophia's his own "Alex". Null for a chat with no agent.
  */
-export const voiceFor = (id) => agentOf(id)?.voice ?? null
+export const voiceboxFor = (id) => {
+  const a = agentOf(id)
+  return a ? (a.voicebox ?? a.name) : null
+}
 
 /**
- * The Voicebox profile an agent speaks in first (lib/tts.ts voiceboxSpeech), their ElevenLabs voice the fallback:
- * Sophia in his "Alex" (AnhTuan, 2026-10-30). Null for everyone else.
+ * The macOS voice an agent falls back to when Voicebox is closed or lacks their profile (lib/tts.ts macSpeech), a
+ * different English voice each. Null for a chat with no agent.
  */
-export const voiceboxFor = (id) => agentOf(id)?.voicebox ?? null
+export const macVoiceFor = (id) => agentOf(id)?.macVoice ?? null
 
 /**
  * The Refresh under a chat's last reply (app/page.tsx): is it still right? (AnhTuan's Loom, 2026-10-28: "I might already
