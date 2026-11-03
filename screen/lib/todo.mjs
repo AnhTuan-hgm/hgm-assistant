@@ -2,7 +2,7 @@ import { AGENTS, agentOf, emmaAsk, emmaKey, emmaLine, makerOf, projectOf } from 
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
-import { fixTitle, stepTitle } from './proposal.mjs'
+import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
@@ -31,6 +31,7 @@ export function myTodo(now = Date.now()) {
         p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
         : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`
         : p.kind === 'step' ? `Tap Run on the live step: ${stepTitle(p)}`
+        : p.kind === 'command' ? `Tap Agree on the command card: ${commandTitle(p)}`
         : 'Check the Chat draft and tap Send'
       items.push({ ...base, key: `${chat.id}-card`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p })
     }

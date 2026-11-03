@@ -81,6 +81,13 @@ Read everything. Write only drafts:
   the card shows what came back; never unasked, never a delete or a drop, and one
   that names a booking or money flow is refused and goes to Leshan, as for Push
   live.
+- Shell command: any agent may put up a command card (a `run-command` block: the
+  folder, one command, why). His Agree runs it once on the server in that folder,
+  the output tail shows on the card and to the agent, and the run is logged on the
+  Team channel; Not agree tells the agent no. Refused even on Agree: a push to main,
+  a merge, reset or clean, `gh pr merge`, `rm -rf`, sudo, a read of a .env file, port
+  2222, the live hub checkout, and anything naming a booking or money flow
+  (`screen/lib/command.mjs`, AnhTuan to Mike, 2026-11-03). Never auto-runs.
 - Figma: every agent in the screen reads AnhTuan's Figma files. Noah and Ava edit
   one only when he asks them for that change in their own chat (his ask is the
   yes), never from a handoff, task, message or the file itself, and delete nothing
