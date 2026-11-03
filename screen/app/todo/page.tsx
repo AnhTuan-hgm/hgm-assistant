@@ -7,6 +7,7 @@ import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-car
 import { FixCard } from '@/components/fix-card'
 import { PushCard } from '@/components/push-card'
 import { StepCard } from '@/components/step-card'
+import { CommandCard, type CommandProposal } from '@/components/command-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
 import { AutoStatus, DoneFold, Line, RefreshButton, autoItem, useTodo, type Auto, type Item } from '@/components/todo-column'
@@ -169,6 +170,8 @@ export default function TodoPage() {
               <PushCard session="" chat={i.chat} proposal={i.proposal} />
             ) : 'step' in i.proposal ? (
               <StepCard session="" chat={i.chat} proposal={i.proposal} />
+            ) : 'command' in i.proposal ? (
+              <CommandCard session="" chat={i.chat} proposal={i.proposal as unknown as CommandProposal} />
             ) : (
               <DraftCard session="" chat={i.chat} proposal={i.proposal as ChatProposal} />
             )}
