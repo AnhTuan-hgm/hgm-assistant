@@ -481,7 +481,22 @@ async function ideasOf(fresh: boolean): Promise<TodoList> {
 }
 
 /** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
-type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string }
+type Status = {
+  busy: boolean
+  review: number
+  waiting: number
+  latest: string
+  chats: Record<string, State>
+  queued: number
+  why: string
+  /** What the agent is at work on now: where, its ask, when it started (ISO) and its chat's id to open ('' for none). */
+  now: { place: string; ask: string; since: string; chat: string } | null
+}
+
+/** Whole minutes since an ISO time, never below 0; null without one. */
+function minutesFrom(iso: string) {
+  return iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60_000)) : null
+}
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
@@ -1601,6 +1616,32 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                         </th>
                       </tr>
                     </thead>
+                    {status?.[open.id]?.now && (
+                      // The first row while the agent is at work (AnhTuan's Loom, 2026-11-03: Mike showed busy, his list said nothing)
+                      <tbody className="@max-[40rem]:block">
+                        <tr className="@max-[40rem]:block">
+                          <td colSpan={6} className="px-4 py-3 @max-[40rem]:block">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <span className="text-xs font-semibold text-tertiary">Working now</span>
+                              <span className="min-w-0 text-sm font-semibold text-primary">{status[open.id].now.place}</span>
+                              {minutesFrom(status[open.id].now.since) !== null && (
+                                <span className="text-xs text-tertiary">{minutesFrom(status[open.id].now.since)} min</span>
+                              )}
+                              {status[open.id].now.chat && (
+                                <button
+                                  type="button"
+                                  onClick={() => show(`/?chat=${status[open.id].now.chat}`, status[open.id].now.chat, open.id)}
+                                  className="ml-auto shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+                                >
+                                  Open chat
+                                </button>
+                              )}
+                            </div>
+                            {status[open.id].now.ask && <p className="mt-1 text-sm text-secondary">{status[open.id].now.ask}</p>}
+                          </td>
+                        </tr>
+                      </tbody>
+                    )}
                     {!!items.list.handed?.length && (
                       <tbody className="@max-[40rem]:block">
                         {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
@@ -1609,7 +1650,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                     )}
                     <tbody className="@max-[40rem]:block">
                       {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
-                      {items.list.items.length === 0 && !items.list.writing && (
+                      {items.list.items.length === 0 && !items.list.writing && !status?.[open.id]?.now && (
                         <tr className="@max-[40rem]:block">
                           <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
                             Nothing on {open.name}&apos;s list right now.

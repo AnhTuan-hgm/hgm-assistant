@@ -154,6 +154,7 @@ export async function watchEmma({ force = false, now = Date.now() } = {}) {
   }
   state.error = ''
   state.running = read(active, seen).finally(() => (state.running = null))
+  state.since = new Date(now).toISOString() // when this read started, for the Working now line (agent-status.mjs)
   return 'reading'
 }
 
@@ -174,5 +175,5 @@ export function emmaInbox() {
   const kept = readKept()
   const gone = dismissedKeys() // what he put away stays away until she lists something new
   const items = (kept?.items ?? []).filter((i) => !gone.has(emmaKey(i)))
-  return { items, checked: kept?.checked ?? null, working: Boolean(g.__hgmEmma.running), error: g.__hgmEmma.error }
+  return { items, checked: kept?.checked ?? null, working: Boolean(g.__hgmEmma.running), since: g.__hgmEmma.since ?? '', error: g.__hgmEmma.error }
 }

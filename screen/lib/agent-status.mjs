@@ -1,8 +1,9 @@
 import { AGENTS } from './agents.mjs'
-import { brainForChat, busyAgents } from './brain.mjs'
+import { brainForChat, busyAgents, busyNow } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { emmaInbox } from './emma.mjs'
-import { queueHolds, queueOf } from './queue.mjs'
+import { chatName, queueHolds, queueOf } from './queue.mjs'
+import { roomOf } from './rooms.mjs'
 
 /**
  * Where one line's work stands, for its status on the AI page (AnhTuan's Loom, 2026-10-28, "Drag and Drop To-Do List
@@ -31,8 +32,24 @@ export function workStatus(turns, { busy = false, end = true } = {}) {
 // or cancels it (app/api/card-cancel).
 const RECENT_MS = 3 * 24 * 3600_000
 
+/**
+ * Where an agent is at work, as the Working now line names it: a meeting room, their own Work chat, or the chat a handoff
+ * is answered in (named as the Queue box names a chat).
+ */
+function placeOf(agent, chat) {
+  const room = roomOf(chat?.id)
+  if (room) return `In the ${room.name} room`
+  if (chat?.agent === agent && chat.title === 'Work') return 'In their Work chat'
+  return `In ${chatName(chat, agent)}`
+}
+
+/**
+ * What each agent is at work on now (AnhTuan's Loom, 2026-11-03: Mike showed busy on the AI page while his work table said
+ * "Nothing on Mike's list right now"): `now` is { place, ask, since, chat } for a busy agent, else null. Emma's read and
+ * Olivia's ideas run are not in a chat, so their place is what they do, with no ask and no chat to open.
+ */
 export function agentStatus(now = Date.now()) {
-  const status = Object.fromEntries(AGENTS.map((a) => [a.id, { busy: false, review: 0, waiting: 0, latest: '', chats: {}, queued: queueOf(a.id).length, why: '' }]))
+  const status = Object.fromEntries(AGENTS.map((a) => [a.id, { busy: false, review: 0, waiting: 0, latest: '', chats: {}, queued: queueOf(a.id).length, why: '', now: null }]))
   for (const item of listChats()) {
     const s = status[item.agent]
     if (!s) continue
@@ -45,11 +62,20 @@ export function agentStatus(now = Date.now()) {
     const p = last.proposal
     if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
   }
-  for (const id of busyAgents()) if (status[id]) status[id].busy = true
+  for (const id of busyAgents()) {
+    if (!status[id]) continue
+    status[id].busy = true
+    const b = busyNow(id)
+    if (b) status[id].now = { place: placeOf(id, b.chat), ask: b.ask, since: b.since, chat: b.chat?.id ?? '' }
+  }
   for (const [id, why] of Object.entries(queueHolds({ now }))) if (status[id]) status[id].why = why
   const inbox = emmaInbox()
   status.emma.waiting = inbox.items.filter((i) => i.owner === 'AnhTuan').length
   if (inbox.working) status.emma.busy = true
-  if (globalThis.__hgmIdeas?.running) status.olivia.busy = true // Olivia writing her portal ideas (lib/ideas.mjs)
+  if (inbox.working) status.emma.now = { place: 'Reading client and team Chat', ask: '', since: inbox.since, chat: '' }
+  if (globalThis.__hgmIdeas?.running) { // Olivia writing her portal ideas (lib/ideas.mjs)
+    status.olivia.busy = true
+    status.olivia.now = { place: 'Writing portal ideas', ask: '', since: globalThis.__hgmIdeas.since ?? '', chat: '' }
+  }
   return status
 }
