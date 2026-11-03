@@ -1256,6 +1256,7 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   const { fixArgs, FIX_TOOLS, FIX_DENIED } = await load(ok)
   const { fixPrompt } = await load(ok)
   const args = fixArgs()
+  assert.match(args[args.indexOf('--append-system-prompt') + 1], /AnhTuan is a designer, not a developer/, 'a fix job reports in plain words too')
   assert.equal(fixPrompt('VSL-LANDINGPAGE', 'drop the zoom'), '/fix VSL-LANDINGPAGE drop the zoom')
   assert.ok(args.includes('--input-format') && args.includes('--replay-user-messages'), 'it listens: his lines reach it while it works')
   assert.deepEqual(args.slice(args.indexOf('--permission-mode'), args.indexOf('--permission-mode') + 4), ['--permission-mode', 'acceptEdits', '--permission-prompts', 'none'])

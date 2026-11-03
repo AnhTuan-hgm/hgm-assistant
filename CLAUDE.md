@@ -523,7 +523,7 @@ chat, 2026-10-30, after "About 70 min" was no real time). Once it ends (`job` on
 one line, Done and its PR, then any Your turn lines and its cards; the rest folds under Details,
 closed (`Job` in `screen/app/page.tsx`). Of it only "Done." is said, and a work turn stays unsaid as
 before. Team reports on the AI page show one line each with Details folded. Fix jobs and the team
-report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`).
+report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`). AnhTuan is a designer, so every report reads in plain words to him: his Your turn lines are only taps, yes or no answers and facts he alone has, commands go on run-command cards, developer work goes to the developer teammate, and tests, builds, file paths and branches stay under the folded Details (`DESIGNER_REPORT` in `screen/lib/agents.mjs`, used by TEAM and fixArgs).
 
 Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
 `screen/components/agent-queue.tsx`, 2026-10-29): a message, Loom link or file he drops

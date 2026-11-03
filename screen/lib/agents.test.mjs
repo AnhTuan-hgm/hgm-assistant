@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+import { AGENTS, DESIGNER_REPORT, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
 
 test("faceOf: a reply in an agent's chat shows that agent's face, a named line the named one, his own chats none", () => {
   assert.equal(faceOf('Done. PR #160 is open.', 'olivia')?.id, 'olivia')
@@ -45,6 +45,8 @@ test('the agents AnhTuan named, each with a role prompt; no Clients section make
     assert.ok(agentPrompt(a.id).includes(`You report to ${a.reportsTo}.`))
     // AnhTuan to Olivia, 2026-10-30: plan the job as a to-do list, then finish it, not back and forth with him
     assert.match(agentPrompt(a.id), /plan as a short numbered to-do list, then work through every item to the end/, a.name)
+    // AnhTuan, 2026-11-03: he is a designer; reports are plain words and his Your turn lines are taps, yes/no or facts
+    assert.ok(agentPrompt(a.id).includes(DESIGNER_REPORT), `${a.name}: designer report rule`)
   }
   assert.match(agentPrompt('emma'), /no Clients section/)
   assert.ok(agentPrompt('emma').includes(`Jarvis bot: ${JARVIS}.`), 'Emma knows the Jarvis DM even with no sections')

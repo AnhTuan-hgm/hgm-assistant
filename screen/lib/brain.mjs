@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
+import { DESIGNER_REPORT, DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
 import { channelNote, firstUrl, gist, post } from './channel.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
@@ -289,7 +289,7 @@ export function fixArgs() {
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the screen shows a progress bar while it runs, then one Done line with the rest under Details (app/page.tsx Job)
-    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_PLAN}\n\n${DESIGNER_REPORT}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow, this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 
