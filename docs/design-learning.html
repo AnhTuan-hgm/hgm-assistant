@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Design learning log · HiddenGem hub</title>
+<style>
+  :root {
+    --ink: #1d2320;
+    --muted: #5b655f;
+    --paper: #fbfaf6;
+    --rule: #d9d6cc;
+    --accent: #2f5d4e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 4rem;
+  }
+  h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 0.5rem; }
+  h2 {
+    font-size: 1.25rem;
+    margin: 2.5rem 0 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+  h3 { font-size: 1rem; margin: 1.25rem 0 0.5rem; color: var(--accent); }
+  p, li { margin: 0 0 0.75rem; }
+  ul { padding-left: 1.25rem; }
+  li { margin-bottom: 0.5rem; }
+  .note {
+    color: var(--muted);
+    font-size: 0.9rem;
+    border-left: 3px solid var(--accent);
+    padding: 0.25rem 0 0.25rem 0.75rem;
+  }
+  code {
+    font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #efeee7;
+    padding: 0.05rem 0.3rem;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .entry { margin: 0 0 0.75rem; }
+  .meta { color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 420px) {
+    main { padding: 1.5rem 1rem 3rem; }
+    h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Design learning log</h1>
+  <p class="note">
+    Read-only view of <code>docs/design-playbook.md</code>, written 2026-11-03.
+    Edit the markdown file, never this page. If this page and the markdown
+    disagree, the markdown wins.
+  </p>
+
+  <p>
+    AnhTuan's design lessons for client sites and the portal. Jack, Ava and
+    Noah read these before any design job.
+  </p>
+  <p class="meta">
+    The AI sites design system, <code>docs/design-system/</code>, is general:
+    one system for every AI client site, each bringing only its brand. It
+    lives only in this hub, never in a client repo (AnhTuan, 2026-10-30).
+  </p>
+
+  <h2>Homepage structure</h2>
+  <ul>
+    <li>
+      Every AI homepage follows the Flohom and CoHost skeleton, in that order.
+      A site drops a section it has nothing real for rather than filling it,
+      so no sample reviews (2026-10-30). See
+      <code>docs/design-system/README.md</code>, Homepage section order.
+    </li>
+  </ul>
+
+  <h2>Luxury feel</h2>
+  <ul>
+    <li>
+      Motion gets out of the photograph's way. Aman's rule: photos and card
+      rows move; headings, body copy and sections never do (2026-10-30). See
+      <code>docs/design-system/README.md</code>, Motion.
+    </li>
+    <li>
+      A dark band is a surface a site chooses, not an automatic dark mode: it
+      is dark only where the site sets <code>data-surface="deep"</code>, never
+      from the visitor's system setting (2026-10-30). See
+      <code>docs/design-system/README.md</code>, Deep surfaces.
+    </li>
+  </ul>
+
+  <h2>UI psychology</h2>
+  <ul>
+    <li>
+      One primary button style per site: the header Book Now, the hero Search
+      and every section CTA share one fill, case, radius and height steps
+      (2026-10-30). See <code>docs/design-system/README.md</code>, Do and
+      don't.
+    </li>
+  </ul>
+
+  <h2>Design principles (every design job)</h2>
+  <p class="meta">
+    AnhTuan's checklist for every design job, from his Figma file "THEORIES
+    SMALL", Design Principles page (2026-10-31). Ava and Noah go through it
+    before a design goes back to him, and Jack checks every mockup against it,
+    with AA contrast and a 390 px phone width, before he tells AnhTuan it is
+    ready (2026-11-02).
+  </p>
+  <ul>
+    <li>Empathy first: who the page is for, the information they need first, and the pain it removes.</li>
+    <li>Emphasis: one focal point per section, made by size, contrast or texture.</li>
+    <li>Hierarchy: decide what is seen first, second and third, and order the information that way.</li>
+    <li>Scale and proportion: size follows importance and stays on the type and spacing scale. See <code>docs/design-system/README.md</code>, Type and Spacing and layout.</li>
+    <li>Unity and variety: one system (type, colour, radius, spacing), with enough variation to keep interest.</li>
+    <li>Gestalt: similarity, proximity, common region, closure, continuity, symmetry and asymmetry. Group what belongs together.</li>
+    <li>Also weigh colour saturation, layout orientation, the intrinsic interest of each visual element, and perceived weight.</li>
+    <li>Ethical design: no forced continuity, no sneaking into the basket, no hidden costs, no confirmshaming, no fake urgency or scarcity.</li>
+  </ul>
+
+  <h3>Done check</h3>
+  <p>A design is done when:</p>
+  <ul>
+    <li>it shows the intended experience;</li>
+    <li>placeholder text, icons and images are replaced;</li>
+    <li>people can use it without guidance;</li>
+    <li>it follows the design system and the platform's patterns;</li>
+    <li>there is a clear path when something goes wrong;</li>
+    <li>it is accessible.</li>
+  </ul>
+
+  <h3>Critique questions</h3>
+  <p>Asked before giving or asking for feedback:</p>
+  <ul>
+    <li>Who is it for?</li>
+    <li>What problem does it solve?</li>
+    <li>How does the design solve it, or not?</li>
+    <li>Where in the process is it?</li>
+    <li>What feedback is wanted?</li>
+  </ul>
+  <p>Every design reply from Jack, Ava or Noah names the principle behind each change.</p>
+
+  <h2>Jack's log</h2>
+  <p class="meta">
+    Jack's dated notes on what he learns from AnhTuan. Each entry names the
+    source and date. The rules above stay the checklist; this log records how
+    they came to be.
+  </p>
+  <ul>
+    <li class="entry">
+      <span class="meta">2026-11-03, Jack</span><br>
+      AnhTuan asked for a learning log he can read and copy from, and for it
+      to be read only. This file stays markdown, the source of truth.
+      <code>docs/design-learning.html</code> is a read-only view of it.
+    </li>
+  </ul>
+</main>
+</body>
+</html>

@@ -78,3 +78,13 @@ Critique questions, asked before giving or asking for feedback:
 
 Every design reply from Jack, Ava or Noah names the principle behind each
 change.
+
+## Jack's log
+
+Jack's dated notes on what he learns from AnhTuan. Each entry names the
+source and date. The rules above stay the checklist; this log records how
+they came to be.
+
+- 2026-11-03, Jack: AnhTuan asked for a learning log he can read and copy
+  from, and for it to be read only. This file stays markdown, the source of
+  truth. `docs/design-learning.html` is a read-only view of it.
