@@ -12,6 +12,7 @@ process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
 process.env.ORDER_FILE = path.join(dir, 'order.json')
 process.env.QUEUE_FILE = path.join(dir, 'queue.json')
+process.env.PAUSE_FILE = path.join(dir, 'pause.json') // never the real ~/.hgm-screen pause (a paused team reads "paused" here)
 const { pickWork, startWork } = await import('./work.mjs')
 const { workSlotAt } = await import('./loop.mjs')
 

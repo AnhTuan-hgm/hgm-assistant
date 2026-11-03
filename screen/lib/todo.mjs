@@ -26,7 +26,7 @@ export function myTodo(now = Date.now()) {
     // site's repo is its own project). Not from the chat's other cards: a chat moves between jobs.
     for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
     const p = last.proposal
-    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused) {
+    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused && !p.replaced) {
       const text =
         p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
         : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`

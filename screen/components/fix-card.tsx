@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { makerOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
+import { askLines, minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 
 /** `usual`: how long its developer's jobs usually take, from their past ones (lib/estimate.mjs); none with too few. */
 export type Usual = { low: number; high: number; n: number; sized: boolean }
@@ -64,7 +64,8 @@ export function Progress({ run, className = 'w-72' }: { run: { since: string; us
 }
 /** `by`: who makes it, the agent whose chat proposed it or its repo's developer (lib/agents.mjs makerFor). */
 // `auto`: a simple one that started on its own, with no tap (lib/push.mjs runsOnItsOwn)
-export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string; auto?: boolean }
+// `replaced`: a newer fix card for the same repo was saved in this chat after it (lib/proposal.mjs replaceCards); no Run
+export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string; replaced?: string; auto?: boolean }
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
@@ -116,6 +117,8 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
 
   const dev = makerOf(proposal)
   const { size, usual, done } = proposal
+  const { first, rest } = askLines(proposal.ask)
+  const replaced = Boolean(proposal.replaced) && !ran // a newer card for this repo replaced it; no Run, no Refresh
   // "Medium · Leo usually 8 to 15 min, 6 jobs"; no line without a size or a range, and never a guessed one
   const sizing = [
     size && size[0].toUpperCase() + size.slice(1),
@@ -142,12 +145,26 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
       </p>
       <p className="mt-1 text-sm font-semibold text-primary">{proposal.repo}</p>
       {sizing.length > 0 && <p className="mt-0.5 text-xs text-tertiary">{sizing.join(' · ')}</p>}
-      <p className="mt-2 text-md whitespace-pre-wrap text-secondary">{proposal.ask}</p>
+      {/* the ask as its first sentence, then up to five more as bullets; the full ask under Details (the /fix ask is unchanged) */}
+      <p className="mt-2 text-md font-semibold text-primary">{first}</p>
+      {rest.length > 0 && (
+        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-md text-secondary">
+          {rest.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      )}
+      <details className="mt-2 text-sm text-tertiary">
+        <summary className="cursor-pointer font-medium text-secondary">Details</summary>
+        <p className="mt-2 text-sm whitespace-pre-wrap text-secondary">{proposal.ask}</p>
+      </details>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {ran ? (
           <span className="text-sm font-medium text-success-primary">
             {waiting ? 'Starts when this reply ends.' : `Started ${proposal.auto ? 'on its own ' : ''}${time(Date.parse(ran))}.${when}`} It branches, checks and opens a PR; it never merges.
           </span>
+        ) : replaced ? (
+          <span className="text-sm text-tertiary">Replaced by the newer card below</span>
         ) : phase === 'cancelled' ? (
           <span className="text-sm text-tertiary">Not run</span>
         ) : (

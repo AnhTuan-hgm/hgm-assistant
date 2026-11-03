@@ -101,7 +101,7 @@ export function agentJobs(agent, now = Date.now()) {
       if (!p?.repo || makerOf(p) !== name) continue
       // a card not run is still his only on the chat's last reply (a later one replaced it, as in lib/todo.mjs); one he
       // ran shows for a day
-      if (p.ran ? now - Date.parse(p.ran) > DAY_MS : i !== last) continue
+      if (p.ran ? now - Date.parse(p.ran) > DAY_MS : i !== last || p.replaced) continue
       const from = agentOf(chat.agent)?.name ?? (chat.title || 'a chat')
       // its work runs to the chat's next code change: the job, then its PR's Push live card
       const next = turns.findIndex((x, j) => j > i && x.proposal?.kind === 'fix')
