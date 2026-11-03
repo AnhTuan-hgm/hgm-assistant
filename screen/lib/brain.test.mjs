@@ -1277,6 +1277,9 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(prompt.includes('git -C <dir>') && prompt.includes('for the PR this job opened'))
   // and drops its worktree's node_modules when it ends, with the script its Bash(node *) may run
   assert.match(prompt, /node ".*\/screen\/scripts\/drop-node-modules\.mjs" <worktree>/)
+  // every job starts in a fresh worktree off origin/main: a dirty live checkout never stops it (2026-11-03)
+  assert.ok(prompt.includes('never stop because the live checkout is dirty') && prompt.includes('worktree add -b fix/') && prompt.includes('origin/main'))
+  assert.ok(prompt.indexOf('worktree add') < prompt.indexOf('scripts/check-server.mjs'), 'the worktree rule comes before the browser check')
   // reads the shared asset library, never writes there, and the daily tidy never looks in it
   const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS } = await load(ok)
   assert.ok(ASSETS_DIR.endsWith('Documents/For_You_Claude') && ADD_DIRS.includes(ASSETS_DIR))
