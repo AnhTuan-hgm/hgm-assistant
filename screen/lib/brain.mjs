@@ -254,11 +254,12 @@ export const FIX_DENIED = [
 export const fixPrompt = (repo, ask) => `/fix ${repo} ${ask}`
 // How a job checks a visual change before its PR (AnhTuan's Loom, 2026-10-30). Here, not in the /fix skill: a job may not
 // edit .claude/skills, and this wins over the skill's "the project's port".
-const FIX_CHECK = [
+export const FIX_CHECK = [
   'When the change is visual, check it in a browser before you commit:',
   '- Start the dev server in the background on a free port, never 2222 (the live screen), e.g. `npm run dev -- -p 3456`; `lsof -i :<port>` first.',
   "- In the hub's own screen/, never `npm run dev` or `npm start`: run `npm ci` in the worktree's screen/, then `node <worktree>/screen/scripts/check-server.mjs` in the background. It picks a free port, with a scratch HOME and LOOP=off, so no second server reads or writes ~/.hgm-screen; its pages show without data.",
   "- Open each changed page with the Playwright tools at desktop (browser_resize 1440x900) and phone (390x844) and save a screenshot of each (browser_take_screenshot, an absolute filename in the repo's .pr-shots/). Stop the server with kill <pid> when done.",
+  "- A screen page's desktop shot goes to its address with ?in-tab added (e.g. `http://127.0.0.1:<port>/team?in-tab`): a tab of the app shows a page without the side menu, and AnhTuan sees it that way. The 390 px phone shot keeps the plain address, since a phone shows the side menu.",
   '- Commit .pr-shots/ on its own and push; note that commit\'s sha; then `git rm -r .pr-shots`, commit and push again, so the shots never reach main.',
   '- Open the PR with `gh pr create --title … --body …` (not --fill): what changed, then each shot as ![<page>, desktop](https://github.com/<owner>/<repo>/blob/<sha>/.pr-shots/<file>?raw=true).',
 ].join('\n')
