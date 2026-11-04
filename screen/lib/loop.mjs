@@ -4,6 +4,7 @@ import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { startReview } from './daily-review.mjs'
 import { startSync } from './design-sync.mjs'
 import { watchEmma } from './emma.mjs'
+import { startLeshan } from './leshan.mjs'
 import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
@@ -162,6 +163,22 @@ export async function reviewTick(now = new Date(), state = g.__hgmLoop, start = 
 }
 
 /**
+ * Emma's Leshan draft (lib/leshan.mjs, AnhTuan 2026-11-04): weekdays at 09:10, once a day, unless the team is paused or
+ * Emma is stopped (lib/stop.mjs); skipped, not run later. Her draft is a Send card on his To-do, never sent here.
+ */
+// ponytail: the once-a-day mark is in memory, so a restart at 09:10 itself would draft a second one.
+export async function leshanTick(now = new Date(), state = g.__hgmLoop, start = startLeshan) {
+  const [weekday, hm] = torontoMinute(now).split(' ')
+  const day = torontoDay(now.toISOString())
+  if (weekday === 'Sat' || weekday === 'Sun' || hm !== '09:10' || state.leshan === day) return null
+  state.leshan = day
+  if (pausedUntil(now.getTime())) return 'Leshan update skipped: the team is paused'
+  if (isStopped('emma')) return 'Leshan update skipped: Emma is stopped'
+  await start(now.getTime())
+  return 'Leshan update started'
+}
+
+/**
  * The Design room's sync (lib/design-sync.mjs, AnhTuan 2026-11-02): every 15 minutes of the working day, weekdays 09:00
  * to 17:00, once a slot. A line for the log, or null when not due.
  */
@@ -174,7 +191,7 @@ export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSyn
 
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', sync: 0, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', sync: 0, timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -214,6 +231,10 @@ export function startLoop() {
     reviewTick()
       .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[review]', err.message))
+    // Emma drafts Leshan's Cloudbeds update at 09:10 on weekdays (lib/leshan.mjs); the draft waits on his Send.
+    leshanTick()
+      .then((did) => did && console.log(`[leshan] ${torontoMinute(new Date())} ${did}`))
+      .catch((err) => console.error('[leshan]', err.message))
     // Jack, Ava and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
     try {
       const did = syncTick()
