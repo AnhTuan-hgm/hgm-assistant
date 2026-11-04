@@ -8,6 +8,7 @@ import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
+import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
 import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
 
@@ -155,6 +156,7 @@ export async function reviewTick(now = new Date(), state = g.__hgmLoop, start = 
   if (hm !== '16:00' || weekday === 'Sat' || weekday === 'Sun' || state.review === day) return null
   state.review = day
   if (pausedUntil(now.getTime())) return "Olivia's daily review skipped: the team is paused"
+  if (isStopped('olivia')) return "Olivia's daily review skipped: Olivia is stopped"
   await start(now.getTime())
   return "Olivia's daily review started"
 }
