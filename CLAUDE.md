@@ -49,7 +49,10 @@ Read everything. Write only drafts:
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
   rules text only names those words. Aranya-Stays skips it too (AnhTuan,
   2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
-  comes out of `NO_MONEY_FLOW` again. The hub's own PR is pulled into the live
+  comes out of `NO_MONEY_FLOW` again. Gillian's AI team repo
+  (`hgmwebteam/Gillian---Ai-Team`) skips it as well: "Gillian's AI team repo
+  has no money flow" (AnhTuan, Whole team room, 2026-11-04); its text names
+  booking and payment only as questions it answers. The hub's own PR is pulled into the live
   checkout when that is on main; a pull that stops on a conflict is backed out
   (`git merge --abort`) and the card names the files, and a merge left
   unfinished there is named instead of pulled over (`pullHub`, 2026-11-02).
@@ -60,8 +63,8 @@ Read everything. Write only drafts:
   item, loop run or a handoff he did not start), whose ask names no booking,
   availability, checkout, payment, pricing, deposits, refunds, auth, secrets,
   env or SQL, in a repo `screen/lib/push.mjs` names as having no money flow
-  (`NO_MONEY_FLOW`: the hub, plus hgm-doc and Aranya-Stays from
-  `screen/settings.json`), starts its /fix job at
+  (`NO_MONEY_FLOW`: the hub, plus hgm-doc, Aranya-Stays and Gillian---Ai-Team
+  (2026-11-04) from `screen/settings.json`), starts its /fix job at
   once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
   still, never a merge. Every other card waits for his Run, and Push live
   stays his tap for every PR.
