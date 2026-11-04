@@ -278,8 +278,11 @@ const FIX_SHELL = [
   'gh pr view, gh pr diff and gh pr comment are for the PR this job opened, never another.',
 ].join(' ')
 // Plan first, then finish (AnhTuan to Olivia, 2026-10-30: "write out the to-do list and then you finish the list").
+// Never wait at the end of a turn (Olivia's daily review, 2026-11-04: the #201 job ended at 11:05 "waiting on background
+// tests", and its PR opened at 11:13 with no Done line or Push live card): a -p job's turn ending is the job ending.
 const FIX_PLAN =
-  'Before you change anything, write your plan as a short numbered to-do list, then finish every item before your report. Do not stop to ask what you can find out or decide yourself.'
+  'Before you change anything, write your plan as a short numbered to-do list, then finish every item before your report. Do not stop to ask what you can find out or decide yourself. ' +
+  'Never end your turn to wait for a background command, test run or wakeup, because the end of your turn is the end of the job: run tests and builds in the foreground, and only a dev or check server in the background.'
 // Every job works in a fresh worktree off origin/main, so a dirty live checkout never stops it (AnhTuan, 2026-11-03: five jobs
 // stopped at step 2 of the skill that day: Emma, Olivia, Jack, Mike, Luke). Here, not in the skill, because it wins over it.
 // The hub's worktrees go under its own .claude/worktrees (gitignored there); another repo's go in the folder beside it, a

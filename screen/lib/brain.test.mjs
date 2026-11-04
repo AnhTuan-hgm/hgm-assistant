@@ -1314,6 +1314,8 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   // every job starts in a fresh worktree off origin/main: a dirty live checkout never stops it (2026-11-03)
   assert.ok(prompt.includes('never stop because the live checkout is dirty') && prompt.includes('worktree add -b fix/') && prompt.includes('origin/main'))
   assert.ok(prompt.indexOf('worktree add') < prompt.indexOf('scripts/check-server.mjs'), 'the worktree rule comes before the browser check')
+  // its turn ending is the job ending, so it never ends one to wait on a background run (#201, 2026-11-04)
+  assert.ok(prompt.includes('Never end your turn to wait') && prompt.includes('tests and builds in the foreground'))
   // reads the shared asset library, never writes there, and the daily tidy never looks in it
   const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS } = await load(ok)
   assert.ok(ASSETS_DIR.endsWith('Documents/For_You_Claude') && ADD_DIRS.includes(ASSETS_DIR))
