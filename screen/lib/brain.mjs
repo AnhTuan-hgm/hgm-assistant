@@ -398,14 +398,23 @@ function brainRules(agent, own = false, extra = '') {
   ]
 }
 
+// The Standup room (AnhTuan, 2026-11-04): its chair answers with no tools and no MCP servers, in one line, so "What's
+// going on?" comes back in seconds. Its role still goes in, so the chair keeps its voice.
+export const QUICK_ROOM = 'Standup'
+const QUICK_RULE = 'You are talking through AnhTuan\'s screen, in the Standup room. You have no tools: answer only from this chat and the room note above it. Reply in one plain line: no heading, no list, no card, no block. If a check is needed, say so in that line.'
+const quickRules = (agent) => [
+  '--tools', '', '--strict-mcp-config', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+  '--append-system-prompt', [QUICK_RULE, agentOf(agent) ? agentPrompt(agent) : ''].filter(Boolean).join('\n\n'),
+]
+
 // A known chat adds --resume <claude session id>, so the brain remembers that conversation. An AI team chat adds its
-// agent's role on every start, since a resumed session keeps no system prompt of its own.
-export function brainArgs(resumeId = '', agent = '') {
+// agent's role on every start, since a resumed session keeps no system prompt of its own. `quick`: a Standup chat (QUICK_ROOM).
+export function brainArgs(resumeId = '', agent = '', quick = false) {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
-    ...brainRules(agent, true),
+    ...(quick ? quickRules(agent) : brainRules(agent, true)),
   ]
 }
 
@@ -477,7 +486,8 @@ export class Brain {
 
   start() {
     fs.mkdirSync(uploadDir(), { recursive: true, mode: 0o700 }) // --add-dir needs it to exist
-    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
+    const quick = roomOf(this.chat?.id)?.name === QUICK_ROOM
+    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent, quick), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
