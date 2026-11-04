@@ -284,7 +284,7 @@ export const AGENTS = [
   },
   {
     id: 'olivia',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-opus-5-5',
     name: 'Olivia',
     role: 'Builds the hub · reviews the team',
     voice: 'EXAVITQu4vr4xnSDxMaL', // Sarah: mature, reassuring (Sophia's too, but Sophia speaks in Alex first)
