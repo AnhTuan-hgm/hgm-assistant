@@ -112,6 +112,7 @@ type Todo = {
   kind?: 'fix' | 'emma'
   plan?: string[]
   pr?: string
+  proposal?: string // a code change's card id: its Run in the details popup taps that card (fix-run)
 }
 type Site = { name: string; domain: string }
 
@@ -147,6 +148,7 @@ type Jobs = {
     site?: Site
     plan?: string[]
     pr?: string
+    proposal?: string
   }[]
   worked: Record<string, string>
   workChat: string
@@ -222,11 +224,37 @@ function JobProgress({ t, state }: { t: Todo; state: State }) {
  */
 function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: State; by: ReactNode; name: string; onAsk: () => void; onClose: () => void }) {
   const so = useMinutes(t.ran ?? '')
+  const [phase, setPhase] = useState<'ready' | 'starting'>('ready')
+  const [started, setStarted] = useState<{ at: string; waiting: boolean } | null>(null)
+  const [error, setError] = useState('')
+  // Run here taps the same card as its chat's Run (components/fix-card.tsx FixCard): one card, started once
+  const canRun = t.kind === 'fix' && !t.ran && !started && Boolean(t.proposal && t.open)
+  const runCard = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur()
+    setPhase('starting')
+    setError('')
+    try {
+      const r = await fetch('/api/fix-run', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat: t.open, proposal: t.proposal }),
+      })
+      const j = await r.json()
+      if (r.ok || j.ran) setStarted({ at: j.ran, waiting: Boolean(j.waiting) })
+      else setError(j.error ?? 'Not started.')
+    } catch {
+      setError('Could not reach the server. Not started.')
+    }
+    setPhase('ready')
+  }
   const running = state === 'working' && Boolean(t.ran)
   const minutes = t.took ?? (running ? so : 0)
   const over = minutesOver(minutes, t.usual)
-  const where =
-    state === 'done'
+  const where = started
+    ? started.waiting
+      ? 'Starts when this reply ends.'
+      : `Started ${new Date(Date.parse(started.at)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. It branches, checks and opens a PR; it never merges.`
+    : state === 'done'
       ? 'Done.'
       : running
         ? 'Working on it now.'
@@ -235,7 +263,9 @@ function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: Sta
             ? 'Its job finished; the PR waits for your Push live.'
             : 'Its job finished.'
           : t.kind === 'fix'
-            ? 'Not started: it waits for your Run on its card.'
+            ? canRun
+              ? 'Not started: tap Run here or on its card.'
+              : 'Not started: it waits for your Run on its card.'
             : 'Not started.'
   return (
     <Frame title={t.title} onClose={onClose} className="max-w-140">
@@ -271,10 +301,25 @@ function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: Sta
           PR #{t.pr.split('/').pop()} on GitHub
         </a>
       )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-error-primary">
+          {error}
+        </p>
+      )}
       <div className="mt-6 flex gap-3">
         <button type="button" onClick={onClose} className={quiet}>
           Close
         </button>
+        {canRun && (
+          <button
+            type="button"
+            onClick={runCard}
+            disabled={phase === 'starting'}
+            className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
+          >
+            {phase === 'starting' ? 'Starting…' : 'Run'}
+          </button>
+        )}
         <button type="button" onClick={onAsk} className={cx(button, 'bg-brand-solid text-white hover:bg-brand-solid_hover')}>
           {t.open ? 'Open its chat' : `Ask ${name}`}
         </button>
@@ -408,6 +453,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
         site: j.site,
         plan: j.plan,
         pr: j.pr,
+        proposal: j.proposal,
         ...(j.chat && { open: j.chat, mine: j.from === name }),
       })),
       reports: reports.map((r) => {
