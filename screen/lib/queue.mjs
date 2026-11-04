@@ -110,7 +110,7 @@ const q = (globalThis.__hgmQueue ??= { looked: 0, said: {} })
 const VERB = { fix: 'Run', push: 'Push live' } // any other card is a Chat draft: Send
 
 /** A chat named for the line: its title, with whose it is when it is not the agent's own (a handoff in Sophia's). */
-function chatName(chat, agent) {
+export function chatName(chat, agent) {
   if (!chat?.title) return 'another chat'
   const owner = chat.agent !== agent && agentOf(chat.agent)
   return `${owner ? `${owner.name}'s chat ` : ''}"${chat.title}"`

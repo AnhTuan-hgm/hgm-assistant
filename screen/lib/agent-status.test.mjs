@@ -35,6 +35,32 @@ test('a card waiting for his tap is review; a run, sent, answered-past or old on
   assert.deepEqual(s.olivia.chats, {}, 'a card older than 3 days no longer needs him')
 })
 
+test('a busy agent says where and on what, and since when; Emma and Olivia say what they are reading or writing', () => {
+  const since = new Date(Date.now() - 12 * 60_000).toISOString()
+  const footer = { id: '66666666-6666-4666-8666-666666666666', title: 'Footer', agent: 'lucas', turns: [], updatedAt: since }
+  const work = { id: '77777777-7777-4777-8777-777777777777', title: 'Work', agent: 'mike', turns: [], updatedAt: since }
+  // Lucas's chat, with Leo answering a handoff in it; Mike at work in his own Work chat
+  globalThis.__hgmBrains.set('handoff', { busy: true, chat: footer, speaking: 'leo', now: { since, ask: 'the portal footer' } })
+  globalThis.__hgmBrains.set('work', { busy: true, chat: work, speaking: null, now: { since, ask: 'Check the footer links' } })
+  globalThis.__hgmEmma.running = Promise.resolve()
+  globalThis.__hgmEmma.since = since
+  globalThis.__hgmIdeas = { running: Promise.resolve(), error: '', since }
+  try {
+    const s = agentStatus()
+    assert.deepEqual(s.leo.now, { place: 'In Lucas\'s chat "Footer"', ask: 'the portal footer', since, chat: footer.id }, 'a handoff answer names the chat it is in')
+    assert.deepEqual(s.mike.now, { place: 'In their Work chat', ask: 'Check the footer links', since, chat: work.id })
+    assert.equal(s.lucas.now.place, 'In "Footer"', 'the asker is busy in its own chat')
+    assert.deepEqual(s.emma.now, { place: 'Reading client and team Chat', ask: '', since, chat: '' })
+    assert.deepEqual(s.olivia.now, { place: 'Writing portal ideas', ask: '', since, chat: '' })
+    assert.equal(s.sophia.now, null, 'nothing at work, nothing to say')
+  } finally {
+    globalThis.__hgmBrains.delete('handoff')
+    globalThis.__hgmBrains.delete('work')
+    globalThis.__hgmEmma.running = null
+    globalThis.__hgmIdeas.running = null
+  }
+})
+
 test("a line's status: working while its chat is busy, needs him while its card or PR waits, done once merged or sent", () => {
   const you = { role: 'you', text: 'a' }
   const said = (proposal) => ({ role: 'assistant', text: 'b', ...(proposal && { proposal }) })

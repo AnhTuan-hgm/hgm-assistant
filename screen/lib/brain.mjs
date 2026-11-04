@@ -436,6 +436,7 @@ export class Brain {
     this.emitter = new EventEmitter()
     this.sessionId = ''
     this.busy = false
+    this.now = null // { since, ask }: when the turn, handoff or job in flight started and its ask in one line (busyNow)
     this.textSeen = false // real text emitted yet this turn? Set in handle(), cleared in ask().
     this.sent = false // this turn's message has gone to claude (not while a video is watched, never for a /fix job)
     this.untaken = 0 // messages written to claude that it has not taken in yet (its "taken" echo)
@@ -803,6 +804,7 @@ export class Brain {
       return this.#write(text + mediaNote(images, [], docs))
     }
     this.busy = true
+    this.now = { since: new Date().toISOString(), ask: fixTitle(text) }
     this.asked = []
     this.his = !scheduled // and so do the handoffs that follow it; a loop run, work turn or queue item does not
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
@@ -875,6 +877,7 @@ export class Brain {
 
   #startFix(proposal) {
     this.busy = true
+    this.now = { since: proposal.ran, ask: fixTitle(proposal.ask) }
     this.his = false // a card the job itself ends with is no answer to him
     this.#newTurn()
     this.reply = ''
@@ -901,6 +904,7 @@ export class Brain {
    */
   runHandoff(from, { agent, ask, args = handoffArgs(from, agent, ask) }) {
     this.busy = true
+    this.now = { since: new Date().toISOString(), ask: ask ? fixTitle(ask) : (this.now?.ask ?? '') } // a room member asked straight has no ask of its own
     this.asked.push(agent)
     this.speaking = agent
     this.#newTurn()
@@ -1047,6 +1051,14 @@ export function busyAgents() {
 /** The chat an agent is at work in (busyAgents), for the Queue box's line on why it waits; null when they are free. */
 export function busyChat(agent) {
   for (const brain of g.__hgmBrains.values()) if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent)) return brain.chat
+  return null
+}
+
+/** What an agent is at work on now (busyAgents): the chat it is in, its ask in one line and when it started; null when free. */
+export function busyNow(agent) {
+  for (const brain of g.__hgmBrains.values()) {
+    if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent)) return { chat: brain.chat, since: brain.now?.since ?? '', ask: brain.now?.ask ?? '' }
+  }
   return null
 }
 

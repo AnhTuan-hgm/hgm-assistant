@@ -95,6 +95,7 @@ export function ideas({ fresh = false } = {}) {
   const state = g.__hgmIdeas
   if ((fresh || old) && !state.running) {
     state.error = ''
+    state.since = new Date().toISOString() // when this run started, for the Working now line (agent-status.mjs)
     state.running = write().finally(() => (state.running = null))
   }
   return { ideas: kept?.ideas ?? [], at: kept?.at ?? null, writing: Boolean(state.running), error: state.error }
