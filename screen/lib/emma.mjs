@@ -8,6 +8,7 @@ import { DEVELOPERS, JARVIS, agentOf, emmaKey, emmaLine } from './agents.mjs'
 import { dismiss, dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
+import { isStopped } from './stop.mjs'
 
 /**
  * Emma at work all the time (AnhTuan, 2026-10-27: "Ema should work all the time", after a FLOHOM message sat in a client
@@ -136,6 +137,7 @@ export async function watchEmma({ force = false, now = Date.now() } = {}) {
   const state = g.__hgmEmma
   if (state.running) return 'busy'
   if (!force && pausedUntil(now)) return 'paused'
+  if (!force && isStopped('emma')) return 'stopped' // his Stop on Emma (lib/stop.mjs); his Check now still reads
   if (!force && now - state.lastCheck < CHECK_MS) return 'not yet'
   state.lastCheck = now
   const kept = readKept()

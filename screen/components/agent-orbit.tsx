@@ -658,6 +658,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [until])
+  // Stop on an agent's chat (lib/stop.mjs): the stopped agents, id to when; read every 15 s with the rest.
+  const [stoppedAgents, setStoppedAgents] = useState<Record<string, string>>({})
+  /** His Stop on an agent (its turn ends, its loop work waits), or Start. */
+  const stopAgent = (agent: string, on: boolean) =>
+    fetch('/api/agents/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent, on }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && setStoppedAgents(j.stopped))
+      .catch(() => {})
   // The dots, the team's latest reports and the pause, read again every 15 s while the page is open; `clock` moves the
   // quiet cycle's lines on (lib/quiet.mjs).
   const [reports, setReports] = useState<Report[]>([])
@@ -680,6 +688,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       fetch('/api/agents/pause')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && pausedTill(j.until))
+        .catch(() => {})
+      fetch('/api/agents/stop')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setStoppedAgents(j.stopped))
         .catch(() => {})
     }
     load()
@@ -1723,6 +1735,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   {speaking ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
                   {speaking ? 'Pause' : 'Play'}
                 </button>
+                {/* Stop (lib/stop.mjs): ends their turn now and their loop work until Start; Start brings it back. */}
+                <button
+                  type="button"
+                  aria-label={stoppedAgents[open.id] ? `Start ${open.name}` : `Stop ${open.name}`}
+                  onClick={() => stopAgent(open.id, !stoppedAgents[open.id])}
+                  className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+                >
+                  {stoppedAgents[open.id] ? 'Start' : 'Stop'}
+                </button>
+                {stoppedAgents[open.id] && <span className="shrink-0 text-sm text-tertiary">Stopped</span>}
               </div>
               {busy && (
                 <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">

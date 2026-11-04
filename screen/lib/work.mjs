@@ -15,6 +15,7 @@ import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
 import { planOf, siteOf } from './sites.mjs'
+import { stoppedAgents } from './stop.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -208,7 +209,9 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
   const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
   const busy = busyAgents()
   state.turns ??= {}
+  const stopped = stoppedAgents() // his Stop on an agent (lib/stop.mjs): no work of theirs until Start
   for (const agent of WORKERS) {
+    if (stopped[agent]) continue
     const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, order: orderOf(agent), now })
     if (!job) continue
     if (waiting.has(agent)) {
