@@ -78,7 +78,7 @@ export async function myTasks() {
   for (const w of me.workspaces ?? []) {
     let offset = ''
     do {
-      const q = `assignee=me&workspace=${w.gid}&completed_since=now&limit=100&opt_fields=name,due_on,due_at,projects.name,permalink_url,custom_fields.name,custom_fields.display_value${offset ? `&offset=${encodeURIComponent(offset)}` : ''}`
+      const q = `assignee=me&workspace=${w.gid}&completed_since=now&limit=100&opt_fields=name,due_on,due_at,created_at,notes,projects.name,permalink_url,custom_fields.name,custom_fields.display_value${offset ? `&offset=${encodeURIComponent(offset)}` : ''}`
       const j = await asana(`/tasks?${q}`)
       for (const t of j.data ?? []) {
         tasks.push({
@@ -87,6 +87,8 @@ export async function myTasks() {
           due: t.due_at ?? t.due_on ?? null,
           timed: Boolean(t.due_at),
           priority: (t.custom_fields ?? []).find((f) => /^\s*priority\s*$/i.test(f.name ?? ''))?.display_value || null,
+          created: t.created_at ?? null,
+          notes: t.notes ?? '',
           projects: (t.projects ?? []).map((p) => p.name),
           url: t.permalink_url,
           workspace: w.name,
