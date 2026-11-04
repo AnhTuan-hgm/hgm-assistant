@@ -459,6 +459,7 @@ export class Brain {
     this.subscribers = 0
     this.holders = 0 // sessions createBrain handed out for this brain and releaseBrain has not had back
     this.idleTimer = null
+    this.halted = false // a Stop (halt) is in flight: its turn's error reads "Stopped."
     this.start()
     this.#armIdle()
   }
@@ -511,6 +512,10 @@ export class Brain {
   /** `fromJob`: the event is the job's own (#runJob), not this chat's brain answering him while the job is still exiting. */
   handle(ev, fromJob = false) {
     if (!ev) return
+    if (ev.type === 'error' && this.halted) {
+      this.halted = false
+      ev = { ...ev, message: 'Stopped.' }
+    }
     // Only the job's output carries its developer's name: Lucas's own replies after a hub job read as Olivia's (2026-10-30).
     const fixBy = fromJob ? this.fixBy : null
     if (ev.type === 'taken') {
@@ -972,6 +977,24 @@ export class Brain {
     if (this.subscribers === 0) this.#armIdle()
   }
 
+  /**
+   * End the turn in flight (haltAgent). Its job or chat process exits and that exit closes the turn as stopped; nothing
+   * queued behind it runs, and no message written but not yet taken in starts a turn of its own. False when no turn runs.
+   */
+  halt() {
+    if (!this.busy) return false
+    this.later = []
+    this.held = []
+    this.round = []
+    this.waiting = null
+    this.untaken = 0
+    const target = this.job ?? this.proc
+    if (!target) return false
+    this.halted = true // the exit's error reads "Stopped." (handle), not a process failure
+    target.kill()
+    return true
+  }
+
   close() {
     if (this.idleTimer) clearTimeout(this.idleTimer)
     this.idleTimer = null
@@ -1042,6 +1065,16 @@ export function busyAgents() {
     if (brain.speaking) out.add(brain.speaking)
   }
   return out
+}
+
+/**
+ * His Stop on an agent (app/api/agents/stop): every turn of theirs in flight ends now, and what was queued behind it in
+ * those chats (his lines, a room's @Name, a handoff or a Run waiting on the reply) does not run. Returns how many ended.
+ */
+export function haltAgent(agent) {
+  let n = 0
+  for (const brain of g.__hgmBrains.values()) if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent) && brain.halt()) n += 1
+  return n
 }
 
 /** The chat an agent is at work in (busyAgents), for the Queue box's line on why it waits; null when they are free. */

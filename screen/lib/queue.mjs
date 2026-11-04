@@ -9,6 +9,7 @@ import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
 import { pausedUntil } from './pause.mjs'
 import { roomOf } from './rooms.mjs'
+import { isStopped } from './stop.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -150,6 +151,7 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
   const said = {}
   const lines = []
   for (const [agent, why] of Object.entries(queueHolds({ all, busy, now }))) {
+    if (isStopped(agent)) continue // his Stop (lib/stop.mjs): what he queued waits for Start
     said[agent] = why
     if (why) {
       if (q.said[agent] !== why) lines.push(`${agent} waits: ${why}`)
