@@ -25,6 +25,10 @@ A read-only study of every AI client site and the two live templates under
 - **Hostaway PMS template** (`ai-website-template-hostaway-pms`): the GitHub
   repo is empty (no branches) and the local folder holds only `.git`. Nothing
   to read.
+- **Cloudbeds PMS template** (`hgmwebteam/Template---Cloudbeds`): private and
+  empty as of 2026-11-04 (no README, no commits). This is the repo to use for
+  the Cloudbeds (cloud PMS) site template (AnhTuan to Lucas, 2026-11-04).
+  Nothing to read yet.
 - **AwayFrames**: `origin/main` (and `origin/Dev-anhtuan`, same commit) is one
   "Initial commit" of 2026-08-06 that is the unbranded Hostaway template
   ("Lush Hollow", `site.config.ts:27`). No AwayFrames work is on GitHub; the
