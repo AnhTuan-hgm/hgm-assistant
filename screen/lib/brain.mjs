@@ -20,6 +20,7 @@ import { commandRefusal } from './command.mjs'
 import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
+import { budgetOf, spendTurn } from './turn-budget.mjs'
 
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
 export const HUB_ROOT = process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
@@ -806,6 +807,14 @@ export class Brain {
       }
       if (handing) return void this.held.push(text + mediaNote(images, [], docs))
       return this.#write(text + mediaNote(images, [], docs))
+    }
+    // The agent's daily turn budget (lib/turn-budget.mjs): at the cap this turn waits until tomorrow or a raise. A loop
+    // run is skipped, as a busy one is; his own line is refused with the reason, to send again after a raise.
+    const owner = this.chat?.agent ?? ''
+    if (!spendTurn(owner)) {
+      if (scheduled) throw new Error('busy')
+      this.#emit({ type: 'error', message: `${agentOf(owner)?.name ?? owner} reached the daily turn cap (${budgetOf(owner).cap}). Waits until tomorrow, or raise it, then send again.` })
+      return false
     }
     this.busy = true
     this.asked = []
