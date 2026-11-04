@@ -22,8 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="manifest" href="/app.webmanifest" crossOrigin="use-credentials" />
         {/* A page inside a frame (a tab of the app's tab row, an agent's chat panel) has no sidebar: the fixed tabs AI team,
             Web team, My to-do and Summary stand in for it (AnhTuan's Loom, 2026-10-28: "no sidebar needed"). Set before the
-            first paint, so it never flashes; a phone, with no tab row, keeps the sidebar. */}
-        <script dangerouslySetInnerHTML={{ __html: "if(window.parent!==window)document.documentElement.classList.add('in-tab')" }} />
+            first paint, so it never flashes; a phone, with no tab row, keeps the sidebar. ?in-tab on the address does the same
+            on its own, so a /fix job's desktop shot shows the page as a tab does (lib/in-tab.test.mjs runs this script). */}
+        <script dangerouslySetInnerHTML={{ __html: "if(window.parent!==window||new URLSearchParams(location.search).has('in-tab'))document.documentElement.classList.add('in-tab')" }} />
         {/* An agent's chat panel (ORBIT_FRAME) hides the big photo before the first paint too: added after load, his own
             photo flashed in Sophia's chat before it hid (AnhTuan's Loom, 2026-10-30). */}
         <script dangerouslySetInnerHTML={{ __html: `if(window.name===${JSON.stringify(ORBIT_FRAME)})document.documentElement.classList.add('in-orbit')` }} />

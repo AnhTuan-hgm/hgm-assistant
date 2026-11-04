@@ -270,7 +270,10 @@ tap (`screen/lib/brain.mjs`, `Brain.his`, 2026-11-02). A visual change is checke
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
-`~/.hgm-screen`. Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
+`~/.hgm-screen`. A screen page's desktop shot goes to its address with `?in-tab` added, since a tab of the app
+shows the page without the side menu; the 390 px phone shot keeps the plain address (`FIX_CHECK`, 2026-11-04,
+AnhTuan's Whole team room). `?in-tab` on any address adds the same `in-tab` class as a frame does
+(`app/layout.tsx`; `lib/in-tab.test.mjs`). Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
 Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
 2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
 agents at work side by side never lock one profile. It runs hidden (`--headless`, AnhTuan's Loom
