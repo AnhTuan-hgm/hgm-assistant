@@ -27,12 +27,48 @@ part of it that carries them.
   dark only where the site sets `data-surface="deep"`, never from the
   visitor's system setting (2026-10-30). See `docs/design-system/README.md`,
   Deep surfaces.
+- Every vacation rental page sells a feeling first. Wedding and event pages get
+  an album feel: a page-turning photo album, one script accent and a botanical
+  leaf shadow (2026-11-02).
+- Real photos only: no drawn placeholders, and no "Rendering" or "Opening soon"
+  badges (2026-10-30).
+- No square corners: components use the radius scale; zero only on full-bleed
+  photos and bands (2026-10-30).
 
 ## UI psychology
 
 - One primary button style per site: the header Book Now, the hero Search and
   every section CTA share one fill, case, radius and height steps
   (2026-10-30). See `docs/design-system/README.md`, Do and don't.
+- Dates open a Flohom-style range calendar, never the browser's own date picker
+  (2026-10-30).
+
+## Type
+
+- Sizes only on the Untitled UI scale, with its line heights; no 17, 22 or 28px
+  without AnhTuan's OK (2026-10-30).
+- Two fonts per site. A wedding or event page may add one script accent: at most
+  five words, display size, never in body, buttons, prices or labels
+  (2026-11-02).
+
+## Working with AnhTuan
+
+- Every design file is saved straight into the shared folder
+  "~/Documents/Client Websites 🚀/🧠 Ai Websites 💎/AI Design Team/", in a client
+  folder, so Lucas's team sees it. Each hand-off gives its file:// link, which
+  opens by double-click: no server and no command for AnhTuan to run
+  (2026-11-03 and 2026-11-04).
+- New page designs also go into his Figma working file by default ("Untitled UI
+  Figma – PRO VARIABLES (v8.0) For Design Team", WORK team), on pages under a
+  HiddenGem divider, built from that file's components; base pages and variables
+  untouched (2026-11-02).
+- Every hand-off link opens the latest version, checked first, and says when
+  Figma is behind the HTML (2026-11-02).
+- Ava's references must reach the page: each brief ends in a Noah round, and his
+  reply names which references made it in (2026-11-02).
+- For two weeks from 2026-11-03, AnhTuan trains Jack: Jack starts no design work
+  and only learns from AnhTuan's Looms and comments, writing each one down here
+  (2026-11-03).
 
 ## Design principles (every design job)
 
