@@ -200,6 +200,7 @@ before(() => {
   process.env.EMMA_FILE = path.join(dir, 'emma.json') // emma.mjs too (Sophia's to-do reads it); never the real file
   process.env.ROOMS_FILE = path.join(dir, 'rooms.json') // rooms.mjs too (the brain asks it of every chat); never the real file
   process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // channel.mjs too (every agent's turn reads it); never the real file
+  process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // turn-budget.mjs too (brain.ask reads the cap); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -1442,6 +1443,24 @@ test('mid-reply is not for the daily loop', async (t) => {
   brain.ask('one')
   await first
   assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/)
+})
+
+test("the daily turn cap holds unasked turns only: at the cap a loop run waits, his own line still goes", async (t) => {
+  const mod = await load(ok)
+  const { setCap, spendTurn } = await import('./turn-budget.mjs')
+  const chat = freshChat({ agent: 'sophia' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  t.after(() => fs.rmSync(process.env.TURN_BUDGET_FILE, { force: true }))
+  setCap('sophia', 1)
+  assert.equal(spendTurn('sophia'), true, 'the one turn the cap allows')
+  assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/, 'the loop waits at the cap')
+  assert.equal(brain.busy, false)
+  const done = until(brain, 'turn_end')
+  brain.ask('Sophia, are you there mid-day?')
+  assert.equal(brain.busy, true, "his own turn runs past the cap, and is not counted")
+  await done
+  assert.equal(spendTurn('sophia'), false, 'still at the cap: his turn did not count')
 })
 
 test('a video, or a line a claude that never echoes cannot take mid-reply, waits for the reply to end and goes then, in order', async (t) => {
