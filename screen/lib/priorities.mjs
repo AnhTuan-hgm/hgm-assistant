@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * Sophia's order for his to-do (AnhTuan's Loom, 2026-10-28: "a lot of people want to talk to me ... Sophia, can you set
@@ -10,7 +10,7 @@ import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
  * take them and merges the ones that are the same job. Kept in one small file with the keys it ordered; the list is
  * ordered again when it changed, at most every 5 minutes, in the background (the page asks again).
  */
-const file = () => process.env.PRIORITIES_FILE ?? path.join(os.homedir(), '.hgm-screen', 'priorities.json')
+const file = () => process.env.PRIORITIES_FILE ?? dataPath('priorities.json')
 // ponytail: one ordering per 5 minutes at most, however fast the list moves; lines that came after it go at the end.
 const GAP_MS = 5 * 60_000
 

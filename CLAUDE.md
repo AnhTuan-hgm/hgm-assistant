@@ -60,7 +60,8 @@ Read everything. Write only drafts:
   item, loop run or a handoff he did not start), whose ask names no booking,
   availability, checkout, payment, pricing, deposits, refunds, auth, secrets,
   env or SQL, in a repo `screen/lib/push.mjs` names as having no money flow
-  (`NO_MONEY_FLOW`: the hub, hgm-doc, Aranya-Stays), starts its /fix job at
+  (`NO_MONEY_FLOW`: the hub, plus hgm-doc and Aranya-Stays from
+  `screen/settings.json`), starts its /fix job at
   once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
   still, never a merge. Every other card waits for his Run, and Push live
   stays his tap for every PR.
@@ -222,7 +223,11 @@ AnhTuan talks in through Wispr Flow dictation.
 `screen/` is the talking desk companion (Next.js, port 2222). Start it with
 `cd screen && npm run dev` and open it in Chrome. It spawns its own `claude -p`
 brain in this folder with read-only tools, so nothing here needs to change for
-it to know the hub. The brain can also read the VSL and hiddengem.media checkouts, the AI client
+it to know the hub. AnhTuan's own values (his time zone, the `~/.hgm-screen` data folder, the hub repo, the
+`NO_MONEY_FLOW` repos, the team calendars, his Jarvis space, the portal's Asana project) sit in one file,
+`screen/settings.json`, read only by `screen/lib/settings.mjs` (`TZ`, `dataPath`, ...), which has no Node import at
+the top so the page can load it; a value changes there, not in the code (2026-11-04). The agents stay in
+`screen/lib/agents.mjs`. The brain can also read the VSL and hiddengem.media checkouts, the AI client
 sites folder (`~/Documents/Client Websites 🚀/🧠 Ai Websites 💎`; `.env*` files
 stay denied; `/fix` jobs may write there), images it
 downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and

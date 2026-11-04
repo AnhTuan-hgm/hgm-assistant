@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle, LinkExternal01, Plus } from '@untitledui/icons'
 import { cx } from '@/lib/cx'
+import { TZ } from '@/lib/settings.mjs'
 
 type Task = { gid: string; name: string; due: string | null; timed: boolean; projects: string[]; url: string; workspace: string }
 type Groups = { overdue: Task[]; today: Task[]; upcoming: Task[]; none: Task[] }
@@ -27,11 +28,11 @@ const dueLabel = (t: { due: string | null; timed: boolean }) =>
   !t.due
     ? ''
     : t.timed
-      ? new Date(t.due).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' })
+      ? new Date(t.due).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ })
       : new Date(`${t.due}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' })
 /** The due day as a date input wants it, in Toronto. */
 const dueDay = (t: { due: string | null; timed: boolean }) =>
-  !t.due ? '' : t.timed ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(t.due)) : t.due
+  !t.due ? '' : t.timed ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(t.due)) : t.due
 const send = (url: string, method: string, body: unknown) =>
   fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => {
     const j = await r.json().catch(() => ({}))

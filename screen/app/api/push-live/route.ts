@@ -5,6 +5,7 @@ import { getChat, saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
 import { prInfo, pushLive } from '@/lib/push.mjs'
+import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     const pushed = await pushLive(found.proposal.pr)
     found.proposal.pushed = pushed
     // the chat's agent hears of it with its next turn, like his Run and Send (lib/brain.mjs, withNotes)
-    const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+    const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
     found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Push live on ${found.proposal.pr} at ${at}. ${pushed.said}`]
     saveChat(found.chat)
     // and every other agent with theirs, on the Team channel (lib/channel.mjs)

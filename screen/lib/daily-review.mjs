@@ -4,6 +4,7 @@ import { createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
 import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
+import { TZ } from './settings.mjs'
 import { prStates, summaryLines } from './summary.mjs'
 
 /**
@@ -25,7 +26,7 @@ export const REVIEW_ASK = [
 // ponytail: cards in chats saved in the last 3 days, like his to-do (lib/todo.mjs); one older and tapped today is missed.
 const RECENT_MS = 3 * 24 * 3600_000
 const MAX_CARDS = 60
-const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const at = (iso) => clock.format(new Date(iso))
 const took = (from, to) => {
   const m = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60_000))

@@ -7,6 +7,7 @@ import { ConfirmDialog, Frame, button, quiet } from '@/components/dialogs'
 import { AGENTS, WHOLE_TEAM } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import type { ShareWindow } from '@/lib/frame'
+import { TZ } from '@/lib/settings.mjs'
 import { ago, send } from '@/lib/use-library'
 
 /** A meeting room (lib/rooms.mjs); its id is its chat's. */
@@ -364,7 +365,7 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
 /** One line of the Team channel (lib/channel.mjs). */
 export type ChannelLine = { id: string; at: string; agent: string; text: string; link: string; chat: string }
 
-const when = (at: string) => new Date(at).toLocaleString('en-US', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const when = (at: string) => new Date(at).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const linkName = (url: string) => {
   const pr = url.match(/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/)
   if (pr) return `${pr[1]} #${pr[2]}`

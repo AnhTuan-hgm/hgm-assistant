@@ -1,5 +1,4 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { workStatus } from './agent-status.mjs'
 import { DEVELOPERS, agentOf, emmaAsk, emmaKey, inOrder, makerOf, taskAsk, taskOwner } from './agents.mjs'
@@ -15,6 +14,7 @@ import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
+import { dataPath } from './settings.mjs'
 import { planOf, siteOf } from './sites.mjs'
 import { stoppedAgents } from './stop.mjs'
 import { myTodo } from './todo.mjs'
@@ -28,7 +28,7 @@ import { myTodo } from './todo.mjs'
  * the team, one at a time, in a chat of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
  */
-const file = () => process.env.WORK_FILE ?? path.join(os.homedir(), '.hgm-screen', 'work.json')
+const file = () => process.env.WORK_FILE ?? dataPath('work.json')
 export const WORKERS = [...DEVELOPERS, 'emma']
 // ponytail: an item is taken again a week after it was last tried; marking it done would be exact.
 const AGAIN_MS = 7 * 24 * 3600_000

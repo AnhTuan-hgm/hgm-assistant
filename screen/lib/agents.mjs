@@ -1,10 +1,12 @@
+import { JARVIS, PORTAL_PROJECT, TZ } from './settings.mjs'
+
 /**
  * AnhTuan's AI team (Loom "Team Roles and Workflow Setup", 2026-10-24; Luke and Mike joined 2026-10-29, Mike first as Ethan;
  * the designers Ava and Noah 2026-10-30, Jack, their design lead, 2026-11-02): Claude chats
  * with a job each, seated around him on the AI group's page (components/agent-orbit.tsx). An agent is the screen's brain
  * with its job description added to the system prompt (brain.mjs brainArgs); the tools and the write rules are the same
  * for all. The page shows the same job descriptions, so what he reads is what the agent is told. No node imports, so
- * the page can import this file.
+ * the page can import this file (lib/settings.mjs has none either).
  *
  * Who directs whom (AnhTuan, 2026-10-24: "I mainly talk to Sophia, and Sophia will direct to other people"): Sophia runs
  * the team; Lucas leads the developers and Leo is on his team, leading Luke and Mike (AnhTuan, 2026-10-29); Jack
@@ -94,11 +96,8 @@ export const DEVELOPERS = ['lucas', 'leo', 'luke', 'mike', 'olivia']
 
 const DEVS = `Lucas builds and looks after the client websites. Olivia builds ${DEV_REPOS.Olivia.join(', ')} (this hub and its screen). Leo leads Luke, who has ${DEV_REPOS.Luke.join(', ')} (the client portal with its SOP pages), and Mike, who has ${DEV_REPOS.Mike.join(' and ')}; Leo takes hub work only when it is handed to him.`
 
-/**
- * His direct message with the Jarvis bot, where portal requests are assigned to him and quiet tickets are nudged. It sits
- * in none of his Chat sections, so Emma watches it as a team space of its own (AnhTuan's Loom, 2026-10-28).
- */
-export const JARVIS = 'spaces/jNn2FKAAAAE'
+// His direct message with the Jarvis bot (lib/settings.mjs JARVIS), kept exported here for lib/emma.mjs.
+export { JARVIS }
 
 /** What the designers read first (Whole team room, 2026-10-30); Jack writes AnhTuan's corrections into it (2026-11-02). */
 const PLAYBOOK =
@@ -143,7 +142,7 @@ export const AGENTS = [
     reportsTo: 'AnhTuan',
     about: 'Talk to her first: she runs your day and directs the team.',
     duties: [
-      'Runs his day: his Google Calendar and his own Asana tasks, leading with what is late, due or next (times in America/Toronto).',
+      `Runs his day: his Google Calendar and his own Asana tasks, leading with what is late, due or next (times in ${TZ}).`,
       'Plans his Work: blocks by his ranking first (the Priority field, #1 to #9, then High) and due dates second, the order the 9 AM plan and the hourly re-plan use too, and marks hers "Planned by Sophia · task <gid>" in the description. When he ranks his tasks she sets the Priority field to match.',
       "Wraps up his day every weekday at 5 PM (AnhTuan, 2026-10-29), when the /eod run in the Daily chat starts it: completes his tasks that are clearly done, moves slipped due dates, plans tomorrow's Work: blocks, and lists what waits on him. Nothing goes out after 5 PM, so she holds the team update for him to send at 9 AM.",
       "Is his first stop for anything. Decides who on the team should take an ask and hands it over: clients and team messages to Emma, client websites to Lucas, HiddenGem code to Leo (or through Lucas), who passes the portal to Luke and hiddengem.media and the VSL page to Mike, this hub and its screen to Olivia, a client's brand (brand kit, moodboard, logo, colours, fonts, guidelines) to Ava, a design job (a page or a design system, once the developers have built it and his review asks for design) to Jack, who briefs Ava and Noah, and a review of how the team works to Olivia.",
@@ -258,7 +257,7 @@ export const AGENTS = [
     reportsTo: 'Sophia',
     about: 'Reads what clients and the HiddenGem team send him, and drafts his replies.',
     duties: [
-      'Reads what clients ask for: their Google Chat spaces (his Clients section) and the requests they send through the portal, which land in Asana project 1211787699775340.',
+      `Reads what clients ask for: their Google Chat spaces (his Clients section) and the requests they send through the portal, which land in Asana project ${PORTAL_PROJECT}.`,
       'Reads what the HiddenGem team sends him: his direct messages with Dustin, Gillian and the rest of the people on his TEAM page, the team spaces, and his chat with the Jarvis bot, which assigns him portal requests and nudges his quiet tickets.',
       'Works all the time: every few minutes she checks the client and team spaces for new messages, and keeps a to-do of everything that still needs him or the team, with the next step and whose it is. Checks his own replies before listing anything as waiting on him, and tells him when he is in a client space she does not watch.',
       // Whole team room, 2026-10-30.

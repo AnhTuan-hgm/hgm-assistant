@@ -1,6 +1,6 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { TZ, dataPath } from './settings.mjs'
 
 /**
  * Lines he took off a to-do himself (AnhTuan's Loom, 2026-10-28: "control of the to-do list ... the check button ... the
@@ -10,7 +10,7 @@ import path from 'node:path'
  * `<what>` when she gave no time, and in keys put away before 2026-10-31),
  * `<chat>-n<i>` and `<chat>-card` (lib/todo.mjs), `team:<space>`, `idea:<title>`, `report:<id>`.
  */
-const file = () => process.env.DISMISSED_FILE ?? path.join(os.homedir(), '.hgm-screen', 'dismissed.json')
+const file = () => process.env.DISMISSED_FILE ?? dataPath('dismissed.json')
 // ponytail: a put-away line is forgotten after 14 days; an Asana task he ticked done has left Asana's list by then.
 const KEEP_MS = 14 * 24 * 3600_000
 
@@ -43,7 +43,6 @@ export const doneLines = () =>
     .filter(([, v]) => v.done)
     .map(([key, v]) => ({ key, ...v }))
 
-const TZ = 'America/Toronto'
 const day = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ })
 
 /**
