@@ -137,7 +137,9 @@ test('an agent takes nothing new while a card of theirs waits for his Run or Sen
   saveChat({ ...chat, turns: [draft()] })
   const asked = []
   const brainFor = (agent) => ({ busy: false, ask: () => asked.push(agent) })
-  const fresh = { tasks: [{ gid: '9', name: 'Portal: new page', projects: [], url: 'u9' }], inbox: [{ ...inbox[1], what: 'New ask.' }] }
+  // 2 or 3 AM Toronto today, so Lucas, with no task here, has no research slot (pickWork)
+  const night = Date.parse(`${now.slice(0, 10)}T07:00:00Z`)
+  const fresh = { tasks: [{ gid: '9', name: 'Portal: new page', projects: [], url: 'u9' }], inbox: [{ ...inbox[1], what: 'New ask.' }], now: night }
   assert.deepEqual(await startWork({ brainFor, ...fresh }), ['luke: asana:9', 'emma: a card waits for his tap, skipped'])
   saveChat({ ...chat, turns: [draft(now)] }) // he tapped Send
   assert.deepEqual(await startWork({ brainFor, ...fresh }), ['emma: emma:spaces/B:New ask.'])
@@ -152,6 +154,17 @@ test("Emma's item keeps its key when she rewords it, so once tried it is not tak
   assert.equal(emmaKey(again), emmaKey(one))
   const now = Date.parse('2026-10-30T19:00:00Z')
   assert.equal(pickWork('emma', { inbox: [again], tried: { [emmaKey(one)]: new Date(now - 3600_000).toISOString() }, now }), null)
+})
+
+test('with nothing on his list Lucas studies a PMS API, every 30 minutes of the working day', () => {
+  const now = Date.parse('2026-11-02T15:00:00Z') // Mon 10:00 Toronto
+  const ago = (min) => ({ research: new Date(now - min * 60_000).toISOString() })
+  assert.equal(pickWork('lucas', { tasks, now }).key, 'asana:3', 'his task first')
+  assert.match(pickWork('lucas', { now }).ask, /Guesty, Hospitable, Cloudbeds/)
+  assert.equal(pickWork('lucas', { tried: ago(10), now }), null)
+  assert.equal(pickWork('lucas', { tried: ago(30), now }).key, 'research')
+  assert.equal(pickWork('lucas', { now: Date.parse('2026-11-03T03:00:00Z') }), null, 'not at night')
+  assert.equal(pickWork('luke', { now }), null, 'only Lucas')
 })
 
 test('the line he dragged to the top is taken first', () => {

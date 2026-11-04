@@ -1,13 +1,13 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { dataPath } from './settings.mjs'
 
 /** @typedef {{ id: string, title: string, createdAt: string, updatedAt: string, claudeSessionId: string, turns: { role: 'you' | 'assistant', text: string }[], agent?: string }} Chat */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Transcripts can hold email and task content, so they live outside the repo. Read per call so tests can point it elsewhere. */
-const dir = () => process.env.CHATS_DIR ?? path.join(os.homedir(), '.hgm-screen', 'chats')
+const dir = () => process.env.CHATS_DIR ?? dataPath('chats')
 const file = (id) => path.join(dir(), `${id}.json`)
 
 export const newChatId = () => crypto.randomUUID()

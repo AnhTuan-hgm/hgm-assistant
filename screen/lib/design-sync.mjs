@@ -1,5 +1,4 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { REFRESH_ASK, agentOf } from './agents.mjs'
 import { brainForChat, busyAgents, createBrain, getBrain, streamArgs } from './brain.mjs'
@@ -9,6 +8,7 @@ import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { report } from './reports.mjs'
 import { roomNamed, roomSoFar } from './rooms.mjs'
+import { dataPath } from './settings.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -23,7 +23,7 @@ import { myTodo } from './todo.mjs'
  * the sync reports Jack's review with Noah's answer to Sophia, which puts it on the Team channel (lib/channel.mjs). The
  * last sync's mark is kept in ~/.hgm-screen/design-sync.json, so a restart does not sync again.
  */
-const file = () => process.env.DESIGN_SYNC_FILE ?? path.join(os.homedir(), '.hgm-screen', 'design-sync.json')
+const file = () => process.env.DESIGN_SYNC_FILE ?? dataPath('design-sync.json')
 export const ROOM = 'Design'
 /** Jack and the two he leads: their chats and the room are the design work. */
 const DESIGN_TEAM = ['jack', 'ava', 'noah']

@@ -6,6 +6,7 @@ import { saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { commandTitle, findProposal } from '@/lib/proposal.mjs'
 import { report } from '@/lib/reports.mjs'
+import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     result = { ok: false, said: (e as Error).message }
   }
   p.result = { ...result, at: new Date().toISOString() }
-  const at = new Date(p.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+  const at = new Date(p.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
   const line = `AnhTuan agreed to run "${p.command}" in ${p.folder} at ${at}. ${result.ok ? 'It went through' : 'It did not go through'}: ${result.said}`
   const tail = result.tail ? `\nOutput, last lines:\n${result.tail}` : ''
   chat.notes = [...(chat.notes ?? []), `${line}${tail}`]

@@ -1,9 +1,9 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { agentOf } from './agents.mjs'
 import { recentReports } from './reports.mjs'
+import { TZ, dataPath } from './settings.mjs'
 
 /**
  * The Team channel (AnhTuan's Loom, 2026-11-02, 9:3x AM: Lucas asked him to tell Gillian her title was live, though Emma's
@@ -15,7 +15,7 @@ import { recentReports } from './reports.mjs'
  * step in Sophia's chat, a room or a plain chat. Nobody posts to it by hand: no agent-to-agent chatter.
  * @typedef {{ id: string, at: string, agent: string, text: string, link: string, chat: string }} Line
  */
-const file = () => process.env.CHANNEL_FILE ?? path.join(os.homedir(), '.hgm-screen', 'channel.json')
+const file = () => process.env.CHANNEL_FILE ?? dataPath('channel.json')
 const KEEP = 500
 const HOURS = 48
 // ponytail: each turn gets the newest 60 lines of the 48 hours, about 2,500 tokens; a quieter summary if that ever crowds.
@@ -119,7 +119,7 @@ export function answered(r, lines = channelLines()) {
   })
 }
 
-const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** One line as an agent reads it. */
 export const channelLine = (l) =>

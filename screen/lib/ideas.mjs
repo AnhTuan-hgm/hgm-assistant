@@ -1,22 +1,22 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { AI_SITES_DIR, CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { report } from './reports.mjs'
+import { PORTAL_PROJECT, dataPath } from './settings.mjs'
 
 /**
  * Olivia's to-do on the AI page: ideas to improve the client portal (AnhTuan, 2026-10-27: "Olivia should give me an idea
  * of any innovation for this portal, just like what needs to be improved"). A one-shot Olivia writes them; the list is
  * kept a day in one small file, so picking her does not cost a brain turn each time, and New ideas writes it again.
  */
-const file = () => process.env.IDEAS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'ideas.json')
+const file = () => process.env.IDEAS_FILE ?? dataPath('ideas.json')
 const KEEP_MS = 24 * 3600_000
 
 export const IDEAS_PROMPT = [
   'Look at the client portal (hgmportal.com): its code in the hgm-doc checkout',
   `(${path.join(AI_SITES_DIR, 'hgm portal - LIVE')}), the requests clients sent through it in the last weeks`,
-  '(Asana project 1211787699775340) and what is open in his Asana.',
+  `(Asana project ${PORTAL_PROJECT}) and what is open in his Asana.`,
   'Give five ideas to improve the portal or something new it could do, the most valuable first:',
   'where clients get stuck, what they keep asking for, what the team does by hand that the portal could do.',
   'Answer with only a JSON array and nothing else: [{"title": "the idea in a few words", "why": "one sentence: the problem it solves and for whom"}]',

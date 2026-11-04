@@ -1,7 +1,6 @@
 import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
 import { getChat, listChats, saveChat } from './chats.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * Ethan became Mike the day he joined (AnhTuan, 2026-10-29: "Change Ethan to Mike"). What the screen kept under an
@@ -10,7 +9,7 @@ import { getChat, listChats, saveChat } from './chats.mjs'
  * Lines for the log, one per thing moved.
  */
 // ponytail: checks at every start; delete it, and its call, once a restart has carried any old "ethan" state over.
-const kept = (env, name) => process.env[env] ?? path.join(os.homedir(), '.hgm-screen', name)
+const kept = (env, name) => process.env[env] ?? dataPath(name)
 
 /** `change` edits the parsed file and says whether it did; only then is it written, temp file then rename. */
 function edit(file, change) {

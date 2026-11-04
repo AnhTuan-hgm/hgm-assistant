@@ -17,6 +17,7 @@ import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } fro
 import { HIDDEN, listSections } from './sections.mjs'
 import { runsOnItsOwn } from './push.mjs'
 import { commandRefusal } from './command.mjs'
+import { TZ, dataPath } from './settings.mjs'
 import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -162,7 +163,7 @@ export const ADD_DIRS = [
   ASSETS_DIR,
 ]
 // Where `npm run browser-login` keeps the signed-in browser (cookies and local storage): 0600, outside git.
-const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'browser-state.json')
+const browserState = () => process.env.BROWSER_STATE_FILE ?? dataPath('browser-state.json')
 
 /**
  * The Playwright MCP of every claude this server starts, as its --mcp-config. Named "playwright", it takes the place of
@@ -405,15 +406,24 @@ function brainRules(agent, own = false, extra = '') {
   ]
 }
 
+// The Standup room (AnhTuan, 2026-11-04): its chair answers with no tools and no MCP servers, in one line, so "What's
+// going on?" comes back in seconds. Its role still goes in, so the chair keeps its voice.
+export const QUICK_ROOM = 'Standup'
+const QUICK_RULE = 'You are talking through AnhTuan\'s screen, in the Standup room. You have no tools: answer only from this chat and the room note above it. Reply in one plain line: no heading, no list, no card, no block. If a check is needed, say so in that line.'
+const quickRules = (agent) => [
+  '--tools', '', '--strict-mcp-config', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+  '--append-system-prompt', [QUICK_RULE, agentOf(agent) ? agentPrompt(agent) : ''].filter(Boolean).join('\n\n'),
+]
+
 // A known chat adds --resume <claude session id>, so the brain remembers that conversation. An AI team chat adds its
-// agent's role on every start, since a resumed session keeps no system prompt of its own.
-export function brainArgs(resumeId = '', agent = '') {
+// agent's role on every start, since a resumed session keeps no system prompt of its own. `quick`: a Standup chat (QUICK_ROOM).
+export function brainArgs(resumeId = '', agent = '', quick = false) {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     ...modelArgs(agent),
     '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
-    ...brainRules(agent, true),
+    ...(quick ? quickRules(agent) : brainRules(agent, true)),
   ]
 }
 
@@ -485,7 +495,8 @@ export class Brain {
 
   start() {
     fs.mkdirSync(uploadDir(), { recursive: true, mode: 0o700 }) // --add-dir needs it to exist
-    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
+    const quick = roomOf(this.chat?.id)?.name === QUICK_ROOM
+    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent, quick), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
@@ -905,7 +916,7 @@ export class Brain {
     this.run = { since: proposal.ran, usual: proposal.usual ?? null, title: fixTitle(proposal.ask) }
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
-    const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+    const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
     const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}`
     if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.`]
     this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply

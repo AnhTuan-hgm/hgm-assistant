@@ -1,6 +1,5 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { agentOf } from './agents.mjs'
 import { brainForChat, busyAgents, busyChat, createBrain, getBrain } from './brain.mjs'
@@ -9,6 +8,7 @@ import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
 import { pausedUntil } from './pause.mjs'
 import { roomOf } from './rooms.mjs'
+import { dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { myTodo } from './todo.mjs'
 
@@ -20,7 +20,7 @@ import { myTodo } from './todo.mjs'
  * (lib/pause.mjs) or a card of theirs waits for his tap (lib/todo.mjs), and its reply unspoken, as for any turn nobody
  * typed (lib/quiet.mjs). Kept on disk, so a restart keeps it.
  */
-const file = () => process.env.QUEUE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'queue.json')
+const file = () => process.env.QUEUE_FILE ?? dataPath('queue.json')
 const MAX_ITEMS = 50
 const MAX_TEXT = 20_000
 

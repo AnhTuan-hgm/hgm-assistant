@@ -14,6 +14,10 @@ const CHAT = 'https://chat.googleapis.com/v1/'
 const PEOPLE = 'https://people.googleapis.com/v1/'
 export const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
 const LABEL_TTL_MS = 10 * 60_000
+// Google's People reads are quota-limited per user per minute (a 429). A person's name rarely changes, so each person is
+// looked up once a day; a refused read is remembered for a minute so card refreshes do not retry at once.
+const PERSON_TTL_MS = 24 * 3600_000
+const REFUSED_TTL_MS = 60_000
 
 const owner = () => (process.env.SCREEN_OWNER_EMAIL ?? '').toLowerCase()
 
@@ -41,11 +45,31 @@ async function accessToken() {
   return token.value
 }
 
+const refused = new Map() // GET url -> { error, until }: a 429 remembered for REFUSED_TTL_MS
+
 async function google(url, init = {}) {
+  const read = !init.method || init.method === 'GET'
+  const was = read ? refused.get(url) : null
+  if (was && Date.now() < was.until) throw was.error
   const r = await fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${await accessToken()}` } })
   const j = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(`Google ${r.status}: ${j.error?.message ?? 'request failed'}`)
+  if (!r.ok) {
+    const error = new Error(`Google ${r.status}: ${j.error?.message ?? 'request failed'}`)
+    if (read && r.status === 429) refused.set(url, { error, until: Date.now() + REFUSED_TTL_MS })
+    throw error
+  }
   return j
+}
+
+const persons = new Map() // member name ('users/…') -> { value: People record, until }
+
+/** One member's People record (names, emails), kept a day: describeSpace and membersOf both read names from it. */
+async function personOf(member) {
+  const hit = persons.get(member)
+  if (hit && Date.now() < hit.until) return hit.value
+  const value = await google(`${PEOPLE}${member.replace('users/', 'people/')}?personFields=names,emailAddresses`)
+  persons.set(member, { value, until: Date.now() + PERSON_TTL_MS })
+  return value
 }
 
 const labels = new Map() // space -> { value: { label, sendable }, until }
@@ -65,7 +89,7 @@ export async function describeSpace(space) {
     const others = []
     for (const { member } of memberships) {
       if (member?.type !== 'HUMAN' || !member.name) continue
-      const p = await google(`${PEOPLE}${member.name.replace('users/', 'people/')}?personFields=names,emailAddresses`)
+      const p = await personOf(member.name)
       const email = p.emailAddresses?.[0]?.value
       if (email?.toLowerCase() === owner()) continue
       const name = member.displayName || p.names?.[0]?.displayName
@@ -110,7 +134,7 @@ export async function membersOf(space) {
   const named = await Promise.all(
     memberships.map(async ({ member: m }) => {
       if (m?.type !== 'HUMAN' || !m.name) return []
-      const p = m.displayName ? null : await google(`${PEOPLE}${m.name.replace('users/', 'people/')}?personFields=names`).catch(() => null)
+      const p = m.displayName ? null : await personOf(m.name).catch(() => null)
       const name = m.displayName || p?.names?.[0]?.displayName
       return name ? [{ id: m.name, name }] : []
     }),

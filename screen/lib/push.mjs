@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { HUB_ROOT } from './brain.mjs'
+import { HUB_REPO, NO_MONEY_FLOW as NO_MONEY_REPOS } from './settings.mjs'
 
 /**
  * Push live from the screen (AnhTuan's Looms, 2026-10-28: "I want to give you a permission to merge and push live", then
@@ -16,12 +17,13 @@ export const PR_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)
 // step card (lib/steps.mjs) is checked against both.
 export const MONEY_PATH = /book(ing)?|availab|check-?out|payment|stripe|paypal|price|pricing|deposit|refund|invoice|coupon|discount|cart|reserv/i
 export const MONEY_LINE = /\b(payments?|payment_?intent|stripe|paypal|check-?out|pric(e|es|ing)|deposits?|refunds?|invoices?|charge[sd]?|amount_total|booking_?(engine|widget|form|url)|availability)\b/i
-const HUB = 'anhtuan-hgm/hgm-assistant'
+const HUB = HUB_REPO.toLowerCase()
 // ponytail: repos named as having no booking or money flow, not a list of client sites, so a client repo nobody added
-// is still checked. The hub and the portal's two remotes; any other repo gets the check. Aranya-Stays takes no real
-// bookings or payments yet, so its booking and checkout pages are mockups (AnhTuan, 2026-10-30); it comes out of
-// this list once Aranya takes real bookings or gets a Stripe key.
-const NO_MONEY_FLOW = new Set([HUB, 'hgmwebteam/hgm-doc', 'anhtuanbui-design/hgm-doc', 'hgmwebteam/aranya-stays'])
+// is still checked. The hub and the repos in screen/settings.json noMoneyFlow (the portal's two remotes and
+// Aranya-Stays); any other repo gets the check. Aranya-Stays takes no real bookings or payments yet, so its booking and
+// checkout pages are mockups (AnhTuan, 2026-10-30); it comes out of that list once Aranya takes real bookings or gets a
+// Stripe key.
+const NO_MONEY_FLOW = new Set([HUB, ...NO_MONEY_REPOS.map((slug) => slug.toLowerCase())])
 
 // What a code change that starts on its own may not name, beyond a booking or money flow (MONEY_PATH, MONEY_LINE): auth,
 // secrets, env values and SQL (AnhTuan's Loom, 2026-11-02).

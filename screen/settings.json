@@ -1,0 +1,19 @@
+{
+  "timeZone": "America/Toronto",
+  "dataDir": "~/.hgm-screen",
+  "hubRepo": "AnhTuan-hgm/hgm-assistant",
+  "noMoneyFlow": ["hgmwebteam/hgm-doc", "anhtuanbui-design/hgm-doc", "hgmwebteam/aranya-stays"],
+  "teamCalendars": [
+    "dustin@hiddengem.media",
+    "gillian@hiddengem.media",
+    "leshan@hiddengem.media",
+    "makenna@hiddengem.media",
+    "pooja@hiddengem.media",
+    "charlotte@hiddengem.media",
+    "kyle@hiddengem.media",
+    "brandon@hiddengem.media",
+    "alicia@hiddengem.media"
+  ],
+  "jarvisSpace": "spaces/jNn2FKAAAAE",
+  "portalAsanaProject": "1211787699775340"
+}

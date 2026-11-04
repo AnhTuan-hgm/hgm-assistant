@@ -1,7 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { agentOf, makerOf } from './agents.mjs'
 import { doneSince, torontoDay } from './asana.mjs'
@@ -9,6 +8,7 @@ import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { doneLines } from './dismissed.mjs'
 import { recentReports } from './reports.mjs'
+import { TZ, dataPath } from './settings.mjs'
 import { TIDY_ASK } from './worktrees.mjs'
 
 /**
@@ -18,13 +18,13 @@ import { TIDY_ASK } from './worktrees.mjs'
  * (lib/reports.mjs), the code changes he ran and the Chat messages he sent (from the chats' cards), the lines he ticked
  * done (lib/dismissed.mjs) and his Asana tasks completed. Made when he opens it; nothing is sent.
  */
-const file = () => process.env.SUMMARY_FILE ?? path.join(os.homedir(), '.hgm-screen', 'summary.json')
+const file = () => process.env.SUMMARY_FILE ?? dataPath('summary.json')
 // ponytail: made again at most every 5 minutes while he looks, and only when what happened changed
 const GAP_MS = 5 * 60_000
 const DAY_MS = 24 * 3600_000
 const MAX_LINES = 200
 const NOISE = new Set(['Her check of client and team Chat', 'Her ideas for the portal', TIDY_ASK]) // lists, not work done
-const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const flat = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
 /**

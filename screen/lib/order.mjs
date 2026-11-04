@@ -1,7 +1,7 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { agentOf } from './agents.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * The order he dragged each agent's lines into on the AI page (AnhTuan's Loom, 2026-10-28, "Drag and Drop To-Do List
@@ -9,7 +9,7 @@ import { agentOf } from './agents.mjs'
  * Handed to and To-do lines (lib/dismissed.mjs names them), top first. The page shows them so (lib/agents.mjs inOrder)
  * and lib/work.mjs takes the agent's top line first.
  */
-const file = () => process.env.ORDER_FILE ?? path.join(os.homedir(), '.hgm-screen', 'order.json')
+const file = () => process.env.ORDER_FILE ?? dataPath('order.json')
 
 /** Every agent's order; {} before he drags a line. */
 export function readOrder() {

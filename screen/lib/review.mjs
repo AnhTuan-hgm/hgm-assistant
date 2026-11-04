@@ -3,6 +3,7 @@ import { brainForChat } from './brain.mjs'
 import { post } from './channel.mjs'
 import { getChat, listChats, saveChat } from './chats.mjs'
 import { PR_URL, gh, pushLive } from './push.mjs'
+import { HUB_REPO, TZ } from './settings.mjs'
 
 /**
  * The Review list on the AI page (AnhTuan, 2026-10-30): every open PR in the team's repos, read with gh on the server,
@@ -11,7 +12,7 @@ import { PR_URL, gh, pushLive } from './push.mjs'
  * HiddenGem-Media, VSL-LANDINGPAGE and the client sites. Push live there goes through lib/push.mjs pushLive, the same
  * check as a Push live card, so a PR that touches a booking or money flow is still refused and goes to Leshan.
  */
-const HUB = 'AnhTuan-hgm/hgm-assistant'
+const HUB = HUB_REPO
 const ORG = 'hgmwebteam'
 export const teamRepo = (repo) => repo.toLowerCase() === HUB.toLowerCase() || repo.toLowerCase().startsWith(`${ORG}/`)
 
@@ -120,7 +121,7 @@ export async function pushListed(url, { push = pushLive, now = new Date() } = {}
   if (!listed) throw new Error('That PR is not on the Review list now. Read the list again.')
   const pushed = await push(url)
   kept.list.items = kept.list.items.filter((p) => p.url !== url)
-  const at = now.toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+  const at = now.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
   const note = `AnhTuan tapped Push live on ${url} in the Review list at ${at}. ${pushed.said}`
   for (const { id } of listChats()) {
     const chat = brainForChat(id)?.chat ?? getChat(id)

@@ -1,10 +1,10 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { AGENTS, GO_ROUND, WHOLE_TEAM, agentOf } from './agents.mjs'
 import { getChat, newChatId, saveChat } from './chats.mjs'
 import { moveChat } from './groups.mjs'
 import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * Meeting rooms on the AI page (AnhTuan's Loom and Figma sketch, 2026-10-30): a chat with members and a chair. The chair is
@@ -14,7 +14,7 @@ import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
  * them. Kept in ~/.hgm-screen/rooms.json; a deleted room's chat stays, one of the chair's chats in their History.
  * @typedef {{ id: string, name: string, chair: string, members: string[], decisions: { text: string, at: string }[] }} Room
  */
-const file = () => process.env.ROOMS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'rooms.json')
+const file = () => process.env.ROOMS_FILE ?? dataPath('rooms.json')
 const MAX_DECISIONS = 50
 
 /** The three he started with: Design, Dev and the whole team, each with its chair first. Jack chairs Design since 2026-11-02. */

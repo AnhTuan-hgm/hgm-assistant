@@ -1,13 +1,13 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { dataPath } from './settings.mjs'
 
 /**
  * Stop an agent (AnhTuan's Stop button on the agent's chat, 2026-11-04: "stop emma" said stopped, yet Emma kept posting
  * Chat checks). A stopped agent runs no turn of their own and no loop work (lib/work.mjs, lib/emma.mjs, lib/queue.mjs,
  * lib/loop.mjs) until Start. Kept on disk, so a server restart keeps it.
  */
-const file = () => process.env.STOP_FILE ?? path.join(os.homedir(), '.hgm-screen', 'stopped.json')
+const file = () => process.env.STOP_FILE ?? dataPath('stopped.json')
 
 /** The stopped agents, id to when each was stopped; {} when none. */
 export function stoppedAgents() {

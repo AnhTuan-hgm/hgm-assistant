@@ -1,5 +1,4 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { workStatus } from './agent-status.mjs'
 import { DEVELOPERS, agentOf, emmaAsk, emmaKey, inOrder, makerOf, taskAsk, taskOwner } from './agents.mjs'
@@ -14,6 +13,8 @@ import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
+import { quietPhase } from './quiet.mjs'
+import { dataPath } from './settings.mjs'
 import { planOf, siteOf } from './sites.mjs'
 import { stoppedAgents } from './stop.mjs'
 import { myTodo } from './todo.mjs'
@@ -27,7 +28,7 @@ import { myTodo } from './todo.mjs'
  * the team, one at a time, in a chat of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
  */
-const file = () => process.env.WORK_FILE ?? path.join(os.homedir(), '.hgm-screen', 'work.json')
+const file = () => process.env.WORK_FILE ?? dataPath('work.json')
 export const WORKERS = [...DEVELOPERS, 'emma']
 // ponytail: an item is taken again a week after it was last tried; marking it done would be exact.
 const AGAIN_MS = 7 * 24 * 3600_000
@@ -59,8 +60,17 @@ export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new
     return item ? { key: emmaKey(item), ask: emmaAsk(item) } : null
   }
   const task = inOrder(tasks, order, (t) => `asana:${t.gid}`).find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
-  return task ? { key: `asana:${task.gid}`, ask: taskAsk(task) } : null
+  if (task) return { key: `asana:${task.gid}`, ask: taskAsk(task) }
+  // nothing of Lucas's: he studies a PMS API instead, every 30 minutes of the working day (AnhTuan, 2026-11-02)
+  const due = !tried[RESEARCH] || now - Date.parse(tried[RESEARCH]) >= RESEARCH_MS
+  return agent === 'lucas' && due && quietPhase(new Date(now)) ? { key: RESEARCH, ask: RESEARCH_ASK } : null
 }
+
+const RESEARCH = 'research'
+const RESEARCH_MS = 30 * 60_000
+// ponytail: his Work chat's claude session is his notes; a long run of research may outgrow what it keeps.
+export const RESEARCH_ASK =
+  'Nothing on your list now, so research for your future work building AI websites: the PMS APIs they will be built on, Guesty, Hospitable, Cloudbeds and others like them (Hostaway, OwnerRez, Lodgify). Take the next PMS, or the next open question your research earlier in this chat left; never ground you have covered. Read its official API docs in your browser: sign-in, listings, availability and rates, quotes, reservations, webhooks, rate limits and a sandbox, and set them against what registry/ai-sites.md says the AI sites use today. Report in a few lines what you learned, with the doc links, and what it means for building an AI site on it. Reading only: no card, no code change, no message.'
 
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000

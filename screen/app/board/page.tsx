@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { cx } from '@/lib/cx'
 import { taskOwner } from '@/lib/agents.mjs'
+import { TZ } from '@/lib/settings.mjs'
 
 /**
  * Team board (AnhTuan's ask, 2026-11-04, step 1: read only): one table per agent with what each has on their list. Asana
@@ -44,12 +45,12 @@ const JOB_AGENTS = ['jack', 'lucas', 'olivia', 'leo']
 const DASH = '—'
 
 const dayText = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Toronto' }) : DASH
+  iso ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ }) : DASH
 const dueText = (t: Task) =>
   !t.due
     ? DASH
     : t.timed
-      ? new Date(t.due).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' })
+      ? new Date(t.due).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ })
       : new Date(`${t.due}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
 
 const taskRow = (t: Task): Row => ({
@@ -135,7 +136,7 @@ export default function BoardPage() {
         </Link>
         <h1 className="text-lg font-semibold text-primary">Team board</h1>
         <span className="text-sm text-tertiary">
-          Read only{loaded ? ` · loaded ${loaded.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' })}` : ''}
+          Read only{loaded ? ` · loaded ${loaded.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: TZ })}` : ''}
         </span>
       </header>
       {error && <p className="mx-4 mb-3 rounded-lg bg-error-primary px-3 py-2 text-sm text-error-primary lg:mx-6">{error}</p>}

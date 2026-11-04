@@ -1,13 +1,13 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { dataPath } from './settings.mjs'
 
 /**
  * Pause team (AnhTuan, 2026-10-28): an hour from his press on the AI page in which the team's own work (lib/work.mjs),
  * Emma's Chat checks (lib/emma.mjs) and the /midday runs (lib/loop.mjs) skip their turns, and no agent is heard
  * (app/api/tts). Kept on disk, so a server restart keeps it; Resume ends it early.
  */
-const file = () => process.env.PAUSE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'pause.json')
+const file = () => process.env.PAUSE_FILE ?? dataPath('pause.json')
 export const PAUSE_MS = 3600_000
 
 /** When the pause ends, an ISO time; '' when the team is not paused. */

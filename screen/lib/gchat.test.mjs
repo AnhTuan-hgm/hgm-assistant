@@ -9,7 +9,7 @@ const cred = path.join(dir, 'cred.json')
 fs.writeFileSync(cred, JSON.stringify({ token_uri: 'https://oauth.test/token', refresh_token: 'r', client_id: 'c', client_secret: 's' }))
 process.env.GCHAT_CREDENTIALS = cred
 process.env.SCREEN_OWNER_EMAIL = 'owner@example.com'
-const { attachment, describeSpace, listMessages, listSpaces, postMessage, sendDraft, uploadAttachment } = await import('./gchat.mjs')
+const { attachment, describeSpace, listMessages, listSpaces, membersOf, postMessage, sendDraft, uploadAttachment } = await import('./gchat.mjs')
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } })
 const member = (id, displayName) => ({ member: { name: `users/${id}`, type: 'HUMAN', displayName } })
@@ -169,4 +169,59 @@ test('listMessages returns oldest first, marks his own, and lists attachments wi
   assert.deepEqual(msgs[1].attachments.map((a) => [a.name, a.media]), [['a.png', true], ['Brief', false]])
   await assert.rejects(listMessages('spaces/OLD/../x'), /not a Chat space id/)
   await assert.rejects(attachment('spaces/OLD', 0), /not a Chat message id/)
+})
+
+// Fake Google for the name lookups: each space lists its members, and each person's People read is counted. A person
+// in `refuse` gets Google's per-minute quota (429) instead.
+function stubPeople(t, { members = {}, refuse = new Set() } = {}) {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const u = new URL(url)
+    calls.push(u.pathname)
+    if (u.hostname === 'oauth.test') return json({ access_token: 't', expires_in: 3600 })
+    const person = u.pathname.match(/^\/v1\/people\/(\d+)$/)
+    if (person) {
+      if (refuse.has(person[1])) return json({ error: { message: "Quota exceeded for quota metric 'Critical read requests' (Contact and Profile Reads per minute per user)" } }, 429)
+      return json({ names: [{ displayName: `Person ${person[1]}` }], emailAddresses: [{ value: `p${person[1]}@example.com` }] })
+    }
+    const space = u.pathname.match(/^\/v1\/(spaces\/[^/]+)(\/members)?$/)
+    if (space && !space[2]) return json({ spaceType: 'SPACE' })
+    if (space) return json({ memberships: (members[space[1]] ?? []).map((id) => ({ member: { name: `users/${id}`, type: 'HUMAN' } })) })
+    return json({ error: { message: `unexpected ${u.pathname}` } }, 404)
+  })
+  return calls
+}
+const peopleCalls = (calls, id) => calls.filter((p) => p === `/v1/people/${id}`).length
+
+test('a person is looked up once a day, shared by describeSpace and membersOf', async (t) => {
+  const calls = stubPeople(t, { members: { 'spaces/P1': [701, 702], 'spaces/P2': [702, 703], 'spaces/P3': [701] } })
+  assert.equal((await describeSpace('spaces/P1')).label, 'Group chat with Person 701 (p701@example.com), Person 702 (p702@example.com)')
+  await describeSpace('spaces/P2')
+  assert.deepEqual(await membersOf('spaces/P3'), [{ id: 'users/701', name: 'Person 701' }])
+  assert.deepEqual([701, 702, 703].map((id) => peopleCalls(calls, id)), [1, 1, 1])
+})
+
+test('a 429 on a name lookup is remembered for a minute, then retried', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const refuse = new Set(['721'])
+  const calls = stubPeople(t, { members: { 'spaces/R1': [721], 'spaces/R2': [721], 'spaces/R3': [721] }, refuse })
+  await assert.rejects(describeSpace('spaces/R1'), /Google 429/)
+  await assert.rejects(describeSpace('spaces/R2'), /Google 429/) // a card refresh: no second read of that person yet
+  assert.equal(peopleCalls(calls, 721), 1)
+  refuse.delete('721')
+  t.mock.timers.tick(61_000)
+  assert.match((await describeSpace('spaces/R3')).label, /Person 721/)
+  assert.equal(peopleCalls(calls, 721), 2)
+})
+
+test('a person read is kept a day, then read again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() })
+  const calls = stubPeople(t, { members: { 'spaces/D1': [731], 'spaces/D2': [731], 'spaces/D3': [731] } })
+  await describeSpace('spaces/D1')
+  t.mock.timers.tick(23 * 3600_000)
+  await describeSpace('spaces/D2')
+  assert.equal(peopleCalls(calls, 731), 1)
+  t.mock.timers.tick(2 * 3600_000)
+  await describeSpace('spaces/D3')
+  assert.equal(peopleCalls(calls, 731), 2)
 })
