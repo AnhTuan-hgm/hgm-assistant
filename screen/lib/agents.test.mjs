@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
 
-test('every agent has its model (AnhTuan, Whole team room, 2026-11-04): Sophia Opus, Emma and Ava Haiku, the rest Sonnet', () => {
-  const want = { sophia: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
+test('every agent has its model (AnhTuan, Whole team room, 2026-11-04): Sophia and Olivia Opus, Emma and Ava Haiku, the rest Sonnet', () => {
+  const want = { sophia: 'claude-opus-5-5', olivia: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
   for (const a of AGENTS) assert.equal(a.model, want[a.id] ?? 'claude-sonnet-5-5', a.id)
-  assert.equal(modelFor('Olivia'), 'claude-sonnet-5-5', 'by name too, as a card names its maker')
+  assert.equal(modelFor('Olivia'), 'claude-opus-5-5', 'by name too, as a card names its maker')
   assert.equal(modelFor('emma'), 'claude-haiku-5-5')
   assert.equal(modelFor(''), null, 'no agent, the default')
   assert.equal(modelFor('Nobody'), null)
