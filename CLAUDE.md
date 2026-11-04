@@ -229,8 +229,11 @@ brain in this folder with read-only tools, so nothing here needs to change for
 it to know the hub. AnhTuan's own values (his time zone, the `~/.hgm-screen` data folder, the hub repo, the
 `NO_MONEY_FLOW` repos, the team calendars, his Jarvis space, the portal's Asana project) sit in one file,
 `screen/settings.json`, read only by `screen/lib/settings.mjs` (`TZ`, `dataPath`, ...), which has no Node import at
-the top so the page can load it; a value changes there, not in the code (2026-11-04). The agents stay in
-`screen/lib/agents.mjs`. The brain can also read the VSL and hiddengem.media checkouts, the AI client
+the top so the page can load it; a value changes there, not in the code (2026-11-04). The team sits there too, under
+`agents` (job 2, 2026-11-04): each agent's id, name, role, model, `reportsTo` (an agent id, empty for him), about,
+voices, `job` lines, reads and never, the field names of Gillian's team file (`hgmwebteam/Gillian---Ai-Team`); a
+`${key}` in a job line is that setting, filled in by `TEAM_AGENTS` in `settings.mjs`. `screen/lib/agents.mjs` turns them
+into `AGENTS` and keeps the team rules, who builds what and Emma's spaces. The brain can also read the VSL and hiddengem.media checkouts, the AI client
 sites folder (`~/Documents/Client Websites 🚀/🧠 Ai Websites 💎`; `.env*` files
 stay denied; `/fix` jobs may write there), images it
 downloads from Google Chat (`~/.workspace-mcp/attachments`), and the images and
@@ -349,7 +352,7 @@ Both read a figma.com link he sends, or "my selection" in his Figma desktop app
 (`create_session` first, the figma-design-to-code skill before `get_design_context`), and
 edit his file when he asks (the figma-use skill first); Noah compares what he reads with
 `docs/design-system/` (2026-10-31). Each agent's job description lives in
-`AGENTS` and is both what the page shows and what the agent is told; tools and
+`screen/settings.json` `agents` (read into `AGENTS`) and is both what the page shows and what the agent is told; tools and
 the Write policy are the same for all, except Noah's and Ava's Figma edit. Any agent hands work to any teammate with a
 `handoff` block, in their own chat or a work turn (`canDirect`, 2026-10-30, after
 Lucas found a hub bug and could not ask Olivia; Sophia still directs the team, and
