@@ -133,6 +133,9 @@ function AsanaView() {
         <header className="flex items-baseline gap-2 px-4 pt-6 pb-3">
           <h1 className="text-lg font-semibold text-primary">Asana</h1>
           {groups && <span className="text-sm text-tertiary">{count} open</span>}
+          <a href="/board" className="ml-auto text-sm text-brand-secondary hover:underline">
+            Team board
+          </a>
         </header>
         <form
           className="mx-3 mb-2 flex gap-2"
