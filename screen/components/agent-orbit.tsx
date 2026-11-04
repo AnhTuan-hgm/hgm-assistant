@@ -528,7 +528,7 @@ async function ideasOf(fresh: boolean): Promise<TodoList> {
 }
 
 /** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
-type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string }
+type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string; turns: { used: number; cap: number; reached: boolean } }
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
@@ -1397,6 +1397,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           )}
         </span>
         <span className="text-sm font-semibold text-primary">{a.name}</span>
+        {/* today's turns against the daily cap (lib/turn-budget.mjs), red once the cap is reached */}
+        {status?.[a.id]?.turns && (
+          <span className={cx('-mt-1.5 text-xs tabular-nums', status[a.id].turns.reached ? 'font-semibold text-error-primary' : 'text-tertiary')}>
+            {status[a.id].turns.used}/{status[a.id].turns.cap} turns
+          </span>
+        )}
       {/* the small chart, or a phone's, has no room for the roles; the lists have them */}
         {/* cut to its column, so Ava's under Jack stays inside the chart */}
         {!side && <span className="-mt-1.5 hidden max-w-[min(10rem,100%)] truncate text-xs text-tertiary sm:block">{a.role}</span>}
