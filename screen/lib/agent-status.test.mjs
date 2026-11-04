@@ -35,6 +35,10 @@ test('a card waiting for his tap is review; a run, sent, answered-past or old on
   assert.deepEqual(s.olivia.chats, {}, 'a card older than 3 days no longer needs him')
 })
 
+test('the status carries no turn count: the AI page shows none, the daily cap still holds (turn-budget.test)', () => {
+  for (const a of Object.values(agentStatus())) assert.equal('turns' in a, false)
+})
+
 test("a line's status: working while its chat is busy, needs him while its card or PR waits, done once merged or sent", () => {
   const you = { role: 'you', text: 'a' }
   const said = (proposal) => ({ role: 'assistant', text: 'b', ...(proposal && { proposal }) })
