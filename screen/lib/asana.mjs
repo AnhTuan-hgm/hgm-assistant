@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { TZ } from './settings.mjs'
 
 /**
  * AnhTuan's Asana tasks for the screen's Asana view (app/asana, 2026-10-16): Asana refuses to be framed, so the screen
@@ -49,7 +50,7 @@ async function asana(p, method = 'GET', data) {
 }
 
 /** "YYYY-MM-DD" in Toronto for a date-time, or the date as given. */
-export const torontoDay = (iso) => (iso.length === 10 ? iso : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(iso)))
+export const torontoDay = (iso) => (iso.length === 10 ? iso : new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso)))
 
 /** Tasks into Overdue, Today, Upcoming (soonest first) and No date, by their due day in Toronto against `today`. */
 export function groupTasks(tasks, today) {

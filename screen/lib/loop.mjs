@@ -9,6 +9,7 @@ import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
+import { TZ } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
 import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
@@ -18,7 +19,6 @@ import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
 // and remembered (lib/chats.mjs, dailyChatId), never the chat he happens to have open (AnhTuan, 2026-10-16). LOOP=off in
 // the environment disables it.
 
-export const TZ = 'America/Toronto'
 export const DAILY_TITLE = 'Daily'
 const TICK_MS = 20_000
 const wall = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })

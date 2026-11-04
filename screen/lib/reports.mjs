@@ -1,7 +1,7 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { agentOf } from './agents.mjs'
+import { TZ, dataPath } from './settings.mjs'
 
 /**
  * The AI team reports to Sophia (AnhTuan, 2026-10-27: "anyone in AI team, after finishing the job, will need to report to
@@ -9,7 +9,7 @@ import { agentOf } from './agents.mjs'
  * Olivia's new ideas each leave a report here. Sophia gets the ones she has not had with his next message to her
  * (brain.mjs ask), and the AI page lists the latest under her. Handoff answers in her own chat reach her already.
  */
-const file = () => process.env.REPORTS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'reports.json')
+const file = () => process.env.REPORTS_FILE ?? dataPath('reports.json')
 // enough for yesterday and today in his work summary (lib/summary.mjs); 50 held about an hour of a busy afternoon
 const KEEP = 500
 const SAID = 1500
@@ -53,7 +53,7 @@ export function takeReports() {
 /** The latest reports, newest first, for the AI page. */
 export const recentReports = (n = 10) => readAll().slice(0, n)
 
-const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** One report as Sophia reads it. */
 export const reportLine = (r) =>

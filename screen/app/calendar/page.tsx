@@ -1,4 +1,5 @@
 import { LinkExternal01 } from '@untitledui/icons'
+import { TEAM_CALENDARS, TZ } from '@/lib/settings.mjs'
 
 export const dynamic = 'force-dynamic' // the owner's address comes from the environment, per request
 
@@ -8,9 +9,9 @@ export const dynamic = 'force-dynamic' // the owner's address comes from the env
  * shows a private calendar to a browser signed in to that Google account. View only: changes happen in Google
  * Calendar, or by asking the screen, which can create events.
  */
-// Team calendars, the hiddengem.media emails in registry/people.md (2026-11-04). The embed lists each one with a
-// checkbox so he switches a person on or off; Google shows only what that person shared with his account.
-const TEAM = ['dustin', 'gillian', 'leshan', 'makenna', 'pooja', 'charlotte', 'kyle', 'brandon', 'alicia'].map((n) => `${n}@hiddengem.media`)
+// Team calendars (TEAM_CALENDARS, screen/settings.json), the hiddengem.media emails in registry/people.md (2026-11-04).
+// The embed lists each one with a checkbox so he switches a person on or off; Google shows only what that person shared
+// with his account.
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const owner = process.env.SCREEN_OWNER_EMAIL ?? ''
@@ -19,7 +20,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const { mode } = await searchParams
   const embed = new URL('https://calendar.google.com/calendar/embed')
   const params = new URLSearchParams({
-    ctz: 'America/Toronto',
+    ctz: TZ,
     mode: mode === 'schedule' ? 'AGENDA' : 'WEEK',
     showTitle: '0',
     showPrint: '0',
@@ -27,7 +28,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     showTz: '0',
   })
   params.append('src', owner)
-  for (const email of TEAM) if (email !== owner) params.append('src', email)
+  for (const email of TEAM_CALENDARS) if (email !== owner) params.append('src', email)
   embed.search = params.toString()
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">

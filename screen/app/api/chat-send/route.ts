@@ -8,6 +8,7 @@ import { describeSpace, membersOf, sendDraft } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findMentions } from '@/lib/mentions.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
+import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -82,7 +83,7 @@ export async function POST(req: Request) {
     // The brain never sees his tap: it hears with its next turn, so it does not draft the same message again (AnhTuan's
     // Loom, 2026-10-28: "the message sent to Nicole already sent but you still draft a message to send Nicole").
     if (first) {
-      const at = new Date(sent.createTime).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+      const at = new Date(sent.createTime).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
       found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
     }
     saveChat(found.chat)

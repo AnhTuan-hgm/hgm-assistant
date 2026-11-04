@@ -3,6 +3,7 @@ import { CLAUDE_BIN, HUB_ROOT, claudeEnv } from './brain.mjs'
 import { agentOf, agentPrompt } from './agents.mjs'
 import { channelLines } from './channel.mjs'
 import { alreadyDone, dismiss } from './dismissed.mjs'
+import { TZ } from './settings.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -14,7 +15,7 @@ import { myTodo } from './todo.mjs'
  */
 // ponytail: the newest 200 channel lines, about 15,000 tokens; a busier 48 hours drops its oldest.
 const MAX_LINES = 200
-const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const flat = (s, n) => s.replace(/\s+/g, ' ').trim().slice(0, n)
 
 export function alreadyPrompt(items, lines) {

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { SPACE } from './gchat.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * The Chat view's sections, like AnhTuan's own Google Chat sidebar (Clients, Group Discussion, GM + AM + MA, ...).
@@ -12,7 +12,7 @@ import { SPACE } from './gchat.mjs'
 export const HIDDEN = 'hidden'
 
 /** Read per call so tests can point it elsewhere. */
-const file = () => process.env.SECTIONS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'gchat-sections.json')
+const file = () => process.env.SECTIONS_FILE ?? dataPath('gchat-sections.json')
 
 /** Whitespace collapsed, cut to 40 characters; empty becomes "New section". */
 const clean = (name) => (typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, 40) : '') || 'New section'

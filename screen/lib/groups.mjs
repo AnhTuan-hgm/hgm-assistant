@@ -1,6 +1,6 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { dataPath } from './settings.mjs'
 
 /** @typedef {{ id: string, name: string, starred?: boolean, color?: string, chatIds: string[] }} Group */
 
@@ -11,7 +11,7 @@ const OLD_COLORS = { gray: 'slate', red: 'pink', orange: 'peach', green: 'sage',
 const colorOf = (c) => (FOLDER_COLORS.includes(c) ? c : (OLD_COLORS[c] ?? 'slate'))
 
 /** One small file beside the chats folder; read per call so tests can point it elsewhere. */
-const file = () => process.env.GROUPS_FILE ?? path.join(os.homedir(), '.hgm-screen', 'groups.json')
+const file = () => process.env.GROUPS_FILE ?? dataPath('groups.json')
 
 /** Whitespace collapsed, cut to 40 characters; empty becomes "New group". */
 const clean = (name) => (typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, 40) : '') || 'New group'

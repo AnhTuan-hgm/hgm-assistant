@@ -17,6 +17,7 @@ import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } fro
 import { HIDDEN, listSections } from './sections.mjs'
 import { runsOnItsOwn } from './push.mjs'
 import { commandRefusal } from './command.mjs'
+import { TZ, dataPath } from './settings.mjs'
 import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -162,7 +163,7 @@ export const ADD_DIRS = [
   ASSETS_DIR,
 ]
 // Where `npm run browser-login` keeps the signed-in browser (cookies and local storage): 0600, outside git.
-const browserState = () => process.env.BROWSER_STATE_FILE ?? path.join(os.homedir(), '.hgm-screen', 'browser-state.json')
+const browserState = () => process.env.BROWSER_STATE_FILE ?? dataPath('browser-state.json')
 
 /**
  * The Playwright MCP of every claude this server starts, as its --mcp-config. Named "playwright", it takes the place of
@@ -915,7 +916,7 @@ export class Brain {
     this.run = { since: proposal.ran, usual: proposal.usual ?? null, title: fixTitle(proposal.ask) }
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
-    const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+    const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
     const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}`
     if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.`]
     this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply

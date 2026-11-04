@@ -1,6 +1,6 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
+import { TZ, dataPath } from './settings.mjs'
 
 /**
  * Daily turn budget per agent (AnhTuan's ask, 2026-11-04): each agent's unasked turns count per Toronto day, default cap 20.
@@ -10,11 +10,11 @@ import path from 'node:path'
  * agent's count and any raised cap; a new Toronto day starts every count and cap again.
  */
 export const DEFAULT_CAP = 20
-const file = () => process.env.TURN_BUDGET_FILE ?? path.join(os.homedir(), '.hgm-screen', 'turn-budget.json')
+const file = () => process.env.TURN_BUDGET_FILE ?? dataPath('turn-budget.json')
 
 /** The Toronto calendar day of `now`, as YYYY-MM-DD. */
 export function torontoDay(now = Date.now()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now))
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now))
 }
 
 /** Today's counts and caps; an earlier day's are dropped. */

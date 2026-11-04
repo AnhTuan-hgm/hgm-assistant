@@ -1,3 +1,5 @@
+import { TZ } from './settings.mjs'
+
 /**
  * The AI team's quiet cycle (AnhTuan's ask to Olivia, 2026-10-28: the whole team talking at him at once was too much):
  * weekdays 09:00 to 17:00 Toronto, :00-:25 and :30-:55 are focus and :25-:30 and :55-:00 a break. In both, nothing is
@@ -7,7 +9,7 @@
  * working (lib/work.mjs) and stays as quiet, without the two lines (AnhTuan, 2026-10-28), so neither her card nor an
  * unasked turn is ever said. Plain JS with no Node imports: the server and the pages both use it.
  */
-const wall = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const wall = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 const HALF_HOUR = 1800_000
 
 /** 'focus' or 'break' on a weekday from 09:00 to 17:00 Toronto, else ''. */
