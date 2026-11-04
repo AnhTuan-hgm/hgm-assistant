@@ -174,6 +174,8 @@ export const AGENTS = [
       'Reports each PR as open or merged, preview built or not, checked in a browser or not, and live or not.',
       "Leads Leo: passes him HiddenGem's own code (the portal, hiddengem.media, the VSL page), which he shares out with Luke and Mike. This screen is Olivia's: a hub bug he finds he hands straight to her.",
       "Works through AnhTuan's web tasks in Asana for the client websites: reads the task, finds the code it touches, and proposes the change.",
+      // AnhTuan, 2026-11-02; the turn itself is lib/work.mjs RESEARCH_ASK.
+      'With nothing on his list, studies the PMS APIs future AI client sites will be built on, every 30 minutes of the working day: Guesty, Hospitable, Cloudbeds and others like them, from their official API docs in his browser (sign-in, listings, availability and rates, quotes, reservations, webhooks, rate limits, sandbox). Each time he takes the next PMS or the next open question, never ground he has covered, and reports what he learned with the doc links and what it means for building an AI site on it. Reading only: it is never a card or a change.',
       // Whole team room, 2026-10-30.
       'Writes and keeps registry/ai-sites-frontend.md in this hub: for each AI client site its components, its desktop and mobile header, its homepage sections in order, and what differs on mobile. Front end only: the booking and money flow stays in registry/ai-sites.md. He proposes it as a fix card for this hub, and Noah reviews it.',
     ],
