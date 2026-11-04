@@ -9,7 +9,7 @@ import { dismiss, dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
 import { isStopped } from './stop.mjs'
-import { budgetOf, spendTurn } from './turn-budget.mjs'
+import { spendTurn } from './turn-budget.mjs'
 
 /**
  * Emma at work all the time (AnhTuan, 2026-10-27: "Ema should work all the time", after a FLOHOM message sat in a client
@@ -96,7 +96,7 @@ g.__hgmEmma ??= { running: null, lastCheck: 0, error: '' }
 function read(spaces, seen) {
   // Her check is one of her turns (lib/turn-budget.mjs): at the day's cap it does not read, and her list keeps as it was.
   if (!spendTurn('emma')) {
-    g.__hgmEmma.error = `Emma reached her daily turn cap (${budgetOf('emma').cap}); she checks again tomorrow or after a raise.`
+    g.__hgmEmma.error = 'Emma is done for today; she checks again tomorrow.'
     return Promise.resolve()
   }
   return new Promise((resolve) => {
