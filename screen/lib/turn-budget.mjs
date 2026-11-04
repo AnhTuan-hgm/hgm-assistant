@@ -3,10 +3,11 @@ import os from 'node:os'
 import path from 'node:path'
 
 /**
- * Daily turn budget per agent (AnhTuan's ask, 2026-11-04): each agent's turns count per Toronto day, default cap 20.
- * At the cap their turns wait until tomorrow, or until he raises the cap for today (setCap, app/api/turn-budget). Emma's
- * Chat checks count too (lib/emma.mjs). Kept in ~/.hgm-screen/turn-budget.json: the day, each agent's count and any raised
- * cap; a new Toronto day starts every count and cap again.
+ * Daily turn budget per agent (AnhTuan's ask, 2026-11-04): each agent's unasked turns count per Toronto day, default cap 20.
+ * Unasked means the loop, Work turns, queue items, the Design sync, Olivia's daily review and Emma's Chat checks (lib/emma.mjs).
+ * At the cap those wait until tomorrow, or until he raises the cap for today (setCap, app/api/turn-budget). His own turns
+ * in his chats are never capped or counted (lib/brain.mjs ask). Kept in ~/.hgm-screen/turn-budget.json: the day, each
+ * agent's count and any raised cap; a new Toronto day starts every count and cap again.
  */
 export const DEFAULT_CAP = 20
 const file = () => process.env.TURN_BUDGET_FILE ?? path.join(os.homedir(), '.hgm-screen', 'turn-budget.json')
