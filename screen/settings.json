@@ -2,7 +2,7 @@
   "timeZone": "America/Toronto",
   "dataDir": "~/.hgm-screen",
   "hubRepo": "AnhTuan-hgm/hgm-assistant",
-  "noMoneyFlow": ["hgmwebteam/hgm-doc", "anhtuanbui-design/hgm-doc", "hgmwebteam/aranya-stays", "hgmwebteam/gillian---ai-team"],
+  "noMoneyFlow": ["hgmwebteam/hgm-doc", "anhtuanbui-design/hgm-doc", "hgmwebteam/aranya-stays", "hgmwebteam/gillian---ai-team", "hgmwebteam/hiddengem-media"],
   "teamCalendars": [
     "dustin@hiddengem.media",
     "gillian@hiddengem.media",
