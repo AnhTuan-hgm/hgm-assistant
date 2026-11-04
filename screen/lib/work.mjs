@@ -129,6 +129,7 @@ export function agentJobs(agent, now = Date.now()) {
         // them in their own chat or a chat with no agent
         by: chat.agent && chat.agent !== agent ? chat.agent : chat.id === workChat && workChat ? agent : 'me',
         chat: chat.id,
+        proposal: p.id, // its card's id: the popup's Run taps the same card (components/agent-orbit.tsx JobDialog)
         status,
         repo: p.repo,
         site: siteOf(p.repo),
