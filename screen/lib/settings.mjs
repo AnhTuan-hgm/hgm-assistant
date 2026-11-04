@@ -2,8 +2,8 @@ import S from '../settings.json' with { type: 'json' }
 
 /**
  * AnhTuan's own values for the screen, kept in one file, screen/settings.json, and read only here (AnhTuan, 2026-11-04).
- * Change a value there, not in the code. The agents stay in lib/agents.mjs. No Node import at the top: lib/agents.mjs
- * reads this and the page imports that file.
+ * Change a value there, not in the code. No Node import at the top: lib/agents.mjs reads this and the page imports that
+ * file.
  */
 
 /** His time zone: every wall clock, day and "at 3:05 PM" the screen shows or schedules by. */
@@ -21,6 +21,15 @@ export const TEAM_CALENDARS = S.teamCalendars
 export const JARVIS = S.jarvisSpace
 /** The Asana project the client portal's requests land in. */
 export const PORTAL_PROJECT = S.portalAsanaProject
+
+/**
+ * His AI team (job 2 after #205, AnhTuan 2026-11-04), as settings.json `agents` has them, with the field names of
+ * Gillian's team file (hgmwebteam/Gillian---Ai-Team): `reportsTo` an agent id, '' for AnhTuan, and `job` the lines of the
+ * job description. A `${key}` in a job line is that setting, filled in here (`${timeZone}`, `${portalAsanaProject}`).
+ * lib/agents.mjs turns them into AGENTS.
+ */
+const fill = (line) => line.replace(/\$\{(\w+)\}/g, (m, key) => (typeof S[key] === 'string' ? S[key] : m))
+export const TEAM_AGENTS = S.agents.map((a) => ({ ...a, job: a.job.map(fill) }))
 
 /**
  * A file or folder in his data folder (`dataDir`, a leading ~ his home), worked out at each call so a scratch HOME
