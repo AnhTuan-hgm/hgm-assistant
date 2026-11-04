@@ -334,6 +334,21 @@ test('a stale child cannot clobber its replacement after close() then ask()', as
   assert.deepEqual(events.map((ev) => ev.type), ['ready', 'delta', 'turn_end'])
 })
 
+test('a Standup chat gets no tools and no MCP servers, one-line rule and its role; other chats keep their tools', async () => {
+  const { brainArgs, QUICK_ROOM } = await load(ok)
+  const flag = (args, f) => args[args.indexOf(f) + 1]
+  const quick = brainArgs('', 'lucas', true)
+  assert.equal(QUICK_ROOM, 'Standup')
+  assert.equal(flag(quick, '--tools'), '', 'no built-in tools at all')
+  assert.ok(quick.includes('--strict-mcp-config'), 'no MCP server loads')
+  assert.ok(!quick.includes('--allowedTools') && !quick.includes('--add-dir'), 'nothing pre-approved, nothing to read')
+  assert.match(flag(quick, '--append-system-prompt'), /Reply in one plain line/)
+  assert.match(flag(quick, '--append-system-prompt'), /Lucas/, 'the chair keeps its role')
+  const normal = brainArgs('', 'lucas')
+  assert.equal(flag(normal, '--tools'), 'Read,Grep,Glob,Skill,ToolSearch,Bash')
+  assert.ok(!normal.includes('--strict-mcp-config'))
+})
+
 test('brainArgs() leaves only the read tools, denies what is not pre-approved, skips local settings and keeps the hub context', async () => {
   const { ADD_DIRS, ALLOWED_TOOLS, brainArgs } = await load(ok)
   const args = brainArgs()
