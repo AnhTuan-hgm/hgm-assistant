@@ -12,6 +12,7 @@ import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 // ponytail: a need counts while it is on a chat's last reply (nothing he wrote after it) and for 3 days, like the dots
 // (lib/agent-status.mjs); a "done" tick would make it exact.
 const RECENT_MS = 3 * 24 * 3600_000
+const TAP_NEED = /^Tap (Run|Send|Push live|Agree)\b/
 
 export function myTodo(now = Date.now()) {
   const items = []
@@ -24,9 +25,14 @@ export function myTodo(now = Date.now()) {
     const base = { agent: agent.id, name: agent.name, chat: chat.id, at: chat.updatedAt }
     // `project`: what the line is about (lib/agents.mjs projectOf), from its own words; a card from its repo (a client
     // site's repo is its own project). Not from the chat's other cards: a chat moves between jobs.
-    for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
+    // a "Tap Run/Send/Push live/Agree" need is past once its turn's card is ran, sent, pushed, cancelled or refused
     const p = last.proposal
-    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused) {
+    const settled = Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused))
+    for (const [i, need] of (last.needs ?? []).entries()) {
+      if (settled && TAP_NEED.test(need)) continue
+      items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
+    }
+    if (p && !settled) {
       const text =
         p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
         : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`
