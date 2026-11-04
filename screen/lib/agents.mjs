@@ -135,6 +135,7 @@ const handoff = (from) =>
 export const AGENTS = [
   {
     id: 'sophia',
+    model: 'claude-opus-5-5',
     name: 'Sophia',
     role: 'Assistant · runs the team',
     voice: 'EXAVITQu4vr4xnSDxMaL', // ElevenLabs Sarah, after his Voicebox "Alex"
@@ -159,6 +160,7 @@ export const AGENTS = [
   },
   {
     id: 'lucas',
+    model: 'claude-sonnet-5-5',
     name: 'Lucas',
     role: 'Dev lead · client sites',
     voice: 'iP95p4xoKVk53GoZ742B', // Chris: charming, down-to-earth
@@ -181,6 +183,7 @@ export const AGENTS = [
   },
   {
     id: 'leo',
+    model: 'claude-sonnet-5-5',
     name: 'Leo',
     role: 'Lead · HiddenGem code',
     voice: 'nPczCjzI2devNBz1zQrb', // Brian: deep, resonant
@@ -203,6 +206,7 @@ export const AGENTS = [
   },
   {
     id: 'luke',
+    model: 'claude-sonnet-5-5',
     name: 'Luke',
     role: 'Developer · the portal',
     voice: 'bIHbv24MWmeRgasZH58o', // Will: relaxed, young
@@ -223,6 +227,7 @@ export const AGENTS = [
   },
   {
     id: 'mike',
+    model: 'claude-sonnet-5-5',
     name: 'Mike',
     role: 'Developer · hiddengem.media',
     voice: 'IKne3meq5aSn9XLyUdCD', // Charlie: Australian, natural
@@ -243,6 +248,7 @@ export const AGENTS = [
   },
   {
     id: 'emma',
+    model: 'claude-haiku-5-5',
     name: 'Emma',
     role: 'Communications',
     voice: 'cgSgspJ2msm6clMCkdW9', // Jessica: bright, warm
@@ -278,6 +284,7 @@ export const AGENTS = [
   },
   {
     id: 'olivia',
+    model: 'claude-sonnet-5-5',
     name: 'Olivia',
     role: 'Builds the hub · reviews the team',
     voice: 'EXAVITQu4vr4xnSDxMaL', // Sarah: mature, reassuring (Sophia's too, but Sophia speaks in Alex first)
@@ -307,6 +314,7 @@ export const AGENTS = [
   },
   {
     id: 'jack',
+    model: 'claude-sonnet-5-5',
     name: 'Jack',
     role: 'Design lead',
     voice: 'JBFqnCBsd6RMkjVDRZzb', // George: warm British narrator, a premade voice no one else uses
@@ -334,6 +342,7 @@ export const AGENTS = [
   },
   {
     id: 'ava',
+    model: 'claude-haiku-5-5',
     name: 'Ava',
     role: 'Inspiration · brand',
     voice: 'XrExE9yKIg1WjnnlVkGX', // Matilda: warm, friendly
@@ -361,6 +370,7 @@ export const AGENTS = [
   },
   {
     id: 'noah',
+    model: 'claude-sonnet-5-5',
     name: 'Noah',
     role: 'Web designer',
     voice: 'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic, young
@@ -399,6 +409,15 @@ export const AGENTS = [
 ]
 
 export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
+
+/**
+ * The model an agent's claude runs on (AnhTuan, Whole team room, 2026-11-04), or null for no agent: the default. Takes an
+ * id ("olivia") or a name ("Olivia"), since a card's `by` is the maker's name (makerFor).
+ */
+export const modelFor = (who) => {
+  const key = String(who ?? '').toLowerCase()
+  return AGENTS.find((a) => a.id === key || a.name.toLowerCase() === key)?.model ?? null
+}
 
 /** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */
 export const speakerOf = (text) => {

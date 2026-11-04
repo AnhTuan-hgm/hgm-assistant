@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf } from './agents.mjs'
+import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf, modelFor } from './agents.mjs'
 import { channelNote, firstUrl, gist, post } from './channel.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
@@ -288,11 +288,17 @@ const FIX_WORKTREE = [
   'From the repo\'s live folder, run `git -C <live folder> fetch origin`, then `git -C <live folder> worktree add -b fix/<short-slug> <worktree folder> origin/main`, and do all the work in that worktree folder (use the project\'s stated base branch instead if its CLAUDE.md names one).',
   'The worktree folder is `<hub>/.claude/worktrees/<short-slug>` for hgm-assistant, else `<the folder the repo sits in>/.wt-<repo>-<short-slug>`. If the branch or folder already exists, add a suffix to the slug; never reuse one.',
 ].join(' ')
-export function fixArgs() {
+// The model an agent's claude runs on: its own (lib/agents.mjs modelFor), none for no agent, so the default (AnhTuan, Whole
+// team room, 2026-11-04). Every claude this file starts for an agent passes it, so a chat, handoff, room turn, Emma's check,
+// Olivia's ideas and review, and a /fix job (its maker's model) all run on the model their agent has.
+const modelArgs = (agent) => (modelFor(agent) ? ['--model', modelFor(agent)] : [])
+
+export function fixArgs(maker = '') {
   // the Team channel as the job starts, so its Your turn lines do not ask for what another chat already did (lib/channel.mjs)
   const channel = channelNote()
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    ...modelArgs(maker),
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--mcp-config', browserMcp(),
@@ -404,6 +410,7 @@ function brainRules(agent, own = false, extra = '') {
 export function brainArgs(resumeId = '', agent = '') {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+    ...modelArgs(agent),
     '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
     ...brainRules(agent, true),
@@ -411,13 +418,13 @@ export function brainArgs(resumeId = '', agent = '') {
 }
 
 /** One question to an agent that answers once, as one JSON result (lib/ideas.mjs): a one-shot brain with their role. */
-export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...brainRules(agent)]
+export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...modelArgs(agent), ...brainRules(agent)]
 
 /**
  * A one-shot brain with an agent's role, its answer streamed into a chat (Brain.runHandoff): a handoff, or a room member
  * asked straight. Each is one turn, so the Team channel goes in its rules (lib/channel.mjs).
  */
-export const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...brainRules(to, false, channelNote())]
+export const streamArgs = (to, prompt) => ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--include-partial-messages', ...modelArgs(to), ...brainRules(to, false, channelNote())]
 
 /** One question from an agent to a teammate (Brain.runHandoff): a one-shot brain with the teammate's role. */
 export function handoffArgs(from, to, ask) {
@@ -902,7 +909,7 @@ export class Brain {
     const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}`
     if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.`]
     this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply
-    this.#runJob(fixArgs(), 'fix', fixPrompt(proposal.repo, proposal.ask))
+    this.#runJob(fixArgs(makerOf(proposal)), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
 
   /**
