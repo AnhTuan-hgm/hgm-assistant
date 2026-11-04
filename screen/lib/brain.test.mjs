@@ -409,6 +409,24 @@ test("Figma edits and the import only in Noah's and Ava's own chats, never in a 
 })
 
 // Olivia's daily review, 2026-11-02: at 3:01 PM Lucas could not read stay-on-30a #9, guessed and sent AnhTuan to the page.
+test('every agent runs on its own model: chats, handoffs, room turns, one-shots and a fix job pass --model; no agent keeps the default', async () => {
+  const { brainArgs, handoffArgs, askOnceArgs, streamArgs, fixArgs } = await load(ok)
+  const model = (args) => (args.includes('--model') ? args[args.indexOf('--model') + 1] : null)
+  assert.equal(model(brainArgs('', 'sophia')), 'claude-opus-5-5')
+  assert.equal(model(brainArgs('old-session', 'lucas')), 'claude-sonnet-5-5', 'a resumed chat too')
+  assert.equal(model(brainArgs('', 'emma')), 'claude-haiku-5-5')
+  assert.equal(model(handoffArgs('sophia', 'ava', 'references for a page')), 'claude-haiku-5-5', 'a handoff runs on the teammate')
+  assert.equal(model(streamArgs('noah', 'draft the hero')), 'claude-sonnet-5-5', 'a room member or @Name')
+  assert.equal(model(askOnceArgs('emma', 'watch')), 'claude-haiku-5-5', "Emma's Chat check")
+  assert.equal(model(askOnceArgs('olivia', 'ideas')), 'claude-sonnet-5-5', "Olivia's ideas")
+  assert.equal(model(fixArgs('Mike')), 'claude-sonnet-5-5', 'a fix job runs on its maker, by name as the card has it')
+  assert.equal(model(fixArgs('sophia')), 'claude-opus-5-5')
+  assert.equal(model(fixArgs()), null, 'no maker, no --model')
+  assert.equal(model(brainArgs()), null, 'a chat with no agent keeps the default')
+  assert.equal(model(brainArgs('', '')), null)
+  assert.equal(model(askOnceArgs('', 'hi')), null)
+})
+
 test('every agent reads a PR itself, in a chat, a handoff and a one-shot, and its shell goes past the tool guard', async () => {
   const { brainArgs, handoffArgs, askOnceArgs, streamArgs } = await load(ok)
   const flag = (args, name) => args[args.indexOf(name) + 1]
