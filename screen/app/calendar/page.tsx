@@ -8,21 +8,27 @@ export const dynamic = 'force-dynamic' // the owner's address comes from the env
  * shows a private calendar to a browser signed in to that Google account. View only: changes happen in Google
  * Calendar, or by asking the screen, which can create events.
  */
+// Team calendars, the hiddengem.media emails in registry/people.md (2026-11-04). The embed lists each one with a
+// checkbox so he switches a person on or off; Google shows only what that person shared with his account.
+const TEAM = ['dustin', 'gillian', 'leshan', 'makenna', 'pooja', 'charlotte', 'kyle', 'brandon', 'alicia'].map((n) => `${n}@hiddengem.media`)
+
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const owner = process.env.SCREEN_OWNER_EMAIL ?? ''
   // `?mode=schedule`: Google's Schedule view, the days ahead as a list, for his to-do's side panel (app/todo), where a
   // week has no room (AnhTuan's Loom, 2026-10-28: "I like schedule view").
   const { mode } = await searchParams
   const embed = new URL('https://calendar.google.com/calendar/embed')
-  embed.search = new URLSearchParams({
-    src: owner,
+  const params = new URLSearchParams({
     ctz: 'America/Toronto',
     mode: mode === 'schedule' ? 'AGENDA' : 'WEEK',
     showTitle: '0',
     showPrint: '0',
-    showCalendars: '0',
+    showCalendars: '1',
     showTz: '0',
-  }).toString()
+  })
+  params.append('src', owner)
+  for (const email of TEAM) if (email !== owner) params.append('src', email)
+  embed.search = params.toString()
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 px-6 pt-6 pb-4 md:px-10">
