@@ -1,6 +1,40 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickModel, taskOwner, teamModels, voiceFor, voiceboxFor } from './agents.mjs'
+
+// modelFor reads his picks at each call: a scratch file, never the real ~/.hgm-screen/models.json.
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-models-'))
+process.env.MODELS_FILE = path.join(scratch, 'models.json')
+
+test("pickModel takes only a known agent id and one of the three models, and writes nothing else", () => {
+  assert.deepEqual(pickModel('nobody', 'claude-opus-5-5'), { error: 'unknown agent' })
+  assert.deepEqual(pickModel('Emma', 'claude-opus-5-5'), { error: 'unknown agent' }, 'an id, not a name')
+  for (const bad of ['claude-opus-4-1', 'gpt-5', '', null, 'claude-opus-5-5 --dangerously-skip-permissions'])
+    assert.deepEqual(pickModel('emma', bad), { error: 'unknown model' }, String(bad))
+  assert.equal(fs.existsSync(process.env.MODELS_FILE), false, 'a refused pick writes no file')
+})
+
+test('modelFor: his pick in models.json first, from the next call with no restart; settings.json when none or not allowed', (t) => {
+  t.after(() => fs.rmSync(process.env.MODELS_FILE, { force: true }))
+  assert.equal(modelFor('emma'), 'claude-haiku-5-5', 'no file: settings.json')
+  const { models } = pickModel('emma', 'claude-opus-5-5')
+  assert.equal(models.emma, 'claude-opus-5-5')
+  assert.equal(modelFor('emma'), 'claude-opus-5-5')
+  assert.equal(modelFor('Emma'), 'claude-opus-5-5', 'by name too')
+  assert.equal(modelFor('sophia'), 'claude-opus-5-5', 'the others keep theirs')
+  pickModel('sophia', 'claude-haiku-5-5')
+  assert.deepEqual(JSON.parse(fs.readFileSync(process.env.MODELS_FILE, 'utf8')), { emma: 'claude-opus-5-5', sophia: 'claude-haiku-5-5' }, 'picks add up')
+  assert.equal(teamModels().sophia, 'claude-haiku-5-5')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ emma: 'claude-opus-4-1', lucas: 'claude-haiku-5-5' }))
+  assert.equal(modelFor('emma'), 'claude-haiku-5-5', 'a model not on the list, written by hand: settings.json')
+  assert.equal(modelFor('lucas'), 'claude-haiku-5-5')
+  fs.writeFileSync(process.env.MODELS_FILE, '{not json')
+  assert.equal(modelFor('lucas'), 'claude-sonnet-5-5', 'a broken file: settings.json')
+  assert.equal(modelFor(''), null, 'no agent, still the default')
+})
 
 test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05): Sophia, Olivia and Mike Opus, Emma and Ava Haiku, the rest Sonnet', () => {
   const want = { sophia: 'claude-opus-5-5', olivia: 'claude-opus-5-5', mike: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
