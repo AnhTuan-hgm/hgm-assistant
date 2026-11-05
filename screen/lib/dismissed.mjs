@@ -8,7 +8,8 @@ import { TZ, dataPath } from './settings.mjs'
  * line he put away stays away on every list (his to-do, each agent's on the AI page, the team's own work), and Emma is
  * told what he already handled. Keys are the lists' own: `asana:<gid>`, `emma:<space>:<when>` (lib/agents.mjs emmaKey;
  * `<what>` when she gave no time, and in keys put away before 2026-10-31),
- * `<chat>-n<i>` and `<chat>-card` (lib/todo.mjs), `team:<space>`, `idea:<title>`, `report:<id>`.
+ * `<chat>-n<i>` and `<chat>-card` (lib/todo.mjs), `team:<space>`, `idea:<title>`, `report:<id>`, `review:<PR url>` (the
+ * Review list's ×, lib/review.mjs).
  */
 const file = () => process.env.DISMISSED_FILE ?? dataPath('dismissed.json')
 // ponytail: a put-away line is forgotten after 14 days; an Asana task he ticked done has left Asana's list by then.
