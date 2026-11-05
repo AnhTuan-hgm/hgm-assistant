@@ -201,6 +201,7 @@ before(() => {
   process.env.ROOMS_FILE = path.join(dir, 'rooms.json') // rooms.mjs too (the brain asks it of every chat); never the real file
   process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // channel.mjs too (every agent's turn reads it); never the real file
   process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // turn-budget.mjs too (brain.ask reads the cap); never the real file
+  process.env.MODELS_FILE = path.join(dir, 'models.json') // agents.mjs modelFor too (his picks); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
