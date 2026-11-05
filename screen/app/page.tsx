@@ -364,6 +364,8 @@ export default function Page() {
     if (channel)
       channel.onmessage = (e) => {
         if (e.data === me) return
+        // the tab row's Pause team (components/tabs-shell.tsx): hold the reply where it is, as Pause does; Play goes on
+        if (e.data === 'hold') return speaker.current?.pause()
         owner.current = false
         speaker.current?.stop()
       }

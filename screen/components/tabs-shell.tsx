@@ -1,7 +1,21 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
-import { Calendar, CheckCircle, CheckDone01, ClipboardCheck, MessageChatCircle, MessageSquare01, Plus, Stars02, Users01, XClose } from '@untitledui/icons'
+import {
+  Calendar,
+  CheckCircle,
+  CheckDone01,
+  ClipboardCheck,
+  GitPullRequest,
+  MessageChatCircle,
+  MessageSquare01,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Stars02,
+  Users01,
+  XClose,
+} from '@untitledui/icons'
 import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
@@ -26,7 +40,8 @@ const HOME = 'home'
 // like this?"), so the row starts again from them; a chat or page he opens later still gets a tab of its own.
 const KEY = 'hgm-tabs-2'
 // The tabs always there, first after Home, never closed: AI team, Web team, My to-do, Summary (the same Loom: "we actually
-// just need AI team tab, Web team tab, My to-do tab and Summary tab ... always stick"). Their ids start with this.
+// just need AI team tab, Web team tab, My to-do tab and Summary tab ... always stick"), and Review after Summary (AnhTuan's
+// Loom "UI Update Request for Summary and Review", 2026-11-05). Their ids start with this.
 const FIXED = 'fixed:'
 const EVENT = 'hgm-tabs-change'
 const EMPTY: Saved = { tabs: [], active: HOME, home: '/recents' }
@@ -95,8 +110,9 @@ export function TabsShell() {
     ...(team ? [{ id: `${FIXED}team`, url: `/groups/${team.id}`, name: 'Web team', Icon: Users01 }] : []),
     { id: `${FIXED}todo`, url: '/todo', name: 'My to-do', Icon: CheckDone01 },
     { id: `${FIXED}summary`, url: '/summary', name: 'Summary', Icon: ClipboardCheck },
+    { id: `${FIXED}review`, url: '/review', name: 'Review', Icon: GitPullRequest },
   ]
-  /** The fixed tab for a page, when it is one of the four. */
+  /** The fixed tab for a page, when it is one of them. */
   const fixedFor = (url: string) => fixed.find((f) => f.url === new URL(url, 'http://screen').pathname)
   // How many things the AI team waits on him for (lib/todo.mjs), on My to-do's tab, again each minute.
   const [todoCount, setTodoCount] = useState(0)
@@ -110,6 +126,51 @@ export function TabsShell() {
     const t = setInterval(load, 60_000)
     return () => clearInterval(t)
   }, [])
+  // How many open PRs the Review list has (lib/review.mjs, less the ones he took off), on Review's tab, again every 5
+  // minutes (AnhTuan's Loom, 2026-11-05); the server reads GitHub again only when its list is over a minute old.
+  const [reviewCount, setReviewCount] = useState(0)
+  useEffect(() => {
+    const load = () =>
+      fetch('/api/review')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setReviewCount(j.items.length))
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 5 * 60_000)
+    return () => clearInterval(t)
+  }, [])
+  const badges: Record<string, number> = { [`${FIXED}todo`]: todoCount, [`${FIXED}review`]: reviewCount }
+  // Pause team 1 hr (lib/pause.mjs), at the right end since the same Loom (it sat under the AI page's chart): when the pause
+  // ends, '' while the team is at work, read again every 15 s; `at` is when, for the minutes left.
+  const [pause, setPause] = useState({ until: '', at: 0 })
+  useEffect(() => {
+    const load = () =>
+      fetch('/api/agents/pause')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setPause({ until: j.until, at: Date.now() }))
+        .catch(() => {})
+    load()
+    const t = setInterval(load, 15_000)
+    return () => clearInterval(t)
+  }, [])
+  const left = pause.until ? Date.parse(pause.until) - pause.at : 0
+  const paused = left > 0
+  /**
+   * His Pause team 1 hr, or Resume. A pause also holds the voice speaking now, as Pause under a reply does: every screen
+   * page hears 'hold' on the hgm-voice channel (app/page.tsx; the AI page for Sophia's own lines).
+   */
+  const pauseTeam = (on: boolean) =>
+    fetch('/api/agents/pause', { method: on ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j) return
+        setPause({ until: j.until, at: Date.now() })
+        if (!on || typeof BroadcastChannel === 'undefined') return
+        const voice = new BroadcastChannel('hgm-voice')
+        voice.postMessage('hold')
+        voice.close()
+      })
+      .catch(() => {})
   const label = (t: Tab) => {
     const f = fixed.find((x) => x.id === t.id)
     if (f) return f.name
@@ -130,7 +191,7 @@ export function TabsShell() {
   }
   const open = (url: string) => {
     const f = fixedFor(url)
-    if (f) return show(f.id) // one of the four: its own tab, already in the row
+    if (f) return show(f.id) // a fixed one: its own tab, already in the row
     const next = opened(parse(raw()), url)
     update(() => next)
     show(next.active)
@@ -274,7 +335,7 @@ export function TabsShell() {
           >
             <f.Icon aria-hidden="true" className="size-4" />
             {f.name}
-            {f.id === `${FIXED}todo` && todoCount > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{todoCount}</span>}
+            {badges[f.id] > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{badges[f.id]}</span>}
             {dot(f.id)}
           </button>
         ))}
@@ -335,6 +396,23 @@ export function TabsShell() {
             2026-10-28: "all 3 icons right up here, sticky over there to the right"); the sidebar no longer lists them. */}
         {/* its own background, the strip's colour (bg-primary under black/25), so tabs scrolling under it do not show */}
         <div className="sticky right-0 ml-auto flex h-full shrink-0 items-end gap-0.5 border-b border-secondary bg-[color-mix(in_srgb,var(--color-bg-primary),black_25%)] pr-2 pl-1">
+          {/* Pause team before Calendar (AnhTuan's Loom, 2026-11-05): an hour with no turns of their own and no voices;
+              while it lasts, Resume and the minutes left */}
+          <button
+            type="button"
+            onClick={() => pauseTeam(!paused)}
+            title={paused ? 'Resume ends the pause now' : 'An hour with no turns of their own and no voices'}
+            className={cx(tabBase, paused ? 'text-secondary' : 'text-tertiary', 'hover:bg-white/5 hover:text-secondary')}
+          >
+            {paused ? <PlayCircle aria-hidden="true" className="size-4" /> : <PauseCircle aria-hidden="true" className="size-4" />}
+            {paused ? (
+              <>
+                Resume <span className="font-normal text-tertiary tabular-nums">· {Math.ceil(left / 60_000)} min left</span>
+              </>
+            ) : (
+              'Pause team 1 hr'
+            )}
+          </button>
           {(
             [
               ['/calendar', 'Calendar', Calendar],
