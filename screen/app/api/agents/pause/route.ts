@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ until: pausedUntil() })
 }
 
-/** His Pause team 1 hr on the AI page (JSON only, like the other writes). */
+/** His Pause team 1 hr in the tab row (JSON only, like the other writes). */
 export async function POST(req: Request) {
   return set(req, true)
 }

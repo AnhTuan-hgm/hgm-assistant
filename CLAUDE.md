@@ -391,9 +391,11 @@ TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve t
 `~/.hgm-screen/ideas.json`, New ideas writes them again); Jack, Ava and Noah have
 no list of their own yet.
 
-In the tab row, Home is the HiddenGem gem, then four fixed tabs that never close:
-AI team, Web team, My to-do (with its count) and Summary; Calendar, Google Chat and
-Asana are icons at its right end. A page inside the app has no sidebar (in-tab,
+In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close:
+AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
+Review", 2026-11-05: its open-PR count, read from `/api/review` every 5 minutes; `/review` is the Review list on a page
+of its own). At its right end sit Pause team 1 hr (Resume and the minutes left while paused; same Loom, it sat under the
+AI page's chart before), then Calendar, Google Chat and Asana as icons. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Jack on his left on a line through his face and Ava and Noah under Jack (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia,
@@ -604,9 +606,10 @@ instead. Its tile shows it in the team's panel in place of the team list; Open c
 the chat it came from. A fix job now reports its last message (the Done line and PR) to Sophia, not
 its narration cut at 1500 characters.
 
-Pause team 1 hr on the AI page (`screen/lib/pause.mjs`, 2026-10-28) skips this work,
+Pause team 1 hr in the tab row (`screen/lib/pause.mjs`, 2026-10-28; on the AI page until 2026-11-05) skips this work,
 Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no
-agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`,
+agent is heard meanwhile (`/api/tts` answers 204 for an agent voice); the voice speaking as he taps it is held, as
+Pause under a reply holds it (`hold` on the `hgm-voice` channel, which every chat page and the AI page hear). `/morning`,
 `/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
 so a restart keeps it; Resume ends it early.
 
