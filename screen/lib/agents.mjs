@@ -1,4 +1,4 @@
-import { JARVIS, TEAM_AGENTS } from './settings.mjs'
+import { JARVIS, TEAM_AGENTS, dataPath } from './settings.mjs'
 
 /**
  * AnhTuan's AI team (Loom "Team Roles and Workflow Setup", 2026-10-24; Luke and Mike joined 2026-10-29, Mike first as Ethan;
@@ -149,13 +149,59 @@ export const AGENTS = TEAM_AGENTS.map(({ job, reportsTo, ...a }) => ({
 
 export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
 
+/** The models he picks from in an agent's Job description (AnhTuan's Loom, 2026-11-05), and the only ones saved. */
+export const MODELS = [
+  { id: 'claude-opus-5-5', label: 'Opus 5.5' },
+  { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
+  { id: 'claude-haiku-5-5', label: 'Haiku 5.5' },
+]
+
 /**
- * The model an agent's claude runs on (AnhTuan, Whole team room, 2026-11-04), or null for no agent: the default. Takes an
- * id ("olivia") or a name ("Olivia"), since a card's `by` is the maker's name (makerFor).
+ * His picks, `{ <agent id>: <model id> }`, in his data folder's models.json (never settings.json). Read at each call, so a
+ * pick counts from the agent's next turn with no restart. Node's fs comes at call time like dataPath; the page has none,
+ * so there it is {}. A missing or broken file is {}.
+ */
+const modelsFile = () => process.env.MODELS_FILE ?? dataPath('models.json')
+function picked() {
+  const fs = globalThis.process?.getBuiltinModule?.('node:fs')
+  if (!fs) return {}
+  try {
+    return JSON.parse(fs.readFileSync(modelsFile(), 'utf8')) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * The model an agent's claude runs on (AnhTuan, Whole team room, 2026-11-04): his pick in models.json when it is one of
+ * MODELS, else settings.json's; null for no agent, the default. Takes an id ("olivia") or a name ("Olivia"), since a
+ * card's `by` is the maker's name (makerFor).
  */
 export const modelFor = (who) => {
   const key = String(who ?? '').toLowerCase()
-  return AGENTS.find((a) => a.id === key || a.name.toLowerCase() === key)?.model ?? null
+  const a = AGENTS.find((a) => a.id === key || a.name.toLowerCase() === key)
+  if (!a) return null
+  const pick = picked()[a.id]
+  return MODELS.some((m) => m.id === pick) ? pick : a.model
+}
+
+/** Every agent's model as modelFor gives it, for the Job description's menu. */
+export const teamModels = () => Object.fromEntries(AGENTS.map((a) => [a.id, modelFor(a.id)]))
+
+/**
+ * His pick in an agent's Job description (app/api/agents/model): only a known agent id and one of MODELS; anything else
+ * is an error string and nothing is written. Temp file then rename, like pause.mjs. Server only.
+ */
+export function pickModel(id, model) {
+  if (!AGENTS.some((a) => a.id === id)) return { error: 'unknown agent' }
+  if (!MODELS.some((m) => m.id === model)) return { error: 'unknown model' }
+  const fs = process.getBuiltinModule('node:fs')
+  const { dirname } = process.getBuiltinModule('node:path')
+  const file = modelsFile()
+  fs.mkdirSync(dirname(file), { recursive: true })
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ ...picked(), [id]: model }, null, 2))
+  fs.renameSync(`${file}.tmp`, file)
+  return { models: teamModels() }
 }
 
 /** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */
