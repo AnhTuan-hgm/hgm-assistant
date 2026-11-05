@@ -43,7 +43,9 @@ Read everything. Write only drafts:
   flow, which goes to Leshan. The Review list on the AI page does the same
   for one listed PR: every open PR in the hub and the hgmwebteam repos,
   oldest first, read with gh on the server, each with its developer's face,
-  age, a line from its body, its screenshots and a Conflict flag; his tap on
+  age, a line from its body, its screenshots, a Conflict flag and an × that
+  takes the row off the list only (`review:<url>` in `screen/lib/dismissed.mjs`, 14 days; the PR stays open on
+  GitHub; AnhTuan's Loom, 2026-11-05); his tap on
   a row's Push live runs that same check (`screen/lib/review.mjs`, 2026-10-30). That check is for client websites: hgm-doc
   (hgmportal.com) skips it, as the portal has no booking or money flow
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its

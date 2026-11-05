@@ -8,7 +8,9 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-review-'))
 process.env.CHATS_DIR = path.join(dir, 'chats') // never his real chats
 process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // nor his Team channel
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
+process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json') // nor the rows he took off his real list
 const { getChat, saveChat } = await import('./chats.mjs')
+const { dismiss } = await import('./dismissed.mjs')
 const { readReview, review, pushListed, shotFile, shotsOf, summaryOf } = await import('./review.mjs')
 const { channelLines } = await import('./channel.mjs')
 
@@ -67,4 +69,18 @@ test('pushListed: only a PR on the list; it leaves the list, and a card for it i
   assert.match(channelLines()[0].text, /^AnhTuan pushed live "Noindex" from the Review list\./)
   assert.equal((await review({ run })).items.some((p) => p.number === 86), false)
   await assert.rejects(pushListed(PR, { push }), /not on the Review list/)
+})
+
+test('review: a PR he took off with its × stays off, from the kept read and a fresh one; GitHub is only read', async () => {
+  const PR = 'https://github.com/AnhTuan-hgm/hgm-assistant/pull/110'
+  const calls = []
+  const reads = async (args) => (calls.push(args), run(args))
+  const listed = async (opts) => (await review({ run: reads, ...opts })).items.map((p) => p.url)
+  assert.ok((await listed({ fresh: true })).includes(PR))
+  dismiss(`review:${PR}`, 'Review list') // what his × posts to /api/todo/dismiss
+  const before = calls.length
+  assert.deepEqual(await listed(), ['https://github.com/hgmwebteam/stay-on-30a/pull/7', 'https://github.com/hgmwebteam/hgm-doc/pull/86'])
+  assert.equal(calls.length, before, 'the kept read, not GitHub again')
+  assert.equal((await listed({ fresh: true })).includes(PR), false, 'a fresh read')
+  assert.ok(calls.every(([cmd, sub]) => cmd === 'search' || (cmd === 'pr' && sub === 'list')), 'never closes or edits a PR')
 })
