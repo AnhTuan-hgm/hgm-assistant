@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { XClose } from '@untitledui/icons'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ago } from '@/lib/use-library'
@@ -30,7 +31,17 @@ export function useReview() {
     setReading(true)
     read(fresh)
   }
-  return { review, reading, load }
+  // His × on a row (AnhTuan's Loom, 2026-11-05): off the list at once, and kept as review:<url> (lib/dismissed.mjs, not
+  // done), which lib/review.mjs leaves out from then on. Only the list: the PR stays open on GitHub. Not kept, it comes back.
+  const remove = (pr: PR) => {
+    setReview((cur) => cur && { ...cur, items: cur.items.filter((p) => p.url !== pr.url) })
+    fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: `review:${pr.url}`, text: pr.title }) })
+      .then((r) => {
+        if (!r.ok) throw new Error()
+      })
+      .catch(() => read(false))
+  }
+  return { review, reading, load, remove }
 }
 
 /** A screenshot from the PR body; one the page cannot load (another site's, signed in only) is a link instead. */
@@ -58,7 +69,7 @@ function Thumb({ shot }: { shot: Shot }) {
  * Push live, which runs the same check as a Push live card (lib/push.mjs): a PR that touches a booking or money flow is
  * refused and goes to Leshan, and the reason shows here.
  */
-function Row({ pr }: { pr: PR }) {
+function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
   const [pushing, setPushing] = useState(false)
   const [pushed, setPushed] = useState<Pushed | null>(null)
   const [error, setError] = useState('')
@@ -92,6 +103,15 @@ function Row({ pr }: { pr: PR }) {
             </span>
           )}
           {pr.draft && <span className="shrink-0 rounded-full bg-secondary px-1.5 py-px text-[11px] font-semibold text-tertiary ring-1 ring-secondary ring-inset">Draft</span>}
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label="Remove from Review"
+            title="Remove from Review. The PR stays open on GitHub."
+            className="-my-1 -mr-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-primary_hover hover:text-error-primary focus-visible:outline-2"
+          >
+            <XClose aria-hidden="true" className="size-4" />
+          </button>
         </div>
         <p className="mt-0.5 text-xs text-tertiary">
           {dev?.name ?? pr.dev} · {pr.repo.split('/')[1]} #{pr.number} · opened {ago(pr.createdAt)}
@@ -135,7 +155,7 @@ function Row({ pr }: { pr: PR }) {
 }
 
 /** Every open PR in the team's repos, oldest first (AnhTuan, 2026-10-30), for him to review and push live. */
-export function ReviewList({ review, reading, load, className }: ReturnType<typeof useReview> & { className?: string }) {
+export function ReviewList({ review, reading, load, remove, className }: ReturnType<typeof useReview> & { className?: string }) {
   return (
     <section aria-label="Review" className={className}>
       <div className="flex items-center gap-2">
@@ -165,7 +185,7 @@ export function ReviewList({ review, reading, load, className }: ReturnType<type
       {!!review?.items.length && (
         <ul className="mt-3 flex flex-col gap-2">
           {review.items.map((pr) => (
-            <Row key={pr.url} pr={pr} />
+            <Row key={pr.url} pr={pr} onRemove={() => remove(pr)} />
           ))}
         </ul>
       )}

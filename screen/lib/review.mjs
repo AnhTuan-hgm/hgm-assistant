@@ -2,6 +2,7 @@ import { devFor } from './agents.mjs'
 import { brainForChat } from './brain.mjs'
 import { post } from './channel.mjs'
 import { getChat, listChats, saveChat } from './chats.mjs'
+import { dismissedKeys } from './dismissed.mjs'
 import { PR_URL, gh, pushLive } from './push.mjs'
 import { HUB_REPO, TZ } from './settings.mjs'
 
@@ -98,9 +99,18 @@ export async function readReview(run = gh) {
 const MAX_AGE_MS = 60_000
 const kept = (globalThis.__hgmReview ??= { at: 0, list: null, reading: null })
 
+/**
+ * The last read as the page gets it: without the PRs he took off the list with the × on their row (AnhTuan's Loom,
+ * 2026-11-05), kept as `review:<url>` in lib/dismissed.mjs. Only the list: the PR stays open on GitHub.
+ */
+function shown() {
+  const gone = dismissedKeys()
+  return { ...kept.list, items: kept.list.items.filter((p) => !gone.has(`review:${p.url}`)), at: new Date(kept.at).toISOString() }
+}
+
 /** The list, read again when `fresh` or older than a minute. */
 export async function review({ fresh = false, run = gh, now = Date.now() } = {}) {
-  if (kept.list && !fresh && now - kept.at < MAX_AGE_MS) return { ...kept.list, at: new Date(kept.at).toISOString() }
+  if (kept.list && !fresh && now - kept.at < MAX_AGE_MS) return shown()
   kept.reading ??= readReview(run)
     .then((list) => {
       kept.list = list
@@ -108,7 +118,7 @@ export async function review({ fresh = false, run = gh, now = Date.now() } = {})
     })
     .finally(() => (kept.reading = null))
   await kept.reading
-  return { ...kept.list, at: new Date(kept.at).toISOString() }
+  return shown()
 }
 
 /**
