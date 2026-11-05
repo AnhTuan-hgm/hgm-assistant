@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, makerFor, makerOf, modelFor } from './agents.mjs'
+import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, effortFor, makerFor, makerOf, modelFor } from './agents.mjs'
 import { channelNote, firstUrl, gist, post } from './channel.mjs'
 import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
@@ -294,8 +294,12 @@ const FIX_WORKTREE = [
 ].join(' ')
 // The model an agent's claude runs on: its own (lib/agents.mjs modelFor), none for no agent, so the default (AnhTuan, Whole
 // team room, 2026-11-04). Every claude this file starts for an agent passes it, so a chat, handoff, room turn, Emma's check,
-// Olivia's ideas and review, and a /fix job (its maker's model) all run on the model their agent has.
-const modelArgs = (agent) => (modelFor(agent) ? ['--model', modelFor(agent)] : [])
+// Olivia's ideas and review, and a /fix job (its maker's model) all run on the model their agent has. With it goes his
+// Thinking pick as --effort (lib/agents.mjs effortFor, AnhTuan's Loom 2026-11-05); Default passes no flag.
+const modelArgs = (agent) => [
+  ...(modelFor(agent) ? ['--model', modelFor(agent)] : []),
+  ...(effortFor(agent) ? ['--effort', effortFor(agent)] : []),
+]
 
 export function fixArgs(maker = '') {
   // the Team channel as the job starts, so its Your turn lines do not ask for what another chat already did (lib/channel.mjs)

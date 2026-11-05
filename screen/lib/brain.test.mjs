@@ -443,6 +443,28 @@ test('every agent runs on its own model: chats, handoffs, room turns, one-shots 
   assert.equal(model(askOnceArgs('', 'hi')), null)
 })
 
+// AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05: his Thinking pick goes with --model as --effort.
+test('his Thinking pick goes wherever --model goes, as --effort right after it; Default and no agent pass none', async (t) => {
+  const { brainArgs, handoffArgs, askOnceArgs, streamArgs, fixArgs } = await load(ok)
+  t.after(() => fs.rmSync(process.env.MODELS_FILE, { force: true }))
+  const effort = (args) => (args.includes('--effort') ? args[args.indexOf('--effort') + 1] : null)
+  assert.equal(effort(brainArgs('', 'sophia')), null, 'no pick: Default, no flag')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: { sophia: 'max', ava: 'low', mike: 'xhigh', noah: 'high', emma: 'medium' } }))
+  const sophia = brainArgs('', 'sophia')
+  assert.equal(effort(sophia), 'max')
+  assert.equal(sophia.indexOf('--effort'), sophia.indexOf('--model') + 2, 'beside the model')
+  assert.equal(effort(brainArgs('old-session', 'sophia')), 'max', 'a resumed chat too')
+  assert.equal(effort(handoffArgs('sophia', 'ava', 'references for a page')), 'low', 'a handoff runs at the teammate\'s')
+  assert.equal(effort(streamArgs('noah', 'draft the hero')), 'high', 'a room member or @Name')
+  assert.equal(effort(askOnceArgs('emma', 'watch')), 'medium', 'a one-shot')
+  assert.equal(effort(fixArgs('Mike')), 'xhigh', 'a fix job runs at its maker\'s, by name as the card has it')
+  assert.equal(effort(brainArgs('', 'lucas')), null, 'an agent with no pick: Default')
+  assert.equal(effort(fixArgs()), null, 'no maker, no --effort')
+  assert.equal(effort(brainArgs()), null, 'a chat with no agent keeps the default')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: { sophia: 'ultracode' } }))
+  assert.equal(effort(brainArgs('', 'sophia')), null, 'a level not on the list never reaches the flag')
+})
+
 test('every agent reads a PR itself, in a chat, a handoff and a one-shot, and its shell goes past the tool guard', async () => {
   const { brainArgs, handoffArgs, askOnceArgs, streamArgs } = await load(ok)
   const flag = (args, name) => args[args.indexOf(name) + 1]

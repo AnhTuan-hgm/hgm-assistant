@@ -14,7 +14,7 @@ import { reportFor } from '@/lib/needs-you.mjs'
 import { DesignFolder } from '@/components/design-folder'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
-import { AGENTS, DEVELOPERS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
+import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, usualRange } from '@/lib/proposal.mjs'
@@ -57,48 +57,61 @@ function Link({ className }: { className: string }) {
   return <span aria-hidden="true" className={cx('w-px shrink-0 bg-white/20', className)} />
 }
 
+const SELECT =
+  'h-8 rounded-lg bg-primary px-2.5 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
+
 /**
- * The model the agent runs on, his pick (AnhTuan's Loom, 2026-11-05): saved to models.json through app/api/agents/model,
- * used from their next turn with no restart (lib/agents.mjs modelFor). Shows settings.json's until the server answers.
+ * The model the agent runs on and how hard it thinks, his picks (AnhTuan's Looms, 2026-11-05): saved to models.json through
+ * app/api/agents/model, used from their next turn with no restart (lib/agents.mjs modelFor, effortFor). Shows
+ * settings.json's model and Default thinking until the server answers.
  */
 function ModelPick({ agent }: { agent: Agent }) {
-  const [model, setModel] = useState(agent.model)
+  const [picks, setPicks] = useState({ model: agent.model, effort: '' })
   const [error, setError] = useState('')
   useEffect(() => {
     fetch('/api/agents/model')
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j?.models?.[agent.id] && setModel(j.models[agent.id]))
+      .then((j) => j && setPicks((p) => ({ model: j.models?.[agent.id] ?? p.model, effort: j.efforts?.[agent.id] ?? p.effort })))
       .catch(() => {})
   }, [agent.id])
-  const pick = async (next: string) => {
-    const was = model
-    setModel(next)
+  const pick = async (key: 'model' | 'effort', next: string) => {
+    const was = picks
+    setPicks({ ...picks, [key]: next })
     setError('')
     const r = await fetch('/api/agents/model', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ agent: agent.id, model: next }),
+      body: JSON.stringify({ agent: agent.id, [key]: next }),
     }).catch(() => null)
     if (!r?.ok) {
-      setModel(was)
+      setPicks(was)
       setError('Not saved, try again')
     }
   }
   return (
     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-tertiary">
-      <label htmlFor={`model-${agent.id}`}>Model</label>
-      <select
-        id={`model-${agent.id}`}
-        value={model}
-        onChange={(e) => pick(e.target.value)}
-        className="h-8 rounded-lg bg-primary px-2.5 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand"
-      >
-        {MODELS.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </select>
+      {/* each label stays with its menu when a phone wraps the row */}
+      <span className="flex items-center gap-2">
+        <label htmlFor={`model-${agent.id}`}>Model</label>
+        <select id={`model-${agent.id}`} value={picks.model} onChange={(e) => pick('model', e.target.value)} className={SELECT}>
+          {MODELS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </span>
+      <span className="flex items-center gap-2">
+        <label htmlFor={`effort-${agent.id}`}>Thinking</label>
+        <select id={`effort-${agent.id}`} value={picks.effort} onChange={(e) => pick('effort', e.target.value)} className={SELECT}>
+          <option value="">Default</option>
+          {EFFORTS.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.label}
+            </option>
+          ))}
+        </select>
+      </span>
       <span role="status" className={error ? 'text-error-primary' : ''}>
         {error || 'From their next turn'}
       </span>
