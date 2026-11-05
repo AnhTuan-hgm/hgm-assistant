@@ -8,7 +8,9 @@ import { Frame, button, quiet } from '@/components/dialogs'
 import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { ChannelFeed, Decisions, RoomHeader, RoomTiles, useRooms, type ChannelLine, type Room } from '@/components/meeting-rooms'
+import { NeedsYou } from '@/components/needs-you'
 import { ReviewList, useReview } from '@/components/review-list'
+import { reportFor } from '@/lib/needs-you.mjs'
 import { DesignFolder } from '@/components/design-folder'
 import { Face, useWide } from '@/components/team-orbit'
 import { TodoColumn, type Item } from '@/components/todo-column'
@@ -1232,6 +1234,17 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const [heard, setHeard] = useState<{ agent: string; text: string; chat: string; replies: string[] } | null>(null)
   const hear = (r: Report) => {
     done(r)
+    play(r)
+  }
+  /** Hear in the Needs you table (components/needs-you.tsx): that agent's report for the chat, else their latest, else none. */
+  const hearAsk = (agent: string, chat: string) =>
+    play(reportFor(reports, agent, chat) ?? { id: '', at: '', agent, chat, asked: '', said: '' })
+  /** An ask of that table that is a question: its chat, as a line of My to-do opens it; a phone opens it as its own page. */
+  const openAsk = (i: Item) => {
+    if (wide) return openLine(i)
+    window.location.assign(i.chat ? `/?chat=${i.chat}` : `/?group=${group.id}&agent=${i.agent}&ask=${encodeURIComponent(i.ask ?? '')}`)
+  }
+  const play = (r: Report) => {
     const text = r.said?.trim() || 'Nothing new to report'
     setHeard({ agent: r.agent, text, chat: r.chat, replies: r.replies ?? [] })
     voiceOut.current?.postMessage('orbit') // he asked: the other screen pages stop, as when he uses one (app/page.tsx)
@@ -1662,7 +1675,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             </div>
           </div>
         )}
-        {!side && <ReviewList {...reviewList} className="mx-auto w-full max-w-140" />}
+        {!side && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
+        {!side && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
         {!side && <DesignFolder className="mx-auto w-full max-w-140" />}
         {side && room && <Decisions room={room} />}
         {side && open && (
