@@ -434,7 +434,7 @@ test('every agent runs on its own model: chats, handoffs, room turns, one-shots 
   assert.equal(model(streamArgs('noah', 'draft the hero')), 'claude-sonnet-5-5', 'a room member or @Name')
   assert.equal(model(askOnceArgs('emma', 'watch')), 'claude-haiku-5-5', "Emma's Chat check")
   assert.equal(model(askOnceArgs('olivia', 'ideas')), 'claude-opus-5-5', "Olivia's ideas")
-  assert.equal(model(fixArgs('Mike')), 'claude-sonnet-5-5', 'a fix job runs on its maker, by name as the card has it')
+  assert.equal(model(fixArgs('Mike')), 'claude-opus-5-5', 'a fix job runs on its maker, by name as the card has it')
   assert.equal(model(fixArgs('sophia')), 'claude-opus-5-5')
   assert.equal(model(fixArgs()), null, 'no maker, no --model')
   assert.equal(model(brainArgs()), null, 'a chat with no agent keeps the default')

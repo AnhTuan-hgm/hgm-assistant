@@ -139,7 +139,7 @@
       "id": "mike",
       "name": "Mike",
       "role": "Developer · hiddengem.media",
-      "model": "claude-sonnet-5-5",
+      "model": "claude-opus-5-5",
       "reportsTo": "leo",
       "about": "On Leo's team: hiddengem.media and the VSL landing page.",
       "voice": "IKne3meq5aSn9XLyUdCD",
