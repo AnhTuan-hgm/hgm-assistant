@@ -157,9 +157,23 @@ export const MODELS = [
 ]
 
 /**
- * His picks, `{ <agent id>: <model id> }`, in his data folder's models.json (never settings.json). Read at each call, so a
- * pick counts from the agent's next turn with no restart. Node's fs comes at call time like dataPath; the page has none,
- * so there it is {}. A missing or broken file is {}.
+ * The thinking efforts he picks from beside the model (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05):
+ * `claude --effort`'s levels for Opus, Sonnet and Haiku 5.5 (code.claude.com/docs/en/cli-reference and model-config,
+ * read 2026-11-05). Not `ultracode`, which turns on workflow orchestration rather than setting a level. No pick is
+ * Default: no flag, so his own Claude Code settings or the model's default decide.
+ */
+export const EFFORTS = [
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+  { id: 'xhigh', label: 'Extra high' },
+  { id: 'max', label: 'Max' },
+]
+
+/**
+ * His picks, `{ <agent id>: <model id>, effort: { <agent id>: <effort> } }`, in his data folder's models.json (never
+ * settings.json). Read at each call, so a pick counts from the agent's next turn with no restart. Node's fs comes at call
+ * time like dataPath; the page has none, so there it is {}. A missing or broken file is {}.
  */
 const modelsFile = () => process.env.MODELS_FILE ?? dataPath('models.json')
 function picked() {
@@ -177,31 +191,63 @@ function picked() {
  * MODELS, else settings.json's; null for no agent, the default. Takes an id ("olivia") or a name ("Olivia"), since a
  * card's `by` is the maker's name (makerFor).
  */
-export const modelFor = (who) => {
+const agentBy = (who) => {
   const key = String(who ?? '').toLowerCase()
-  const a = AGENTS.find((a) => a.id === key || a.name.toLowerCase() === key)
+  return AGENTS.find((a) => a.id === key || a.name.toLowerCase() === key)
+}
+export const modelFor = (who) => {
+  const a = agentBy(who)
   if (!a) return null
   const pick = picked()[a.id]
   return MODELS.some((m) => m.id === pick) ? pick : a.model
 }
 
+/** The thinking effort an agent's claude runs at: his pick when it is one of EFFORTS, else null (Default, no flag). */
+export const effortFor = (who) => {
+  const a = agentBy(who)
+  const pick = a && picked().effort?.[a.id]
+  return EFFORTS.some((e) => e.id === pick) ? pick : null
+}
+
 /** Every agent's model as modelFor gives it, for the Job description's menu. */
 export const teamModels = () => Object.fromEntries(AGENTS.map((a) => [a.id, modelFor(a.id)]))
+/** Every agent's effort as effortFor gives it, '' for Default. */
+export const teamEfforts = () => Object.fromEntries(AGENTS.map((a) => [a.id, effortFor(a.id) ?? '']))
 
-/**
- * His pick in an agent's Job description (app/api/agents/model): only a known agent id and one of MODELS; anything else
- * is an error string and nothing is written. Temp file then rename, like pause.mjs. Server only.
- */
-export function pickModel(id, model) {
-  if (!AGENTS.some((a) => a.id === id)) return { error: 'unknown agent' }
-  if (!MODELS.some((m) => m.id === model)) return { error: 'unknown model' }
+/** Temp file then rename, like pause.mjs. Server only. */
+function savePicks(all) {
   const fs = process.getBuiltinModule('node:fs')
   const { dirname } = process.getBuiltinModule('node:path')
   const file = modelsFile()
   fs.mkdirSync(dirname(file), { recursive: true })
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ ...picked(), [id]: model }, null, 2))
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify(all, null, 2))
   fs.renameSync(`${file}.tmp`, file)
+}
+
+/**
+ * His pick in an agent's Job description (app/api/agents/model): only a known agent id and one of MODELS; anything else
+ * is an error string and nothing is written.
+ */
+export function pickModel(id, model) {
+  if (!AGENTS.some((a) => a.id === id)) return { error: 'unknown agent' }
+  if (!MODELS.some((m) => m.id === model)) return { error: 'unknown model' }
+  savePicks({ ...picked(), [id]: model })
   return { models: teamModels() }
+}
+
+/**
+ * His Thinking pick beside the model: only a known agent id and one of EFFORTS, or '' for Default, which drops his pick;
+ * anything else is an error string and nothing is written.
+ */
+export function pickEffort(id, effort) {
+  if (!AGENTS.some((a) => a.id === id)) return { error: 'unknown agent' }
+  if (effort !== '' && !EFFORTS.some((e) => e.id === effort)) return { error: 'unknown effort' }
+  const all = picked()
+  const efforts = { ...(all.effort && typeof all.effort === 'object' ? all.effort : {}) }
+  delete efforts[id]
+  if (effort) efforts[id] = effort
+  savePicks({ ...all, effort: efforts })
+  return { efforts: teamEfforts() }
 }
 
 /** The AI team agent a reply opens with by name ("**Emma:**", lib/brain.mjs): a handoff answer, or anyone in a meeting room. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickModel, taskOwner, teamModels, voiceFor, voiceboxFor } from './agents.mjs'
+import { AGENTS, EFFORTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, effortFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor } from './agents.mjs'
 
 // modelFor reads his picks at each call: a scratch file, never the real ~/.hgm-screen/models.json.
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-models-'))
@@ -34,6 +34,41 @@ test('modelFor: his pick in models.json first, from the next call with no restar
   fs.writeFileSync(process.env.MODELS_FILE, '{not json')
   assert.equal(modelFor('lucas'), 'claude-sonnet-5-5', 'a broken file: settings.json')
   assert.equal(modelFor(''), null, 'no agent, still the default')
+})
+
+// AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05: a Thinking menu beside Model.
+test("pickEffort takes only a known agent id and one of claude --effort's levels or Default, and writes nothing else", () => {
+  assert.deepEqual(EFFORTS.map((e) => e.id), ['low', 'medium', 'high', 'xhigh', 'max'], 'the docs\' levels for the 5.5 models')
+  assert.deepEqual(pickEffort('nobody', 'high'), { error: 'unknown agent' })
+  assert.deepEqual(pickEffort('Emma', 'high'), { error: 'unknown agent' }, 'an id, not a name')
+  for (const bad of ['ultracode', 'auto', 'HIGH', 'max --dangerously-skip-permissions', null, undefined, 3])
+    assert.deepEqual(pickEffort('emma', bad), { error: 'unknown effort' }, String(bad))
+  assert.equal(fs.existsSync(process.env.MODELS_FILE), false, 'a refused pick writes no file')
+})
+
+test('effortFor: his pick from the next call, Default (null) when none, dropped or not allowed; model picks keep it', (t) => {
+  t.after(() => fs.rmSync(process.env.MODELS_FILE, { force: true }))
+  assert.equal(effortFor('emma'), null, 'no file: Default')
+  assert.equal(pickEffort('emma', 'high').efforts.emma, 'high')
+  assert.equal(effortFor('emma'), 'high')
+  assert.equal(effortFor('Emma'), 'high', 'by name too, as a card names its maker')
+  assert.equal(effortFor('sophia'), null, 'the others keep Default')
+  pickModel('emma', 'claude-opus-5-5')
+  pickEffort('sophia', 'max')
+  assert.deepEqual(JSON.parse(fs.readFileSync(process.env.MODELS_FILE, 'utf8')), { emma: 'claude-opus-5-5', effort: { emma: 'high', sophia: 'max' } }, 'beside the model picks')
+  assert.equal(modelFor('emma'), 'claude-opus-5-5')
+  assert.equal(teamEfforts().lucas, '', "'' is Default for the menu")
+  pickEffort('emma', '')
+  assert.equal(effortFor('emma'), null, 'Default drops his pick')
+  assert.deepEqual(JSON.parse(fs.readFileSync(process.env.MODELS_FILE, 'utf8')).effort, { sophia: 'max' })
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: { emma: 'ultracode', lucas: 'low' } }))
+  assert.equal(effortFor('emma'), null, 'a level not on the list, written by hand: Default')
+  assert.equal(effortFor('lucas'), 'low')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: 'high' }))
+  assert.equal(pickEffort('lucas', 'max').efforts.lucas, 'max', 'a broken effort entry is started again')
+  fs.writeFileSync(process.env.MODELS_FILE, '{not json')
+  assert.equal(effortFor('lucas'), null, 'a broken file: Default')
+  assert.equal(effortFor(''), null, 'no agent: Default')
 })
 
 test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05): Sophia, Olivia and Mike Opus, Emma and Ava Haiku, the rest Sonnet', () => {
