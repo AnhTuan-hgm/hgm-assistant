@@ -9,9 +9,10 @@ process.env.SUMMARY_FILE = path.join(dir, 'summary.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
 process.env.CHATS_DIR = path.join(dir, 'chats')
-const { parseSummary, prStates, summaryLines, summaryPrompt } = await import('./summary.mjs')
+const { daySummary, parseSummary, prStates, summaryKey, summaryLines, summaryPrompt } = await import('./summary.mjs')
 const { saveChat } = await import('./chats.mjs')
 const { dismiss } = await import('./dismissed.mjs')
+const { torontoDay } = await import('./asana.mjs')
 
 test('summaryLines: yesterday and today only, his runs, sends, ticks and Asana, no list checks', () => {
   const now = Date.parse('2026-10-28T21:00:00Z') // 5 PM in Toronto
@@ -48,6 +49,23 @@ test('parseSummary keeps who and what, an https link only, and at most 12 rows a
   assert.equal(out.today[1].link, 'https://github.com/x/pull/1')
   assert.deepEqual(out.yesterday, [{ who: 'AnhTuan', what: 'Sent the update', status: 'done', link: '' }])
   assert.equal(parseSummary('no json'), null)
+})
+
+test('a row he ticked stays done after Sophia makes the table again, and his tick is not new work for her', () => {
+  const now = Date.now()
+  const pr = { who: 'Leo', what: 'Fixed the footer', status: 'waiting: AnhTuan to merge', link: 'https://github.com/x/y/pull/9' }
+  const plain = { who: 'Emma', what: 'Drafted the reply to Dustin', status: 'waiting: his Send', link: '' }
+  assert.equal(summaryKey(pr), 'summary:Leo:https://github.com/x/y/pull/9')
+  assert.equal(summaryKey(plain), 'summary:Emma:Drafted the reply to Dustin')
+  assert.ok(summaryKey({ who: 'Leo', what: 'x', link: `https://x/${'a'.repeat(500)}` }).length <= 400)
+  dismiss(summaryKey(pr), `${pr.who}: ${pr.what}`, now, true)
+  // Sophia rewords the PR row; the link keeps it ticked. The other row is untouched.
+  fs.writeFileSync(process.env.SUMMARY_FILE, JSON.stringify({ at: new Date(now).toISOString(), days: `x|${torontoDay(new Date(now).toISOString())}`, today: [{ ...pr, what: 'Footer fix for Flohom' }, plain], yesterday: [] }))
+  const { today } = daySummary({ now })
+  assert.equal(today[0].status, 'done')
+  assert.equal(today[0].key, summaryKey(pr))
+  assert.equal(today[1].status, 'waiting: his Send')
+  assert.ok(!summaryLines(now).lines.some((l) => /Fixed the footer/.test(l)))
 })
 
 test('prStates: each PR named once, its state now; one GitHub cannot read is left out; the prompt puts them last', async () => {
