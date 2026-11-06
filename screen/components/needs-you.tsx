@@ -34,7 +34,8 @@ const btn =
 const primary = 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover'
 const quiet = 'text-secondary shadow-xs ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-primary'
 // one grid for the header, rows and sub-rows; under 40rem of its own width every row stacks (container query)
-const COLS = '@[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_4.5rem_auto]'
+// the wait column fits "Waiting 23h" (81px at 14px semibold)
+const COLS = '@[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_5.5rem_auto]'
 
 /** The agent's face and name. */
 function Who({ id, name }: { id: string; name: string }) {
@@ -125,9 +126,13 @@ function Chevron({ open }: { open: boolean }) {
   )
 }
 
+// a wait over an hour says so in words, "Waiting 2h" or "Waiting 3d", not by colour alone (designs/hub/needs-you-table.html,
+// #216), in utility yellow, not the shared warning colour: yellow-300 on the screen's dark rows (7.40:1 or more), and
+// yellow-700 in light (4.92:1 on white, where the warning colour, yellow-600, is 2.93:1)
 const waitCell = (at: string, now: number) => {
-  const old = now - Date.parse(at) > 3600_000
-  return <span className={cx('text-sm whitespace-nowrap', old ? 'font-semibold text-warning-primary' : 'text-tertiary')}>{ago(at, now)}</span>
+  const h = Math.floor((now - Date.parse(at)) / 3600_000)
+  if (h < 1) return <span className="text-sm whitespace-nowrap text-tertiary">{ago(at, now)}</span>
+  return <span className="text-sm font-semibold whitespace-nowrap text-utility-yellow-700">Waiting {h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}</span>
 }
 
 /**
@@ -271,7 +276,7 @@ export function NeedsYou({ onHear, onOpen, className }: { onHear: (agent: string
                           <div
                             key={a.key}
                             className={cx(
-                              'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-secondary px-5 py-2.5 last:border-b-0 @max-[40rem]:py-3 @max-[40rem]:pr-4 @max-[40rem]:pl-11 @[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_4.5rem_auto]',
+                              'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-secondary px-5 py-2.5 last:border-b-0 @max-[40rem]:py-3 @max-[40rem]:pr-4 @max-[40rem]:pl-11 @[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_5.5rem_auto]',
                               'before:absolute before:inset-y-0 before:left-[2.4rem] before:border-l-2 before:border-primary before:content-[""] @max-[40rem]:before:left-[1.6rem]',
                               fade(a.key),
                             )}
