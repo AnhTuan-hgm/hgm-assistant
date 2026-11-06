@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, CheckDone01, RefreshCw01, XClose } from '@untitledui/icons'
+import { RefreshCw01 } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
 import type { Proposal as ChatProposal } from '@/components/draft-card'
 import type { FixProposal } from '@/components/fix-card'
@@ -59,11 +59,10 @@ export function Line({ i }: { i: Item }) {
   )
 }
 
-const CHIP = 'flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-semibold outline-focus-ring focus-visible:outline-2'
-
 /**
- * His to-do as both My to-do lists read it (this column and app/todo): every 30 seconds, and every 3 while Sophia
- * refreshes it. `refresh`, his tap on Refresh, has her fold what the Team channel shows is already done into Done.
+ * His to-do as My to-do (app/todo) reads it: every 30 seconds, and every 3 while Sophia refreshes it. `refresh`, his tap
+ * on Refresh, has her fold what the Team channel shows is already done into Done. The column of it on the AI page went on
+ * 2026-11-06 (AnhTuan's Loom "Adjust To Do Layout and Move Work"): the open agent's work sits there now.
  */
 export function useTodo() {
   const [items, setItems] = useState<Item[] | null>(null)
@@ -151,165 +150,5 @@ export function DoneFold({ list, className }: { list: Done[]; className?: string
         })}
       </ul>
     </details>
-  )
-}
-
-/**
- * My to-do down the AI page's left side (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29): the lines of
- * /todo (lib/todo.mjs) in Sophia's order, each with its agent's face, staying put while he opens one agent after
- * another. A chip per agent shows only theirs; what he ticked done is folded at the bottom. A line opens its agent with
- * the chat it came from, or asks Emma about hers (`onOpen`); `current` is the chat open on the right. `width`: what he
- * dragged it to with an agent or room open (agent-orbit.tsx), else its own.
- */
-export function TodoColumn({ current, width, onOpen, onPutAway }: { current: string; width: number | null; onOpen: (i: Item) => void; onPutAway: () => void }) {
-  const { items, setItems, done, setDone, auto, order, check, error, setError, refresh } = useTodo()
-  const [who, setWho] = useState('all')
-
-  /** His tick or cross, as on /todo (lib/dismissed.mjs): either puts it away on every list, and a ticked one goes to Done. */
-  const putAway = async (i: Item, ticked: boolean) => {
-    const r = await fetch('/api/todo/dismiss', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ key: i.key, text: i.text, done: ticked }),
-    }).catch(() => null)
-    if (!r?.ok) return setError('Could not take it off the list. Try again.')
-    setItems((cur) => cur?.filter((x) => x.key !== i.key) ?? cur)
-    if (ticked) setDone((d) => [{ key: i.key, agent: i.agent, name: i.name, at: new Date().toISOString(), text: i.text }, ...d])
-    onPutAway()
-  }
-
-  // Sophia's order (lib/priorities.mjs): her steps' lines one after another, first step first; lines that came after her
-  // order stay below, newest first.
-  const rank = new Map((order?.groups ?? []).flatMap((g) => g.keys).map((k, n) => [k, n]))
-  const ordered = [...(items ?? [])].sort((a, b) => (rank.get(a.key) ?? rank.size) - (rank.get(b.key) ?? rank.size))
-  const shown = who === 'all' ? ordered : ordered.filter((i) => i.agent === who)
-  const doneShown = who === 'all' ? done : done.filter((d) => d.agent === who)
-  const autoShown = who === 'all' ? auto : auto.filter((a) => a.agent === who)
-  const whoName = AGENTS.find((a) => a.id === who)?.name
-  return (
-    <aside aria-label="My to-do" style={width ? { width } : undefined} className="flex min-h-0 w-72 shrink-0 flex-col border-r border-secondary xl:w-80">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-4 pb-2">
-        <CheckDone01 aria-hidden="true" className="size-5 text-fg-quaternary" />
-        <h2 className="text-md font-semibold text-primary">My to-do</h2>
-        {items && <span className="text-sm text-tertiary">{items.length}</span>}
-        <RefreshButton check={check} onTap={refresh} />
-      </div>
-      <div role="tablist" aria-label="Whose lines" className="flex shrink-0 flex-wrap gap-1 border-b border-secondary px-3 pb-3">
-        {[{ id: 'all', label: 'All', n: items?.length ?? 0 }, ...AGENTS.map((a) => ({ id: a.id, label: a.name, n: (items ?? []).filter((i) => i.agent === a.id).length, agent: a }))].map(
-          (t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={who === t.id}
-              onClick={() => setWho(t.id)}
-              className={cx(CHIP, who === t.id ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary')}
-            >
-              {'agent' in t && t.agent && <Mark agent={t.agent} className="size-4" />}
-              {t.label}
-              <span className="font-normal text-tertiary">{t.n}</span>
-            </button>
-          ),
-        )}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
-        {error && <p className="px-2 pb-2 text-sm text-error-primary">{error}</p>}
-        {!items && !error && <p className="px-2 text-sm text-tertiary">Loading…</p>}
-        {/* two groups (AnhTuan's Loom, 2026-11-02): what waits for his Run, Push live or Send, and what ran on its own */}
-        {items && (
-          <h3 className="px-2 pb-1 text-xs font-semibold text-tertiary">
-            Needs you <span className="font-normal">· {shown.length}</span>
-          </h3>
-        )}
-        {who === 'all' && order?.working && (
-          <p role="status" className="px-2 pb-2 text-xs text-tertiary">
-            Sophia is putting these in order…
-          </p>
-        )}
-        {items && shown.length === 0 && (
-          <p className="px-2 text-sm text-tertiary">{whoName ? `Nothing from ${whoName} for you.` : 'Nobody on the AI team is waiting on you.'}</p>
-        )}
-        <ul className="flex flex-col gap-0.5">
-          {shown.map((i) => {
-            const a = AGENTS.find((x) => x.id === i.agent)
-            const here = !!i.chat && i.chat === current
-            return (
-              <li key={i.key} className="group relative">
-                <button
-                  type="button"
-                  onClick={() => onOpen(i)}
-                  aria-current={here ? 'true' : undefined}
-                  className={cx(
-                    'flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
-                    here && 'bg-primary_hover',
-                  )}
-                >
-                  {a && <Mark agent={a} className="mt-0.5 size-7 shrink-0" />}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline gap-2 pr-14">
-                      <span className="text-sm font-semibold text-primary">{i.name}</span>
-                      {i.at && <span className="text-xs text-tertiary">{ago(i.at)}</span>}
-                    </span>
-                    <Line i={i} />
-                  </span>
-                </button>
-                <span className="absolute top-1.5 right-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-                  {(
-                    [
-                      ['Done', Check, 'hover:text-fg-success-primary'],
-                      ['Remove', XClose, 'hover:text-error-primary'],
-                    ] as const
-                  ).map(([label, Icon, hover]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => putAway(i, label === 'Done')}
-                      aria-label={`${label}: ${i.text.slice(0, 80)}`}
-                      title={label === 'Done' ? 'Done' : 'Remove from the list'}
-                      className={cx('flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 focus-visible:outline-2', hover)}
-                    >
-                      <Icon aria-hidden="true" className="size-4" />
-                    </button>
-                  ))}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-        {autoShown.length > 0 && (
-          <>
-            <h3 className="mt-3 border-t border-secondary px-2 pt-3 pb-1 text-xs font-semibold text-tertiary">
-              Done on its own <span className="font-normal">· {autoShown.length}</span>
-            </h3>
-            <ul className="flex flex-col gap-0.5">
-              {autoShown.map((x) => {
-                const a = AGENTS.find((y) => y.id === x.agent)
-                return (
-                  <li key={x.key} className={cx('flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-primary_hover', x.chat === current && 'bg-primary_hover')}>
-                    {a && <Mark agent={a} className="mt-0.5 size-7 shrink-0" />}
-                    <span className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => onOpen(autoItem(x))}
-                        aria-current={x.chat === current ? 'true' : undefined}
-                        className="block w-full cursor-pointer rounded text-left outline-focus-ring focus-visible:outline-2"
-                      >
-                        <span className="flex items-baseline gap-2">
-                          <span className="text-sm font-semibold text-primary">{x.name}</span>
-                          <span className="text-xs text-tertiary">{ago(x.at)}</span>
-                        </span>
-                        <span className="block text-sm text-tertiary">{x.text}</span>
-                      </button>
-                      <AutoStatus a={x} />
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </>
-        )}
-        <DoneFold list={doneShown} />
-      </div>
-    </aside>
   )
 }
