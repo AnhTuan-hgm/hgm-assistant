@@ -6,12 +6,12 @@ import os from 'node:os'
 import path from 'node:path'
 import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, effortFor, makerFor, makerOf, modelFor } from './agents.mjs'
 import { channelNote, firstUrl, gist, post } from './channel.mjs'
-import { getChat, newChatId, saveChat, titleFor } from './chats.mjs'
+import { getChat, listChats, newChatId, saveChat, titleFor } from './chats.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
-import { extractProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
+import { PR_LINK, extractProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
@@ -618,8 +618,9 @@ export class Brain {
         // a Run step the screen will not run shows why, with no Run button (lib/steps.mjs)
         const refused = draft.kind === 'step' ? stepRefusal(draft) : draft.kind === 'command' ? commandRefusal(draft) : ''
         // a simple one he asked for starts on its own, as if he tapped Run, once this reply ends; marked Auto on its card
-        // (AnhTuan's Loom, 2026-11-02). Not while another waits: one at a time, so that one is his Run as before.
-        const auto = !this.waiting && runsOnItsOwn(draft, this.his)
+        // (AnhTuan's Loom, 2026-11-02). Not while another waits: one at a time, so that one is his Run as before. Nor
+        // when another job already has this work (sameWork): it waits for his Run, which says which job.
+        const auto = !this.waiting && runsOnItsOwn(draft, this.his) && !sameWork(draft)
         this.proposal = { id: crypto.randomUUID(), ...draft, ...(by && { by }), ...(usual && { usual }), ...(refused && { refused }), ...(auto && { auto: true, ran: new Date().toISOString() }) }
         if (auto) this.waiting = this.proposal
         this.#emit({ type: 'proposal', proposal: this.proposal })
@@ -898,10 +899,13 @@ export class Brain {
    * assistant turn and is saved like one. Tapped while this chat still replies (a video watched, a handoff, another
    * job), it is marked ran and waits: handle() starts it when that reply ends, instead of refusing (AnhTuan's Loom,
    * 2026-10-30: "Still busy with the last turn" in Leo's chat). Returns true when it waits. Throws 'busy' when another
-   * one already waits.
+   * one already waits, and the line his card shows, with `status` 409, when another job already has this work
+   * (sameWork); either way the card is not marked ran.
    */
   runFix(proposal) {
     if (this.busy && this.waiting) throw new Error('busy')
+    const same = sameWork(proposal)
+    if (same) throw Object.assign(new Error(same), { status: 409 })
     proposal.ran = new Date().toISOString()
     proposal.by ??= makerFor(this.chat?.agent, proposal.repo, Boolean(roomOf(this.chat?.id))) // a card from before `by`
     if (this.busy) {
@@ -1119,6 +1123,68 @@ export function busyChat(agent) {
 
 /** A code change job running in any chat (runFix); the daily tidy of worktrees waits for it (lib/loop.mjs). */
 export const fixRunning = () => [...g.__hgmBrains.values()].some((b) => b.fixBy)
+
+const HOUR_MS = 3600_000
+const REQ = /\bREQ-\d+\b/gi
+// an Asana task id as an ask names it ("Asana 1220304875812432") or in a task link; never a project or workspace id
+const ASANA = /\basana(?:\s+task)?[\s:#]+(\d{12,})|asana\.com\/(?:0\/\d+|\S*?\/task)\/(\d{12,})/gi
+
+/** What names the work a fix ask is for: its REQ numbers, its Asana task ids and its first sentence (fixTitle). */
+const workOf = (ask) => ({
+  req: [...ask.matchAll(REQ)].map((m) => m[0].toUpperCase()),
+  asana: [...ask.matchAll(ASANA)].map((m) => m[1] ?? m[2]),
+  title: fixTitle(ask),
+})
+
+/** What two asks share that names the same work, as his line says it: a REQ number, an Asana task, the first sentence; ''. */
+function shared(a, b) {
+  const req = a.req.find((r) => b.req.includes(r))
+  const asana = a.asana.find((x) => b.asana.includes(x))
+  return req || (asana && `Asana ${asana}`) || (a.title && a.title.toLowerCase() === b.title.toLowerCase() ? `"${a.title}"` : '')
+}
+
+/**
+ * Another code change job for the same work, so a second one does not start (stay-on-30a #11 and #12, 2026-11-06: one
+ * REQ-6018 change run from Lucas's Work chat and his own): a fix card on the same repo running or waiting in a live brain
+ * that shares a REQ number, an Asana task id or its first sentence with `p`, or one that ended in the last hour with a PR
+ * in the turns after its card and the same first sentence. The line his card shows (app/api/fix-run), else ''.
+ */
+export function sameWork(p, now = Date.now()) {
+  const mine = workOf(p.ask)
+  const repo = String(p.repo).toLowerCase()
+  const other = (q) => q?.kind === 'fix' && q.id !== p.id && String(q.repo).toLowerCase() === repo
+  const line = (q, chat, key, pr = '') => {
+    const at = new Date(q.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+    const n = pr.match(/\/pull\/(\d+)/)?.[1]
+    return `Not started: ${makerOf(q)}'s job in ${chat?.title || 'another chat'} already has this (${key}), started ${at}${n ? `, PR #${n}` : ''}`
+  }
+  for (const b of g.__hgmBrains.values()) {
+    for (const q of [b.fix, b.waiting]) {
+      const key = other(q) && shared(mine, workOf(q.ask))
+      // a running job may have opened its PR already: its reply so far
+      if (key) return line(q, b.chat, key, q === b.fix ? (PR_LINK.exec(b.raw)?.[0] ?? '') : '')
+    }
+  }
+  for (const item of listChats()) {
+    if (now - Date.parse(item.updatedAt) > HOUR_MS) break // newest first, and a job's end saves its chat
+    const chat = getChat(item.id)
+    const turns = chat?.turns ?? []
+    for (const [i, t] of turns.entries()) {
+      const q = t.proposal
+      if (!other(q) || !q.done || now - Date.parse(q.done) > HOUR_MS) continue
+      const theirs = workOf(q.ask)
+      if (theirs.title.toLowerCase() !== mine.title.toLowerCase()) continue
+      // its job's turns run to the chat's next code change card, its Push live card among them (as in lib/work.mjs)
+      const next = turns.findIndex((x, j) => j > i && x.proposal?.kind === 'fix')
+      const pr = turns
+        .slice(i + 1, next < 0 ? undefined : next)
+        .map((x) => PR_LINK.exec(`${x.proposal?.pr ?? ''} ${x.text ?? ''}`)?.[0])
+        .find(Boolean)
+      if (pr) return line(q, chat, shared(mine, theirs), pr)
+    }
+  }
+  return ''
+}
 
 export function getBrain(id) {
   return g.__hgmBrains.get(id) ?? null

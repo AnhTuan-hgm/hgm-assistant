@@ -106,6 +106,8 @@ export const MAX_ASK = 32_000
 const SPACE = /^spaces\/[A-Za-z0-9_-]+$/
 const REPO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/ // a repo name as registry/projects.md lists it; never a path or a flag
 const PR = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/
+/** A pull request link anywhere in a job's reply (lib/work.mjs, lib/todo.mjs, lib/brain.mjs sameWork). */
+export const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
 // How big a code change is, from the brain (lib/brain.mjs SCREEN_PROMPT says what each means; AnhTuan, 2026-10-30)
 export const SIZES = ['simple', 'medium', 'complex']
 // The live steps a Run step card may carry (lib/steps.mjs), each with the target it takes, its key, and whether a value
