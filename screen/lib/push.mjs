@@ -77,10 +77,24 @@ export function moneyHits(diff) {
 export async function prInfo(url, run = gh) {
   if (!PR_URL.test(url)) throw new Error('That is not a GitHub pull request link.')
   const [, owner, repo] = PR_URL.exec(url)
-  const j = JSON.parse(await run(['pr', 'view', url, '--json', 'title,state,mergedAt,isDraft']))
+  const j = JSON.parse(await run(['pr', 'view', url, '--json', 'title,state,mergedAt,closedAt,isDraft']))
   const checked = j.state === 'OPEN' && !NO_MONEY_FLOW.has(`${owner}/${repo}`.toLowerCase())
   const money = checked ? moneyHits(await run(['pr', 'diff', url])) : []
-  return { title: j.title, state: j.state, mergedAt: j.mergedAt || null, draft: Boolean(j.isDraft), money }
+  return { title: j.title, state: j.state, mergedAt: j.mergedAt || null, closedAt: j.closedAt || null, draft: Boolean(j.isDraft), money }
+}
+
+/**
+ * A Push live card with no stamp whose PR GitHub (`info`, from prInfo) shows merged or closed outside it (AnhTuan,
+ * 2026-11-05: Mike's card for HiddenGem-Media #185, merged on GitHub at 10:42 AM, still asked for Push live): stamped
+ * pushed when merged, cancelled when closed without merging, so My to-do, the dots and the Needs you row drop it. A card
+ * he pushed or cancelled himself stays as it is. True when it wrote a stamp.
+ */
+export function settleCard(card, info) {
+  if (card.pushed || card.cancelled) return false
+  if (info.state === 'MERGED') card.pushed = { mergedAt: info.mergedAt, said: 'It was merged already.' }
+  else if (info.state === 'CLOSED') card.cancelled = info.closedAt || new Date().toISOString()
+  else return false
+  return true
 }
 
 /**
