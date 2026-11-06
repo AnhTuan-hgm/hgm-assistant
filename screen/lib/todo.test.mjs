@@ -29,8 +29,8 @@ test('takeNeeds takes the replies block out too: at most three, each cut at 80',
 })
 
 test("takeNeeds also takes a room chair's decisions block out, before a card", () => {
-  const { rest, needs, decisions } = takeNeeds('Agreed.\n```decisions\n- Ava leads the moodboard\n```\n```needs\nPick a font\n```\n```fix-run\nhgm-doc\ndo x\n```')
-  assert.deepEqual(decisions, ['Ava leads the moodboard'])
+  const { rest, needs, decisions } = takeNeeds('Agreed.\n```decisions\n- Lucy leads the moodboard\n```\n```needs\nPick a font\n```\n```fix-run\nhgm-doc\ndo x\n```')
+  assert.deepEqual(decisions, ['Lucy leads the moodboard'])
   assert.deepEqual(needs, ['Pick a font'])
   assert.equal(rest, 'Agreed.\n```fix-run\nhgm-doc\ndo x\n```')
 })

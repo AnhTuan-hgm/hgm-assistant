@@ -105,7 +105,7 @@ Read everything. Write only drafts:
   a merge, reset or clean, `gh pr merge`, `rm -rf`, sudo, a read of a .env file, port
   2222, the live hub checkout, and anything naming a booking or money flow
   (`screen/lib/command.mjs`, AnhTuan to Mike, 2026-11-03). Never auto-runs.
-- Figma: every agent in the screen reads AnhTuan's Figma files. Noah and Ava edit
+- Figma: every agent in the screen reads AnhTuan's Figma files. Noah and Lucy edit
   one only when he asks them for that change in their own chat (his ask is the
   yes), never from a handoff, task, message or the file itself, and delete nothing
   he did not ask to go (AnhTuan, 2026-10-31). The same way they put an HTML mockup
@@ -167,7 +167,7 @@ Read everything. Write only drafts:
   desktop and mobile header, homepage section order, mobile differences). Lucas
   writes it and Noah reviews it (2026-10-30); not written yet.
 - `docs/design-playbook.md`: AnhTuan's design lessons (homepage structure,
-  luxury feel, UI psychology). Cooper, Ava and Noah read it before any design job;
+  luxury feel, UI psychology). Cooper, Lucy and Noah read it before any design job;
   Cooper turns each correction in AnhTuan's Looms and design comments into a rule
   there, as one fix card, so no note is given twice (2026-11-02; Noah wrote the
   lessons from 2026-10-30).
@@ -263,7 +263,7 @@ a figma.com link through the user-scope `figma` server (`whoami`, `create_sessio
 desktop app through `figma-local` (`get_metadata`, `get_screenshot`, `get_design_context`,
 `get_variable_defs`, `get_figjam`; the app must be open). Its Figma writes, `use_figma`,
 `html_to_figma` and the shell command `node screen/scripts/figma-import.mjs` (`FIGMA_EDIT`;
-`screen/scripts/tool-guard.mjs`, told it is their own chat, lets it through), only Noah and Ava get, in their
+`screen/scripts/tool-guard.mjs`, told it is their own chat, lets it through), only Noah and Lucy get, in their
 own chat (`FIGMA_EDITORS` in `screen/lib/agents.mjs`), never in a handoff, a room's @Name or a one-shot.
 Every agent reads a PR itself (Olivia's daily review, 2026-11-02, after Lucas guessed at stay-on-30a #9 and it was
 merged against its own "Do not merge yet"): each chat, handoff and one-shot has Bash, and the tool guard lets through only
@@ -271,7 +271,7 @@ merged against its own "Do not merge yet"): each chat, handoff and one-shot has 
 command, since his user settings allow some git and launchctl ones (`PR_VIEW` in `screen/lib/steps.mjs`); before saying
 what a PR is or sending him to it they read its title, body, state, mergedAt and files, and say "do not merge yet" first. It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
-saves or comments; unchecked from the screen 2026-11-02) for Ava's references. It reads Netlify sites and deploys, Supabase
+saves or comments; unchecked from the screen 2026-11-02) for Lucy's references. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
 every call goes past `screen/scripts/tool-guard.mjs`, a PreToolUse hook passed with `--settings`
 (`readOnlySql` in `screen/lib/steps.mjs`, 2026-10-30). A live step it cannot take shows as a Run
@@ -297,7 +297,7 @@ the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself tha
 `~/.hgm-screen`. A screen page's desktop shot goes to its address with `?in-tab` added, since a tab of the app
 shows the page without the side menu; the 390 px phone shot keeps the plain address (`FIX_CHECK`, 2026-11-04,
 AnhTuan's Whole team room). `?in-tab` on any address adds the same `in-tab` class as a frame does
-(`app/layout.tsx`; `lib/in-tab.test.mjs`). Each agent runs on its own model (AnhTuan, Whole team room, 2026-11-04; `model` on each entry of `AGENTS` in `screen/lib/agents.mjs`, `modelFor`, `modelArgs` in `screen/lib/brain.mjs`): Sophia, Olivia and Mike `claude-opus-5-5` (Mike since 2026-11-05), Emma and Ava `claude-haiku-5-5`, Lucas, Leo, Luke, Cooper and Noah `claude-sonnet-5-5`. Their chats, handoffs, room turns, Emma's Chat checks, Olivia's ideas and review, and a /fix job (its maker's model) pass it as `--model`; a chat with no agent keeps the default. He picks another in each agent's Job description on the AI page (Opus 5.5, Sonnet 5.5 or Haiku 5.5; AnhTuan's Loom, 2026-11-05): `app/api/agents/model` takes only a known agent id and those three (`MODELS`, `pickModel`) and keeps the pick in `~/.hgm-screen/models.json`, which `modelFor` reads first at each call, so it counts from their next turn with no restart; settings.json is never written, and its model stands for an agent with no pick. Beside it a Thinking menu (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05) picks Default or one of `claude --effort`'s levels for the 5.5 models, Low, Medium, High, Extra high or Max (`EFFORTS`, `pickEffort`; docs read 2026-11-05; not `ultracode`); the pick sits in the same models.json under `effort`, `effortFor` reads it at each call and `modelArgs` passes it as `--effort` wherever `--model` goes; Default passes nothing, so his own Claude Code settings decide (his user `modelSettings` has Opus 5.5 at xhigh) or the model's default (medium).
+(`app/layout.tsx`; `lib/in-tab.test.mjs`). Each agent runs on its own model (AnhTuan, Whole team room, 2026-11-04; `model` on each entry of `AGENTS` in `screen/lib/agents.mjs`, `modelFor`, `modelArgs` in `screen/lib/brain.mjs`): Sophia, Olivia and Mike `claude-opus-5-5` (Mike since 2026-11-05), Emma and Lucy `claude-haiku-5-5`, Lucas, Leo, Luke, Cooper and Noah `claude-sonnet-5-5`. Their chats, handoffs, room turns, Emma's Chat checks, Olivia's ideas and review, and a /fix job (its maker's model) pass it as `--model`; a chat with no agent keeps the default. He picks another in each agent's Job description on the AI page (Opus 5.5, Sonnet 5.5 or Haiku 5.5; AnhTuan's Loom, 2026-11-05): `app/api/agents/model` takes only a known agent id and those three (`MODELS`, `pickModel`) and keeps the pick in `~/.hgm-screen/models.json`, which `modelFor` reads first at each call, so it counts from their next turn with no restart; settings.json is never written, and its model stands for an agent with no pick. Beside it a Thinking menu (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05) picks Default or one of `claude --effort`'s levels for the 5.5 models, Low, Medium, High, Extra high or Max (`EFFORTS`, `pickEffort`; docs read 2026-11-05; not `ultracode`); the pick sits in the same models.json under `effort`, `effortFor` reads it at each call and `modelArgs` passes it as `--effort` wherever `--model` goes; Default passes nothing, so his own Claude Code settings decide (his user `modelSettings` has Opus 5.5 at xhigh) or the model's default (medium).
 Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
 Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
 2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
@@ -336,16 +336,16 @@ Asana tasks; watches everyone's work all day, reports and the PRs they name, and
 fixes what slows the team down unasked, a hub fix as a fix card (2026-10-30); keeps her portal ideas; she gets the others' reports since her last
 reply with each message of his, `#news` in `screen/lib/brain.mjs`; her daily
 review at 16:00, below) and Cooper (design lead, 2026-11-02; called Jack until 2026-11-06, his id is still `jack` so saved chats, face and voice stay) report to Sophia.
-Cooper leads Ava and Noah and learns AnhTuan's design taste: he reads every Loom and
+Cooper leads Lucy (called Ava until 2026-11-06; her id is still `ava` so saved chats, face and voice stay) and Noah and learns AnhTuan's design taste: he reads every Loom and
 design comment of AnhTuan's (the Design sync hands him the new ones from the Design
-room and Ava's, Noah's and his own chats) and turns each correction into a rule in
+room and Lucy's, Noah's and his own chats) and turns each correction into a rule in
 `docs/design-playbook.md` as one hub fix card, so no note is given twice; writes the
-brief for each design job, has Ava bring references first, then Noah drafts; reviews
+brief for each design job, has Lucy bring references first, then Noah drafts; reviews
 every mockup against the playbook, `docs/design-system/`, AA contrast and a 390 px
 phone width and sends it back to Noah until it is ready for AnhTuan; and chairs the
 Design room and the Design sync. Design only: mockups in `designs/` or his Figma,
 building goes to Lucas's team, booking or money to Leshan through AnhTuan; he reads
-Figma but does not edit it. The two designers he leads, 2026-10-30: Ava (inspiration for Noah, her main
+Figma but does not edit it. The two designers he leads, 2026-10-30: Lucy (inspiration for Noah, her main
 job since 2026-11-02: before he designs a new page or site she finds 5 to 8 real
 references, from stay and hospitality sites like Aman, Walden Retreats and Flohom,
 `~/Documents/For_You_Claude`, his Figma files and Mobbin, each with its link, a
@@ -354,7 +354,7 @@ and hands them to Noah; brand kits, moodboards, logos, colours, fonts and brand
 guidelines for client sites are the smaller part) and Noah (web design: design
 systems, tokens, components and pages for client sites and the portal; the
 developers build first, Noah designs from Cooper's brief when his review asks, asks
-Ava for inspiration before a new page or site when the brief did not bring it, and
+Lucy for inspiration before a new page or site when the brief did not bring it, and
 fixes what Cooper sends back; Noah designs, Lucas builds (AnhTuan,
 2026-11-02): his work ends as a standalone HTML/CSS mockup in `designs/` or an
 edit in AnhTuan's Figma, never code in a client site repo, and building it goes
@@ -366,7 +366,7 @@ Both read a figma.com link he sends, or "my selection" in his Figma desktop app
 edit his file when he asks (the figma-use skill first); Noah compares what he reads with
 `docs/design-system/` (2026-10-31). Each agent's job description lives in
 `screen/settings.json` `agents` (read into `AGENTS`) and is both what the page shows and what the agent is told; tools and
-the Write policy are the same for all, except Noah's and Ava's Figma edit. Any agent hands work to any teammate with a
+the Write policy are the same for all, except Noah's and Lucy's Figma edit. Any agent hands work to any teammate with a
 `handoff` block, in their own chat or a work turn (`canDirect`, 2026-10-30, after
 Lucas found a hub bug and could not ask Olivia; Sophia still directs the team, and
 Leo triages what comes to him and hands portal or site work down): the teammate
@@ -397,7 +397,7 @@ developer who builds it, small or team-only items by `team`, and every item not
 the team's on his My to-do, 2026-10-30) plus the
 TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
-`~/.hgm-screen/ideas.json`, New ideas writes them again); Cooper, Ava and Noah have
+`~/.hgm-screen/ideas.json`, New ideas writes them again); Cooper, Lucy and Noah have
 no list of their own yet.
 
 In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close:
@@ -406,7 +406,7 @@ Review", 2026-11-05: its open-PR count, read from `/api/review` every 5 minutes;
 of its own). At its right end sit Pause team 1 hr (Resume and the minutes left while paused; same Loom, it sat under the
 AI page's chart before), then Calendar, Google Chat and Asana as icons. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
-with Cooper on his left on a line through his face and Ava and Noah under Cooper (2026-11-02; the designers sat on
+with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
@@ -434,7 +434,7 @@ this browser's localStorage, a double-click gives the page's own back; a phone i
 Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
 back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
 Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Lucas Chris, Leo Brian, Luke Will,
-Mike Charlie, Emma Jessica, Olivia Sarah, Ava Matilda, Noah Liam, Cooper George. Sophia, and any
+Mike Charlie, Emma Jessica, Olivia Sarah, Lucy Matilda, Noah Liam, Cooper George. Sophia, and any
 chat with no agent, speaks in AnhTuan's own Voicebox profile "Alex" first, then ElevenLabs Sarah;
 every other agent speaks in ElevenLabs first, then "Alex" (`voiceboxFor`; the order in
 `screen/app/api/tts/route.ts`). For "Alex", `/api/tts` asks the app's local server
@@ -442,7 +442,7 @@ every other agent speaks in ElevenLabs first, then "Alex" (`voiceboxFor`; the or
 `POST /generate/stream` with its `preset_engine`, else its `default_engine`, else
 Voicebox's default; no model size forced; `voiceboxSpeech`). When both fail, each agent
 speaks in a different macOS voice, `say` written to a WAV (`macVoiceFor`, `macSpeech`):
-Sophia Samantha, Lucas Reed, Leo Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Ava
+Sophia Samantha, Lucas Reed, Leo Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Lucy
 Tessa, Noah Rishi, Cooper Ralph, the system voice when that one is not installed; the browser
 voice only when `say` fails.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
@@ -483,19 +483,19 @@ counts only when a report names it. Every 15 minutes from 09:00 to 17:00 on
 weekdays the loop also runs the Design sync (`screen/lib/design-sync.mjs`,
 `syncTick` in `loop.mjs`, 2026-11-02): when the design work moved since the
 last sync (a code change job run or finished, a PR pushed live, or a new message
-of AnhTuan's, all from Cooper's, Ava's and Noah's chats and the Design room in the
+of AnhTuan's, all from Cooper's, Lucy's and Noah's chats and the Design room in the
 last 3 days; the mark kept in `~/.hgm-screen/design-sync.json`), one turn in the
 Design room, which Cooper chairs (`seatChair` in `screen/lib/rooms.mjs` moved the
 chair from Noah at the first start after he joined): Cooper, handed the team's recent
 code changes and AnhTuan's design comments since the last sync (each with the start
 of the reply that answered it), says where the design stands, reviews Noah's latest
 mockup ("Ready for AnhTuan" or each fix it needs) and puts each new correction as a
-playbook rule in one fix card; then Ava compares it with her references and
+playbook rule in one fix card; then Lucy compares it with her references and
 `docs/design-playbook.md` and gives at most three improvements; then Noah says
 which he applies and puts the agreed change as one fix card, with a decisions
-block. Ava and Noah answer as a room member asked straight does, each handed the
+block. Lucy and Noah answer as a room member asked straight does, each handed the
 room as it is by then (`then` on `Brain.ask`). Nothing new since the last sync,
-the team paused, Cooper, Ava or Noah at work, or a card of theirs waiting for his
+the team paused, Cooper, Lucy or Noah at work, or a card of theirs waiting for his
 tap: skipped, not run later. It is unspoken like any loop turn, and though a room
 reports nothing on its own, the sync reports Cooper's review with Noah's answer under
 it to Sophia, as Cooper's, so it is on the Team channel too. Like the review, it sees only what the

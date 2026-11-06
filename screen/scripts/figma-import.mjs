@@ -1,6 +1,6 @@
 // Puts one of Noah's mockups into AnhTuan's Figma as layers (lib/agents.mjs FIGMA_IMPORT, AnhTuan 2026-11-02): the
 // figma tool html_to_figma hands back a one-time upload URL, and this sends the mockup there as text/html with its images
-// inlined as base64 data URIs, since Figma fetches no outside resource. Noah's and Ava's one shell command (lib/brain.mjs
+// inlined as base64 data URIs, since Figma fetches no outside resource. Noah's and Lucy's one shell command (lib/brain.mjs
 // FIGMA_EDIT, lib/steps.mjs FIGMA_IMPORT). It sends only to https figma.com (figmaUrl), and reads only a .html file and
 // the images it names. Run from the hub root: node screen/scripts/figma-import.mjs <html file> <upload URL>
 import fs from 'node:fs'
