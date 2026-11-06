@@ -434,7 +434,8 @@ this browser's localStorage, a double-click gives the page's own back; a phone i
 Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
 back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
 Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Lucas Chris, Leo Brian, Luke Will,
-Mike Charlie, Emma Jessica, Olivia Sarah, Lucy Matilda, Noah Liam, Cooper George. Sophia, and any
+Mike Charlie, Emma Jessica, Olivia Sarah, Lucy Matilda, Noah Liam, Cooper Daniel (the Voice Library's
+"Daniel - Professional Representative", AnhTuan, 2026-11-06). Sophia, and any
 chat with no agent, speaks in AnhTuan's own Voicebox profile "Alex" first, then ElevenLabs Sarah;
 every other agent speaks in ElevenLabs first, then "Alex" (`voiceboxFor`; the order in
 `screen/app/api/tts/route.ts`). For "Alex", `/api/tts` asks the app's local server
