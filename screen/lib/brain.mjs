@@ -284,7 +284,7 @@ const FIX_PLAN =
   'Before you change anything, write your plan as a short numbered to-do list, then finish every item before your report. Do not stop to ask what you can find out or decide yourself. ' +
   'Never end your turn to wait for a background command, test run or wakeup, because the end of your turn is the end of the job: run tests and builds in the foreground, and only a dev or check server in the background.'
 // Every job works in a fresh worktree off origin/main, so a dirty live checkout never stops it (AnhTuan, 2026-11-03: five jobs
-// stopped at step 2 of the skill that day: Emma, Olivia, Jack, Mike, Luke). Here, not in the skill, because it wins over it.
+// stopped at step 2 of the skill that day: Emma, Olivia, Cooper, Mike, Luke). Here, not in the skill, because it wins over it.
 // The hub's worktrees go under its own .claude/worktrees (gitignored there); another repo's go in the folder beside it, a
 // folder the job may write in (FIX_ADD_DIRS), so the daily tidy finds them too.
 const FIX_WORKTREE = [
