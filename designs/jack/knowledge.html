@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooper's design knowledge (test page)</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f7f7f5;
+    --ink: #161616;
+    --ink-soft: #4a4a4a;
+    --line: #dcdcd8;
+    --accent: #0047ab;
+    --radius: 12px;
+    --sp-4: 4px;
+    --sp-8: 8px;
+    --sp-12: 12px;
+    --sp-16: 16px;
+    --sp-24: 24px;
+    --sp-32: 32px;
+    --sp-48: 48px;
+    --sp-64: 64px;
+    --font-display: Georgia, "Times New Roman", serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    overflow-x: clip;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/24px var(--font-body);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 var(--sp-16);
+  }
+
+  header.top {
+    border-bottom: 1px solid var(--line);
+    padding: var(--sp-32) 0 var(--sp-24);
+  }
+
+  .eyebrow {
+    margin: 0 0 var(--sp-8);
+    font: 500 14px/20px var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+  }
+
+  h1 {
+    margin: 0 0 var(--sp-16);
+    font: 400 36px/44px var(--font-display);
+  }
+
+  h2 {
+    margin: 0 0 var(--sp-16);
+    font: 400 30px/38px var(--font-display);
+  }
+
+  h3 {
+    margin: var(--sp-32) 0 var(--sp-12);
+    font: 400 24px/32px var(--font-display);
+  }
+
+  h4 {
+    margin: var(--sp-24) 0 var(--sp-8);
+    font: 600 16px/24px var(--font-body);
+  }
+
+  p, li { max-width: 720px; }
+
+  .meta {
+    margin: 0;
+    font: 400 14px/20px var(--font-body);
+    color: var(--ink-soft);
+  }
+
+  nav.jump ul {
+    list-style: none;
+    margin: var(--sp-24) 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+
+  nav.jump a {
+    display: inline-block;
+    padding: var(--sp-8) var(--sp-12);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    text-decoration: none;
+    font: 500 14px/20px var(--font-body);
+  }
+
+  nav.jump a:hover { border-color: var(--accent); color: var(--accent); }
+
+  nav.jump a:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  main section {
+    padding: var(--sp-64) 0 0;
+  }
+
+  .note {
+    margin: var(--sp-16) 0 0;
+    padding: var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+    max-width: 720px;
+  }
+
+  .note p { margin: 0; }
+
+  ul.rules {
+    margin: 0;
+    padding-left: var(--sp-24);
+  }
+
+  ul.rules > li + li { margin-top: var(--sp-12); }
+
+  .rule-date {
+    color: var(--ink-soft);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .log {
+    border: 1px solid var(--line);
+    padding: var(--sp-16) var(--sp-24);
+    background: #eef3fb;
+    border-radius: var(--radius);
+    max-width: 720px;
+  }
+
+  .log p { margin: 0; }
+
+  .table-wrap {
+    overflow-x: auto;
+    margin: var(--sp-16) 0 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--sp-12) var(--sp-16);
+    border-bottom: 1px solid var(--line);
+  }
+
+  th {
+    background: var(--bg-soft);
+    font-weight: 600;
+  }
+
+  tr:last-child td { border-bottom: 0; }
+
+  code, .token {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 18px;
+    background: var(--bg-soft);
+    padding: 1px 4px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    margin: var(--sp-16) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .swatch {
+    width: 144px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .swatch span {
+    display: block;
+    height: 56px;
+  }
+
+  .swatch b {
+    display: block;
+    padding: var(--sp-8);
+    font-weight: 500;
+  }
+
+  .type-sample {
+    margin: var(--sp-8) 0;
+    padding: var(--sp-12) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .type-sample small {
+    display: block;
+    font: 400 13px/18px var(--font-mono);
+    color: var(--ink-soft);
+    margin-bottom: var(--sp-4);
+  }
+
+  .btn-sample {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 var(--sp-16);
+    border-radius: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    font: 600 14px/20px var(--font-body);
+    text-decoration: none;
+  }
+
+  .stack-sample {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-16);
+    align-items: flex-end;
+    margin: var(--sp-16) 0 0;
+  }
+
+  .stack-sample > div {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: var(--sp-12);
+    background: var(--bg);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .stack-sample > div b { display: block; margin-bottom: var(--sp-8); font-weight: 600; }
+
+  .box {
+    width: var(--w, 40px);
+    height: var(--w, 40px);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+
+  ol.order {
+    margin: 0;
+    padding-left: var(--sp-24);
+  }
+
+  ol.order li + li { margin-top: var(--sp-4); }
+
+  footer {
+    margin-top: var(--sp-64);
+    padding: var(--sp-24) 0 var(--sp-48);
+    border-top: 1px solid var(--line);
+  }
+
+  /* Phones: 16px sides from the wrap, 64px sections already set above */
+  @media (min-width: 768px) {
+    .wrap { padding: 0 var(--sp-32); }
+    h1 { font-size: 48px; line-height: 60px; }
+    h2 { font-size: 36px; line-height: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Test page · designs/jack</p>
+    <h1>Cooper's design knowledge</h1>
+    <p class="meta">Built from <code>docs/design-playbook.md</code> (main at 02e535a, Cooper's log from the unmerged <code>fix/design-learning-log</code> at 8349f6c) and <code>docs/design-system/README.md</code> (main at 02e535a). Copied as written; nothing new is added here. Plain HTML and CSS, no scripts.</p>
+    <nav class="jump" aria-label="Sections on this page">
+      <ul>
+        <li><a href="#playbook">Playbook</a></li>
+        <li><a href="#principles">Design principles</a></li>
+        <li><a href="#log">Cooper's log</a></li>
+        <li><a href="#system">Design system</a></li>
+        <li><a href="#brand">Brand slot</a></li>
+        <li><a href="#type">Type</a></li>
+        <li><a href="#space">Space, radius, shadow</a></li>
+        <li><a href="#surfaces">Deep surfaces</a></li>
+        <li><a href="#motion">Motion</a></li>
+        <li><a href="#homepage">Homepage and phones</a></li>
+        <li><a href="#dont">Do and don't</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section id="playbook">
+    <div class="wrap">
+      <h2>Playbook: the rules by heading</h2>
+      <p>AnhTuan's design lessons for client sites and the portal. Cooper, Lucy and Noah read them before any design job.</p>
+
+      <h3>Homepage structure</h3>
+      <ul class="rules">
+        <li>Every AI homepage follows the Flohom and CoHost skeleton, in that order. A site drops a section it has nothing real for rather than filling it, so no sample reviews <span class="rule-date">(2026-10-30)</span>.</li>
+      </ul>
+
+      <h3>Luxury feel</h3>
+      <ul class="rules">
+        <li>Motion gets out of the photograph's way. Aman's rule: photos and card rows move; headings, body copy and sections never do <span class="rule-date">(2026-10-30)</span>.</li>
+        <li>A dark band is a surface a site chooses, not an automatic dark mode: it is dark only where the site sets <code>data-surface="deep"</code>, never from the visitor's system setting <span class="rule-date">(2026-10-30)</span>.</li>
+      </ul>
+
+      <h3>UI psychology</h3>
+      <ul class="rules">
+        <li>One primary button style per site: the header Book Now, the hero Search and every section CTA share one fill, case, radius and height steps <span class="rule-date">(2026-10-30)</span>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="principles">
+    <div class="wrap">
+      <h2>Design principles (every design job)</h2>
+      <p>AnhTuan's checklist from his Figma file "THEORIES SMALL", Design Principles page <span class="rule-date">(2026-10-31)</span>. Lucy and Noah go through it before a design goes back to him. Cooper checks every mockup against it, with AA contrast and a 390 px phone width, before he tells AnhTuan it is ready <span class="rule-date">(2026-11-02)</span>.</p>
+
+      <ul class="rules">
+        <li><b>Empathy first:</b> who the page is for, the information they need first, and the pain it removes.</li>
+        <li><b>Emphasis:</b> one focal point per section, made by size, contrast or texture.</li>
+        <li><b>Hierarchy:</b> decide what is seen first, second and third, and order the information that way.</li>
+        <li><b>Scale and proportion:</b> size follows importance and stays on the type and spacing scale.</li>
+        <li><b>Unity and variety:</b> one system (type, colour, radius, spacing), with enough variation to keep interest.</li>
+        <li><b>Gestalt:</b> similarity, proximity, common region, closure, continuity, symmetry and asymmetry. Group what belongs together.</li>
+        <li>Also weigh colour saturation, layout orientation, the intrinsic interest of each visual element, and perceived weight.</li>
+        <li><b>Ethical design:</b> no forced continuity, no sneaking into the basket, no hidden costs, no confirmshaming, no fake urgency or scarcity.</li>
+      </ul>
+
+      <h3>Done check</h3>
+      <p>A design is done when:</p>
+      <ul class="rules">
+        <li>it shows the intended experience;</li>
+        <li>placeholder text, icons and images are replaced;</li>
+        <li>people can use it without guidance;</li>
+        <li>it follows the design system and the platform's patterns;</li>
+        <li>there is a clear path when something goes wrong;</li>
+        <li>it is accessible.</li>
+      </ul>
+
+      <h3>Critique questions</h3>
+      <p>Asked before giving or asking for feedback:</p>
+      <ol class="order">
+        <li>Who is it for?</li>
+        <li>What problem does it solve?</li>
+        <li>How does the design solve it, or not?</li>
+        <li>Where in the process is it?</li>
+        <li>What feedback is wanted?</li>
+      </ol>
+      <div class="note"><p>Every design reply from Cooper, Lucy or Noah names the principle behind each change.</p></div>
+    </div>
+  </section>
+
+  <section id="log">
+    <div class="wrap">
+      <h2>Cooper's log</h2>
+      <p>Cooper's dated notes on what he learns from AnhTuan. Each entry names the source and date. The rules above stay the checklist; this log records how they came to be.</p>
+      <div class="log">
+        <p><b>2026-11-03, Cooper:</b> AnhTuan asked for a learning log he can read and copy from, and for it to be read only. This file stays markdown, the source of truth. <code>docs/design-learning.html</code> is a read-only view of it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="system">
+    <div class="wrap">
+      <h2>AI sites design system</h2>
+      <p>One design system for every HiddenGem AI client site, built on Untitled UI PRO v8. Each client brings only its brand: two colour ramps, two fonts, a primary button fill and its shape. Type, spacing, radius, shadows, components, the homepage order and the phone rules are the same for all of them.</p>
+      <div class="note">
+        <p>Lives in this hub only, never in a client repo (AnhTuan to Noah, 2026-10-30). A site gets the tokens by a normal fix card on that site.</p>
+      </div>
+
+      <h3>Stay layer and admin</h3>
+      <ul class="rules">
+        <li><code>stays.md</code>: the stay layer Untitled UI lacks (search pill, range calendar, guest picker, headers, listing card, search results, listing page, weddings and events page). Front end only.</li>
+        <li><code>admin.md</code>: the admin dashboard every site keeps at <code>/admin</code>. The admin wears HiddenGem's slot (<code>data-brand="hiddengem"</code>), not the client's. Only the client's logo tile and name change. A tab without its data shows its empty state, never sample rows.</li>
+        <li>Booking, availability, checkout and payment pages are front end and reference only. Restyling them on a live site goes to AnhTuan and Leshan, never through this system.</li>
+      </ul>
+
+      <h3>Using it on a site</h3>
+      <ol class="order">
+        <li>Copy the <code>:root</code> blocks, the <code>[data-surface="deep"]</code> block and the media queries from <code>tokens.css</code> into the site's <code>globals.css</code> (or its Tailwind <code>@theme</code>).</li>
+        <li>Fill the brand slot, and the deep brand slot at the top of the deep block. Nothing else changes per client.</li>
+        <li>Point the site's existing names at these tokens instead of renaming everything at once.</li>
+        <li>Components use the colour roles (<code>--bg</code>, <code>--ink</code>, <code>--accent</code>), never a ramp step or a hex.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="brand">
+    <div class="wrap">
+      <h2>The brand slot</h2>
+      <p>What each client brings. Flohom and CoHost are the worked examples.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Token</th><th scope="col">What the client brings</th><th scope="col">Flohom</th><th scope="col">CoHost</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="token">--brand-25</code> to <code class="token">--brand-975</code></td><td>Main colour ramp, 13 steps</td><td>Teal / blue-grey <code>#F9FBFB</code> to <code>#001112</code></td><td>Clay <code>#FCF9F6</code> to <code>#2D1B1B</code></td></tr>
+            <tr><td><code class="token">--secondary-25</code> to <code class="token">--secondary-975</code></td><td>Second ramp</td><td>Sage <code>#FAFBF8</code> to <code>#0A0C08</code></td><td>Sand-olive <code>#FCFBF8</code> to <code>#302318</code></td></tr>
+            <tr><td><code class="token">--accent</code></td><td>Primary button fill: the lightest brand step with 4.5:1 under white</td><td><code>--brand-600</code> (5.8:1)</td><td><code>--brand-700</code> <code>#8D5F52</code> (5.4:1); its 600 is 3.9:1</td></tr>
+            <tr><td>Deep <code class="token">--accent</code>, <code class="token">--accent-hover</code>, <code class="token">--accent-ink</code>, <code class="token">--focus-ring</code></td><td>The primary on deep: a light step under a dark label, 4.5:1 for the label and 3:1 against <code>--bg</code> and <code>--card</code></td><td><code>--brand-300</code>, <code>200</code>, <code>975</code>, <code>300</code> (9.7:1 label)</td><td>Not worked out; check its ramp in <code>components.html</code></td></tr>
+            <tr><td><code class="token">--font-display</code></td><td>Heading face</td><td>Source Serif</td><td>Playfair Display</td></tr>
+            <tr><td><code class="token">--font-body</code></td><td>Body face</td><td>Space Grotesk</td><td>Montserrat</td></tr>
+            <tr><td><code class="token">--radius-button</code></td><td>From the radius scale</td><td><code>full</code> (pill)</td><td><code>sm</code> (6px)</td></tr>
+            <tr><td><code class="token">--radius-card</code></td><td>From the radius scale</td><td><code>2xl</code> (16px)</td><td><code>2xl</code> (16px)</td></tr>
+            <tr><td><code class="token">--button-case</code>, <code class="token">--button-tracking</code></td><td>One label style for every button</td><td><code>none</code>, <code>0</code></td><td><code>uppercase</code>, <code>0.12em</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Neutrals are not in the slot: Flohom, CoHost and the Guesty template already carry the identical neutral ramp (<code>#FCFCFC</code> to <code>#0A0A0A</code>).</p>
+      <p>Fonts load with <code>next/font</code>, <code>display: swap</code>; preload only the display face that sets the hero title.</p>
+
+      <h3>Brand colour, sample</h3>
+      <p class="meta">Sample only: the page's own neutrals, not a client's ramp.</p>
+      <ul class="swatch-row" aria-label="Sample swatches">
+        <li class="swatch"><span style="background:#ffffff"></span><b>bg #FFFFFF</b></li>
+        <li class="swatch"><span style="background:#f7f7f5"></span><b>bg-soft #F7F7F5</b></li>
+        <li class="swatch"><span style="background:#dcdcd8"></span><b>line #DCDCD8</b></li>
+        <li class="swatch"><span style="background:#4a4a4a"></span><b>ink-soft #4A4A4A</b></li>
+        <li class="swatch"><span style="background:#161616"></span><b>ink #161616</b></li>
+        <li class="swatch"><span style="background:#0047ab"></span><b>accent #0047AB</b></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="type">
+    <div class="wrap">
+      <h2>Type</h2>
+      <p>Every size goes with its line-height pair. Display sizes from <code>display-md</code> up take -2% tracking.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Token</th><th scope="col">Size / line</th><th scope="col">Use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="token">--display-2xl</code></td><td>72 / 90</td><td>Rare: a hero with a two or three word title</td></tr>
+            <tr><td><code class="token">--display-xl</code></td><td>60 / 72</td><td>Hero title, desktop</td></tr>
+            <tr><td><code class="token">--display-lg</code></td><td>48 / 60</td><td>Hero title on tablets; big closing band</td></tr>
+            <tr><td><code class="token">--display-md</code></td><td>36 / 44</td><td>Section titles, desktop; hero title on phones</td></tr>
+            <tr><td><code class="token">--display-sm</code></td><td>30 / 38</td><td>Section titles on phones</td></tr>
+            <tr><td><code class="token">--display-xs</code></td><td>24 / 32</td><td>Card and block titles</td></tr>
+            <tr><td><code class="token">--text-xl</code></td><td>20 / 30</td><td>Hero lead, intro paragraphs</td></tr>
+            <tr><td><code class="token">--text-lg</code></td><td>18 / 28</td><td>Lead paragraphs, stay card names</td></tr>
+            <tr><td><code class="token">--text-md</code></td><td>16 / 24</td><td>Body, large buttons</td></tr>
+            <tr><td><code class="token">--text-sm</code></td><td>14 / 20</td><td>Eyebrows, nav, meta, buttons</td></tr>
+            <tr><td><code class="token">--text-xs</code></td><td>12 / 18</td><td>The floor: captions, Featured In label, legal</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="rules" style="margin-top: var(--sp-16)">
+        <li>Display face for headings (h1 to h3) and editorial leads; body face for everything else, including buttons, eyebrows and prices.</li>
+        <li>A heading changes size by stepping to another pair at a breakpoint, not by a <code>vw</code> clamp with its own line height.</li>
+        <li>Eyebrows: <code>--text-sm</code>, uppercase, one tracking value for the whole site.</li>
+        <li>On phones <code>--text-xs</code> and <code>--text-sm</code> render at 16px.</li>
+      </ul>
+
+      <h3>Type pairs, sample</h3>
+      <div class="type-sample"><small>display-md 36 / 44</small><p style="font: 400 36px/44px var(--font-display); margin:0">Stay where the land is kept</p></div>
+      <div class="type-sample"><small>display-xs 24 / 32</small><p style="font: 400 24px/32px var(--font-display); margin:0">Card and block title</p></div>
+      <div class="type-sample"><small>text-md 16 / 24</small><p style="font: 400 16px/24px var(--font-body); margin:0">Body copy reads at 16px on every surface.</p></div>
+      <div class="type-sample"><small>text-xs 12 / 18, the floor</small><p style="font: 400 12px/18px var(--font-body); margin:0">Captions, legal, the Featured In label.</p></div>
+    </div>
+  </section>
+
+  <section id="space">
+    <div class="wrap">
+      <h2>Spacing, radius and shadows</h2>
+      <h3>Spacing and layout</h3>
+      <ul class="rules">
+        <li>Every padding, margin, gap and fixed height is a 4px step (<code>--sp-*</code>).</li>
+        <li>Sections: <code>--section-y</code>, 64px on phones and tablets, 96px from 1024px.</li>
+        <li>Container: 1280px wide, 16px side padding on phones, 32px from 768px. Text columns stop at <code>--paragraph-max</code> (720px).</li>
+      </ul>
+
+      <h3>Spacing scale, sample</h3>
+      <div class="stack-sample" aria-label="Spacing scale sample">
+        <div><b>4px</b><div class="box" style="--w:4px"></div></div>
+        <div><b>8px</b><div class="box" style="--w:8px"></div></div>
+        <div><b>16px</b><div class="box" style="--w:16px"></div></div>
+        <div><b>32px</b><div class="box" style="--w:32px"></div></div>
+        <div><b>64px</b><div class="box" style="--w:64px"></div></div>
+      </div>
+
+      <h3>Radius and shadows</h3>
+      <p>Radius uses the scale only; a site picks its button and card steps in the brand slot and uses them everywhere. Pills (<code>full</code>) for chips and badges.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Shadow</th><th scope="col">Use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="token">xs</code></td><td>Inputs, small chips</td></tr>
+            <tr><td><code class="token">sm</code></td><td>Cards at rest, the header once scrolled</td></tr>
+            <tr><td><code class="token">md</code>, <code class="token">lg</code></td><td>Cards on hover, dropdowns, the date picker</td></tr>
+            <tr><td><code class="token">xl</code></td><td>The hero search pill, popovers</td></tr>
+            <tr><td><code class="token">2xl</code>, <code class="token">3xl</code></td><td>Modals, the lead popup, the lightbox</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>On a deep surface shadows stay but barely show; a raised part is told apart by being lighter (<code>--card</code>) and by its <code>--line</code>. Never a light shadow or a glow.</p>
+    </div>
+  </section>
+
+  <section id="surfaces">
+    <div class="wrap">
+      <h2>Deep surfaces</h2>
+      <p><code>data-surface="deep"</code> on an element turns it and everything in it dark. On a section it makes a dark band in a light site (benefits, newsletter, footer); on <code>&lt;html&gt;</code> it makes deep the base of a dark-first site. That attribute is the only switch: no <code>prefers-color-scheme</code>, no toggle, no automatic dark mode (AnhTuan, 2026-10-30).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Role</th><th scope="col">Light</th><th scope="col">Deep (Flohom)</th><th scope="col">Use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="token">--bg</code></td><td>White</td><td><code>--brand-950</code></td><td>The page; header, bars, full sheets</td></tr>
+            <tr><td><code class="token">--bg-soft</code></td><td><code>--brand-25</code></td><td><code>--brand-975</code></td><td>The well behind lists and sheets; hover</td></tr>
+            <tr><td><code class="token">--card</code></td><td><code>--bg</code></td><td><code>--brand-900</code></td><td>Cards, popovers, dialogs, the booking card</td></tr>
+            <tr><td><code class="token">--bg-inset</code></td><td><code>--brand-50</code></td><td><code>--brand-800</code></td><td>Pressed, an open field's row, skeletons</td></tr>
+            <tr><td><code class="token">--ink</code></td><td><code>--brand-950</code></td><td><code>--brand-25</code></td><td>Text</td></tr>
+            <tr><td><code class="token">--ink-soft</code></td><td><code>--brand-700</code></td><td><code>--brand-200</code></td><td>Secondary text</td></tr>
+            <tr><td><code class="token">--ink-faint</code></td><td><code>--n-600</code></td><td><code>--brand-300</code></td><td>Captions, counts, placeholders</td></tr>
+            <tr><td><code class="token">--line</code>, <code class="token">--line-strong</code></td><td><code>--brand-100</code>, <code>200</code></td><td>White 14%, 24%</td><td>Rules and outlines</td></tr>
+            <tr><td><code class="token">--input-line</code></td><td><code>--brand-400</code></td><td><code>--brand-400</code></td><td>A text input's edge, 3:1 against the field and the surface</td></tr>
+            <tr><td><code class="token">--focus-ring</code></td><td><code>--accent</code></td><td><code>--brand-300</code></td><td>The 2px keyboard ring</td></tr>
+            <tr><td><code class="token">--range-band</code></td><td><code>--brand-100</code></td><td><code>--brand-700</code></td><td>The nights between the dates</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="rules" style="margin-top: var(--sp-16)">
+        <li><b>Elevation:</b> darkest to lightest is <code>--bg-soft</code>, <code>--bg</code>, <code>--card</code>, <code>--bg-inset</code>. Raised is lighter.</li>
+        <li><b>The deep brand slot:</b> the deep <code>--accent</code> trio and <code>--focus-ring</code> are the client's: a light step of its ramp under a dark label.</li>
+        <li><b>Check it:</b> open <code>components.html</code> with the site's brand slot in <code>tokens.css</code>. Every pair must say AA, on both surfaces.</li>
+        <li><b>Not covered:</b> a light band inside a deep base (<code>data-surface="light"</code>); a dark style for the site's map provider.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="motion">
+    <div class="wrap">
+      <h2>Motion</h2>
+      <p>The stay-site default is Aman's: photos and card grids move; body copy, headings and sections never do. The hero's title, lead and search are in place at first paint; only its photo or film moves.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="token">--ease-enter</code></td><td><code>cubic-bezier(0, 0, 0.2, 1)</code></td><td>Arriving: a photo, a card row, a popover, a sheet</td></tr>
+            <tr><td><code class="token">--ease-state</code></td><td><code>cubic-bezier(0.4, 0, 0.6, 1)</code></td><td>Already on screen and changing; every exit</td></tr>
+            <tr><td><code class="token">--ease-overshoot</code></td><td><code>cubic-bezier(0.4, 0, 0.3, 2)</code></td><td>Small things only, 24px or less: a switch knob</td></tr>
+            <tr><td><code class="token">--dur-100</code></td><td>100ms</td><td>Colour only: a link, a calendar day's tint</td></tr>
+            <tr><td><code class="token">--dur-160</code></td><td>160ms</td><td>Anything closing or leaving</td></tr>
+            <tr><td><code class="token">--dur-240</code></td><td>240ms</td><td>Hover and state: buttons, cards, chevrons</td></tr>
+            <tr><td><code class="token">--dur-320</code></td><td>320ms</td><td>Popovers, sheets, dialogs, the lightbox</td></tr>
+            <tr><td><code class="token">--dur-400</code></td><td>400ms</td><td>A photo arriving, a card row, a carousel slide</td></tr>
+            <tr><td><code class="token">--dur-1000</code></td><td>1000ms</td><td>Scroll-driven only, never a click or a hover</td></tr>
+            <tr><td><code class="token">--stagger</code></td><td>80ms</td><td>Between the cards of one row</td></tr>
+            <tr><td><code class="token">--rise</code></td><td>20px</td><td>The first card's travel; each next card travels 0.7 of the one before</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Rules</h3>
+      <ol class="order">
+        <li>Two curves carry a site: <code>--ease-enter</code> for arrivals, <code>--ease-state</code> for everything already on screen.</li>
+        <li>Stay on 100, 160, 240, 320, 400. Reserve 1000 for scroll-driven only, never for a click.</li>
+        <li>Overshoot is for small elements only: a switch knob.</li>
+        <li>Pin and scrub beats fly-in, and costs 280vh. The stay default has none.</li>
+        <li>Reduced motion is per component: kill the movement, keep the end state. Hovers stay.</li>
+        <li>Video: no autoplay attribute, preload deliberately, the poster carries it. Under reduced motion the poster stays and the film never plays.</li>
+        <li>Art-direct per breakpoint: the hero photo gets a phone crop through <code>picture</code>.</li>
+        <li>Never animate body copy. Headings, eyebrows, leads, prices and buttons never move on their own either.</li>
+        <li>Sections do not animate. A hard colour cut is the seam. Spend the budget on the card grid.</li>
+        <li>Horizontal galleries are native: <code>overflow-x</code> plus <code>scroll-snap</code>. No library.</li>
+        <li>Length is content, not motion.</li>
+        <li>Transform and opacity only. Never width, height, top, left, margin, padding or gap.</li>
+        <li>Motion never delays a booking tap. Nothing on the first screen is held at opacity 0.</li>
+        <li>No entrances on phones (below 768px). Card rows render settled.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="homepage">
+    <div class="wrap">
+      <h2>Homepage section order and phone rules</h2>
+      <h3>Section order</h3>
+      <p>The same skeleton runs through every AI homepage. A site may drop a section it has nothing for, but does not reorder the rest.</p>
+      <ol class="order">
+        <li>Header and hero (title, search pill, Featured In)</li>
+        <li>Story or About</li>
+        <li>Stays (featured listings, up to six, then "View all stays")</li>
+        <li>Offers or What we offer</li>
+        <li>Location map</li>
+        <li>Local favorites or the journal</li>
+        <li>Reviews</li>
+        <li>Benefits of booking direct</li>
+        <li>Instagram</li>
+        <li>Plan your stay</li>
+        <li>Newsletter with its offer</li>
+        <li>Thank-you note</li>
+        <li>Footer, with the mobile sticky search on phones</li>
+      </ol>
+
+      <h3>Phone rules</h3>
+      <ol class="order">
+        <li>Side padding 16px; sections 64px top and bottom.</li>
+        <li>Small text reads at 16px.</li>
+        <li>Inputs, selects and textareas are 16px below 1024px, or iOS zooms the page on focus.</li>
+        <li>Hero title at <code>--display-md</code> at most; section titles <code>--display-sm</code>.</li>
+        <li>Homepages keep a sticky search or book bar at the bottom. It clears the home indicator with <code>env(safe-area-inset-bottom)</code>.</li>
+        <li>Tap targets at least 44px; section CTAs use the 48px button.</li>
+        <li>Grids fall to one column; card rows become a horizontal scroll-snap rail.</li>
+        <li>No entrance animations on phones, and none under <code>prefers-reduced-motion</code>.</li>
+        <li><code>overflow-x: clip</code> on <code>html</code> and <code>body</code>, never <code>hidden</code>, so sticky elements keep working.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="dont">
+    <div class="wrap">
+      <h2>Do and don't</h2>
+      <h3>Do</h3>
+      <ul class="rules">
+        <li>Use one primary button style per site: same fill, case, radius and height steps for the header Book Now, the hero Search and every section CTA.</li>
+        <li>Put every font size on the scale, with its line-height pair. Keep <code>--text-xs</code> (12px) as the floor.</li>
+        <li>Keep every padding, margin, gap and height on the 4px grid.</li>
+        <li>Pick an <code>--accent</code> that clears 4.5:1 under white text.</li>
+        <li>Turn a section dark with <code>data-surface="deep"</code>, and check both surfaces before a site takes new brand values.</li>
+        <li>Check homepage copy facts against the client.</li>
+      </ul>
+
+      <h3>Don't</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">Seen</th><th scope="col">Instead</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Header BOOK NOW uppercase and tracked, the Search beside it in sentence case</td><td>One primary style</td></tr>
+            <tr><td>Featured In label at <code>0.7rem</code> (11.2px)</td><td><code>--text-xs</code></td></tr>
+            <tr><td>Sizes like <code>0.72rem</code> and <code>0.78rem</code></td><td>Scale tokens</td></tr>
+            <tr><td><code>.btn</code> padding <code>13px 26px</code>; sections <code>clamp(56px, 9vw, 120px)</code></td><td><code>--button-h-*</code> heights; <code>--section-y</code> 64/96</td></tr>
+            <tr><td>13 stay cards in four groups before the rest of the homepage</td><td>Six stays, then "View all stays"</td></tr>
+            <tr><td>A dark mode that follows the visitor's system (<code>prefers-color-scheme</code>)</td><td>None: a surface is deep only where the site sets <code>data-surface="deep"</code></td></tr>
+            <tr><td>Hexes or <code>#fff</code> for a dark band's text and lines</td><td>The roles inside <code>data-surface="deep"</code>; white only on a photo</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="meta">Test page for review. Source of truth stays in <code>docs/design-playbook.md</code> and <code>docs/design-system/README.md</code>; edit those first, then this page.</p>
+  </div>
+</footer>
+
+</body>
+</html>

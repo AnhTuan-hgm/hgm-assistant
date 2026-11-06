@@ -2,7 +2,9 @@ import { devFor } from './agents.mjs'
 import { brainForChat } from './brain.mjs'
 import { post } from './channel.mjs'
 import { getChat, listChats, saveChat } from './chats.mjs'
-import { PR_URL, gh, pushLive } from './push.mjs'
+import { dismissedKeys } from './dismissed.mjs'
+import { PR_URL, gh, prInfo, pushLive, settleCard } from './push.mjs'
+import { HUB_REPO, TZ } from './settings.mjs'
 
 /**
  * The Review list on the AI page (AnhTuan, 2026-10-30): every open PR in the team's repos, read with gh on the server,
@@ -11,7 +13,7 @@ import { PR_URL, gh, pushLive } from './push.mjs'
  * HiddenGem-Media, VSL-LANDINGPAGE and the client sites. Push live there goes through lib/push.mjs pushLive, the same
  * check as a Push live card, so a PR that touches a booking or money flow is still refused and goes to Leshan.
  */
-const HUB = 'AnhTuan-hgm/hgm-assistant'
+const HUB = HUB_REPO
 const ORG = 'hgmwebteam'
 export const teamRepo = (repo) => repo.toLowerCase() === HUB.toLowerCase() || repo.toLowerCase().startsWith(`${ORG}/`)
 
@@ -95,19 +97,78 @@ export async function readReview(run = gh) {
 
 // The last read, kept a minute so the page and its Push live agree on what is listed; one read at a time.
 const MAX_AGE_MS = 60_000
-const kept = (globalThis.__hgmReview ??= { at: 0, list: null, reading: null })
+const kept = (globalThis.__hgmReview ??= { at: 0, list: null, reading: null, tried: 0 })
 
-/** The list, read again when `fresh` or older than a minute. */
+/**
+ * The last read as the page gets it: without the PRs he took off the list with the × on their row (AnhTuan's Loom,
+ * 2026-11-05), kept as `review:<url>` in lib/dismissed.mjs. Only the list: the PR stays open on GitHub.
+ */
+function shown() {
+  const gone = dismissedKeys()
+  return { ...kept.list, items: kept.list.items.filter((p) => !gone.has(`review:${p.url}`)), at: new Date(kept.at).toISOString() }
+}
+
+// A card counts on My to-do, the dots and the Needs you row for 3 days (lib/todo.mjs, lib/agent-status.mjs).
+const RECENT_MS = 3 * 24 * 3600_000
+
+/** The Push live cards in the chats of the last 3 days, each with its chat: a live brain's own, so its next save keeps a stamp. */
+function recentCards(now) {
+  const cards = []
+  for (const { id, updatedAt } of listChats()) {
+    if (now - Date.parse(updatedAt) > RECENT_MS) continue
+    const chat = brainForChat(id)?.chat ?? getChat(id)
+    for (const t of chat?.turns ?? []) if (t.proposal?.kind === 'push') cards.push({ chat, card: t.proposal })
+  }
+  return cards
+}
+
+/**
+ * The Push live cards nobody opens (AnhTuan, 2026-11-05: Mike's card for HiddenGem-Media #185, merged on GitHub at 10:42
+ * AM, still asked for Push live): a card of the last 3 days with no stamp whose PR, in a team repo, is not on the open
+ * list `items` has that PR read once more on GitHub and is stamped pushed when merged, cancelled when closed without
+ * merging (lib/push.mjs settleCard), so My to-do, the dots and the Needs you row drop it. A PR that cannot be read waits
+ * for the next read. The chats are read again once GitHub has answered, so a turn saved meanwhile is not written over.
+ */
+export async function settleCards(items, { run = gh, now = Date.now() } = {}) {
+  const open = new Set(items.map((p) => p.url.toLowerCase()))
+  const urls = new Set()
+  for (const { card } of recentCards(now)) {
+    const m = PR_URL.exec(card.pr)
+    if (m && teamRepo(`${m[1]}/${m[2]}`) && !card.pushed && !card.cancelled && !open.has(card.pr.toLowerCase())) urls.add(card.pr)
+  }
+  const info = new Map()
+  await Promise.allSettled([...urls].map(async (url) => info.set(url, await prInfo(url, run))))
+  const changed = new Set()
+  for (const { chat, card } of recentCards(now)) if (info.has(card.pr) && settleCard(card, info.get(card.pr))) changed.add(chat)
+  for (const chat of changed) saveChat(chat)
+}
+
+/** The list, read again when `fresh` or older than a minute; each read settles the Push live cards whose PR left it. */
 export async function review({ fresh = false, run = gh, now = Date.now() } = {}) {
-  if (kept.list && !fresh && now - kept.at < MAX_AGE_MS) return { ...kept.list, at: new Date(kept.at).toISOString() }
+  if (kept.list && !fresh && now - kept.at < MAX_AGE_MS) return shown()
   kept.reading ??= readReview(run)
-    .then((list) => {
+    .then(async (list) => {
       kept.list = list
       kept.at = Date.now()
+      await settleCards(list.items, { run, now })
     })
     .finally(() => (kept.reading = null))
   await kept.reading
-  return { ...kept.list, at: new Date(kept.at).toISOString() }
+  return shown()
+}
+
+// The AI page reads the list only when it opens, and its tab stays open all day (components/tabs-shell.tsx), so a PR
+// merged outside its card after that would keep asking on the AI page until a reload.
+const SETTLE_MS = 5 * 60_000
+
+/**
+ * While a page asks for his to-do (app/api/todo, every 30 to 60 s), a read of the list in the background at most every 5
+ * minutes, which settles the Push live cards whose PR left it. Null when the last try is newer.
+ */
+export function settleSoon({ run = gh, now = Date.now() } = {}) {
+  if (now - kept.tried < SETTLE_MS) return null
+  kept.tried = now
+  return review({ run, now }).catch((err) => console.error('[review list]', err.message))
 }
 
 /**
@@ -120,7 +181,7 @@ export async function pushListed(url, { push = pushLive, now = new Date() } = {}
   if (!listed) throw new Error('That PR is not on the Review list now. Read the list again.')
   const pushed = await push(url)
   kept.list.items = kept.list.items.filter((p) => p.url !== url)
-  const at = now.toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+  const at = now.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
   const note = `AnhTuan tapped Push live on ${url} in the Review list at ${at}. ${pushed.said}`
   for (const { id } of listChats()) {
     const chat = brainForChat(id)?.chat ?? getChat(id)

@@ -8,6 +8,7 @@ import { describeSpace, membersOf, sendDraft } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findMentions } from '@/lib/mentions.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
+import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -42,13 +43,21 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams
   const found = lookup(q.get('session'), q.get('chat'), q.get('proposal'))
   if (found.error) return found.error
-  try {
-    // no members only means the preview marks no tags; Send stays on
-    const members = await membersOf(found.proposal.space).catch(() => [])
-    return NextResponse.json({ ...(await describeSpace(found.proposal.space)), members, sent: found.proposal.sent ?? null })
-  } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 424 })
-  }
+  const { space } = found.proposal
+  const sent = (found.proposal.sent ?? null) as { label?: string } | null
+  // A sent draft answers with its sent mark whatever Google says: a failed lookup only drops the live label, and the
+  // label the send kept (POST) stands in. Google's per-minute quota (429) used to hide the mark behind a 424.
+  const info: { label?: string; sendable?: boolean; error?: string } = await describeSpace(space).catch((e: Error) => ({ error: e.message }))
+  if (!sent && info.error) return NextResponse.json({ error: info.error }, { status: 424 })
+  // no members only means the preview marks no tags; Send stays on
+  const members = await membersOf(space).catch(() => [])
+  return NextResponse.json({
+    label: info.label ?? sent?.label,
+    sendable: info.sendable,
+    members,
+    sent: found.proposal.sent ?? null,
+    ...(info.error ? { lookupError: info.error } : {}),
+  })
 }
 
 export async function POST(req: Request) {
@@ -63,15 +72,18 @@ export async function POST(req: Request) {
   const found = lookup(body.session ?? null, body.chat ?? null, body.proposal ?? null)
   if (found.error) return found.error
   try {
-    if (!found.proposal.sent && !(await describeSpace(found.proposal.space)).sendable) {
+    const who = found.proposal.sent ? null : await describeSpace(found.proposal.space)
+    if (who && !who.sendable) {
       return NextResponse.json({ error: 'Could not confirm who this goes to, so it was not sent.' }, { status: 409 })
     }
     const first = !found.proposal.sent
     const sent = await sendDraft(found.proposal, body.text)
+    // the label rides on the sent mark, so a card refresh can still say who it went to when Google refuses the lookup
+    if (who) (found.proposal.sent as { label?: string }).label = who.label
     // The brain never sees his tap: it hears with its next turn, so it does not draft the same message again (AnhTuan's
     // Loom, 2026-10-28: "the message sent to Nicole already sent but you still draft a message to send Nicole").
     if (first) {
-      const at = new Date(sent.createTime).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+      const at = new Date(sent.createTime).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
       found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Send on your draft at ${at}; it went to ${found.proposal.space}: "${sent.text}"`]
     }
     saveChat(found.chat)

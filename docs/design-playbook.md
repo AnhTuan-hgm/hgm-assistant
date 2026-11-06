@@ -1,7 +1,7 @@
 # Design playbook
 
-AnhTuan's design lessons for client sites and the portal. Jack, Ava and Noah
-read this before any design job. Jack, the design lead, reads every Loom and
+AnhTuan's design lessons for client sites and the portal. Cooper, Lucy and Noah
+read this before any design job. Cooper, the design lead, reads every Loom and
 design comment of AnhTuan's and writes each correction as a rule under the
 heading it belongs to, with its date, as one fix card for this hub, so no note
 is given twice (AnhTuan, 2026-11-02; Noah wrote them from 2026-10-30).
@@ -27,18 +27,54 @@ part of it that carries them.
   dark only where the site sets `data-surface="deep"`, never from the
   visitor's system setting (2026-10-30). See `docs/design-system/README.md`,
   Deep surfaces.
+- Every vacation rental page sells a feeling first. Wedding and event pages get
+  an album feel: a page-turning photo album, one script accent and a botanical
+  leaf shadow (2026-11-02).
+- Real photos only: no drawn placeholders, and no "Rendering" or "Opening soon"
+  badges (2026-10-30).
+- No square corners: components use the radius scale; zero only on full-bleed
+  photos and bands (2026-10-30).
 
 ## UI psychology
 
 - One primary button style per site: the header Book Now, the hero Search and
   every section CTA share one fill, case, radius and height steps
   (2026-10-30). See `docs/design-system/README.md`, Do and don't.
+- Dates open a Flohom-style range calendar, never the browser's own date picker
+  (2026-10-30).
+
+## Type
+
+- Sizes only on the Untitled UI scale, with its line heights; no 17, 22 or 28px
+  without AnhTuan's OK (2026-10-30).
+- Two fonts per site. A wedding or event page may add one script accent: at most
+  five words, display size, never in body, buttons, prices or labels
+  (2026-11-02).
+
+## Working with AnhTuan
+
+- Every design file is saved straight into the shared folder
+  "~/Documents/Client Websites 🚀/🧠 Ai Websites 💎/AI Design Team/", in a client
+  folder, so Lucas's team sees it. Each hand-off gives its file:// link, which
+  opens by double-click: no server and no command for AnhTuan to run
+  (2026-11-03 and 2026-11-04).
+- New page designs also go into his Figma working file by default ("Untitled UI
+  Figma – PRO VARIABLES (v8.0) For Design Team", WORK team), on pages under a
+  HiddenGem divider, built from that file's components; base pages and variables
+  untouched (2026-11-02).
+- Every hand-off link opens the latest version, checked first, and says when
+  Figma is behind the HTML (2026-11-02).
+- Lucy's references must reach the page: each brief ends in a Noah round, and his
+  reply names which references made it in (2026-11-02).
+- For two weeks from 2026-11-03, AnhTuan trains Cooper: Cooper starts no design work
+  and only learns from AnhTuan's Looms and comments, writing each one down here
+  (2026-11-03).
 
 ## Design principles (every design job)
 
 AnhTuan's checklist for every design job, from his Figma file "THEORIES
-SMALL", Design Principles page (2026-10-31). Ava and Noah go through it before
-a design goes back to him, and Jack checks every mockup against it, with AA
+SMALL", Design Principles page (2026-10-31). Lucy and Noah go through it before
+a design goes back to him, and Cooper checks every mockup against it, with AA
 contrast and a 390 px phone width, before he tells AnhTuan it is ready
 (2026-11-02).
 
@@ -76,5 +112,5 @@ Critique questions, asked before giving or asking for feedback:
 - Where in the process is it?
 - What feedback is wanted?
 
-Every design reply from Jack, Ava or Noah names the principle behind each
+Every design reply from Cooper, Lucy or Noah names the principle behind each
 change.

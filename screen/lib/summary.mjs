@@ -1,7 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { agentOf, makerOf } from './agents.mjs'
 import { doneSince, torontoDay } from './asana.mjs'
@@ -9,6 +8,7 @@ import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { doneLines } from './dismissed.mjs'
 import { recentReports } from './reports.mjs'
+import { TZ, dataPath } from './settings.mjs'
 import { TIDY_ASK } from './worktrees.mjs'
 
 /**
@@ -18,13 +18,13 @@ import { TIDY_ASK } from './worktrees.mjs'
  * (lib/reports.mjs), the code changes he ran and the Chat messages he sent (from the chats' cards), the lines he ticked
  * done (lib/dismissed.mjs) and his Asana tasks completed. Made when he opens it; nothing is sent.
  */
-const file = () => process.env.SUMMARY_FILE ?? path.join(os.homedir(), '.hgm-screen', 'summary.json')
+const file = () => process.env.SUMMARY_FILE ?? dataPath('summary.json')
 // ponytail: made again at most every 5 minutes while he looks, and only when what happened changed
 const GAP_MS = 5 * 60_000
 const DAY_MS = 24 * 3600_000
 const MAX_LINES = 200
 const NOISE = new Set(['Her check of client and team Chat', 'Her ideas for the portal', TIDY_ASK]) // lists, not work done
-const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const flat = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
 /**
@@ -50,7 +50,7 @@ export function summaryLines(now = Date.now(), tasks = [], days = null) {
       if (p?.sent?.createTime) add(p.sent.createTime, `AnhTuan sent a Google Chat message: ${flat(p.sent.text, 240)}`)
     }
   }
-  for (const d of doneLines()) add(d.at, `AnhTuan ticked done on his to-do: ${flat(d.text, 240)}`)
+  for (const d of doneLines()) if (!d.key.startsWith('summary:')) add(d.at, `AnhTuan ticked done on his to-do: ${flat(d.text, 240)}`)
   for (const t of tasks) add(t.at, `AnhTuan completed the Asana task "${flat(t.name, 160)}"${t.projects?.length ? ` (${t.projects.join(', ')})` : ''}`)
   lines.sort((a, b) => a[0].localeCompare(b[0]))
   return { today, yesterday, lines: lines.slice(-MAX_LINES).map(([, text]) => text) }
@@ -178,6 +178,20 @@ async function make(now) {
 }
 
 /**
+ * A row's key for his Done tick (AnhTuan's Loom "Request to Review Summary Table Updates", 2026-11-05): who and its link,
+ * else what, so the tick holds when Sophia makes the table again. A row she rewords without a link comes back unticked.
+ */
+export const summaryKey = (r) => `summary:${r.who}:${r.link || r.what}`.slice(0, 400)
+
+/** The rows with their key, "done" when he ticked that key (lib/dismissed.mjs). */
+export function withTicks(rows = [], ticked = new Set(doneLines().map((d) => d.key))) {
+  return rows.map((r) => {
+    const key = summaryKey(r)
+    return { ...r, key, ...(ticked.has(key) && { status: 'done' }) }
+  })
+}
+
+/**
  * The kept summary, and whether Sophia is making one now. One older than 5 minutes, from another day, or asked for again
  * (`force`, his Refresh) is made again in the background; the page asks until `working` is false.
  */
@@ -189,5 +203,13 @@ export function daySummary({ force = false, now = Date.now() } = {}) {
     state.error = ''
     state.running = make(now).finally(() => (state.running = null))
   }
-  return { today: kept?.today ?? [], yesterday: kept?.yesterday ?? [], at: kept?.at ?? null, note: kept?.note ?? '', working: Boolean(state.running), error: state.error }
+  const ticked = new Set(doneLines().map((d) => d.key))
+  return {
+    today: withTicks(kept?.today, ticked),
+    yesterday: withTicks(kept?.yesterday, ticked),
+    at: kept?.at ?? null,
+    note: kept?.note ?? '',
+    working: Boolean(state.running),
+    error: state.error,
+  }
 }

@@ -16,6 +16,7 @@ before(async () => {
   process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
   process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
   process.env.GROUPS_FILE = path.join(dir, 'groups.json')
+  process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // the review is a scheduled turn of Olivia's; never her real count
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
   fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node
 let buf = '', started = false

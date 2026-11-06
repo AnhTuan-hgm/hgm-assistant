@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { doneSince, myTasks, torontoDay } from './asana.mjs'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, claudeEnv } from './brain.mjs'
 import { describeSpace, sendDraft } from './gchat.mjs'
 import { MAX_TEXT } from './proposal.mjs'
+import { TZ, dataPath } from './settings.mjs'
 import { summaryLines } from './summary.mjs'
 
 /**
@@ -16,13 +16,13 @@ import { summaryLines } from './summary.mjs'
  * from the week's work (lib/summary.mjs lines) and his open Asana tasks. It waits on the Summary page; only his tap on
  * Send posts it, to Client Websites, as he left it.
  */
-const file = () => process.env.DAILY_FILE ?? path.join(os.homedir(), '.hgm-screen', 'daily-update.json')
+const file = () => process.env.DAILY_FILE ?? dataPath('daily-update.json')
 export const DAILY_SPACE = process.env.DAILY_SPACE ?? 'spaces/AAAAYu0NapQ' // Client Websites, where the team posts theirs
 const DAY_MS = 24 * 3600_000
 // ponytail: written again when older than 30 minutes and not sent, or on his Refresh
 const STALE_MS = 30 * 60_000
 const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const hourIn = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' })
+const hourIn = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' })
 
 export const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
 const weekday = (day) => new Date(`${day}T12:00:00Z`).getUTCDay()

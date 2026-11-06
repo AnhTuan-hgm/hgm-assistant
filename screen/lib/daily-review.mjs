@@ -3,7 +3,8 @@ import { torontoDay } from './asana.mjs'
 import { createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
-import { fixTitle, stepTitle } from './proposal.mjs'
+import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
+import { TZ } from './settings.mjs'
 import { prStates, summaryLines } from './summary.mjs'
 
 /**
@@ -25,19 +26,20 @@ export const REVIEW_ASK = [
 // ponytail: cards in chats saved in the last 3 days, like his to-do (lib/todo.mjs); one older and tapped today is missed.
 const RECENT_MS = 3 * 24 * 3600_000
 const MAX_CARDS = 60
-const clock = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const at = (iso) => clock.format(new Date(iso))
 const took = (from, to) => {
   const m = Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60_000))
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
 }
-const TAP = { fix: 'Run', push: 'Push live', step: 'Run' } // any other card is a Chat draft: Send
+const TAP = { fix: 'Run', push: 'Push live', step: 'Run', command: 'Agree' } // any other card is a Chat draft: Send
 
 /** What a card asks of him, with whose work it is. */
 function cardWhat(p) {
   if (p.kind === 'fix') return `code change for ${p.repo} (${makerOf(p)}'s): ${fixTitle(p.ask)}`
   if (p.kind === 'push') return `Push live on PR ${p.pr} (${devFor(p.pr.split('/')[4])}'s): ${p.title}`
   if (p.kind === 'step') return `live step: ${stepTitle(p)}`
+  if (p.kind === 'command') return `command card: ${commandTitle(p)}`
   return 'Chat draft'
 }
 

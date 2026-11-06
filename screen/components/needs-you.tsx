@@ -1,0 +1,304 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { AGENTS } from '@/lib/agents.mjs'
+import { cx } from '@/lib/cx'
+import { needsYou } from '@/lib/needs-you.mjs'
+import type { Item } from '@/components/todo-column'
+import { ago } from '@/lib/use-library'
+
+// An item of /api/todo (lib/todo.mjs); `proposal` is the card waiting for his tap, whatever its kind.
+type Proposal = { id: string; kind?: string; text?: string; space?: string; refused?: string }
+type Ask = { key: string; agent: string; name: string; chat: string; at: string; text: string; ask?: string; proposal?: Proposal; kind: string; group: string }
+type Row = { agent: string; name: string; at: string; asks: Ask[] }
+type Send = { label: string; sendable: boolean }
+
+const FADE_MS = 450
+const TAG: Record<string, [string, string]> = {
+  push: ['Push live', 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200'],
+  send: ['Send', 'bg-utility-brand-50 text-utility-brand-700 ring-utility-brand-200'],
+  run: ['Run', 'bg-secondary text-secondary ring-secondary'],
+  agree: ['Agree', 'bg-secondary text-secondary ring-secondary'],
+  question: ['Question', 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200'],
+}
+// the button of each ask and the API it calls: the same one its card calls (components/*-card.tsx), with the same checks
+const ACTION: Record<string, { label: string; busy: string; url: string }> = {
+  push: { label: 'Push live', busy: 'Pushing…', url: '/api/push-live' },
+  send: { label: 'Send', busy: 'Sending…', url: '/api/chat-send' },
+  run: { label: 'Run', busy: 'Starting…', url: '/api/fix-run' },
+  agree: { label: 'Agree', busy: 'Running…', url: '/api/run-command' },
+}
+
+const btn =
+  'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 @max-[40rem]:h-11'
+const primary = 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover'
+const quiet = 'text-secondary shadow-xs ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-primary'
+// one grid for the header, rows and sub-rows; under 40rem of its own width every row stacks (container query)
+// the wait column fits "Waiting 23h" (81px at 14px semibold)
+const COLS = '@[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_5.5rem_auto]'
+
+/** The agent's face and name. */
+function Who({ id, name }: { id: string; name: string }) {
+  const role = AGENTS.find((a) => a.id === id)?.role
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <img src={`/agents/${id}.webp`} alt="" className="size-9 shrink-0 rounded-full bg-secondary object-cover ring-1 ring-secondary" />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold text-primary">{name}</span>
+        {role && <span className="block truncate text-xs text-tertiary">{role}</span>}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * One ask's button, or its reason for having none. It calls the API its card calls with the card's own body, so the server
+ * makes the same checks: a refused tap (a booking or money flow, a draft, a refused step) stays on the row and says why.
+ * A question's button opens its chat. `done` fires when the server took it.
+ */
+function Action({ ask, send, onOpen, onDone }: { ask: Ask; send: Send | null; onOpen: (i: Item) => void; onDone: (key: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const p = ask.proposal
+  const act = ACTION[ask.kind]
+  if (!act) return <button type="button" onClick={() => onOpen(ask as unknown as Item)} className={cx(btn, primary)}>Open chat</button>
+  const go = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur() // holding Space to talk must not press it again
+    setBusy(true)
+    setError('')
+    const body = { chat: ask.chat, proposal: p?.id, ...(ask.kind === 'send' && { text: p?.text }) }
+    const url = p?.kind === 'step' ? '/api/run-step' : act.url
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const j = await r.json().catch(() => ({}))
+      // as each card reads its answer: a step or command ran when it says `ran`; fix-run also answers `ran` when it only
+      // waits for the chat's reply to end; Push live and Send are done when the server says ok
+      const took = ask.kind === 'agree' || p?.kind === 'step' ? j.ran : r.ok || j.ran
+      if (took) return onDone(ask.key)
+      setError(j.error ?? 'Not done.')
+    } catch {
+      setError('Could not reach the server. Not done.')
+    }
+    setBusy(false)
+  }
+  return (
+    <span className="flex min-w-0 flex-col items-end gap-1 @max-[40rem]:items-start">
+      {p?.refused ? (
+        <span className="text-sm text-fg-warning-primary">{p.refused}</span>
+      ) : (
+        <button type="button" onClick={go} disabled={busy || (ask.kind === 'send' && !send?.sendable)} className={cx(btn, primary)}>
+          {busy ? act.busy : act.label}
+        </button>
+      )}
+      {ask.kind === 'send' && send && !send.sendable && <span className="text-xs text-tertiary">Can&apos;t confirm who this goes to, so Send is off.</span>}
+      {error && (
+        <span role="alert" className="text-sm text-error-primary @[40rem]:text-right">
+          {error}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** The ask's own line: its tag, its words, and for a Send the whole draft and the space it goes to, so he sends what he sees. */
+function AskText({ ask, send }: { ask: Ask; send: Send | null }) {
+  const [label, style] = TAG[ask.kind]
+  return (
+    <span className="min-w-0 text-sm text-secondary">
+      <span className={cx('mr-2 inline-block rounded-full px-2 py-px text-xs font-semibold ring-1 ring-inset', style)}>{label}</span>
+      {ask.kind === 'send' ? (
+        <>
+          <span className="font-semibold text-primary">To {send?.label ?? 'checking…'}</span>
+          <span className="mt-1.5 block rounded-lg bg-primary px-3 py-2 text-sm break-words whitespace-pre-wrap text-secondary ring-1 ring-secondary ring-inset">{ask.proposal?.text}</span>
+        </>
+      ) : (
+        <span className="line-clamp-2 break-words">{ask.text}</span>
+      )}
+    </span>
+  )
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className={cx('motion-safe:transition-transform motion-safe:duration-200', open && 'rotate-90')}>
+      <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+// a wait over an hour says so in words, "Waiting 2h" or "Waiting 3d", not by colour alone (designs/hub/needs-you-table.html,
+// #216), in utility yellow, not the shared warning colour: yellow-300 on the screen's dark rows (7.40:1 or more), and
+// yellow-700 in light (4.92:1 on white, where the warning colour, yellow-600, is 2.93:1)
+const waitCell = (at: string, now: number) => {
+  const h = Math.floor((now - Date.parse(at)) / 3600_000)
+  if (h < 1) return <span className="text-sm whitespace-nowrap text-tertiary">{ago(at, now)}</span>
+  return <span className="text-sm font-semibold whitespace-nowrap text-utility-yellow-700">Waiting {h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}</span>
+}
+
+/**
+ * The Needs you table (AnhTuan's Loom 16dc0b0d; designs/hub/needs-you-table.html) at the top of the AI page's whole-team
+ * view: what /api/todo already returns, one row per agent in Ready to ship, Approvals, then Questions (lib/needs-you.mjs).
+ * A row with several asks has a chevron and a sub-row for each, each with its own buttons. A handled ask fades out (not
+ * under prefers-reduced-motion), and the row goes with its last one. Hear plays the agent's saved report, as Hear from does.
+ */
+export function NeedsYou({ onHear, onOpen, className }: { onHear: (agent: string, chat: string) => void; onOpen: (i: Item) => void; className?: string }) {
+  const [items, setItems] = useState<Ask[] | null>(null)
+  const [error, setError] = useState('')
+  const [now, setNow] = useState(Date.now)
+  const [gone, setGone] = useState<Set<string>>(new Set()) // handled and faded out
+  const [fading, setFading] = useState<Set<string>>(new Set()) // handled, fading
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const [sends, setSends] = useState<Record<string, Send>>({})
+
+  // the same list My to-do reads, every 30 s; no new store
+  useEffect(() => {
+    const load = () =>
+      fetch('/api/todo')
+        .then(async (r) => {
+          const j = await r.json()
+          if (!r.ok) return setError(j.error ?? 'Could not load what waits on you.')
+          setItems(j.items)
+          setError('')
+          setNow(Date.now())
+        })
+        .catch(() => setError('Could not reach the server.'))
+    load()
+    const t = setInterval(load, 30_000)
+    return () => clearInterval(t)
+  }, [])
+
+  // who each Send goes to, checked with Google by the server before its Send is on (app/api/chat-send GET, as its card)
+  useEffect(() => {
+    for (const i of items ?? []) {
+      const p = i.proposal
+      if (!p || p.kind || p.refused || !i.chat || sends[p.id]) continue
+      fetch(`/api/chat-send?chat=${encodeURIComponent(i.chat)}&proposal=${encodeURIComponent(p.id)}`)
+        .then(async (r) => {
+          const j = await r.json()
+          setSends((s) => ({ ...s, [p.id]: r.ok ? j : { label: 'unknown', sendable: false } }))
+        })
+        .catch(() => setSends((s) => ({ ...s, [p.id]: { label: 'unknown', sendable: false } })))
+      setSends((s) => ({ ...s, [p.id]: { label: 'checking…', sendable: false } }))
+    }
+  }, [items, sends])
+
+  const handled = (key: string) => {
+    setFading((f) => new Set(f).add(key))
+    setTimeout(() => setGone((g) => new Set(g).add(key)), FADE_MS)
+  }
+  const groups = needsYou(items ?? [], gone) as { id: string; label: string; rows: Row[] }[]
+  const people = groups.reduce((n, g) => n + g.rows.length, 0)
+  const toggle = (agent: string) => setOpen((o) => (o.delete(agent) ? new Set(o) : new Set(o).add(agent)))
+  const fade = (key: string) => cx('motion-safe:transition-opacity motion-safe:duration-[450ms]', fading.has(key) && 'opacity-0 motion-safe:pointer-events-none')
+  const sendOf = (a: Ask) => (a.kind === 'send' && a.proposal ? (sends[a.proposal.id] ?? null) : null)
+  const hear = (agent: string, chat: string) => (
+    <button type="button" onClick={() => onHear(agent, chat)} aria-label={`Hear from ${AGENTS.find((a) => a.id === agent)?.name ?? agent}`} className={cx(btn, quiet, 'w-9 px-0 @max-[40rem]:w-11')}>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M5 3.2v9.6a.6.6 0 0 0 .92.5l7.4-4.8a.6.6 0 0 0 0-1L5.92 2.7A.6.6 0 0 0 5 3.2Z" />
+      </svg>
+    </button>
+  )
+
+  return (
+    <section aria-label="Needs you" className={className}>
+      <div className="overflow-hidden rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset @container">
+        <div className="flex items-center gap-3 border-b border-secondary px-5 py-4 @max-[40rem]:px-4">
+          <h2 className="text-md font-semibold text-primary">Needs you</h2>
+          {items && (
+            <span className="rounded-full bg-utility-brand-50 px-2.5 py-px text-xs font-semibold text-utility-brand-700 ring-1 ring-utility-brand-200 ring-inset">
+              {people} {people === 1 ? 'person' : 'people'}
+            </span>
+          )}
+        </div>
+        <div aria-hidden="true" className={cx('hidden gap-x-4 border-b border-secondary bg-secondary px-5 py-2.5 text-xs font-semibold text-tertiary @[40rem]:grid', COLS)}>
+          <span />
+          <span>Who</span>
+          <span>Ask</span>
+          <span>Waiting</span>
+          <span className="text-right">Action</span>
+        </div>
+        {error && <p className="px-5 py-3 text-sm text-error-primary">{error}</p>}
+        {!items && !error && <p className="px-5 py-4 text-sm text-tertiary">Reading what waits on you…</p>}
+        {items && !error && people === 0 && (
+          <p className="px-5 py-10 text-center text-sm text-tertiary">
+            <b className="mb-1 block text-md text-primary">Nobody is waiting on you</b>
+            Nothing needs your tap right now.
+          </p>
+        )}
+        {groups.map((g) => {
+          let n = 0
+          return (
+            <div key={g.id}>
+              <h3 className="border-b border-secondary bg-secondary px-5 py-2 text-xs font-semibold tracking-wide text-quaternary uppercase @max-[40rem]:px-4">{g.label}</h3>
+              {g.rows.map((r) => {
+                const many = r.asks.length > 1
+                const top = r.asks[0]
+                const isOpen = open.has(r.agent)
+                const key = r.asks.map((a) => a.key).join()
+                return (
+                  <div key={r.agent} className={cx('border-b border-secondary last:border-b-0', n++ % 2 ? 'bg-primary_hover' : 'bg-primary')}>
+                    <div className={cx('grid gap-x-4 gap-y-2 px-5 py-3 @max-[40rem]:px-4 @max-[40rem]:py-3.5 @[40rem]:items-center', COLS, !many && fade(top.key), 'grid-cols-[1.75rem_minmax(0,1fr)_auto]')}>
+                      {many ? (
+                        <button
+                          type="button"
+                          onClick={() => toggle(r.agent)}
+                          aria-expanded={isOpen}
+                          aria-label={`${isOpen ? 'Hide' : 'Show'} ${r.asks.length} asks from ${r.name}`}
+                          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-tertiary focus-visible:outline-2 @max-[40rem]:h-11"
+                        >
+                          <Chevron open={isOpen} />
+                        </button>
+                      ) : (
+                        <span aria-hidden="true" />
+                      )}
+                      <Who id={r.agent} name={r.name} />
+                      <span className="col-span-2 col-start-2 min-w-0 @[40rem]:col-span-1 @[40rem]:col-start-auto">
+                        {many ? (
+                          <span className="text-sm text-secondary">
+                            <span className="line-clamp-2 break-words">{top.kind === 'send' ? `Send: To ${sendOf(top)?.label ?? 'checking…'}` : top.text}</span>
+                            <span className="mt-1 inline-block rounded-full bg-utility-brand-50 px-2 py-px text-xs font-semibold text-utility-brand-700 ring-1 ring-utility-brand-200 ring-inset">
+                              {r.asks.length} asks
+                            </span>
+                          </span>
+                        ) : (
+                          <AskText ask={top} send={sendOf(top)} />
+                        )}
+                      </span>
+                      <span className="@max-[40rem]:col-start-3 @max-[40rem]:row-start-1 @max-[40rem]:self-center">{waitCell(r.at, now)}</span>
+                      <span className="col-span-2 col-start-2 flex items-start justify-end gap-2 @max-[40rem]:justify-start @[40rem]:col-span-1 @[40rem]:col-start-auto">
+                        {hear(r.agent, top.chat)}
+                        {!many && <Action ask={top} send={sendOf(top)} onOpen={onOpen} onDone={handled} />}
+                      </span>
+                    </div>
+                    {many && isOpen && (
+                      <div key={key} className="border-t border-secondary bg-secondary">
+                        {r.asks.map((a) => (
+                          <div
+                            key={a.key}
+                            className={cx(
+                              'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-b border-secondary px-5 py-2.5 last:border-b-0 @max-[40rem]:py-3 @max-[40rem]:pr-4 @max-[40rem]:pl-11 @[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_5.5rem_auto]',
+                              'before:absolute before:inset-y-0 before:left-[2.4rem] before:border-l-2 before:border-primary before:content-[""] @max-[40rem]:before:left-[1.6rem]',
+                              fade(a.key),
+                            )}
+                          >
+                            <span className="hidden @[40rem]:col-span-2 @[40rem]:block" />
+                            <AskText ask={a} send={sendOf(a)} />
+                            <span className="@max-[40rem]:col-start-2 @max-[40rem]:row-start-1">{waitCell(a.at, now)}</span>
+                            <span className="col-span-2 flex items-start justify-end gap-2 @max-[40rem]:justify-start @[40rem]:col-span-1">
+                              {hear(a.agent, a.chat)}
+                              <Action ask={a} send={sendOf(a)} onOpen={onOpen} onDone={handled} />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}

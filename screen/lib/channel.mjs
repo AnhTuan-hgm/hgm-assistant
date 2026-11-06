@@ -1,9 +1,9 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
-import { agentOf } from './agents.mjs'
+import { AGENTS, agentOf } from './agents.mjs'
 import { recentReports } from './reports.mjs'
+import { TZ, dataPath } from './settings.mjs'
 
 /**
  * The Team channel (AnhTuan's Loom, 2026-11-02, 9:3x AM: Lucas asked him to tell Gillian her title was live, though Emma's
@@ -15,7 +15,7 @@ import { recentReports } from './reports.mjs'
  * step in Sophia's chat, a room or a plain chat. Nobody posts to it by hand: no agent-to-agent chatter.
  * @typedef {{ id: string, at: string, agent: string, text: string, link: string, chat: string }} Line
  */
-const file = () => process.env.CHANNEL_FILE ?? path.join(os.homedir(), '.hgm-screen', 'channel.json')
+const file = () => process.env.CHANNEL_FILE ?? dataPath('channel.json')
 const KEEP = 500
 const HOURS = 48
 // ponytail: each turn gets the newest 60 lines of the 48 hours, about 2,500 tokens; a quieter summary if that ever crowds.
@@ -46,13 +46,48 @@ const plain = (s) => s.replace(/\*\*|==|`/g, '').replace(/^\s*(#+|[-*]|\d+\.)\s+
 /** The first https link in a reply: a job's PR, most often. */
 export const firstUrl = (s = '') => s.match(/https:\/\/[^\s)<>\]"']+/)?.[0].replace(/[.,;:]+$/, '') ?? ''
 
+// What opens a reply before its answer: the plan (TEAM in lib/agents.mjs) under a "Plan" heading, and the facts the tool
+// gate asks for before a command, as a "Facts for the gate:", "Facts for this check:" or "Your request:" line, or as a
+// "1. Request: ..." list.
+const PLAN = /^plan\W*$/i
+const FACTS = /^(facts\b[^:]*|your request):/i
+const STEP = /^\d+[.)]\s/
+const opener = (l) => PLAN.test(plain(l)) || FACTS.test(plain(l))
+// The speaker's name that opens a reply in a room or a handoff, and each text block of it: "**Lucas:**". Ids too, as
+// Cooper's is still jack. Names only, so "**Not done:** ..." keeps its label.
+const SPEAKER = new RegExp(`^\\s*\\*\\*(${AGENTS.flatMap((a) => [a.name, a.id]).join('|')}):\\*\\*`, 'i')
+
 /**
- * A reply as one line: its first line, without the speaker's name label; a job's report opens "Done" on a line of its own
- * (lib/agents.mjs JOB_REPLY), so that joins the bold line of what changed.
+ * Where a reply's answer is (AnhTuan, 2026-11-06, after Lucas's and Olivia's channel lines read "Plan" or "1. Request: ..."):
+ * its first bold line, the answer after the plan, but not a "Your turn:" line, which closes a job report (JOB_REPLY); with
+ * none, the first line after the plan and the gate's facts.
+ */
+function answerAt(lines) {
+  const bold = lines.findIndex((l) => l.startsWith('**') && !opener(l) && !/^your turn:/i.test(plain(l)))
+  if (bold >= 0) return bold
+  let i = 0
+  for (;;) {
+    const l = lines[i] ?? ''
+    if (FACTS.test(plain(l))) i++
+    else if (PLAN.test(plain(l)) || /^1[.)]\s+request:/i.test(l)) {
+      i++
+      while (STEP.test(lines[i] ?? '')) i++
+    } else return i < lines.length ? i : 0 // all plan, no answer: its first line, as before
+  }
+}
+
+/**
+ * A reply as one line: its answer (answerAt), without the speaker's name; a job's report opens "Done" on a line of its own
+ * (lib/agents.mjs JOB_REPLY), so that joins the bold line of what changed. A text block glued to the one before it
+ * ("... read it.**Yes, ...**") starts a line of its own.
  */
 export function gist(said = '') {
-  const lines = said.replace(/^\s*\*\*[^*\n]+:\*\*/, '').split('\n').map(plain).filter(Boolean)
-  const [first = '', second = ''] = lines
+  const lines = said
+    .replace(/([.!?])(?=\*\*[A-Z])/g, '$1\n')
+    .split('\n')
+    .map((l) => l.replace(SPEAKER, '').trim())
+    .filter((l) => plain(l))
+  const [first = '', second = ''] = lines.slice(answerAt(lines)).map(plain)
   return cut(/^(not )?done\W*$/i.test(first) && second ? `${first.replace(/\W+$/, '')}: ${second}` : first)
 }
 
@@ -119,7 +154,7 @@ export function answered(r, lines = channelLines()) {
   })
 }
 
-const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** One line as an agent reads it. */
 export const channelLine = (l) =>

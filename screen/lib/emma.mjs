@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { CLAUDE_BIN, HUB_ROOT, askOnceArgs, chatSpaces, claudeEnv } from './brain.mjs'
 import { spaceActivity } from './gchat.mjs'
@@ -8,6 +7,9 @@ import { DEVELOPERS, JARVIS, agentOf, emmaKey, emmaLine } from './agents.mjs'
 import { dismiss, dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
+import { dataPath } from './settings.mjs'
+import { isStopped } from './stop.mjs'
+import { spendTurn } from './turn-budget.mjs'
 
 /**
  * Emma at work all the time (AnhTuan, 2026-10-27: "Ema should work all the time", after a FLOHOM message sat in a client
@@ -15,7 +17,7 @@ import { report } from './reports.mjs'
  * space moved; when one did, a one-shot Emma reads the spaces active in the last 3 days and lists what still needs
  * someone. That list is her to-do on the AI page. She only reads and lists: a reply is a draft in her chat, sent by his tap.
  */
-const file = () => process.env.EMMA_FILE ?? path.join(os.homedir(), '.hgm-screen', 'emma.json')
+const file = () => process.env.EMMA_FILE ?? dataPath('emma.json')
 const CHECK_MS = 5 * 60_000
 // ponytail: one Emma run per 5 minutes at most, however busy Chat is; a run is a whole brain turn of reading (AnhTuan's
 // Loom, 2026-10-28: "Emma, you should refresh every 5 minutes"; it was 15).
@@ -33,6 +35,9 @@ export function watchPrompt(spaces, done = []) {
     `Client spaces: ${list('client')}.`,
     `Team spaces and direct messages: ${list('team')}.`,
     'Read each with mcp__google-chat__get_messages. Leave out what was answered, done, or only a thanks, and anything about CoHost or Myrinn (not his).',
+    // AnhTuan, Emma's chat, 2026-11-06: Matt Kilgore's Tàberg Falls ad targeting question was listed for him again though it
+    // is Dustin's to answer.
+    'Also leave out a client ask that is for Dustin Baker or an account manager (Alicia, Makenna, Ananya, Nicole, Charlotte, Chiara, Kristal), such as ad targeting, content, reports and promos, unless the message names AnhTuan or needs a website change. Keep what waits on AnhTuan or a developer.',
     // what he put away on a to-do (lib/dismissed.mjs): he handled it or it does not matter
     ...(done.length ? [`He already handled these; leave them out unless something new came after: ${done.map((d) => `"${d}"`).join('; ')}.`] : []),
     // Whole team room, 2026-10-30: by importance, one item per ask, web work to its developer, small or team-only to team.
@@ -92,6 +97,11 @@ const g = globalThis
 g.__hgmEmma ??= { running: null, lastCheck: 0, error: '' }
 
 function read(spaces, seen) {
+  // Her check is one of her turns (lib/turn-budget.mjs): at the day's cap it does not read, and her list keeps as it was.
+  if (!spendTurn('emma')) {
+    g.__hgmEmma.error = 'Emma is done for today; she checks again tomorrow.'
+    return Promise.resolve()
+  }
   return new Promise((resolve) => {
     const job = spawn(CLAUDE_BIN, askOnceArgs('emma', watchPrompt(spaces, handled('emma:'))), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
@@ -136,6 +146,7 @@ export async function watchEmma({ force = false, now = Date.now() } = {}) {
   const state = g.__hgmEmma
   if (state.running) return 'busy'
   if (!force && pausedUntil(now)) return 'paused'
+  if (!force && isStopped('emma')) return 'stopped' // his Stop on Emma (lib/stop.mjs); his Check now still reads
   if (!force && now - state.lastCheck < CHECK_MS) return 'not yet'
   state.lastCheck = now
   const kept = readKept()

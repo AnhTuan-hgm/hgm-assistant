@@ -33,6 +33,15 @@
  *   alter type request_status add value 'in_review'
  *   ```
  *
+ * A shell command any agent may put up (AnhTuan, 2026-11-03): the folder it runs in on the head line (a path, so the whole
+ * line), the one command on the next, and why below it. His Agree runs it once on the server (lib/command.mjs):
+ *
+ *   ```run-command
+ *   /Users/anhtuan/Documents/Me/Tuan Anh/.claude/worktrees/some-branch
+ *   npm test
+ *   the tests for the change, so he sees it is green
+ *   ```
+ *
  * The block is never shown or spoken; the page turns it into a card.
  *
  * A handoff from one AI team agent to another (lib/agents.mjs canDirect): no card and no tap, since it changes nothing.
@@ -48,6 +57,7 @@ export const FIX_MARK = '```fix-run'
 export const HANDOFF_MARK = '```handoff'
 export const PUSH_MARK = '```push-live'
 export const STEP_MARK = '```run-step'
+export const COMMAND_MARK = '```run-command'
 // What an AI team agent needs from him, one line each (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something
 // from me, I should have my own to-do list"). It may come before a card block, so it is taken out first (takeNeeds).
 export const NEEDS_MARK = '```needs'
@@ -58,7 +68,8 @@ export const DECISIONS_MARK = '```decisions'
 // it as his message in that chat (AnhTuan's Loom of Emma's chat, 2026-11-02: "say 'accept'"). Taken out the same way.
 export const REPLIES_MARK = '```replies'
 export const MAX_REPLIES = 3
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK]
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, COMMAND_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK]
+export const MAX_COMMAND = 500 // one line of shell, not a script
 
 /** The reply without the block that opens with `mark`, and the block's lines. */
 function takeBlock(raw, mark) {
@@ -155,6 +166,13 @@ export function extractProposal(raw) {
     const ok = s && s.target.test(target) && (s.key ? s.key.test(key) : !key) && (!s.value || body.length > 0) && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'step', step, target, ...(key && { key }), value: body } : null }
   }
+  if (mark === COMMAND_MARK) {
+    // the folder is the whole head line (a path has spaces); the first body line is the command, the rest is why
+    const [command = '', ...why] = body.split('\n')
+    const reason = why.join('\n').trim()
+    const ok = head.startsWith('/') && command.trim().length > 0 && command.trim().length <= MAX_COMMAND && reason.length > 0
+    return { text, draft: ok ? { kind: 'command', folder: head, command: command.trim(), why: reason } : null }
+  }
   if (mark === HANDOFF_MARK) {
     const ok = /^[a-z]{1,20}$/.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'handoff', agent: head, ask: body } : null }
@@ -185,6 +203,9 @@ export function stepTitle(p) {
   if (p.step === 'github-repo') return `Create the GitHub repo ${p.target} with a README`
   return `Run one SQL statement on Supabase project ${p.target}`
 }
+
+/** A command card in a few words, for its card, his to-do line and the notes its agent gets. */
+export const commandTitle = (p) => `Run "${p.command.length > 80 ? `${p.command.slice(0, 79)}…` : p.command}" in ${p.folder.split('/').pop()}`
 
 /** How long a code change usually takes (lib/estimate.mjs), as the fix card and its line say it: "8 to 15 min". */
 export const usualRange = (u) => (u.low === u.high ? `${u.low} min` : `${u.low} to ${u.high} min`)

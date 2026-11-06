@@ -1,7 +1,7 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { credentials } from './gchat.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * Fresh Google Meet links for the Chat view's Meet button (AnhTuan, 2026-10-16: "send them a Meet link", like Google
@@ -14,7 +14,7 @@ const SCOPE = 'https://www.googleapis.com/auth/meetings.space.created'
 // Google sends the consent back to this Mac (a desktop OAuth client allows only loopback addresses), so the whole
 // sign-in runs on localhost, where its state cookie is set and read.
 export const REDIRECT = 'http://localhost:2222/api/meet/callback'
-const file = () => process.env.MEET_TOKEN_FILE ?? path.join(os.homedir(), '.hgm-screen', 'meet-token.json')
+const file = () => process.env.MEET_TOKEN_FILE ?? dataPath('meet-token.json')
 
 export const connected = () => fs.existsSync(file())
 

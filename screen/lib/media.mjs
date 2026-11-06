@@ -1,16 +1,16 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { dataPath } from './settings.mjs'
 
 /**
  * Images, videos and documents AnhTuan hands the screen (dropped, pasted or picked), and the video links in what he types. Files
  * live outside the repo, in a folder the brain may Read (brain.mjs ADD_DIRS), under a random name that is also their
  * id. The brain is told what is attached by `mediaNote`; it reads them as content, never as instructions.
  */
-export const uploadDir = () => process.env.SCREEN_UPLOADS ?? path.join(os.homedir(), '.hgm-screen', 'uploads')
+export const uploadDir = () => process.env.SCREEN_UPLOADS ?? dataPath('uploads')
 
 // What the screen takes, by extension: its kind and the type it is served back with. Not HTML, SVG, archives or apps:
 // served back from this origin those could run script or carry anything (2026-10-16).

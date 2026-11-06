@@ -1,5 +1,4 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { workStatus } from './agent-status.mjs'
 import { DEVELOPERS, agentOf, emmaAsk, emmaKey, inOrder, makerOf, taskAsk, taskOwner } from './agents.mjs'
@@ -14,7 +13,10 @@ import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
+import { quietPhase } from './quiet.mjs'
+import { dataPath } from './settings.mjs'
 import { planOf, siteOf } from './sites.mjs'
+import { stoppedAgents } from './stop.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
@@ -26,7 +28,7 @@ import { myTodo } from './todo.mjs'
  * the team, one at a time, in a chat of their own titled "Work" in the AI group. They go as far as the Write policy lets them: a fix card or a draft he
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
  */
-const file = () => process.env.WORK_FILE ?? path.join(os.homedir(), '.hgm-screen', 'work.json')
+const file = () => process.env.WORK_FILE ?? dataPath('work.json')
 export const WORKERS = [...DEVELOPERS, 'emma']
 // ponytail: an item is taken again a week after it was last tried; marking it done would be exact.
 const AGAIN_MS = 7 * 24 * 3600_000
@@ -58,8 +60,24 @@ export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new
     return item ? { key: emmaKey(item), ask: emmaAsk(item) } : null
   }
   const task = inOrder(tasks, order, (t) => `asana:${t.gid}`).find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
-  return task ? { key: `asana:${task.gid}`, ask: taskAsk(task) } : null
+  if (task) return { key: `asana:${task.gid}`, ask: taskAsk(task) }
+  // nothing of Lucas's: he studies a PMS API instead, every 30 minutes of the working day (AnhTuan, 2026-11-02); each
+  // weekday's first goes to Cloudbeds and counts toward the 30 minutes too (AnhTuan to Lucas, 2026-11-06)
+  if (agent !== 'lucas' || !quietPhase(new Date(now))) return null
+  const cloudbeds = `research:cloudbeds:${torontoDay(new Date(now).toISOString())}`
+  const recent = (key) => tried[key] && now - Date.parse(tried[key]) < RESEARCH_MS
+  if (recent(RESEARCH) || recent(cloudbeds)) return null
+  return tried[cloudbeds] ? { key: RESEARCH, ask: RESEARCH_ASK } : { key: cloudbeds, ask: CLOUDBEDS_ASK }
 }
+
+const RESEARCH = 'research'
+const RESEARCH_MS = 30 * 60_000
+// ponytail: his Work chat's claude session is his notes; a long run of research may outgrow what it keeps.
+export const RESEARCH_ASK =
+  'Nothing on your list now, so research for your future work building AI websites: the PMS APIs they will be built on, Guesty, Hospitable, Cloudbeds and others like them (Hostaway, OwnerRez, Lodgify). Take the next PMS, or the next open question your research earlier in this chat left; never ground you have covered. Read its official API docs in your browser: sign-in, listings, availability and rates, quotes, reservations, webhooks, rate limits and a sandbox, and set them against what registry/ai-sites.md says the AI sites use today. Report in a few lines what you learned, with the doc links, and what it means for building an AI site on it. Reading only: no card, no code change, no message.'
+// each weekday's first research turn, before RESEARCH_ASK takes the rest of the day
+export const CLOUDBEDS_ASK =
+  'Nothing on your list now, so research for your future work building AI websites, and the first research of each weekday goes to Cloudbeds (AnhTuan, 2026-11-06: "do cloudbed PMS research every day"). Take the next open Cloudbeds question your research earlier in this chat left; never ground you have covered. Read the official Cloudbeds API docs in your browser: sign-in, properties and rooms, availability and rates, quotes, reservations, webhooks, rate limits and a sandbox, and set them against what hgmwebteam/Template---Cloudbeds (the Cloudbeds site template) holds so far and what registry/ai-sites.md says the AI sites use today. Report in a few lines what you learned, with the doc links, and what it means for building the Cloudbeds template. Reading only: no card, no code change, no message.'
 
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000
@@ -128,6 +146,7 @@ export function agentJobs(agent, now = Date.now()) {
         // them in their own chat or a chat with no agent
         by: chat.agent && chat.agent !== agent ? chat.agent : chat.id === workChat && workChat ? agent : 'me',
         chat: chat.id,
+        proposal: p.id, // its card's id: the popup's Run taps the same card (components/agent-orbit.tsx JobDialog)
         status,
         repo: p.repo,
         site: siteOf(p.repo),
@@ -208,7 +227,9 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
   const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
   const busy = busyAgents()
   state.turns ??= {}
+  const stopped = stoppedAgents() // his Stop on an agent (lib/stop.mjs): no work of theirs until Start
   for (const agent of WORKERS) {
+    if (stopped[agent]) continue
     const job = pickWork(agent, { tasks, inbox, tried: state.tried, gone, order: orderOf(agent), now })
     if (!job) continue
     if (waiting.has(agent)) {

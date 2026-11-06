@@ -7,17 +7,17 @@ import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ago } from '@/lib/use-library'
 
-type Row = { who: string; what: string; status: string; link: string }
+type Row = { who: string; what: string; status: string; link: string; key: string }
 type Summary = { today: Row[]; yesterday: Row[]; at: string | null; note: string; working: boolean; error: string }
 
-const asText = (s: Summary) =>
+const asText = (s: Summary, status: (r: Row) => string) =>
   (
     [
       ['Today', s.today],
       ['Yesterday', s.yesterday],
     ] as const
   )
-    .map(([day, rows]) => `${day}\n${rows.map((r) => `- ${r.who}: ${r.what} (${r.status})${r.link ? ` ${r.link}` : ''}`).join('\n') || '- Nothing recorded'}`)
+    .map(([day, rows]) => `${day}\n${rows.map((r) => `- ${r.who}: ${r.what} (${status(r)})${r.link ? ` ${r.link}` : ''}`).join('\n') || '- Nothing recorded'}`)
     .join('\n\n')
 
 /**
@@ -31,6 +31,32 @@ export function DaySummary({ page = false }: { page?: boolean }) {
   const [sum, setSum] = useState<Summary | null>(null)
   const [fresh, setFresh] = useState(0) // his Refresh taps
   const [copied, setCopied] = useState(false)
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set()) // shown done at once, before the server says so
+  const statusOf = (r: Row) => (ticked.has(r.key) ? 'done' : r.status)
+
+  /**
+   * His Done tick on a row (AnhTuan's Loom "Request to Review Summary Table Updates", 2026-11-05): kept as a ticked line
+   * (lib/dismissed.mjs) under the row's key, so the row stays done when Sophia makes the table again. No un-tick.
+   */
+  const tick = (r: Row) => {
+    setTicked((s) => new Set(s).add(r.key))
+    fetch('/api/todo/dismiss', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: r.key, text: `${r.who}: ${r.what}`, done: true }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`The tick did not save (${res.status}). Try again.`)
+      })
+      .catch((e: Error) => {
+        setTicked((s) => {
+          const left = new Set(s)
+          left.delete(r.key)
+          return left
+        })
+        setSum((cur) => cur && { ...cur, error: e.message })
+      })
+  }
 
   useEffect(() => {
     if (!open) return
@@ -64,13 +90,15 @@ export function DaySummary({ page = false }: { page?: boolean }) {
               <tr>
                 <th className="w-32 px-3 py-1.5 font-medium">Who</th>
                 <th className="px-3 py-1.5 font-medium">What</th>
-                <th className="w-40 px-3 py-1.5 font-medium">Status</th>
+                <th className="w-48 px-3 py-1.5 font-medium">Status</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => {
                 const a = AGENTS.find((x) => x.name === r.who)
-                const tone = /^done/i.test(r.status) ? 'text-fg-success-primary' : /^blocked/i.test(r.status) ? 'text-error-primary' : 'text-fg-warning-primary'
+                const status = statusOf(r)
+                const done = /^done/i.test(status)
+                const tone = done ? 'text-fg-success-primary' : /^blocked/i.test(status) ? 'text-error-primary' : 'text-fg-warning-primary'
                 return (
                   <tr key={i} className="border-t border-secondary align-top">
                     <td className="px-3 py-2 whitespace-nowrap">
@@ -90,7 +118,24 @@ export function DaySummary({ page = false }: { page?: boolean }) {
                         </>
                       )}
                     </td>
-                    <td className={cx('px-3 py-2 font-medium', tone)}>{r.status}</td>
+                    <td className="px-3 py-1">
+                      <span className="flex items-start gap-1">
+                        {done ? (
+                          <span aria-hidden="true" className="size-8 shrink-0" />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => tick(r)}
+                            aria-label={`Done: ${r.who}: ${r.what.slice(0, 80)}`}
+                            title="Done"
+                            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-fg-success-primary focus-visible:outline-2"
+                          >
+                            <Check aria-hidden="true" className="size-4" />
+                          </button>
+                        )}
+                        <span className={cx('py-1 font-medium', tone)}>{status}</span>
+                      </span>
+                    </td>
                   </tr>
                 )
               })}
@@ -130,7 +175,7 @@ export function DaySummary({ page = false }: { page?: boolean }) {
             <button
               type="button"
               onClick={() =>
-                navigator.clipboard.writeText(asText(sum)).then(() => {
+                navigator.clipboard.writeText(asText(sum, statusOf)).then(() => {
                   setCopied(true)
                   setTimeout(() => setCopied(false), 1500)
                 })

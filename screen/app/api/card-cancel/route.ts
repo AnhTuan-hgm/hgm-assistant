@@ -26,6 +26,7 @@ export async function POST(req: Request) {
       p.kind === 'fix' ? `code change for ${p.repo}`
       : p.kind === 'push' ? `Push live card for ${p.pr}`
       : p.kind === 'step' ? `live step "${stepTitle(p)}"`
+      : p.kind === 'command' ? `command "${p.command}" in ${p.folder}`
       : 'Chat draft'
     chat.notes = [...(chat.notes ?? []), `AnhTuan cancelled your ${what}; do not offer it again unless he asks.`]
     saveChat(chat)

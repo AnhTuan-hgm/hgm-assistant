@@ -1,4 +1,5 @@
 import { LinkExternal01 } from '@untitledui/icons'
+import { embedUrl } from '@/lib/calendar.mjs'
 
 export const dynamic = 'force-dynamic' // the owner's address comes from the environment, per request
 
@@ -6,23 +7,12 @@ export const dynamic = 'force-dynamic' // the owner's address comes from the env
  * AnhTuan's Google Calendar inside the screen (2026-10-16 Loom: view it with a click, not open a link). Google's full
  * Calendar app refuses to be framed (X-Frame-Options SAMEORIGIN, checked 2026-10-16); its embed view does not, and it
  * shows a private calendar to a browser signed in to that Google account. View only: changes happen in Google
- * Calendar, or by asking the screen, which can create events.
+ * Calendar, or by asking the screen, which can create events. The Calendar tab shows his week with the team calendars;
+ * `?mode=schedule`, his to-do's side panel, his own Schedule view (lib/calendar.mjs).
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const owner = process.env.SCREEN_OWNER_EMAIL ?? ''
-  // `?mode=schedule`: Google's Schedule view, the days ahead as a list, for his to-do's side panel (app/todo), where a
-  // week has no room (AnhTuan's Loom, 2026-10-28: "I like schedule view").
   const { mode } = await searchParams
-  const embed = new URL('https://calendar.google.com/calendar/embed')
-  embed.search = new URLSearchParams({
-    src: owner,
-    ctz: 'America/Toronto',
-    mode: mode === 'schedule' ? 'AGENDA' : 'WEEK',
-    showTitle: '0',
-    showPrint: '0',
-    showCalendars: '0',
-    showTz: '0',
-  }).toString()
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 px-6 pt-6 pb-4 md:px-10">
@@ -38,7 +28,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         </a>
       </header>
       {owner ? (
-        <iframe title="Google Calendar" src={embed.toString()} className="mx-4 mb-4 min-h-0 flex-1 rounded-xl border-0 bg-white md:mx-8 md:mb-8" />
+        <iframe title="Google Calendar" src={embedUrl(owner, mode)} className="mx-4 mb-4 min-h-0 flex-1 rounded-xl border-0 bg-white md:mx-8 md:mb-8" />
       ) : (
         <p className="px-6 text-sm text-tertiary md:px-10">Set SCREEN_OWNER_EMAIL in screen/.env.local to show the calendar.</p>
       )}

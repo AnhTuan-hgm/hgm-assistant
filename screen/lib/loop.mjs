@@ -4,10 +4,13 @@ import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
 import { startReview } from './daily-review.mjs'
 import { startSync } from './design-sync.mjs'
 import { watchEmma } from './emma.mjs'
+import { startLeshan } from './leshan.mjs'
 import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
+import { TZ } from './settings.mjs'
+import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
 import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
 
@@ -16,7 +19,6 @@ import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
 // and remembered (lib/chats.mjs, dailyChatId), never the chat he happens to have open (AnhTuan, 2026-10-16). LOOP=off in
 // the environment disables it.
 
-export const TZ = 'America/Toronto'
 export const DAILY_TITLE = 'Daily'
 const TICK_MS = 20_000
 const wall = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -155,8 +157,25 @@ export async function reviewTick(now = new Date(), state = g.__hgmLoop, start = 
   if (hm !== '16:00' || weekday === 'Sat' || weekday === 'Sun' || state.review === day) return null
   state.review = day
   if (pausedUntil(now.getTime())) return "Olivia's daily review skipped: the team is paused"
+  if (isStopped('olivia')) return "Olivia's daily review skipped: Olivia is stopped"
   await start(now.getTime())
   return "Olivia's daily review started"
+}
+
+/**
+ * Emma's Leshan draft (lib/leshan.mjs, AnhTuan 2026-11-04): weekdays at 09:10, once a day, unless the team is paused or
+ * Emma is stopped (lib/stop.mjs); skipped, not run later. Her draft is a Send card on his To-do, never sent here.
+ */
+// ponytail: the once-a-day mark is in memory, so a restart at 09:10 itself would draft a second one.
+export async function leshanTick(now = new Date(), state = g.__hgmLoop, start = startLeshan) {
+  const [weekday, hm] = torontoMinute(now).split(' ')
+  const day = torontoDay(now.toISOString())
+  if (weekday === 'Sat' || weekday === 'Sun' || hm !== '09:10' || state.leshan === day) return null
+  state.leshan = day
+  if (pausedUntil(now.getTime())) return 'Leshan update skipped: the team is paused'
+  if (isStopped('emma')) return 'Leshan update skipped: Emma is stopped'
+  await start(now.getTime())
+  return 'Leshan update started'
 }
 
 /**
@@ -172,7 +191,7 @@ export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSyn
 
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', sync: 0, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', sync: 0, timer: null }
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -212,7 +231,11 @@ export function startLoop() {
     reviewTick()
       .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[review]', err.message))
-    // Jack, Ava and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
+    // Emma drafts Leshan's Cloudbeds update at 09:10 on weekdays (lib/leshan.mjs); the draft waits on his Send.
+    leshanTick()
+      .then((did) => did && console.log(`[leshan] ${torontoMinute(new Date())} ${did}`))
+      .catch((err) => console.error('[leshan]', err.message))
+    // Cooper, Lucy and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
     try {
       const did = syncTick()
       if (did) console.log(`[design] ${torontoMinute(new Date())} ${did}`)

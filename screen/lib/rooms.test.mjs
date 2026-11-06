@@ -53,10 +53,10 @@ test('he makes a room, changes who is in it and deletes it; its chat stays', () 
 
 test('Decisions keep what the chair agreed and each card, the newest 50', () => {
   const [design] = listRooms()
-  addDecisions(design.id, ['Ava leads the moodboard', cardLine({ kind: 'fix', repo: 'hgm-doc', ask: 'Bigger logo. On every page.' })])
+  addDecisions(design.id, ['Lucy leads the moodboard', cardLine({ kind: 'fix', repo: 'hgm-doc', ask: 'Bigger logo. On every page.' })])
   addDecisions(design.id, [cardLine({ space: 'spaces/AAA', text: 'hi' }), cardLine({ kind: 'push', pr: 'https://github.com/a/b/pull/1', title: 'Logo' })])
   assert.deepEqual(roomOf(design.id).decisions.map((d) => d.text), [
-    'Ava leads the moodboard',
+    'Lucy leads the moodboard',
     'Card: code change for hgm-doc: Bigger logo',
     'Card: Chat draft for spaces/AAA',
     'Card: Push live for Logo',
@@ -66,15 +66,15 @@ test('Decisions keep what the chair agreed and each card, the newest 50', () => 
   assert.equal(roomOf(design.id).decisions.at(-1).text, 'd59')
 })
 
-test("seatChair: the Design room Noah chaired becomes Jack's, Noah stays in it, its chat is Jack's, Jack joins Whole team; once", () => {
+test("seatChair: the Design room Noah chaired becomes Cooper's, Noah stays in it, its chat is Cooper's, Cooper joins Whole team; once", () => {
   const rooms = listRooms()
   const design = rooms.find((r) => r.name === 'Design')
   const whole = rooms.find((r) => r.name === 'Whole team')
-  // as the live screen has them, made before Jack joined
+  // as the live screen has them, made before Cooper joined
   fs.writeFileSync(process.env.ROOMS_FILE, JSON.stringify(rooms.map((r) =>
     r === design ? { ...r, chair: 'noah', members: ['ava'] } : r === whole ? { ...r, members: r.members.filter((m) => m !== 'jack') } : r)))
   saveChat({ ...getChat(design.id), agent: 'noah', claudeSessionId: 'kept', turns: [{ role: 'you', text: 'Hero taller' }] })
-  assert.deepEqual(seatChair('Design', 'jack'), ['Design room: Jack chairs it'])
+  assert.deepEqual(seatChair('Design', 'jack'), ['Design room: Cooper chairs it'])
   assert.deepEqual([roomOf(design.id).chair, roomOf(design.id).members], ['jack', ['noah', 'ava']])
   assert.ok(roomOf(whole.id).members.includes('jack'))
   const chat = getChat(design.id)

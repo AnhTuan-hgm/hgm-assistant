@@ -1,8 +1,8 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { SPACE, listMessages, listSpaces } from './gchat.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
+import { dataPath } from './settings.mjs'
 
 /**
  * The TEAM group's orbit (AnhTuan's Loom, 2026-10-23): him in the middle, the people he has direct messages with around
@@ -51,7 +51,7 @@ export function isAck(text) {
 }
 
 /** Read per call so tests can point it elsewhere. Space id -> the time of the last message he has seen there. */
-const seenFile = () => process.env.ORBIT_SEEN_FILE ?? path.join(os.homedir(), '.hgm-screen', 'orbit-seen.json')
+const seenFile = () => process.env.ORBIT_SEEN_FILE ?? dataPath('orbit-seen.json')
 
 export function readSeen() {
   try {

@@ -1,5 +1,4 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { REFRESH_ASK, agentOf } from './agents.mjs'
 import { brainForChat, busyAgents, createBrain, getBrain, streamArgs } from './brain.mjs'
@@ -9,30 +8,31 @@ import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { report } from './reports.mjs'
 import { roomNamed, roomSoFar } from './rooms.mjs'
+import { dataPath } from './settings.mjs'
 import { myTodo } from './todo.mjs'
 
 /**
  * Design sync (AnhTuan, 2026-11-02): every 15 minutes of the working day (lib/loop.mjs syncTick), when the design work
- * moved since the last sync, one turn in the Design room. Jack, its chair since he joined that day, is handed the design
+ * moved since the last sync, one turn in the Design room. Cooper, its chair since he joined that day, is handed the design
  * team's recent work and AnhTuan's design comments since the last sync: he says where the work stands, reviews Noah's
  * latest mockup against the playbook, the design system, AA contrast and a phone width, and turns each new correction of
- * AnhTuan's into a playbook rule. Ava compares with her references and gives at most three improvements; Noah says which
- * fixes he applies and puts the agreed change as one fix card. Ava and Noah follow as a room member asked straight does
- * (lib/brain.mjs ask `then`), each handed the room as it is by then. Skipped while the team is paused, Jack, Ava or Noah
+ * AnhTuan's into a playbook rule. Lucy compares with her references and gives at most three improvements; Noah says which
+ * fixes he applies and puts the agreed change as one fix card. Lucy and Noah follow as a room member asked straight does
+ * (lib/brain.mjs ask `then`), each handed the room as it is by then. Skipped while the team is paused, Cooper, Lucy or Noah
  * is at work, or a card of theirs waits for his tap. Unspoken like any loop turn; a room reports nothing on its own, so
- * the sync reports Jack's review with Noah's answer to Sophia, which puts it on the Team channel (lib/channel.mjs). The
+ * the sync reports Cooper's review with Noah's answer to Sophia, which puts it on the Team channel (lib/channel.mjs). The
  * last sync's mark is kept in ~/.hgm-screen/design-sync.json, so a restart does not sync again.
  */
-const file = () => process.env.DESIGN_SYNC_FILE ?? path.join(os.homedir(), '.hgm-screen', 'design-sync.json')
+const file = () => process.env.DESIGN_SYNC_FILE ?? dataPath('design-sync.json')
 export const ROOM = 'Design'
-/** Jack and the two he leads: their chats and the room are the design work. */
+/** Cooper and the two he leads: their chats and the room are the design work. */
 const DESIGN_TEAM = ['jack', 'ava', 'noah']
 export const SYNC_ASK =
-  'Design sync, started by the screen every 15 minutes when the design work moved, not by AnhTuan. First, in a few lines: where the design work stands (the page or site, what is done, what is left, its PR or preview link), and your review of Noah\'s latest mockup against docs/design-playbook.md, docs/design-system/, AA contrast and a 390 px phone width: "Ready for AnhTuan" on a line of its own when it passes, else each fix it needs. Then, for each correction in AnhTuan\'s design comments above that the playbook does not have yet, a rule: propose them as one fix card for this hub (docs/design-playbook.md). Ava compares with her references next and Noah decides after her, so bring nobody in.'
+  'Design sync, started by the screen every 15 minutes when the design work moved, not by AnhTuan. First, in a few lines: where the design work stands (the page or site, what is done, what is left, its PR or preview link), and your review of Noah\'s latest mockup against docs/design-playbook.md, docs/design-system/, AA contrast and a 390 px phone width: "Ready for AnhTuan" on a line of its own when it passes, else each fix it needs. Then, for each correction in AnhTuan\'s design comments above that the playbook does not have yet, a rule: propose them as one fix card for this hub (docs/design-playbook.md). Lucy compares with her references next and Noah decides after her, so bring nobody in.'
 const AVA_PART =
-  "Your part: compare where Jack says the design stands, and his review, with your references (stay and hospitality sites, ~/Documents/For_You_Claude, his Figma files, Mobbin) and docs/design-playbook.md, read first. Give at most three improvements, the most valuable first, each in one line with the reference link or the playbook principle behind it. No card, no block."
+  "Your part: compare where Cooper says the design stands, and his review, with your references (stay and hospitality sites, ~/Documents/For_You_Claude, his Figma files, Mobbin) and docs/design-playbook.md, read first. Give at most three improvements, the most valuable first, each in one line with the reference link or the playbook principle behind it. No card, no block."
 const NOAH_PART =
-  "Your part: say which of Jack's fixes and Ava's improvements you apply, and in one line why not the others. List what you agreed in a ```decisions block, then put that change as one fix card for the mockup in this hub's designs/ folder. Jack said it is ready and nothing is worth changing: say so in one line, with no card."
+  "Your part: say which of Cooper's fixes and Lucy's improvements you apply, and in one line why not the others. List what you agreed in a ```decisions block, then put that change as one fix card for the mockup in this hub's designs/ folder. Cooper said it is ready and nothing is worth changing: say so in one line, with no card."
 // ponytail: what the screen recorded, like Olivia's daily review; a PR changed on GitHub alone waits for the next.
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const MAX_COMMENTS = 15
@@ -56,9 +56,9 @@ function save(state) {
 const his = (t) => t.role === 'you' && (t.text?.trim() || t.media?.length) && t.text !== SYNC_ASK && t.text !== REFRESH_ASK && !t.text?.startsWith(WORK_ASK)
 
 /**
- * The design work in the last 3 days, from Jack's, Ava's and Noah's chats and the Design room: `lines`, each code change
+ * The design work in the last 3 days, from Cooper's, Lucy's and Noah's chats and the Design room: `lines`, each code change
  * with where it stands; `comments`, AnhTuan's messages there after `since` (a Loom, a note on a mockup), each with the
- * start of the reply that answered it, for Jack to turn into playbook rules; `key`, what moved it, the same when nothing
+ * start of the reply that answered it, for Cooper to turn into playbook rules; `key`, what moved it, the same when nothing
  * did: each job run and when it ended, each PR pushed live, and each message of his. A card not run yet is no change.
  */
 export function designWork(room, since = '', now = Date.now()) {
@@ -102,11 +102,11 @@ function roomBrain(room) {
   return saved && (brainForChat(saved.id) ?? getBrain(createBrain(saved).session))
 }
 
-/** One who answers after Jack's first reply, handed the room as it is when their turn comes. */
+/** One who answers after Cooper's first reply, handed the room as it is when their turn comes. */
 const step = (brain, agent, part) => ({
   agent,
   args: () =>
-    streamArgs(agent, [`Design sync in the "${ROOM}" meeting room on AnhTuan's screen, started by the screen, not by him. Jack chairs it; Ava and Noah are in it.`, `The room so far:\n${roomSoFar(brain.chat?.turns ?? [])}`, part].join('\n\n')),
+    streamArgs(agent, [`Design sync in the "${ROOM}" meeting room on AnhTuan's screen, started by the screen, not by him. Cooper chairs it; Lucy and Noah are in it.`, `The room so far:\n${roomSoFar(brain.chat?.turns ?? [])}`, part].join('\n\n')),
 })
 
 const unlabel = (text = '') => text.replace(/^\*\*[^*\n]+:\*\*\s*/, '')
@@ -119,7 +119,7 @@ export function startSync(now = Date.now(), brainFor = roomBrain) {
   const busy = busyAgents()
   const at = DESIGN_TEAM.find((a) => busy.has(a))
   if (at) return `skipped: ${agentOf(at).name} is at work`
-  if (myTodo(now).some((i) => i.card && DESIGN_TEAM.includes(i.agent))) return "skipped: a card of Jack's, Ava's or Noah's waits for his tap"
+  if (myTodo(now).some((i) => i.card && DESIGN_TEAM.includes(i.agent))) return "skipped: a card of Cooper's, Lucy's or Noah's waits for his tap"
   const last = read()
   const { key, lines, comments } = designWork(room, last.at ?? '', now)
   if (key === last.key) return 'skipped: nothing new since the last sync'

@@ -1,6 +1,84 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, faceOf, makerFor, makerOf, macVoiceFor, taskOwner, voiceFor, voiceboxFor } from './agents.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { AGENTS, EFFORTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, effortFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor } from './agents.mjs'
+
+// modelFor reads his picks at each call: a scratch file, never the real ~/.hgm-screen/models.json.
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-models-'))
+process.env.MODELS_FILE = path.join(scratch, 'models.json')
+
+test("pickModel takes only a known agent id and one of the three models, and writes nothing else", () => {
+  assert.deepEqual(pickModel('nobody', 'claude-opus-5-5'), { error: 'unknown agent' })
+  assert.deepEqual(pickModel('Emma', 'claude-opus-5-5'), { error: 'unknown agent' }, 'an id, not a name')
+  for (const bad of ['claude-opus-4-1', 'gpt-5', '', null, 'claude-opus-5-5 --dangerously-skip-permissions'])
+    assert.deepEqual(pickModel('emma', bad), { error: 'unknown model' }, String(bad))
+  assert.equal(fs.existsSync(process.env.MODELS_FILE), false, 'a refused pick writes no file')
+})
+
+test('modelFor: his pick in models.json first, from the next call with no restart; settings.json when none or not allowed', (t) => {
+  t.after(() => fs.rmSync(process.env.MODELS_FILE, { force: true }))
+  assert.equal(modelFor('emma'), 'claude-haiku-5-5', 'no file: settings.json')
+  const { models } = pickModel('emma', 'claude-opus-5-5')
+  assert.equal(models.emma, 'claude-opus-5-5')
+  assert.equal(modelFor('emma'), 'claude-opus-5-5')
+  assert.equal(modelFor('Emma'), 'claude-opus-5-5', 'by name too')
+  assert.equal(modelFor('sophia'), 'claude-opus-5-5', 'the others keep theirs')
+  pickModel('sophia', 'claude-haiku-5-5')
+  assert.deepEqual(JSON.parse(fs.readFileSync(process.env.MODELS_FILE, 'utf8')), { emma: 'claude-opus-5-5', sophia: 'claude-haiku-5-5' }, 'picks add up')
+  assert.equal(teamModels().sophia, 'claude-haiku-5-5')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ emma: 'claude-opus-4-1', lucas: 'claude-haiku-5-5' }))
+  assert.equal(modelFor('emma'), 'claude-haiku-5-5', 'a model not on the list, written by hand: settings.json')
+  assert.equal(modelFor('lucas'), 'claude-haiku-5-5')
+  fs.writeFileSync(process.env.MODELS_FILE, '{not json')
+  assert.equal(modelFor('lucas'), 'claude-sonnet-5-5', 'a broken file: settings.json')
+  assert.equal(modelFor(''), null, 'no agent, still the default')
+})
+
+// AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05: a Thinking menu beside Model.
+test("pickEffort takes only a known agent id and one of claude --effort's levels or Default, and writes nothing else", () => {
+  assert.deepEqual(EFFORTS.map((e) => e.id), ['low', 'medium', 'high', 'xhigh', 'max'], 'the docs\' levels for the 5.5 models')
+  assert.deepEqual(pickEffort('nobody', 'high'), { error: 'unknown agent' })
+  assert.deepEqual(pickEffort('Emma', 'high'), { error: 'unknown agent' }, 'an id, not a name')
+  for (const bad of ['ultracode', 'auto', 'HIGH', 'max --dangerously-skip-permissions', null, undefined, 3])
+    assert.deepEqual(pickEffort('emma', bad), { error: 'unknown effort' }, String(bad))
+  assert.equal(fs.existsSync(process.env.MODELS_FILE), false, 'a refused pick writes no file')
+})
+
+test('effortFor: his pick from the next call, Default (null) when none, dropped or not allowed; model picks keep it', (t) => {
+  t.after(() => fs.rmSync(process.env.MODELS_FILE, { force: true }))
+  assert.equal(effortFor('emma'), null, 'no file: Default')
+  assert.equal(pickEffort('emma', 'high').efforts.emma, 'high')
+  assert.equal(effortFor('emma'), 'high')
+  assert.equal(effortFor('Emma'), 'high', 'by name too, as a card names its maker')
+  assert.equal(effortFor('sophia'), null, 'the others keep Default')
+  pickModel('emma', 'claude-opus-5-5')
+  pickEffort('sophia', 'max')
+  assert.deepEqual(JSON.parse(fs.readFileSync(process.env.MODELS_FILE, 'utf8')), { emma: 'claude-opus-5-5', effort: { emma: 'high', sophia: 'max' } }, 'beside the model picks')
+  assert.equal(modelFor('emma'), 'claude-opus-5-5')
+  assert.equal(teamEfforts().lucas, '', "'' is Default for the menu")
+  pickEffort('emma', '')
+  assert.equal(effortFor('emma'), null, 'Default drops his pick')
+  assert.deepEqual(JSON.parse(fs.readFileSync(process.env.MODELS_FILE, 'utf8')).effort, { sophia: 'max' })
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: { emma: 'ultracode', lucas: 'low' } }))
+  assert.equal(effortFor('emma'), null, 'a level not on the list, written by hand: Default')
+  assert.equal(effortFor('lucas'), 'low')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: 'high' }))
+  assert.equal(pickEffort('lucas', 'max').efforts.lucas, 'max', 'a broken effort entry is started again')
+  fs.writeFileSync(process.env.MODELS_FILE, '{not json')
+  assert.equal(effortFor('lucas'), null, 'a broken file: Default')
+  assert.equal(effortFor(''), null, 'no agent: Default')
+})
+
+test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05): Sophia, Olivia and Mike Opus, Emma and Lucy Haiku, the rest Sonnet', () => {
+  const want = { sophia: 'claude-opus-5-5', olivia: 'claude-opus-5-5', mike: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
+  for (const a of AGENTS) assert.equal(a.model, want[a.id] ?? 'claude-sonnet-5-5', a.id)
+  assert.equal(modelFor('Olivia'), 'claude-opus-5-5', 'by name too, as a card names its maker')
+  assert.equal(modelFor('emma'), 'claude-haiku-5-5')
+  assert.equal(modelFor(''), null, 'no agent, the default')
+  assert.equal(modelFor('Nobody'), null)
+})
 
 test("faceOf: a reply in an agent's chat shows that agent's face, a named line the named one, his own chats none", () => {
   assert.equal(faceOf('Done. PR #160 is open.', 'olivia')?.id, 'olivia')
@@ -33,10 +111,10 @@ test("makerFor: a card runs as its chat's agent; by repo only from Sophia's, Oli
 test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
   assert.deepEqual(
     AGENTS.map((a) => a.name),
-    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Jack', 'Ava', 'Noah'],
+    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Lucy', 'Noah'],
   )
   for (const id of ['luke', 'mike']) assert.equal(agentOf(id).reportsTo, 'Leo', id)
-  for (const id of ['ava', 'noah']) assert.equal(agentOf(id).reportsTo, 'Jack', id)
+  for (const id of ['ava', 'noah']) assert.equal(agentOf(id).reportsTo, 'Cooper', id)
   for (const id of ['emma', 'olivia', 'jack']) assert.equal(agentOf(id).reportsTo, 'Sophia', id)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
   for (const a of AGENTS) {
@@ -60,7 +138,7 @@ test('canDirect: any agent hands work to any other (Lucas could not ask Olivia a
   assert.match(agentPrompt('lucas'), /a hub bug he finds he hands straight to her/)
 })
 
-test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her portal ideas; the designing is Ava's and Noah's", () => {
+test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her portal ideas; the designing is Lucy's and Noah's", () => {
   const olivia = agentPrompt('olivia')
   assert.match(olivia, /Watches everyone's work on the team all day/)
   assert.match(olivia, /every weekday at 4 PM .*three biggest slowdowns.*fix card when it is code/)
@@ -81,27 +159,27 @@ test('Whole team room, 2026-10-30: Leo keeps triage and review, Lucas maps the A
   assert.match(agentPrompt('emma'), /Ranks her to-do by importance, not by when it came/)
 })
 
-test("Jack leads Ava and Noah: playbook rules from every note of AnhTuan's, briefs, reviews, the Design room (AnhTuan, 2026-11-02)", () => {
+test("Cooper leads Lucy and Noah: playbook rules from every note of AnhTuan's, briefs, reviews, the Design room (AnhTuan, 2026-11-02)", () => {
   const jack = agentPrompt('jack')
-  assert.match(jack, /You are Jack, Design lead\. You report to Sophia\./)
+  assert.match(jack, /You are Cooper, Design lead\. You report to Sophia\./)
   assert.match(jack, /Reads every Loom and design comment of AnhTuan's[^\n]*Turns each correction into a rule in docs\/design-playbook\.md[^\n]*one fix card for this hub/)
-  assert.match(jack, /Writes the brief for each design job[^\n]*Has Ava bring references first[^\n]*then Noah drafts/)
+  assert.match(jack, /Writes the brief for each design job[^\n]*Has Lucy bring references first[^\n]*then Noah drafts/)
   assert.match(jack, /Reviews every mockup[^\n]*docs\/design-playbook\.md, docs\/design-system\/, AA contrast[^\n]*390 px phone width\. Sends it back to Noah/)
   assert.match(jack, /Chairs the Design room and the design sync every 15 minutes/)
   assert.match(jack, /Building it goes to Lucas's team[^\n]*booking or money flow[^\n]*goes to Leshan/)
   assert.match(jack, /Never:[^]*Writes code in a client site repo, or proposes a fix card for one/)
-  assert.doesNotMatch(agentPrompt('noah'), /lessons into docs\/design-playbook\.md/, 'the playbook rules are Jack\'s now, not written twice')
-  assert.match(agentPrompt('noah'), /Sends each mockup to Jack for review/)
-  assert.match(agentPrompt('ava'), /when Jack, Sophia or AnhTuan asked, she ends with a handoff to Noah/)
-  assert.match(agentPrompt('sophia'), /a design job [^\n]*to Jack, who briefs Ava and Noah/)
-  assert.match(agentPrompt('olivia'), /Jack a design/)
+  assert.doesNotMatch(agentPrompt('noah'), /lessons into docs\/design-playbook\.md/, 'the playbook rules are Cooper\'s now, not written twice')
+  assert.match(agentPrompt('noah'), /Sends each mockup to Cooper for review/)
+  assert.match(agentPrompt('ava'), /when Cooper, Sophia or AnhTuan asked, she ends with a handoff to Noah/)
+  assert.match(agentPrompt('sophia'), /a design job [^\n]*to Cooper, who briefs Lucy and Noah/)
+  assert.match(agentPrompt('olivia'), /Cooper a design/)
 })
 
-test("Ava's main job is inspiration for Noah, and Noah asks her before a new design (AnhTuan, 2026-11-02)", () => {
+test("Lucy's main job is inspiration for Noah, and Noah asks her before a new design (AnhTuan, 2026-11-02)", () => {
   assert.match(agentPrompt('ava'), /Her main job is inspiration for Noah\. Before he designs a new page or site, she finds 5 to 8 real references/)
   assert.match(agentPrompt('ava'), /link, a screenshot .*what Noah should borrow from it, and the docs\/design-playbook\.md principle it shows/)
   assert.match(agentPrompt('ava'), /A smaller part of her job: a client's brand/)
-  assert.match(agentPrompt('noah'), /Asks Ava for inspiration before he designs a new page or site/)
+  assert.match(agentPrompt('noah'), /Asks Lucy for inspiration before he designs a new page or site/)
 })
 
 test("Noah designs, Lucas builds: Noah's work ends as a mockup in designs/ or in Figma, never client site code (AnhTuan, 2026-11-02)", () => {
@@ -143,13 +221,12 @@ test('voices: an ElevenLabs voice each, his Voicebox profile Alex, and a Mac voi
   for (const a of AGENTS) assert.equal(voiceboxFor(a.id), 'Alex', a.id)
   const eleven = AGENTS.map((a) => voiceFor(a.id))
   assert.ok(eleven.every((v) => typeof v === 'string' && /^\w{20}$/.test(v)), 'an ElevenLabs voice id each')
-  // Sophia and Olivia share Sarah, but Sophia speaks in Alex first, so no two agents sound alike first.
-  const heardFirst = AGENTS.filter((a) => a.id !== 'sophia').map((a) => voiceFor(a.id))
-  assert.equal(new Set(heardFirst).size, heardFirst.length, 'no two alike after Sophia')
-  assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL')
-  assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL')
+  // Every agent, Sophia too, speaks in ElevenLabs first (app/api/tts/route.ts), so no two share a voice.
+  assert.equal(new Set(eleven).size, AGENTS.length, 'no two alike')
+  assert.equal(voiceFor('sophia'), 'gYGXjks6FzTWwNQ6X7hC')
+  assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah')
   assert.equal(voiceFor('leo'), 'nPczCjzI2devNBz1zQrb')
-  assert.equal(voiceFor('jack'), 'JBFqnCBsd6RMkjVDRZzb', 'George')
+  assert.equal(voiceFor('jack'), '313oQQTtslwq8E1NQlxm', 'Daniel - Professional Representative')
   const mac = AGENTS.map((a) => macVoiceFor(a.id))
   assert.ok(mac.every((v) => typeof v === 'string' && v.length > 0), 'a Mac voice each')
   assert.equal(new Set(mac).size, AGENTS.length, 'no two alike')

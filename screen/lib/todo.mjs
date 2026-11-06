@@ -2,7 +2,7 @@ import { AGENTS, agentOf, emmaAsk, emmaKey, emmaLine, makerOf, projectOf } from 
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
-import { fixTitle, stepTitle } from './proposal.mjs'
+import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
@@ -12,6 +12,7 @@ import { fixTitle, stepTitle } from './proposal.mjs'
 // ponytail: a need counts while it is on a chat's last reply (nothing he wrote after it) and for 3 days, like the dots
 // (lib/agent-status.mjs); a "done" tick would make it exact.
 const RECENT_MS = 3 * 24 * 3600_000
+const TAP_NEED = /^Tap (Run|Send|Push live|Agree)\b/
 
 export function myTodo(now = Date.now()) {
   const items = []
@@ -24,13 +25,20 @@ export function myTodo(now = Date.now()) {
     const base = { agent: agent.id, name: agent.name, chat: chat.id, at: chat.updatedAt }
     // `project`: what the line is about (lib/agents.mjs projectOf), from its own words; a card from its repo (a client
     // site's repo is its own project). Not from the chat's other cards: a chat moves between jobs.
-    for (const [i, need] of (last.needs ?? []).entries()) items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
+    // a "Tap Run/Send/Push live/Agree" need is past once its turn's card is ran, sent, pushed, cancelled, refused or
+    // replaced by a newer card for its repo (lib/proposal.mjs replaceCards)
     const p = last.proposal
-    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused && !p.replaced) {
+    const settled = Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused || p.replaced))
+    for (const [i, need] of (last.needs ?? []).entries()) {
+      if (settled && TAP_NEED.test(need)) continue
+      items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
+    }
+    if (p && !settled) {
       const text =
         p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
         : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`
         : p.kind === 'step' ? `Tap Run on the live step: ${stepTitle(p)}`
+        : p.kind === 'command' ? `Tap Agree on the command card: ${commandTitle(p)}`
         : 'Check the Chat draft and tap Send'
       items.push({ ...base, key: `${chat.id}-card`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p })
     }
@@ -87,7 +95,7 @@ export function myAuto(now = Date.now()) {
 }
 
 /**
- * The lines of his to-do he ticked done in the last 3 days, newest first, for the Done fold of My to-do on the AI page
+ * The lines of his to-do he ticked done in the last 3 days, newest first, for the Done fold of My to-do (app/todo)
  * (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29). Whose each was comes from its key: Emma's own, or the
  * chat it came from; an agent's Asana task, report or idea is not one of his to-do lines. A step of Sophia's he ticked
  * puts all its lines away with her text, so that text shows once. `note`: "Already done …" on a line that went with no

@@ -7,6 +7,7 @@ import { ConfirmDialog, Frame, button, quiet } from '@/components/dialogs'
 import { AGENTS, WHOLE_TEAM } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import type { ShareWindow } from '@/lib/frame'
+import { TZ } from '@/lib/settings.mjs'
 import { ago, send } from '@/lib/use-library'
 
 /** A meeting room (lib/rooms.mjs); its id is its chat's. */
@@ -364,7 +365,7 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
 /** One line of the Team channel (lib/channel.mjs). */
 export type ChannelLine = { id: string; at: string; agent: string; text: string; link: string; chat: string }
 
-const when = (at: string) => new Date(at).toLocaleString('en-US', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const when = (at: string) => new Date(at).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const linkName = (url: string) => {
   const pr = url.match(/github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/)
   if (pr) return `${pr[1]} #${pr[2]}`
@@ -439,11 +440,14 @@ export function ChannelFeed({ lines, onOpenChat, onSummarize }: { lines: Channel
   )
 }
 
-/** What the room agreed, newest first, as its chair keeps it, and the cards made there (lib/rooms.mjs addDecisions). */
+/**
+ * What the room agreed, newest first, as its chair keeps it, and the cards made there (lib/rooms.mjs addDecisions), down
+ * the AI page's left column (agent-orbit.tsx).
+ */
 export function Decisions({ room }: { room: Room }) {
   const list = [...room.decisions].reverse()
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl px-4 py-4 ring-1 ring-secondary">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
       <h2 className="text-sm font-semibold text-primary">
         Decisions <span className="font-normal text-tertiary">· {list.length}</span>
       </h2>

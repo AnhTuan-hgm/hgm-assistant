@@ -29,8 +29,8 @@ test('takeNeeds takes the replies block out too: at most three, each cut at 80',
 })
 
 test("takeNeeds also takes a room chair's decisions block out, before a card", () => {
-  const { rest, needs, decisions } = takeNeeds('Agreed.\n```decisions\n- Ava leads the moodboard\n```\n```needs\nPick a font\n```\n```fix-run\nhgm-doc\ndo x\n```')
-  assert.deepEqual(decisions, ['Ava leads the moodboard'])
+  const { rest, needs, decisions } = takeNeeds('Agreed.\n```decisions\n- Lucy leads the moodboard\n```\n```needs\nPick a font\n```\n```fix-run\nhgm-doc\ndo x\n```')
+  assert.deepEqual(decisions, ['Lucy leads the moodboard'])
   assert.deepEqual(needs, ['Pick a font'])
   assert.equal(rest, 'Agreed.\n```fix-run\nhgm-doc\ndo x\n```')
 })
@@ -111,4 +111,18 @@ test("his Done: lines he ticked done in the last 3 days, whose each was, newest 
   )
   // a line he ticked leaves his to-do
   assert.ok(!myTodo().some((i) => i.key === `${leo}-n0`))
+})
+
+test('a Tap line leaves his to-do once its card ran, sent, pushed, cancelled or refused; an open card keeps it', () => {
+  const now = new Date().toISOString()
+  const lines = (n, proposal) => {
+    const id = `66666666-6666-4666-8666-66666666666${n}`
+    saveChat({ id, title: 'x', createdAt: now, updatedAt: now, claudeSessionId: '', agent: 'luke', turns: [{ role: 'assistant', text: 'b', needs: ['Tap Run on the portal Supabase step', 'Pick a font'], proposal }] })
+    return myTodo().filter((i) => i.chat === id).map((i) => i.text)
+  }
+  const step = { id: 's', kind: 'step', step: 'sql', target: 'iymhjrmmgwrxdggcvmjn' }
+  for (const [n, flag] of ['ran', 'sent', 'pushed', 'cancelled', 'refused'].entries()) {
+    assert.deepEqual(lines(n, { ...step, [flag]: now }), ['Pick a font'], flag)
+  }
+  assert.deepEqual(lines(5, step), ['Tap Run on the portal Supabase step', 'Pick a font', 'Tap Run on the live step: Run one SQL statement on Supabase project iymhjrmmgwrxdggcvmjn'])
 })

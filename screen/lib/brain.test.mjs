@@ -200,6 +200,8 @@ before(() => {
   process.env.EMMA_FILE = path.join(dir, 'emma.json') // emma.mjs too (Sophia's to-do reads it); never the real file
   process.env.ROOMS_FILE = path.join(dir, 'rooms.json') // rooms.mjs too (the brain asks it of every chat); never the real file
   process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // channel.mjs too (every agent's turn reads it); never the real file
+  process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // turn-budget.mjs too (brain.ask reads the cap); never the real file
+  process.env.MODELS_FILE = path.join(dir, 'models.json') // agents.mjs modelFor too (his picks); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -333,6 +335,21 @@ test('a stale child cannot clobber its replacement after close() then ask()', as
   assert.deepEqual(events.map((ev) => ev.type), ['ready', 'delta', 'turn_end'])
 })
 
+test('a Standup chat gets no tools and no MCP servers, one-line rule and its role; other chats keep their tools', async () => {
+  const { brainArgs, QUICK_ROOM } = await load(ok)
+  const flag = (args, f) => args[args.indexOf(f) + 1]
+  const quick = brainArgs('', 'lucas', true)
+  assert.equal(QUICK_ROOM, 'Standup')
+  assert.equal(flag(quick, '--tools'), '', 'no built-in tools at all')
+  assert.ok(quick.includes('--strict-mcp-config'), 'no MCP server loads')
+  assert.ok(!quick.includes('--allowedTools') && !quick.includes('--add-dir'), 'nothing pre-approved, nothing to read')
+  assert.match(flag(quick, '--append-system-prompt'), /Reply in one plain line/)
+  assert.match(flag(quick, '--append-system-prompt'), /Lucas/, 'the chair keeps its role')
+  const normal = brainArgs('', 'lucas')
+  assert.equal(flag(normal, '--tools'), 'Read,Grep,Glob,Skill,ToolSearch,Bash')
+  assert.ok(!normal.includes('--strict-mcp-config'))
+})
+
 test('brainArgs() leaves only the read tools, denies what is not pre-approved, skips local settings and keeps the hub context', async () => {
   const { ADD_DIRS, ALLOWED_TOOLS, brainArgs } = await load(ok)
   const args = brainArgs()
@@ -389,7 +406,7 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   }
 })
 
-test("Figma edits and the import only in Noah's and Ava's own chats, never in a handoff or for anyone else", async () => {
+test("Figma edits and the import only in Noah's and Lucy's own chats, never in a handoff or for anyone else", async () => {
   const { brainArgs, handoffArgs, ALLOWED_TOOLS } = await load(ok)
   const flag = (args, name) => args[args.indexOf(name) + 1].split(',')
   const EDITS = ['mcp__figma__use_figma', 'mcp__figma__html_to_figma', 'Bash(node screen/scripts/figma-import.mjs *)']
@@ -408,6 +425,46 @@ test("Figma edits and the import only in Noah's and Ava's own chats, never in a 
 })
 
 // Olivia's daily review, 2026-11-02: at 3:01 PM Lucas could not read stay-on-30a #9, guessed and sent AnhTuan to the page.
+test('every agent runs on its own model: chats, handoffs, room turns, one-shots and a fix job pass --model; no agent keeps the default', async () => {
+  const { brainArgs, handoffArgs, askOnceArgs, streamArgs, fixArgs } = await load(ok)
+  const model = (args) => (args.includes('--model') ? args[args.indexOf('--model') + 1] : null)
+  assert.equal(model(brainArgs('', 'sophia')), 'claude-opus-5-5')
+  assert.equal(model(brainArgs('old-session', 'lucas')), 'claude-sonnet-5-5', 'a resumed chat too')
+  assert.equal(model(brainArgs('', 'emma')), 'claude-haiku-5-5')
+  assert.equal(model(handoffArgs('sophia', 'ava', 'references for a page')), 'claude-haiku-5-5', 'a handoff runs on the teammate')
+  assert.equal(model(streamArgs('noah', 'draft the hero')), 'claude-sonnet-5-5', 'a room member or @Name')
+  assert.equal(model(askOnceArgs('emma', 'watch')), 'claude-haiku-5-5', "Emma's Chat check")
+  assert.equal(model(askOnceArgs('olivia', 'ideas')), 'claude-opus-5-5', "Olivia's ideas")
+  assert.equal(model(fixArgs('Mike')), 'claude-opus-5-5', 'a fix job runs on its maker, by name as the card has it')
+  assert.equal(model(fixArgs('sophia')), 'claude-opus-5-5')
+  assert.equal(model(fixArgs()), null, 'no maker, no --model')
+  assert.equal(model(brainArgs()), null, 'a chat with no agent keeps the default')
+  assert.equal(model(brainArgs('', '')), null)
+  assert.equal(model(askOnceArgs('', 'hi')), null)
+})
+
+// AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05: his Thinking pick goes with --model as --effort.
+test('his Thinking pick goes wherever --model goes, as --effort right after it; Default and no agent pass none', async (t) => {
+  const { brainArgs, handoffArgs, askOnceArgs, streamArgs, fixArgs } = await load(ok)
+  t.after(() => fs.rmSync(process.env.MODELS_FILE, { force: true }))
+  const effort = (args) => (args.includes('--effort') ? args[args.indexOf('--effort') + 1] : null)
+  assert.equal(effort(brainArgs('', 'sophia')), null, 'no pick: Default, no flag')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: { sophia: 'max', ava: 'low', mike: 'xhigh', noah: 'high', emma: 'medium' } }))
+  const sophia = brainArgs('', 'sophia')
+  assert.equal(effort(sophia), 'max')
+  assert.equal(sophia.indexOf('--effort'), sophia.indexOf('--model') + 2, 'beside the model')
+  assert.equal(effort(brainArgs('old-session', 'sophia')), 'max', 'a resumed chat too')
+  assert.equal(effort(handoffArgs('sophia', 'ava', 'references for a page')), 'low', 'a handoff runs at the teammate\'s')
+  assert.equal(effort(streamArgs('noah', 'draft the hero')), 'high', 'a room member or @Name')
+  assert.equal(effort(askOnceArgs('emma', 'watch')), 'medium', 'a one-shot')
+  assert.equal(effort(fixArgs('Mike')), 'xhigh', 'a fix job runs at its maker\'s, by name as the card has it')
+  assert.equal(effort(brainArgs('', 'lucas')), null, 'an agent with no pick: Default')
+  assert.equal(effort(fixArgs()), null, 'no maker, no --effort')
+  assert.equal(effort(brainArgs()), null, 'a chat with no agent keeps the default')
+  fs.writeFileSync(process.env.MODELS_FILE, JSON.stringify({ effort: { sophia: 'ultracode' } }))
+  assert.equal(effort(brainArgs('', 'sophia')), null, 'a level not on the list never reaches the flag')
+})
+
 test('every agent reads a PR itself, in a chat, a handoff and a one-shot, and its shell goes past the tool guard', async () => {
   const { brainArgs, handoffArgs, askOnceArgs, streamArgs } = await load(ok)
   const flag = (args, name) => args[args.indexOf(name) + 1]
@@ -416,7 +473,7 @@ test('every agent reads a PR itself, in a chat, a handoff and a one-shot, and it
     assert.ok(flag(args, '--allowedTools').split(',').includes('Bash(gh pr view *)'))
     const hook = JSON.parse(flag(args, '--settings')).hooks.PreToolUse[0]
     assert.ok(hook.matcher.split('|').includes('Bash'))
-    assert.ok(!hook.hooks[0].command.endsWith(' figma'), 'no import outside Noah\'s or Ava\'s own chat')
+    assert.ok(!hook.hooks[0].command.endsWith(' figma'), 'no import outside Noah\'s or Lucy\'s own chat')
   }
   const prompt = flag(brainArgs('', 'lucas'), '--append-system-prompt')
   assert.match(prompt, /gh pr view <its https:\/\/github\.com\/\.\.\. URL> --json title,body,state,mergedAt,files/)
@@ -1101,7 +1158,7 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
   assert.ok(!args.includes('--input-format'))
 })
 
-// Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Ava in on his first
+// Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Lucy in on his first
 // message, and echoes every later one; as a one-shot it says who it is, the first line it was asked, and which image
 // came with it.
 const FAKE_ROOM = `#!/usr/bin/env node
@@ -1120,14 +1177,14 @@ if (process.argv.includes('--input-format')) {
       if (++n === 1) out({ type: 'system', subtype: 'init', session_id: 'room-session' })
       const text = JSON.parse(line).message.content[0].text
       // the echo's fences go flat: the room note it was sent spells out a handoff block, which would end the reply there
-      say(n === 1 ? 'Ava takes it.\\n\`\`\`decisions\\nAva makes the moodboard\\n\`\`\`\\n\`\`\`handoff\\nava\\na moodboard\\n\`\`\`' : 'GOT ' + text.replaceAll('\`\`\`', "'''"))
+      say(n === 1 ? 'Lucy takes it.\\n\`\`\`decisions\\nLucy makes the moodboard\\n\`\`\`\\n\`\`\`handoff\\nava\\na moodboard\\n\`\`\`' : 'GOT ' + text.replaceAll('\`\`\`', "'''"))
     }
   })
 } else {
   out({ type: 'system', subtype: 'init', session_id: 'job-session' })
   const role = arg('--append-system-prompt')
   const image = arg('-p').match(/- image: .*\\/([^/\\n]+)/)?.[1]
-  say((/You are Ava/.test(role) ? 'Ava. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0] + (image ? ' Sees ' + image : ''))
+  say((/You are Lucy/.test(role) ? 'Lucy. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0] + (image ? ' Sees ' + image : ''))
 }
 `
 
@@ -1154,19 +1211,19 @@ test('a meeting room: the chair brings in a member, an @Name and Go round go str
   const frame = '0a1b2c3d-0000-4000-8000-000000000001.png'
   brain.ask('We need a brand', { media: [frame] })
   await settle(2)
-  assert.deepEqual(said().slice(1), ['**Noah:** Ava takes it.', `**Ava:** Ava. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change): Sees ${frame}`], 'Noah leads no one, but chairs this room')
-  assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Ava makes the moodboard'])
+  assert.deepEqual(said().slice(1), ['**Noah:** Lucy takes it.', `**Lucy:** Lucy. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change): Sees ${frame}`], 'Noah leads no one, but chairs this room')
+  assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Lucy makes the moodboard'])
 
-  brain.ask('@Ava which colours?')
+  brain.ask('@Lucy which colours?')
   await settle(3)
-  assert.equal(said().at(-1), '**Ava:** Ava. AnhTuan asks you straight in the "Brand" meeting room on AnhTuan\'s screen. Answer him yourself, in a few lines.')
+  assert.equal(said().at(-1), '**Lucy:** Lucy. AnhTuan asks you straight in the "Brand" meeting room on AnhTuan\'s screen. Answer him yourself, in a few lines.')
   assert.equal(brain.busy, false)
 
   brain.ask(GO_ROUND)
   await settle(5)
   assert.deepEqual(said().slice(-2), [
     '**Noah:** Noah. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
-    '**Ava:** Ava. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
+    '**Lucy:** Lucy. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
   ])
   assert.deepEqual(ends().slice(-2).map((e) => Boolean(e.more)), [true, false], 'the round stops after the last one')
 
@@ -1174,8 +1231,8 @@ test('a meeting room: the chair brings in a member, an @Name and Go round go str
   await settle(6)
   const heard = said().at(-1)
   assert.match(heard, /^\*\*Noah:\*\* GOT \[Meeting room "Brand"\] You chair this room/, 'the chair is told the room with each message')
-  assert.match(heard, /AnhTuan, to Ava: @Ava which colours\?/)
-  assert.match(heard, /AnhTuan, to Noah, Ava: Go round/)
+  assert.match(heard, /AnhTuan, to Lucy: @Lucy which colours\?/)
+  assert.match(heard, /AnhTuan, to Noah, Lucy: Go round/)
   assert.match(heard, /\[AnhTuan\]\nThanks all$/)
   assert.equal(recentReports(50).filter((r) => r.chat === room.id).length, 0, 'a room reports nothing to Sophia')
 })
@@ -1277,6 +1334,11 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(prompt.includes('git -C <dir>') && prompt.includes('for the PR this job opened'))
   // and drops its worktree's node_modules when it ends, with the script its Bash(node *) may run
   assert.match(prompt, /node ".*\/screen\/scripts\/drop-node-modules\.mjs" <worktree>/)
+  // every job starts in a fresh worktree off origin/main: a dirty live checkout never stops it (2026-11-03)
+  assert.ok(prompt.includes('never stop because the live checkout is dirty') && prompt.includes('worktree add -b fix/') && prompt.includes('origin/main'))
+  assert.ok(prompt.indexOf('worktree add') < prompt.indexOf('scripts/check-server.mjs'), 'the worktree rule comes before the browser check')
+  // its turn ending is the job ending, so it never ends one to wait on a background run (#201, 2026-11-04)
+  assert.ok(prompt.includes('Never end your turn to wait') && prompt.includes('tests and builds in the foreground'))
   // reads the shared asset library, never writes there, and the daily tidy never looks in it
   const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS } = await load(ok)
   assert.ok(ASSETS_DIR.endsWith('Documents/For_You_Claude') && ADD_DIRS.includes(ASSETS_DIR))
@@ -1439,6 +1501,24 @@ test('mid-reply is not for the daily loop', async (t) => {
   brain.ask('one')
   await first
   assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/)
+})
+
+test("the daily turn cap holds unasked turns only: at the cap a loop run waits, his own line still goes", async (t) => {
+  const mod = await load(ok)
+  const { setCap, spendTurn } = await import('./turn-budget.mjs')
+  const chat = freshChat({ agent: 'sophia' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  t.after(() => fs.rmSync(process.env.TURN_BUDGET_FILE, { force: true }))
+  setCap('sophia', 1)
+  assert.equal(spendTurn('sophia'), true, 'the one turn the cap allows')
+  assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/, 'the loop waits at the cap')
+  assert.equal(brain.busy, false)
+  const done = until(brain, 'turn_end')
+  brain.ask('Sophia, are you there mid-day?')
+  assert.equal(brain.busy, true, "his own turn runs past the cap, and is not counted")
+  await done
+  assert.equal(spendTurn('sophia'), false, 'still at the cap: his turn did not count')
 })
 
 test('a video, or a line a claude that never echoes cannot take mid-reply, waits for the reply to end and goes then, in order', async (t) => {

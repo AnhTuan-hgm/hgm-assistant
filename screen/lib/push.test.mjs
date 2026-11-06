@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { moneyHits, pullHub, pushLive, runsOnItsOwn } from './push.mjs'
+import { moneyHits, pullHub, pushLive, runsOnItsOwn, settleCard } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
 const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
@@ -19,10 +19,10 @@ test('a push-live block becomes a push card; a link that is not a PR does not', 
 test('runsOnItsOwn: a simple card he asked for, in a repo with no money flow, naming none of the words; anything else waits for Run', () => {
   const card = (over = {}) => ({ kind: 'fix', repo: 'hgm-doc', size: 'simple', ask: 'Footer typo on the portal. Fix "Copyrigth" in the footer.', ...over })
   assert.equal(runsOnItsOwn(card(), true), true)
-  // the repos push.mjs does not check: the hub, the portal and Aranya, any case
-  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays']) assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
-  // every other repo gets the money check at Push live, so its card waits: client sites, hiddengem.media, VSL
-  for (const repo of ['stay-on-30a', 'flohom', 'HiddenGem-Media', 'VSL-LANDINGPAGE', 'hgm-doc-fork', '']) assert.equal(runsOnItsOwn(card({ repo }), true), false, repo)
+  // the repos push.mjs does not check: the hub, the portal, Aranya, Gillian's AI team and hiddengem.media, any case
+  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays', 'Gillian---Ai-Team', 'HiddenGem-Media']) assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
+  // every other repo gets the money check at Push live, so its card waits: client sites, VSL
+  for (const repo of ['stay-on-30a', 'flohom', 'VSL-LANDINGPAGE', 'hgm-doc-fork', '']) assert.equal(runsOnItsOwn(card({ repo }), true), false, repo)
   // only simple: medium, complex and a card from before sizes wait
   for (const size of ['medium', 'complex', undefined]) assert.equal(runsOnItsOwn(card({ size }), true), false, String(size))
   // only in answer to his own message: a work turn, queue item, loop run or a handoff he did not start is not
@@ -70,6 +70,9 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   calls.length = 0
   await pushLive('https://github.com/hgmwebteam/Aranya-Stays/pull/12', { run: run('OPEN', diff(['public/checkout.html'], ['+  <p>Check availability</p>'])) })
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'Aranya-Stays has mockup booking pages only, so its diff is not read')
+  calls.length = 0
+  await pushLive('https://github.com/hgmwebteam/Gillian---Ai-Team/pull/2', { run: run('OPEN', diff(['CLAUDE.md'], ['+  booking system, payment and pricing questions'])) })
+  assert.deepEqual(calls, ['pr view', 'pr merge'], "Gillian's AI team repo has no money flow, so its diff is not read")
   await assert.rejects(pushLive(PR, { run: run('OPEN', diff(['a.ts']), true) }), /draft/)
   await assert.rejects(pushLive(PR, { run: run('CLOSED', '') }), /closed/)
   assert.equal((await pushLive(PR, { run: run('MERGED', '') })).said, 'It was merged already.')
@@ -78,6 +81,26 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', rules), pull: async () => 'pulled' })
   assert.equal(hub.said, 'pulled')
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'the hub has no booking or money flow, only rules that name it')
+})
+
+test('settleCard: merged outside the card is pushed, closed without merging is cancelled; an open PR and his own stamp stay', () => {
+  const card = (over = {}) => ({ id: 'p', kind: 'push', pr: PR, title: 't', ...over })
+  const merged = { state: 'MERGED', mergedAt: '2026-11-05T15:42:00Z', closedAt: '2026-11-05T15:42:00Z' }
+  const a = card()
+  assert.equal(settleCard(a, merged), true)
+  assert.deepEqual(a.pushed, { mergedAt: '2026-11-05T15:42:00Z', said: 'It was merged already.' })
+  const b = card()
+  assert.equal(settleCard(b, { state: 'CLOSED', mergedAt: null, closedAt: '2026-11-04T20:00:00Z' }), true)
+  assert.deepEqual([b.cancelled, b.pushed], ['2026-11-04T20:00:00Z', undefined])
+  const c = card()
+  assert.equal(settleCard(c, { state: 'OPEN', mergedAt: null, closedAt: null }), false)
+  assert.deepEqual(c, card())
+  // his own Push live or Cancel stands
+  const his = { mergedAt: '2026-11-05T15:00:00Z', said: 'Netlify builds main; it is live once that deploy finishes.' }
+  assert.equal(settleCard(card({ pushed: his }), merged), false)
+  const gone = card({ cancelled: '2026-11-05T14:00:00Z' })
+  assert.equal(settleCard(gone, merged), false)
+  assert.equal(gone.pushed, undefined)
 })
 
 test('pullHub backs out a pull that stops on a conflict, refuses to pull over an unfinished merge, and pulls a clean one', async () => {

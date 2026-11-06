@@ -4,7 +4,8 @@ import { post } from '@/lib/channel.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
-import { prInfo, pushLive } from '@/lib/push.mjs'
+import { prInfo, pushLive, settleCard } from '@/lib/push.mjs'
+import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -19,15 +20,23 @@ function lookup(session: string | null, chatId: string | null, id: string | null
   return { chat, proposal }
 }
 
-/** The PR as GitHub has it now: title, state, and where it touches a booking or money flow. */
+/**
+ * The PR as GitHub has it now: title, state, and where it touches a booking or money flow. One merged or closed outside
+ * the card is stamped on it (lib/push.mjs settleCard), on the chat as it is once GitHub has answered, so a turn saved
+ * meanwhile is not written over.
+ */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   const q = new URL(req.url).searchParams
-  const found = lookup(q.get('session'), q.get('chat'), q.get('proposal'))
+  const find = () => lookup(q.get('session'), q.get('chat'), q.get('proposal'))
+  const found = find()
   if (found.error) return found.error
   try {
-    return NextResponse.json({ ...(await prInfo(found.proposal.pr)), pushed: found.proposal.pushed ?? null })
+    const info = await prInfo(found.proposal.pr)
+    const now = find()
+    if (!now.error && settleCard(now.proposal, info)) saveChat(now.chat)
+    return NextResponse.json({ ...info, pushed: now.proposal?.pushed ?? null })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })
   }
@@ -44,7 +53,7 @@ export async function POST(req: Request) {
     const pushed = await pushLive(found.proposal.pr)
     found.proposal.pushed = pushed
     // the chat's agent hears of it with its next turn, like his Run and Send (lib/brain.mjs, withNotes)
-    const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })
+    const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
     found.chat.notes = [...(found.chat.notes ?? []), `AnhTuan tapped Push live on ${found.proposal.pr} at ${at}. ${pushed.said}`]
     saveChat(found.chat)
     // and every other agent with theirs, on the Team channel (lib/channel.mjs)
