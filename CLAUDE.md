@@ -532,7 +532,11 @@ from 09:00 to 17:00 on weekdays (AnhTuan, 2026-11-02; `RESEARCH_ASK` in `work.mj
 duty in `AGENTS`): the PMS APIs future AI sites will be built on (Guesty, Hospitable,
 Cloudbeds and others like them), read from their official docs in his browser, each
 time the next PMS or open question and never one already covered, reported with doc
-links. It is reading only, never a card. Each
+links. Each weekday's first goes to Cloudbeds (AnhTuan to Lucas, 2026-11-06,
+`CLOUDBEDS_ASK`, keyed `research:cloudbeds:<Toronto date>`): the next open Cloudbeds
+question his Work chat left, set against `hgmwebteam/Template---Cloudbeds` and
+`registry/ai-sites.md`; it counts toward the 30 minutes, and the rest of the day keeps
+`RESEARCH_ASK`. It is reading only, never a card. Each
 developer's to-do on the AI page also lists what was handed to them from any chat (code
 changes for their repos, Emma's items for them), marked New since he last opened
 them, and an Asana task they worked on opens that work instead of asking again.

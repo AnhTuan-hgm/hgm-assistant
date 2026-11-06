@@ -159,13 +159,34 @@ test("Emma's item keeps its key when she rewords it, so once tried it is not tak
 
 test('with nothing on his list Lucas studies a PMS API, every 30 minutes of the working day', () => {
   const now = Date.parse('2026-11-02T15:00:00Z') // Mon 10:00 Toronto
-  const ago = (min) => ({ research: new Date(now - min * 60_000).toISOString() })
+  const cloudbeds = { 'research:cloudbeds:2026-11-02': new Date(now - 60 * 60_000).toISOString() } // the day's first, at 09:00
+  const ago = (min) => ({ ...cloudbeds, research: new Date(now - min * 60_000).toISOString() })
   assert.equal(pickWork('lucas', { tasks, now }).key, 'asana:3', 'his task first')
-  assert.match(pickWork('lucas', { now }).ask, /Guesty, Hospitable, Cloudbeds/)
+  assert.match(pickWork('lucas', { tried: cloudbeds, now }).ask, /Guesty, Hospitable, Cloudbeds/)
   assert.equal(pickWork('lucas', { tried: ago(10), now }), null)
   assert.equal(pickWork('lucas', { tried: ago(30), now }).key, 'research')
   assert.equal(pickWork('lucas', { now: Date.parse('2026-11-03T03:00:00Z') }), null, 'not at night')
   assert.equal(pickWork('luke', { now }), null, 'only Lucas')
+})
+
+test("each weekday Lucas's first research goes to Cloudbeds, and it counts toward the 30 minutes", () => {
+  const tried = {}
+  const take = (iso) => {
+    const now = Date.parse(iso)
+    const job = pickWork('lucas', { tried, now })
+    if (job) tried[job.key] = new Date(now).toISOString() // as startWork stamps it
+    return job
+  }
+  const first = take('2026-11-02T14:00:00Z') // Mon 09:00 Toronto
+  assert.equal(first.key, 'research:cloudbeds:2026-11-02')
+  assert.match(first.ask, /goes to Cloudbeds .*hgmwebteam\/Template---Cloudbeds .*registry\/ai-sites\.md/)
+  assert.equal(take('2026-11-02T14:10:00Z'), null, 'the Cloudbeds turn counts toward the 30 minutes')
+  const next = take('2026-11-02T14:30:00Z')
+  assert.equal(next.key, 'research', 'the next due pick that day is the usual one')
+  assert.match(next.ask, /Guesty, Hospitable, Cloudbeds/)
+  assert.equal(take('2026-11-02T15:00:00Z').key, 'research')
+  assert.equal(take('2026-11-03T14:00:00Z').key, 'research:cloudbeds:2026-11-03', 'Tuesday: Cloudbeds again')
+  assert.equal(take('2026-11-03T14:30:00Z').key, 'research')
 })
 
 test('the line he dragged to the top is taken first', () => {
