@@ -385,7 +385,7 @@ her. Every agent, and every /fix job, writes its plan as a short numbered to-do 
 first, then finishes every item in that turn, asking him only for a yes or a fact
 only he has, all at once (`TEAM` in `screen/lib/agents.mjs`, `FIX_PLAN` in
 `screen/lib/brain.mjs`; AnhTuan to Olivia, 2026-10-30). Picking an agent
-shows their to-do and past chats under the orbit: Sophia his late and due-today
+shows their to-do and past chats in the column left of the chart: Sophia his late and due-today
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
 Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
@@ -410,27 +410,31 @@ with Cooper on his left on a line through his face and Lucy and Noah under Coope
 that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work. On a wide screen My to-do sits in a column at its left
-(`screen/components/todo-column.tsx`, 2026-10-29): the /todo lines in Sophia's order with
-each agent's face, a chip per agent to filter, what he ticked done folded at the bottom;
-it stays while he opens agents, and a line opens its agent's chat. It and /todo show two
+has not opened, blue at work. On a wide screen the column at its left shows the open
+agent's work (the "<name>'s work" table and History) or the open room's Decisions, and with
+nothing open there is no column (AnhTuan's Loom "Adjust To Do Layout and Move Work",
+2026-11-06; My to-do sat there from 2026-10-29). My to-do is its own tab, /todo: the lines in
+Sophia's order with each agent's face, a tab per agent to filter, what he ticked done folded
+at the bottom (`screen/components/todo-column.tsx`). It shows two
 groups (2026-11-02): Needs you (his Run, Push live, Send and the team's needs) and Done on
 its own, the code changes that ran with no tap in the last 3 days, each under its maker's
 face with its status (Working, PR open, Pushed live, Done, Stopped) and its PR
 (`myAuto` in `screen/lib/todo.mjs`); a job a screen restart killed reads Working until then.
 What is already done leaves it (AnhTuan's Loom, 2026-11-02, 1:43 PM, after his yes to Leshan had
 gone at 1:42 and lines still asked for it): his Send on a Chat draft puts every item Emma listed
-in that space into Done at once (`closeSpace` in `screen/lib/emma.mjs`), and Refresh, on the
-column and on /todo (which now has the Done fold too), has one Sophia one-shot with no tools at all
+in that space into Done at once (`closeSpace` in `screen/lib/emma.mjs`), and Refresh, on
+/todo, has one Sophia one-shot with no tools at all
 (`screen/lib/already.mjs`) read the open lines against the Team channel's last 48 hours; each
 line it shows already done goes to Done with "Already done <time>, <what>". Nothing else is
 written, sent or changed in Asana. A Hear from card drops its reply buttons once a later Send of
 his went to someone its report names and shares a word with it (`answered` in
 `screen/lib/channel.mjs`).
 On a wide screen the AI page has no header row of its own, the tab row names it, and with an
-agent or room open he widens their chat, or the work panel beside it, by dragging its left edge
-(AnhTuan's Loom, 2026-10-31): the work panel gives the room and keeps 360 px, widths stay in
-this browser's localStorage, a double-click gives the page's own back; a phone is as before.
+agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31)
+and the work column by dragging its right edge, up to 960 px so the work table can open out of
+its stacked rows (2026-11-06): the rooms and chart between them give the room and keep 360 px,
+widths stay in this browser's localStorage, a double-click gives the page's own back; a phone
+is as before.
 Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
 back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
 Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Sophia `gYGXjks6FzTWwNQ6X7hC` (AnhTuan,
@@ -595,7 +599,7 @@ his messages, told the room with each one, and brings members in by name with th
 (any member); "@Name" has that member answer him straight, and Go
 round has everyone, chair first, give one line, then stops. Every reply there opens with its
 speaker's name, so each shows their face and speaks in their voice. The room's header has its
-faces with × and Add; its Decisions, under the chart, are what the chair's ```decisions block
+faces with × and Add; its Decisions, in the column left of the chart, are what the chair's ```decisions block
 says was agreed and each card made there. Share screen there (AnhTuan's Loom, 2026-10-30) asks
 Chrome for a screen, window or tab; while the Sharing badge shows, each message he sends in the
 room, typed or spoken, carries one PNG of it taken as he sends, uploaded like a file he attached,

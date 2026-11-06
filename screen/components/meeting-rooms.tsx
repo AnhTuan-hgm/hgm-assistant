@@ -440,11 +440,14 @@ export function ChannelFeed({ lines, onOpenChat, onSummarize }: { lines: Channel
   )
 }
 
-/** What the room agreed, newest first, as its chair keeps it, and the cards made there (lib/rooms.mjs addDecisions). */
+/**
+ * What the room agreed, newest first, as its chair keeps it, and the cards made there (lib/rooms.mjs addDecisions), down
+ * the AI page's left column (agent-orbit.tsx).
+ */
 export function Decisions({ room }: { room: Room }) {
   const list = [...room.decisions].reverse()
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl px-4 py-4 ring-1 ring-secondary">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
       <h2 className="text-sm font-semibold text-primary">
         Decisions <span className="font-normal text-tertiary">· {list.length}</span>
       </h2>
