@@ -60,6 +60,15 @@ Read everything. Write only drafts:
   checkout when that is on main; a pull that stops on a conflict is backed out
   (`git merge --abort`) and the card names the files, and a merge left
   unfinished there is named instead of pulled over (`pullHub`, 2026-11-02).
+  A Push live card whose PR GitHub shows merged outside it is stamped pushed,
+  and one closed without merging cancelled, when the card reads the PR; each
+  Review list read does the same for the last 3 days' cards nobody opens, so
+  My to-do, the dots and the Needs you row drop it (`settleCard` in
+  `screen/lib/push.mjs`, `settleCards` in `screen/lib/review.mjs`; Mike's
+  HiddenGem-Media #185, merged on GitHub, 2026-11-05). The AI tab reads that
+  list only when it opens and then stays open, so while a page asks for his
+  to-do the server reads it again itself at most every 5 minutes
+  (`settleSoon`, `screen/app/api/todo`).
   Agents and /fix jobs still never merge
   themselves; they only put up the card.
   Simple code changes run on their own (AnhTuan's Loom, 2026-11-02): a fix
