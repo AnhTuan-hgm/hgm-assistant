@@ -13,7 +13,7 @@ import { ReviewList, useReview } from '@/components/review-list'
 import { reportFor } from '@/lib/needs-you.mjs'
 import { DesignFolder } from '@/components/design-folder'
 import { Face, useWide } from '@/components/team-orbit'
-import { TodoColumn, type Item } from '@/components/todo-column'
+import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
@@ -647,12 +647,14 @@ function readOpen(): { room?: string; agent?: string; chat?: string; channel?: b
     return {}
   }
 }
-// With an agent or room open he widens their chat, or the work panel beside it, by dragging its left edge (AnhTuan's Loom,
-// 2026-10-31). The work panel is the page's give: the chat's edge takes from it, its own edge from My to-do, and it keeps
-// WORK_MIN. Widths stay in this browser, as the sidebar's do; unset, the page's own.
+// With an agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31), and the work
+// column on the left by dragging its right edge (his Loom "Adjust To Do Layout and Move Work", 2026-11-06). The rooms and
+// chart between them are the page's give: both edges take from them, and they keep CHART_MIN. WORK_W's max gives the
+// work table room to open out of its stacked rows (40rem of table; at 1440 once the chat is narrowed too) and, on a
+// bigger screen, to breathe. Widths stay in this browser, as the sidebar's do; unset, the page's own.
 const CHAT_W = { key: 'hgm-ai-chat-width', min: 384, max: 1100 }
-const TODO_W = { key: 'hgm-ai-todo-width', min: 224, max: 480 }
-const WORK_MIN = 360
+const WORK_W = { key: 'hgm-ai-work-width', min: 224, max: 960 }
+const CHART_MIN = 360
 
 /** A panel's width: the one being dragged, else the one he kept, else null for the page's own. */
 function usePanel(key: string) {
@@ -662,14 +664,14 @@ function usePanel(key: string) {
 }
 
 /**
- * The edge between the work panel and the panel `sized`, before or after it in the row, dragged as the sidebar's
+ * The edge between the rooms and chart and the panel `sized`, before or after them in the row, dragged as the sidebar's
  * (chat-sidebar.tsx): it moves with the pointer, arrow keys move it 16 px, and a double-click gives the page's own back.
  */
 function Edge({ label, size, sized, width, onDrag }: { label: string; size: typeof CHAT_W; sized: 'before' | 'after'; width: number | null; onDrag: (w: number | null) => void }) {
   const measure = (handle: HTMLElement) => {
-    const [panel, work] = (sized === 'before' ? [handle.previousElementSibling, handle.nextElementSibling] : [handle.nextElementSibling, handle.previousElementSibling]) as HTMLElement[]
+    const [panel, chart] = (sized === 'before' ? [handle.previousElementSibling, handle.nextElementSibling] : [handle.nextElementSibling, handle.previousElementSibling]) as HTMLElement[]
     const from = panel.offsetWidth
-    const top = Math.min(size.max, from + work.offsetWidth - WORK_MIN)
+    const top = Math.min(size.max, from + chart.offsetWidth - CHART_MIN)
     // moving the edge right widens the panel before it and narrows the one after
     return (dx: number) => Math.round(Math.max(size.min, Math.min(top, from + (sized === 'before' ? dx : -dx))))
   }
@@ -724,10 +726,10 @@ const short = (raw: string) => {
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
  * Luke, Mike, Emma, Olivia, Cooper, Lucy and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
- * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
- * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
- * The meeting rooms sit left of the chart (components/meeting-rooms.tsx); a room open shows like an agent, its Decisions
- * under the chart and its chat beside it.
+ * shows their work and their past chats in a column on its left, and their chat on the right; a phone opens the chat as
+ * its own page. Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own
+ * (components/frame-bridge.tsx). The meeting rooms sit left of the chart (components/meeting-rooms.tsx); a room open shows
+ * like an agent, its Decisions in that left column and its chat on the right.
  */
 export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
@@ -805,7 +807,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const [since, setSince] = useState<Record<string, string>>({})
   const wide = useWide()
   const [chatW, dragChat] = usePanel(CHAT_W.key)
-  const [todoW, dragTodo] = usePanel(TODO_W.key)
+  const [workW, dragWork] = usePanel(WORK_W.key)
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
@@ -849,7 +851,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // its first reply is saved, so coming back to an agent mid-answer still finds it (AnhTuan's Loom, 2026-10-28).
   const kept = useRef<Record<string, string>>({})
   const frameAgent = useRef('')
-  const asked = useRef('') // the My to-do line Emma was last asked about in the frame (openLine)
+  const asked = useRef('') // the to-do line Emma was last asked about in the frame (openLine)
   const show = (src: string, chat: string, agent: string) => {
     frameAgent.current = agent
     asked.current = ''
@@ -887,9 +889,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     show(last ? `/?chat=${last}` : newChat(a, group), last, a.id)
   }
   /**
-   * A line of My to-do (components/todo-column.tsx), which stays while he opens agents: its agent with the chat the line
-   * came from, or Emma asked about hers in her chat, as on /todo. Pressed again, the chat is not reloaded (its voice
-   * keeps going) and Emma is not asked twice.
+   * A line of his to-do, an ask in the Needs you table (openAsk): its agent with the chat the line came from, or Emma
+   * asked about hers in her chat, as on /todo. Pressed again, the chat is not reloaded (its voice keeps going) and Emma is
+   * not asked twice.
    */
   const openLine = (i: Item) => {
     const a = AGENTS.find((x) => x.id === i.agent)
@@ -931,7 +933,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setChannel(true)
     if (!wide) requestAnimationFrame(() => document.getElementById('team-channel')?.scrollIntoView({ behavior: 'smooth' }))
   }
-  /** Open chat on a channel line: its room, or its agent with that chat, as a line of My to-do does. */
+  /** Open chat on a channel line: its room, or its agent with that chat, as a line of his to-do does (openLine). */
   const openLineChat = (l: ChannelLine) => {
     const r = rooms?.find((x) => x.id === l.chat)
     if (r) return openRoom(r)
@@ -1240,7 +1242,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   /** Hear in the Needs you table (components/needs-you.tsx): that agent's report for the chat, else their latest, else none. */
   const hearAsk = (agent: string, chat: string) =>
     play(reportFor(reports, agent, chat) ?? { id: '', at: '', agent, chat, asked: '', said: '' })
-  /** An ask of that table that is a question: its chat, as a line of My to-do opens it; a phone opens it as its own page. */
+  /** An ask of that table that is a question: its chat, opened here (openLine); a phone opens it as its own page. */
   const openAsk = (i: Item) => {
     if (wide) return openLine(i)
     window.location.assign(i.chat ? `/?chat=${i.chat}` : `/?group=${group.id}&agent=${i.agent}&ask=${encodeURIComponent(i.ask ?? '')}`)
@@ -1384,7 +1386,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // Whose face pulses: the agent whose voice the open chat is speaking in (a teammate's handoff answer speaks in theirs, and
   // in a room each one in theirs), or Sophia saying her card, or the agent whose report he asked to hear.
   const speakingId = announcing || (speaking && (open || room) && wide ? voice.agent || open?.id || room?.chair || '' : '')
-  // the chart is small, with the agent's work or the room's Decisions under it and their chat beside it
+  // the chart is small, with the agent's work or the room's Decisions left of it and their chat on its right
   const side = Boolean((open || room) && wide)
   const items = todo?.id === pick ? todo : null
   // the open details follow the row as its status moves on, and close when the row goes
@@ -1459,14 +1461,148 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
-      {/* My to-do on the left, its own scroll, so it stays while he opens agents; a phone has /todo */}
-      {wide && <TodoColumn current={frame.chat} width={side ? todoW : null} onOpen={openLine} onPutAway={() => pick && loadTodo(pick, false, true)} />}
-      {side && <Edge label="Resize the work panel" size={TODO_W} sized="before" width={todoW} onDrag={dragTodo} />}
+      {/* With an agent open, their work down the left on its own scroll, and with a room open its Decisions; with nothing
+          open there is no column (AnhTuan's Loom "Adjust To Do Layout and Move Work", 2026-11-06: My to-do sat here, and
+          it has its own tab and /todo). The rooms and chart keep the middle. It shrinks with the chat in a window too
+          narrow for the width he dragged it to, down to WORK_W's min, so neither is crushed. */}
+      {side && (
+        <aside
+          aria-label={room ? `The ${room.name} room's decisions` : `${open?.name}'s work`}
+          style={workW ? { width: workW } : undefined}
+          className="flex min-h-0 w-72 min-w-56 flex-col border-r border-secondary xl:w-80"
+        >
+          {room && <Decisions room={room} />}
+          {open && (
+            // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside this panel it
+            // escaped its scroll and made the page taller than the window, so scrolling past the end moved the whole page
+            // up over a blank band (AnhTuan's Loom, 2026-11-02); overscroll-contain keeps a scroll at its end in here
+            <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-4">
+              {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
+                  double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
+                  the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
+                  columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
+              {items?.list && (
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="flex-1 text-sm font-semibold text-primary">
+                      {open.name}&apos;s work{' '}
+                      <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
+                    </h2>
+                    {(open.id === 'olivia' || open.id === 'emma') && (
+                      <button
+                        type="button"
+                        disabled={items.list.writing}
+                        onClick={() => loadTodo(open.id, true)}
+                        className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+                      >
+                        {open.id === 'olivia' ? 'New ideas' : 'Check now'}
+                      </button>
+                    )}
+                  </div>
+                  {items.list.note && (
+                    <p role={items.list.writing ? 'status' : undefined} className="mt-1 text-xs text-tertiary">
+                      {items.list.note}
+                    </p>
+                  )}
+                  <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
+                    <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
+                      <thead className="@max-[40rem]:hidden">
+                        <tr className="text-xs font-semibold text-tertiary">
+                          <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
+                          <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
+                          <th scope="col" className="px-3 py-3 font-semibold">Task</th>
+                          <th scope="col" className="w-24 px-3 py-3 font-semibold">Handed by</th>
+                          <th scope="col" className="w-36 px-3 py-3 font-semibold">Progress</th>
+                          <th scope="col" className="w-18 py-3 pr-2">
+                            <span className="sr-only">Done or remove</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      {!!items.list.handed?.length && (
+                        <tbody className="@max-[40rem]:block">
+                          {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
+                          {rows(items.list.handed, 'handed')}
+                        </tbody>
+                      )}
+                      <tbody className="@max-[40rem]:block">
+                        {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
+                        {items.list.items.length === 0 && !items.list.writing && (
+                          <tr className="@max-[40rem]:block">
+                            <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
+                              Nothing on {open.name}&apos;s list right now.
+                            </td>
+                          </tr>
+                        )}
+                        {rows(items.list.items, 'items')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+              {current && (
+                <JobDialog
+                  t={current}
+                  state={current.status ?? ''}
+                  by={handedBy(current.by, true)}
+                  name={open.name}
+                  onAsk={() => {
+                    setDetail(null)
+                    ask(open, current)
+                  }}
+                  onClose={() => setDetail(null)}
+                />
+              )}
+              {!!items?.list?.reports?.length && (
+                <div>
+                  <h2 className="text-sm font-semibold text-primary">
+                    Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
+                  </h2>
+                  <Lines
+                    rows={items.list.reports}
+                    stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
+                    row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
+                  />
+                </div>
+              )}
+              {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
+              {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
+              <div>
+                <h2 className="text-sm font-semibold text-primary">
+                  History <span className="font-normal text-tertiary">· {history.length}</span>
+                </h2>
+                {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
+                <Lines
+                  rows={history}
+                  stateOf={(c) => chatState(open.id, c.id)}
+                  row={(c) => (
+                    <li key={c.id} className={cx(chatState(open.id, c.id) === 'done' && 'opacity-60')}>
+                      <button
+                        type="button"
+                        onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
+                        aria-current={frame.chat === c.id ? 'true' : undefined}
+                        className={cx(
+                          'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                          frame.chat === c.id && 'bg-primary_hover',
+                        )}
+                      >
+                        <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
+                        <Pill state={chatState(open.id, c.id)} />
+                        <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
+                      </button>
+                    </li>
+                  )}
+                />
+              </div>
+            </div>
+          )}
+        </aside>
+      )}
+      {side && <Edge label="Resize the work panel" size={WORK_W} sized="before" width={workW} onDrag={dragWork} />}
       <section
         aria-label="AI team"
         className={cx(
-          '@container shrink-0 overscroll-contain px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10',
-          side ? 'lg:flex lg:min-w-90 lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto',
+          '@container shrink-0 overscroll-contain px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:pb-10',
+          side && 'lg:min-w-90',
         )}
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
@@ -1640,140 +1776,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         {!side && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
         {!side && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
         {!side && <DesignFolder className="mx-auto w-full max-w-140" />}
-        {side && room && <Decisions room={room} />}
-        {side && open && (
-          // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside this panel it
-          // escaped its scroll and made the page taller than the window, so scrolling past the end moved the whole page
-          // up over a blank band (AnhTuan's Loom, 2026-11-02); overscroll-contain keeps a scroll at its end in here
-          <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain rounded-xl px-4 py-4 ring-1 ring-secondary">
-            {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
-                double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
-                the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
-                columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
-            {items?.list && (
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="flex-1 text-sm font-semibold text-primary">
-                    {open.name}&apos;s work{' '}
-                    <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
-                  </h2>
-                  {(open.id === 'olivia' || open.id === 'emma') && (
-                    <button
-                      type="button"
-                      disabled={items.list.writing}
-                      onClick={() => loadTodo(open.id, true)}
-                      className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
-                    >
-                      {open.id === 'olivia' ? 'New ideas' : 'Check now'}
-                    </button>
-                  )}
-                </div>
-                {items.list.note && (
-                  <p role={items.list.writing ? 'status' : undefined} className="mt-1 text-xs text-tertiary">
-                    {items.list.note}
-                  </p>
-                )}
-                <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
-                  <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
-                    <thead className="@max-[40rem]:hidden">
-                      <tr className="text-xs font-semibold text-tertiary">
-                        <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
-                        <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
-                        <th scope="col" className="px-3 py-3 font-semibold">Task</th>
-                        <th scope="col" className="w-24 px-3 py-3 font-semibold">Handed by</th>
-                        <th scope="col" className="w-36 px-3 py-3 font-semibold">Progress</th>
-                        <th scope="col" className="w-18 py-3 pr-2">
-                          <span className="sr-only">Done or remove</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    {!!items.list.handed?.length && (
-                      <tbody className="@max-[40rem]:block">
-                        {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
-                        {rows(items.list.handed, 'handed')}
-                      </tbody>
-                    )}
-                    <tbody className="@max-[40rem]:block">
-                      {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
-                      {items.list.items.length === 0 && !items.list.writing && (
-                        <tr className="@max-[40rem]:block">
-                          <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
-                            Nothing on {open.name}&apos;s list right now.
-                          </td>
-                        </tr>
-                      )}
-                      {rows(items.list.items, 'items')}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-            {current && (
-              <JobDialog
-                t={current}
-                state={current.status ?? ''}
-                by={handedBy(current.by, true)}
-                name={open.name}
-                onAsk={() => {
-                  setDetail(null)
-                  ask(open, current)
-                }}
-                onClose={() => setDetail(null)}
-              />
-            )}
-            {!!items?.list?.reports?.length && (
-              <div>
-                <h2 className="text-sm font-semibold text-primary">
-                  Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
-                </h2>
-                <Lines
-                  rows={items.list.reports}
-                  stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
-                  row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
-                />
-              </div>
-            )}
-            {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
-            {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
-                History <span className="font-normal text-tertiary">· {history.length}</span>
-              </h2>
-              {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-              <Lines
-                rows={history}
-                stateOf={(c) => chatState(open.id, c.id)}
-                row={(c) => (
-                  <li key={c.id} className={cx(chatState(open.id, c.id) === 'done' && 'opacity-60')}>
-                    <button
-                      type="button"
-                      onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
-                      aria-current={frame.chat === c.id ? 'true' : undefined}
-                      className={cx(
-                        'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
-                        frame.chat === c.id && 'bg-primary_hover',
-                      )}
-                    >
-                      <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
-                      <Pill state={chatState(open.id, c.id)} />
-                      <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
-                    </button>
-                  </li>
-                )}
-              />
-            </div>
-          </div>
-        )}
       </section>
       {side && <Edge label="Resize the chat" size={CHAT_W} sized="after" width={chatW} onDrag={dragChat} />}
       <aside
         aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : 'The team'}
-        // unset, half of what My to-do leaves (its w-72, xl:w-80), the work panel the other half; a narrower window
-        // takes from the chat once the work panel is at WORK_MIN
+        // unset, half of what the work column leaves (its w-72, xl:w-80), the rooms and chart the other half; a narrower
+        // window takes from the chat and the work column once they are at CHART_MIN, never below CHAT_W's min
         style={side && chatW ? { flexBasis: chatW } : undefined}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
-          side ? 'min-h-0 grow-0 basis-[calc((100%-18rem)/2)] lg:shrink xl:basis-[calc((100%-20rem)/2)]' : 'lg:w-110',
+          side ? 'min-h-0 grow-0 basis-[calc((100%-18rem)/2)] lg:min-w-96 lg:shrink xl:basis-[calc((100%-20rem)/2)]' : 'lg:w-110',
         )}
       >
         {room && side ? (

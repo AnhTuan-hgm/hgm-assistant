@@ -94,7 +94,7 @@ export function myAuto(now = Date.now()) {
 }
 
 /**
- * The lines of his to-do he ticked done in the last 3 days, newest first, for the Done fold of My to-do on the AI page
+ * The lines of his to-do he ticked done in the last 3 days, newest first, for the Done fold of My to-do (app/todo)
  * (AnhTuan's Loom "Sticky To Do List and Portal Fix", 2026-10-29). Whose each was comes from its key: Emma's own, or the
  * chat it came from; an agent's Asana task, report or idea is not one of his to-do lines. A step of Sophia's he ticked
  * puts all its lines away with her text, so that text shows once. `note`: "Already done …" on a line that went with no
