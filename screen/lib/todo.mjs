@@ -2,7 +2,7 @@ import { AGENTS, agentOf, emmaAsk, emmaKey, emmaLine, makerOf, projectOf } from 
 import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
-import { commandTitle, fixTitle, stepTitle } from './proposal.mjs'
+import { PR_LINK, commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
@@ -57,8 +57,6 @@ export function myTodo(now = Date.now()) {
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
   return items.filter((i) => !gone.has(i.key)).sort((a, b) => b.at.localeCompare(a.at))
 }
-
-const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
 
 /**
  * The code changes that started on their own in the last 3 days (lib/push.mjs runsOnItsOwn), newest first, for the "Done

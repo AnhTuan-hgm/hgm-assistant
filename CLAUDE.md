@@ -290,7 +290,12 @@ For_You_Claude, change Netlify env or run Supabase SQL; no rm, 2026-10-30), stre
 still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A simple card he asked for that
 passes `runsOnItsOwn` (Write policy) is marked ran and Auto as it shows and starts the same way once the reply ends, unless a
 card he tapped already waits; its card reads "Auto" and "Started on its own", and the chat's agent hears it started with no
-tap (`screen/lib/brain.mjs`, `Brain.his`, 2026-11-02). A visual change is checked
+tap (`screen/lib/brain.mjs`, `Brain.his`, 2026-11-02). A second job for the same work never starts (`sameWork` in
+`screen/lib/brain.mjs`, 2026-11-06, after stay-on-30a #11 and #12 were one REQ-6018 change run from two chats): a fix
+card on the same repo running or waiting in a live brain that shares a REQ number, an Asana task id or its first sentence,
+or one that ended in the last hour with a PR after its card and the same first sentence, refuses his Run with one line
+naming that job (409: maker, chat, start time, PR), and a simple card waits for his Run instead of starting on its own.
+A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and
 the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself that server is
 `screen/scripts/check-server.mjs`, with a scratch HOME and `LOOP=off`, so it never reads or writes
