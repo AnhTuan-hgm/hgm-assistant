@@ -816,7 +816,8 @@ test('a simple card in answer to his own message starts on its own, marked Auto;
 })
 
 test('a handoff his message started may start a card on its own; one a scheduled turn started may not; one already waiting keeps its place', (t) => {
-  const card = 'Footer typo.\n```fix-run\nhgm-doc simple\nFooter typo on the portal.\n```'
+  // not the footer card of the test above: its job ended with a PR moments ago, so that work waits for his Run (sameWork)
+  const card = 'Header typo.\n```fix-run\nhgm-doc simple\nHeader typo on the portal.\n```'
   return load(autoCard).then((mod) => {
     const cardFrom = (setup) => {
       const brain = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
@@ -839,6 +840,61 @@ test('a handoff his message started may start a card on its own; one a scheduled
     assert.equal(proposal.ran, undefined)
     assert.equal(brain.fix, parked, 'the one he tapped is the one that started')
   })
+})
+
+test('a second job for the same work is refused: the Nov 6 stay-on-30a pair (REQ-6018) while one runs, or one with a PR in the last hour', async (t) => {
+  const bin = path.join(dir, 'fake-idle') // the chat and its /fix job both stay up, so the job runs until it is closed
+  fs.writeFileSync(bin, '#!/usr/bin/env node\nprocess.stdin.resume()\nsetInterval(() => {}, 1000)\n', { mode: 0o755 })
+  const mod = await load(bin)
+  const { saveChat } = await import('./chats.mjs')
+  const { TZ } = await import('./settings.mjs')
+  const time = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+  // the two cards of Nov 6 (#11 from Lucas's Work chat, with the Asana task; #12 from his own chat), cut short
+  const work = "Holiday Homes cards open on Guesty photo #2. On /holiday-homes only, each card's carousel starts at the second photo of its Guesty gallery. Asked by Ashley Timber in the portal, REQ-6018 (Asana 1220304875812432)."
+  const own = "Holiday Homes cards open on Guesty photo #2. REQ-6018 from Ashley Timber (Stay On 30A client portal, Nov 6): on /holiday-homes only, each home's slider shows its Guesty photos 2, 3 and 4."
+  const card = (id, ask, repo = 'stay-on-30a') => ({ id, kind: 'fix', repo, ask, by: 'Lucas' })
+
+  // while #11's job runs in Work, #12 is refused with the line its card shows, and keeps its Run
+  const { session } = mod.createBrain(freshChat({ agent: 'lucas', title: 'Work' }))
+  t.after(() => mod.closeBrain(session))
+  const first = card('a', work)
+  mod.getBrain(session).runFix(first)
+  const lucas = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'lucas' }) })
+  t.after(() => lucas.close())
+  const second = card('b', own)
+  assert.throws(() => lucas.runFix(second), (e) => e.status === 409 && e.message === `Not started: Lucas's job in Work already has this (REQ-6018), started ${time(first.ran)}`)
+  assert.equal(second.ran, undefined)
+  assert.equal(mod.sameWork(card('c', own, 'paradise-pointe')), '', 'a different repo')
+  // a simple card that would start on its own waits for his Run instead (lib/push.mjs runsOnItsOwn)
+  const { session: hub } = mod.createBrain(freshChat())
+  t.after(() => mod.closeBrain(hub))
+  mod.getBrain(hub).runFix({ id: 'h', kind: 'fix', repo: 'hgm-doc', ask: 'Portal footer year reads 2026.' })
+  const portal = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+  t.after(() => portal.close())
+  let auto = null
+  portal.emitter.on('event', (ev) => ev.type === 'proposal' && (auto = ev.proposal))
+  portal.busy = portal.his = true
+  portal.handle({ type: 'delta', text: 'Footer year.\n```fix-run\nhgm-doc simple\nPortal footer year reads 2026.\n```' })
+  portal.handle({ type: 'turn_end', result: '' })
+  assert.deepEqual([auto.auto, auto.ran], [undefined, undefined])
+  mod.closeBrain(session)
+  mod.closeBrain(hub)
+
+  // once #11 ended: only a job that ended in the last hour, with a PR after its card and the same first sentence, has it
+  const ended = (minutes, reply) => {
+    const done = new Date(Date.now() - minutes * 60_000).toISOString()
+    const p = { ...card('e', work), ran: new Date(Date.parse(done) - 13 * 60_000).toISOString(), done }
+    saveChat(freshChat({ agent: 'lucas', title: 'Work', updatedAt: done, turns: [{ role: 'assistant', text: 'Here is the card.', proposal: p }, { role: 'assistant', text: reply, job: 'done' }] }))
+    return p
+  }
+  const pr = 'Done\n**Holiday Homes cards open on Guesty photo #2**\nhttps://github.com/hgmwebteam/stay-on-30a/pull/11'
+  ended(61, pr)
+  assert.equal(mod.sameWork(second), '', 'a job that ended 61 minutes ago')
+  ended(5, 'Stopped before a PR.')
+  assert.equal(mod.sameWork(second), '', 'one that ended without a PR')
+  const p = ended(5, pr)
+  assert.equal(mod.sameWork(second), `Not started: Lucas's job in Work already has this (REQ-6018), started ${time(p.ran)}, PR #11`)
+  assert.equal(mod.sameWork(card('d', 'Holiday Homes hero opens on Guesty photo #3. Same portal ask, REQ-6018.')), '', 'a different first sentence on the same REQ')
 })
 
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a

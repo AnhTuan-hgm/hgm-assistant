@@ -32,8 +32,10 @@ export async function POST(req: Request) {
   try {
     waiting = brain.runFix(proposal)
   } catch (e) {
-    const busy = (e as Error).message === 'busy'
-    return NextResponse.json({ error: busy ? 'Another code change already waits for this reply. Try again once it starts.' : (e as Error).message }, { status: busy ? 409 : 500 })
+    // `status` 409: another job already has this work, and its message is the one line the card shows (lib/brain.mjs sameWork)
+    const err = e as Error & { status?: number }
+    const busy = err.message === 'busy'
+    return NextResponse.json({ error: busy ? 'Another code change already waits for this reply. Try again once it starts.' : err.message }, { status: busy ? 409 : (err.status ?? 500) })
   }
   saveChat(brain.chat) // the ran mark, so a reload does not offer Run again
   return NextResponse.json({ ran: proposal.ran, waiting })

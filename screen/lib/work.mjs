@@ -11,7 +11,7 @@ import { WORK_ASK, jobMinutes } from './estimate.mjs'
 import { listGroups } from './groups.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
-import { fixTitle } from './proposal.mjs'
+import { PR_LINK, fixTitle } from './proposal.mjs'
 import { queueOf } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { dataPath } from './settings.mjs'
@@ -81,7 +81,6 @@ export const CLOUDBEDS_ASK =
 
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000
-const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/
 
 /**
  * What a code change job did, from the turns after its card: its summary's opening bold line (lib/brain.mjs fixArgs),
