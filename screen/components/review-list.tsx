@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { XClose } from '@untitledui/icons'
+import { GitPullRequest, XClose } from '@untitledui/icons'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ago } from '@/lib/use-library'
@@ -154,14 +154,25 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
   )
 }
 
-/** Every open PR in the team's repos, oldest first (AnhTuan, 2026-10-30), for him to review and push live. */
-export function ReviewList({ review, reading, load, remove, className }: ReturnType<typeof useReview> & { className?: string }) {
+/**
+ * Every open PR in the team's repos, oldest first (AnhTuan, 2026-10-30), for him to review and push live. `page`: its own
+ * page, the Review tab (app/review), headed as My to-do's page is.
+ */
+export function ReviewList({ review, reading, load, remove, className, page }: ReturnType<typeof useReview> & { className?: string; page?: boolean }) {
+  const count = review ? review.items.length : '…'
   return (
     <section aria-label="Review" className={className}>
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-sm font-semibold text-primary">
-          Review <span className="font-normal text-tertiary">· {review ? review.items.length : '…'}</span>
-        </h2>
+        {page ? (
+          <h1 className="flex flex-1 items-center gap-3 text-display-xs font-semibold text-primary">
+            <GitPullRequest aria-hidden="true" className="size-6 text-fg-quaternary" />
+            Review <span className="text-md font-normal text-tertiary">{count}</span>
+          </h1>
+        ) : (
+          <h2 className="flex-1 text-sm font-semibold text-primary">
+            Review <span className="font-normal text-tertiary">· {count}</span>
+          </h2>
+        )}
         <button
           type="button"
           disabled={reading}
