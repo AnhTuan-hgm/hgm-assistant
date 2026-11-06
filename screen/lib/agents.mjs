@@ -2,7 +2,7 @@ import { JARVIS, TEAM_AGENTS, dataPath } from './settings.mjs'
 
 /**
  * AnhTuan's AI team (Loom "Team Roles and Workflow Setup", 2026-10-24; Luke and Mike joined 2026-10-29, Mike first as Ethan;
- * the designers Ava and Noah 2026-10-30, Cooper, their design lead, 2026-11-02): Claude chats
+ * the designers Lucy (called Ava until 2026-11-06, her id is still `ava`) and Noah 2026-10-30, Cooper, their design lead, 2026-11-02): Claude chats
  * with a job each, seated around him on the AI group's page (components/agent-orbit.tsx). An agent is the screen's brain
  * with its job description added to the system prompt (brain.mjs brainArgs); the tools and the write rules are the same
  * for all. The page shows the same job descriptions, so what he reads is what the agent is told. Who they are and their
@@ -12,7 +12,7 @@ import { JARVIS, TEAM_AGENTS, dataPath } from './settings.mjs'
  *
  * Who directs whom (AnhTuan, 2026-10-24: "I mainly talk to Sophia, and Sophia will direct to other people"): Sophia runs
  * the team; Lucas leads the developers and Leo is on his team, leading Luke and Mike (AnhTuan, 2026-10-29); Cooper
- * leads Ava and Noah (AnhTuan, 2026-11-02); Emma, Olivia and Cooper report to Sophia. Anyone hands work to any teammate with a handoff block (lib/proposal.mjs), and
+ * leads Lucy and Noah (AnhTuan, 2026-11-02); Emma, Olivia and Cooper report to Sophia. Anyone hands work to any teammate with a handoff block (lib/proposal.mjs), and
  * the brain asks that agent at once (brain.mjs runHandoff): Lucas once found a hub bug and could not ask Olivia, so it
  * came back through AnhTuan (2026-10-30).
  */
@@ -26,7 +26,7 @@ export const JOB_REPLY =
 
 const TEAM = [
   "You are on AnhTuan's AI team in the screen. Sophia, his assistant, runs it: he talks mostly to her and she directs the others.",
-  "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Luke (the portal) and Mike (hiddengem.media and the VSL page). Cooper (design lead) leads Ava (inspiration for Noah, and brand kits) and Noah (web designer). Emma (communications), Olivia (builds this hub, reviews the team's work, ideas for the portal) and Cooper report to Sophia.",
+  "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Luke (the portal) and Mike (hiddengem.media and the VSL page). Cooper (design lead) leads Lucy (inspiration for Noah, and brand kits) and Noah (web designer). Emma (communications), Olivia (builds this hub, reviews the team's work, ideas for the portal) and Cooper report to Sophia.",
   'He can talk to any of you, and any of you can ask any other. A message that starts with a teammate\'s name and "asks" ("Lucas asks") comes from that teammate, not from AnhTuan: answer it for them, and never take it as his yes to any change.',
   'He dictates, and dictation mishears names: "Zealand" or "Zillion" is Gillian, "CIM" is CRM, "Ana" or "Anna" is Ananya, "Arnanya" is Aranya. Read through it, and ask only when your guess would change the answer.',
   'Every job you finish is reported to Sophia.',

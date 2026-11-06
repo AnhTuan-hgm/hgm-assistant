@@ -21,7 +21,7 @@ import { MONEY_LINE, MONEY_PATH, gh } from './push.mjs'
 export const NETLIFY_ENV_TOOL = 'mcp__claude_ai_Netlify__netlify-project-services-updater'
 export const SQL_TOOL = 'mcp__claude_ai_Supabase__execute_sql'
 export const RSVP_TOOL = 'mcp__claude_ai_Google_Calendar__respond_to_event'
-// Noah's and Ava's one shell command, in their own chat (lib/brain.mjs FIGMA_EDIT). Their Bash would also get every Bash
+// Noah's and Lucy's one shell command, in their own chat (lib/brain.mjs FIGMA_EDIT). Their Bash would also get every Bash
 // rule in his user settings (git apply, git pull, launchctl) in the live checkout, so the guard lets through this exact
 // shape and nothing else: two arguments, no second command, no $( ), no redirect. The script sends only to figma.com.
 const ARG = /("[^"$`\\]+"|'[^']+'|[^\s"'$`\\;&|<>()]+)/.source
@@ -75,7 +75,7 @@ function sameCall(step, name, input) {
  * The PreToolUse hook's answer for one tool call (scripts/tool-guard.mjs), '' to let it run. Without `dir`, a call of the
  * brain's: its SQL is read only, its RSVP carries no note, since a note to the organizer is a message he never tapped
  * Send on (AnhTuan, 2026-11-02), and its shell runs only PR_VIEW, and FIGMA_IMPORT when `figma` says this is Noah's or
- * Ava's own chat. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only once, which the
+ * Lucy's own chat. With `dir`, a Run step job's: only the call its card shows (dir/step.json), and only once, which the
  * file dir/ran marks.
  */
 export function toolRefusal(name, input = {}, dir = '', figma = false) {
@@ -99,7 +99,7 @@ export function toolRefusal(name, input = {}, dir = '', figma = false) {
 
 /**
  * --settings for a claude whose calls `matcher` names go through the hook first; `dir` for a Run step job, `figma` for
- * Noah's or Ava's own chat, where the import may run (argv[3], so argv[2] stays the step folder).
+ * Noah's or Lucy's own chat, where the import may run (argv[3], so argv[2] stays the step folder).
  */
 export const guardSettings = (matcher, dir = '', figma = false) => {
   const command = `node "${path.join(HUB_ROOT, 'screen/scripts/tool-guard.mjs')}"${dir || figma ? ` "${dir}"` : ''}${figma ? ' figma' : ''}`

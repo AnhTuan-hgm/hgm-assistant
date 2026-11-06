@@ -1,6 +1,6 @@
 // PreToolUse hook for the claudes the screen starts (lib/steps.mjs guardSettings): the brain's SQL stays SELECT only, and a
 // Run step job makes only the call its card shows, once. `node tool-guard.mjs [dir] [figma]`, the call as JSON on stdin:
-// dir is a Run step's folder ('' for a brain), figma marks Noah's or Ava's own chat, where the Figma import may run.
+// dir is a Run step's folder ('' for a brain), figma marks Noah's or Lucy's own chat, where the Figma import may run.
 // Exit 2 blocks the call and tells claude why. It fails closed: anything that goes wrong here blocks the call too, since
 // any other exit code would let it through.
 let input = ''

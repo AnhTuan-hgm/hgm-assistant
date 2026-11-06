@@ -51,7 +51,7 @@ const iso = (h) => new Date(Date.now() - h * 3600_000).toISOString()
 const chat = (id, agent, turns) => chats.saveChat({ id, title: 'x', createdAt: iso(5), updatedAt: iso(1), claudeSessionId: '', agent, turns })
 const ended = (brain) => new Promise((resolve) => brain.emitter.on('event', (ev) => (ev.type === 'turn_end' || ev.type === 'error') && !ev.more && resolve(ev)))
 
-test("Design sync: Cooper reviews and is handed AnhTuan's new design comments, Ava compares, Noah decides; reported to Sophia as Cooper's; then skipped until something moves", async () => {
+test("Design sync: Cooper reviews and is handed AnhTuan's new design comments, Lucy compares, Noah decides; reported to Sophia as Cooper's; then skipped until something moves", async () => {
   fs.writeFileSync(process.env.ROOMS_FILE, JSON.stringify([{ id: ROOM, name: 'Design', chair: 'jack', members: ['ava', 'noah'], decisions: [] }]))
   chat(ROOM, 'jack', [])
   const PR = 'https://github.com/hgmwebteam/paradise-pointe/pull/3'
@@ -71,8 +71,8 @@ test("Design sync: Cooper reviews and is handed AnhTuan's new design comments, A
   assert.equal(turns[0].text, sync.SYNC_ASK) // one You line, nobody typed it
   assert.match(turns[1].text, /^\*\*Cooper:\*\*[^]*code change for paradise-pointe/) // Cooper, the chair, was handed the work
   assert.match(turns[1].text, /AnhTuan's design comments since the last sync:\n- [^\n]*hero text is too small on phones/) // and his comments
-  assert.match(turns[2].text, /^\*\*Ava:\*\*[^]*code change for paradise-pointe/) // Ava saw Cooper's status
-  assert.match(turns[3].text, /^\*\*Noah:\*\*[^]*\*\*Ava:\*\*/) // Noah decides after Ava's answer
+  assert.match(turns[2].text, /^\*\*Lucy:\*\*[^]*code change for paradise-pointe/) // Lucy saw Cooper's status
+  assert.match(turns[3].text, /^\*\*Noah:\*\*[^]*\*\*Lucy:\*\*/) // Noah decides after Lucy's answer
   const [r] = JSON.parse(fs.readFileSync(process.env.REPORTS_FILE, 'utf8'))
   assert.equal(r.agent, 'jack')
   assert.equal(r.asked, 'Design sync')
@@ -87,7 +87,7 @@ test("Design sync: Cooper reviews and is handed AnhTuan's new design comments, A
   assert.equal(sync.startSync(), 'skipped: the team is paused')
   fs.rmSync(process.env.PAUSE_FILE)
   chat(AVA, 'ava', [{ role: 'assistant', text: 'c', at: iso(1), proposal: { id: 'h', kind: 'fix', repo: 'hgm-assistant', ask: 'Tokens.' } }])
-  assert.equal(sync.startSync(), "skipped: a card of Cooper's, Ava's or Noah's waits for his tap")
+  assert.equal(sync.startSync(), "skipped: a card of Cooper's, Lucy's or Noah's waits for his tap")
   fs.rmSync(path.join(process.env.CHATS_DIR, `${AVA}.json`))
   // his own message in the room is something new, and so is one in a designer's own chat
   const room = chats.getChat(ROOM)

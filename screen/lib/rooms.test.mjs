@@ -53,10 +53,10 @@ test('he makes a room, changes who is in it and deletes it; its chat stays', () 
 
 test('Decisions keep what the chair agreed and each card, the newest 50', () => {
   const [design] = listRooms()
-  addDecisions(design.id, ['Ava leads the moodboard', cardLine({ kind: 'fix', repo: 'hgm-doc', ask: 'Bigger logo. On every page.' })])
+  addDecisions(design.id, ['Lucy leads the moodboard', cardLine({ kind: 'fix', repo: 'hgm-doc', ask: 'Bigger logo. On every page.' })])
   addDecisions(design.id, [cardLine({ space: 'spaces/AAA', text: 'hi' }), cardLine({ kind: 'push', pr: 'https://github.com/a/b/pull/1', title: 'Logo' })])
   assert.deepEqual(roomOf(design.id).decisions.map((d) => d.text), [
-    'Ava leads the moodboard',
+    'Lucy leads the moodboard',
     'Card: code change for hgm-doc: Bigger logo',
     'Card: Chat draft for spaces/AAA',
     'Card: Push live for Logo',

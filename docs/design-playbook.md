@@ -1,6 +1,6 @@
 # Design playbook
 
-AnhTuan's design lessons for client sites and the portal. Cooper, Ava and Noah
+AnhTuan's design lessons for client sites and the portal. Cooper, Lucy and Noah
 read this before any design job. Cooper, the design lead, reads every Loom and
 design comment of AnhTuan's and writes each correction as a rule under the
 heading it belongs to, with its date, as one fix card for this hub, so no note
@@ -64,7 +64,7 @@ part of it that carries them.
   untouched (2026-11-02).
 - Every hand-off link opens the latest version, checked first, and says when
   Figma is behind the HTML (2026-11-02).
-- Ava's references must reach the page: each brief ends in a Noah round, and his
+- Lucy's references must reach the page: each brief ends in a Noah round, and his
   reply names which references made it in (2026-11-02).
 - For two weeks from 2026-11-03, AnhTuan trains Cooper: Cooper starts no design work
   and only learns from AnhTuan's Looms and comments, writing each one down here
@@ -73,7 +73,7 @@ part of it that carries them.
 ## Design principles (every design job)
 
 AnhTuan's checklist for every design job, from his Figma file "THEORIES
-SMALL", Design Principles page (2026-10-31). Ava and Noah go through it before
+SMALL", Design Principles page (2026-10-31). Lucy and Noah go through it before
 a design goes back to him, and Cooper checks every mockup against it, with AA
 contrast and a 390 px phone width, before he tells AnhTuan it is ready
 (2026-11-02).
@@ -112,5 +112,5 @@ Critique questions, asked before giving or asking for feedback:
 - Where in the process is it?
 - What feedback is wanted?
 
-Every design reply from Cooper, Ava or Noah names the principle behind each
+Every design reply from Cooper, Lucy or Noah names the principle behind each
 change.
