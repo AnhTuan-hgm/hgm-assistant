@@ -25,6 +25,13 @@ test('watchPrompt lists client and team spaces apart, with their names when Chat
   assert.match(p, /only a JSON array, the most important first, not the newest/)
 })
 
+test('watchPrompt leaves out client asks for Dustin or an account manager, unless they name AnhTuan or need a website change', () => {
+  const p = watchPrompt([])
+  assert.match(p, /leave out a client ask that is for Dustin Baker or an account manager \(Alicia, Makenna, Ananya, Nicole, Charlotte, Chiara, Kristal\)/)
+  assert.match(p, /such as ad targeting, content, reports and promos, unless the message names AnhTuan or needs a website change/)
+  assert.match(p, /Keep what waits on AnhTuan or a developer\./)
+})
+
 test('watchPrompt: one item per ask timed at its first message, web work to its developer, small or team-only to team', () => {
   const p = watchPrompt([])
   assert.match(p, /List each ask once, even when it took several messages; its "when" is the time of the first of them\./)
