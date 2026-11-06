@@ -433,11 +433,12 @@ agent or room open he widens their chat, or the work panel beside it, by draggin
 this browser's localStorage, a double-click gives the page's own back; a phone is as before.
 Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
 back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
-Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Lucas Chris, Leo Brian, Luke Will,
+Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Sophia `gYGXjks6FzTWwNQ6X7hC` (AnhTuan,
+2026-11-06; Sarah before), Lucas Chris, Leo Brian, Luke Will,
 Mike Charlie, Emma Jessica, Olivia Sarah, Lucy Matilda, Noah Liam, Cooper Daniel (the Voice Library's
-"Daniel - Professional Representative", AnhTuan, 2026-11-06). Sophia, and any
-chat with no agent, speaks in AnhTuan's own Voicebox profile "Alex" first, then ElevenLabs Sarah;
-every other agent speaks in ElevenLabs first, then "Alex" (`voiceboxFor`; the order in
+"Daniel - Professional Representative", AnhTuan, 2026-11-06). Every agent, Sophia too since
+2026-11-06, speaks in ElevenLabs first, then AnhTuan's own Voicebox profile "Alex"; a chat with no
+agent speaks in "Alex" first, then ElevenLabs Sarah (`voiceboxFor`; the order in
 `screen/app/api/tts/route.ts`). For "Alex", `/api/tts` asks the app's local server
 (`127.0.0.1:17493`, Voicebox 0.5.0: `GET /profiles`, the profile found by name, then
 `POST /generate/stream` with its `preset_engine`, else its `default_engine`, else
