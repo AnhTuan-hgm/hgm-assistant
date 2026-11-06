@@ -25,9 +25,10 @@ export function myTodo(now = Date.now()) {
     const base = { agent: agent.id, name: agent.name, chat: chat.id, at: chat.updatedAt }
     // `project`: what the line is about (lib/agents.mjs projectOf), from its own words; a card from its repo (a client
     // site's repo is its own project). Not from the chat's other cards: a chat moves between jobs.
-    // a "Tap Run/Send/Push live/Agree" need is past once its turn's card is ran, sent, pushed, cancelled or refused
+    // a "Tap Run/Send/Push live/Agree" need is past once its turn's card is ran, sent, pushed, cancelled, refused or
+    // replaced by a newer card for its repo (lib/proposal.mjs replaceCards)
     const p = last.proposal
-    const settled = Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused))
+    const settled = Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused || p.replaced))
     for (const [i, need] of (last.needs ?? []).entries()) {
       if (settled && TAP_NEED.test(need)) continue
       items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })

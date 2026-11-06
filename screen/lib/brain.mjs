@@ -11,7 +11,7 @@ import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { parseLine } from './parse.mjs'
-import { extractProposal, fixTitle, takeNeeds, visibleText } from './proposal.mjs'
+import { extractProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
@@ -761,6 +761,8 @@ export class Brain {
   #save(job = '', title = '') {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
+      // a new fix card for a repo replaces the earlier ones for it in this chat that never ran (lib/proposal.mjs replaceCards)
+      replaceCards(this.chat.turns, this.proposal)
       // `at`: when the reply landed, shown beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply")
       this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.replies?.length && { replies: this.replies }), ...(this.steps && { steps: this.steps }), ...(job && { job }), ...(title && { title }) })
     }

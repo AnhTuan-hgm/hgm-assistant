@@ -217,3 +217,33 @@ export const usualRange = (u) => (u.low === u.high ? `${u.low} min` : `${u.low} 
 export const minutesSince = (since, now) => Math.max(0, Math.floor((now - Date.parse(since)) / 60_000))
 /** Past the top of how long such jobs usually take, by how many whole minutes; 0 within it or with no estimate. */
 export const minutesOver = (so, usual) => (usual && so > usual.high ? so - usual.high : 0)
+
+/**
+ * A code change card's ask as it shows: its first sentence (bold), then up to `max` more sentences as bullets, one per
+ * sentence (components/fix-card.tsx). The full ask stays under Details, and the ask sent to /fix is never this.
+ */
+export function askLines(ask, max = 5) {
+  const parts = String(ask ?? '')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return { first: parts[0] ?? '', rest: parts.slice(1, 1 + max) }
+}
+
+/**
+ * A fix card saved into a chat replaces each earlier fix card for the same repo in it that has not run, been cancelled or
+ * been refused: each is marked `replaced` at `now`, so it shows no Run and counts as no waiting card (AnhTuan's Loom,
+ * 2026-11-03: a newer card for the same change still showed Run, so he could tap it twice). Marks in place; returns how many.
+ */
+export function replaceCards(turns, draft, now = new Date().toISOString()) {
+  if (draft?.kind !== 'fix') return 0
+  let n = 0
+  for (const t of turns) {
+    const p = t.proposal
+    if (p?.kind === 'fix' && p.repo === draft.repo && !p.ran && !p.cancelled && !p.refused && !p.replaced) {
+      p.replaced = now
+      n += 1
+    }
+  }
+  return n
+}

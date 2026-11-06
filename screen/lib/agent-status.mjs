@@ -16,7 +16,7 @@ export function workStatus(turns, { busy = false, end = true } = {}) {
   const at = turns.findLastIndex((t) => t.proposal)
   const p = turns[at]?.proposal
   if (p?.pushed || p?.sent || p?.result?.ok) return 'done'
-  return p && end && at === turns.length - 1 && !p.ran && !p.cancelled && !p.refused ? 'needs' : ''
+  return p && end && at === turns.length - 1 && !p.ran && !p.cancelled && !p.refused && !p.replaced ? 'needs' : ''
 }
 
 /**
@@ -43,7 +43,7 @@ export function agentStatus(now = Date.now()) {
     if (last?.role !== 'assistant') continue
     if (chat.updatedAt > s.latest) s.latest = chat.updatedAt
     const p = last.proposal
-    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
+    if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused && !p.replaced && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
   }
   for (const id of busyAgents()) if (status[id]) status[id].busy = true
   for (const [id, why] of Object.entries(queueHolds({ now }))) if (status[id]) status[id].why = why
