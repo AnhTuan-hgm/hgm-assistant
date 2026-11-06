@@ -221,11 +221,10 @@ test('voices: an ElevenLabs voice each, his Voicebox profile Alex, and a Mac voi
   for (const a of AGENTS) assert.equal(voiceboxFor(a.id), 'Alex', a.id)
   const eleven = AGENTS.map((a) => voiceFor(a.id))
   assert.ok(eleven.every((v) => typeof v === 'string' && /^\w{20}$/.test(v)), 'an ElevenLabs voice id each')
-  // Sophia and Olivia share Sarah, but Sophia speaks in Alex first, so no two agents sound alike first.
-  const heardFirst = AGENTS.filter((a) => a.id !== 'sophia').map((a) => voiceFor(a.id))
-  assert.equal(new Set(heardFirst).size, heardFirst.length, 'no two alike after Sophia')
-  assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL')
-  assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL')
+  // Every agent, Sophia too, speaks in ElevenLabs first (app/api/tts/route.ts), so no two share a voice.
+  assert.equal(new Set(eleven).size, AGENTS.length, 'no two alike')
+  assert.equal(voiceFor('sophia'), 'gYGXjks6FzTWwNQ6X7hC')
+  assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL', 'Sarah')
   assert.equal(voiceFor('leo'), 'nPczCjzI2devNBz1zQrb')
   assert.equal(voiceFor('jack'), '313oQQTtslwq8E1NQlxm', 'Daniel - Professional Representative')
   const mac = AGENTS.map((a) => macVoiceFor(a.id))

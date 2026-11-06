@@ -23,13 +23,14 @@ export async function POST(req: Request) {
   const who = typeof agent === 'string' ? agentOf(agent) : null
   // While the team is paused (lib/pause.mjs) no agent is heard: 204, and the page skips the sentence (lib/speaker.ts).
   if (who && pausedUntil()) return new Response(null, { status: 204 })
-  // Sophia, and any chat with no agent, speaks in his Voicebox profile "Alex" first, then her ElevenLabs voice, as the
-  // terminal does (scripts/speak.sh). Every other agent speaks in their own ElevenLabs voice first, then "Alex"
-  // (AnhTuan, 2026-11-03). Their own Mac voice is the last (lib/agents.mjs voiceFor, voiceboxFor, macVoiceFor).
+  // Every agent speaks in their own ElevenLabs voice first, then his Voicebox profile "Alex" (AnhTuan, 2026-11-03),
+  // Sophia too since 2026-11-06. A chat with no agent speaks in "Alex" first, then ElevenLabs Sarah, as the terminal
+  // does (scripts/speak.sh). Their own Mac voice is the last, Sophia's for a chat with no agent (lib/agents.mjs
+  // voiceFor, voiceboxFor, macVoiceFor).
   const id = who?.id ?? 'sophia'
   const t = text.trim()
-  const eleven = () => streamSpeech(t, voiceFor(id) ?? undefined)
+  const eleven = () => streamSpeech(t, voiceFor(who?.id) ?? undefined)
   const local = () => voiceboxSpeech(t, voiceboxFor(id)!)
-  const [first, second] = id === 'sophia' ? [local, eleven] : [eleven, local]
+  const [first, second] = who ? [eleven, local] : [local, eleven]
   return (await first()) ?? (await second()) ?? macSpeech(t, macVoiceFor(id))
 }
