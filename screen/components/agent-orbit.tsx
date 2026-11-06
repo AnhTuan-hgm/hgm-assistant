@@ -452,7 +452,7 @@ async function asanaTasks() {
  * due-today Asana tasks; each developer his web tasks in Asana, split by lib/agents.mjs taskOwner ("Lucas and Leo should
  * do my work"); Emma what still needs someone in the client and team spaces (lib/emma.mjs, she reads them all
  * the time) and the TEAM people waiting on him; Olivia, a developer for the hub, her hub tasks and then her ideas for the
- * portal (lib/ideas.mjs, `fresh` for new ones); Jack, Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
+ * portal (lib/ideas.mjs, `fresh` for new ones); Cooper, Ava and Noah nothing yet. Tapping a line asks that agent about it in their chat.
  */
 async function todoFor(id: string, fresh = false): Promise<TodoList> {
   const list = await todoOf(id, fresh)
@@ -723,7 +723,7 @@ const short = (raw: string) => {
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
- * Luke, Mike, Emma, Olivia, Jack, Ava and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
+ * Luke, Mike, Emma, Olivia, Cooper, Ava and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
  * shows their to-do and their past chats under it, and their chat on the right; a phone opens the chat as its own page.
  * Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx).
  * The meeting rooms sit left of the chart (components/meeting-rooms.tsx); a room open shows like an agent, its Decisions
@@ -1451,7 +1451,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         </span>
         <span className="text-sm font-semibold text-primary">{a.name}</span>
       {/* the small chart, or a phone's, has no room for the roles; the lists have them */}
-        {/* cut to its column, so Ava's under Jack stays inside the chart */}
+        {/* cut to its column, so Ava's under Cooper stays inside the chart */}
         {!side && <span className="-mt-1.5 hidden max-w-[min(10rem,100%)] truncate text-xs text-tertiary sm:block">{a.role}</span>}
       </button>
     )
@@ -1471,8 +1471,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       >
         {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
             the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
-            leads them (AnhTuan, 2026-10-29); Jack, the design lead, beside him on a line through his face, with Ava and
-            Noah under Jack, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
+            leads them (AnhTuan, 2026-10-29); Cooper, the design lead, beside him on a line through his face, with Ava and
+            Noah under Cooper, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
             2026-10-30). The meeting rooms are a column left of it, as his Figma sketch has them; a phone has them across
             the top. */}
         {/* the big chart needs its width: with too little beside it the tiles run across above it instead */}
@@ -1493,8 +1493,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <div className={cx('mx-auto flex w-full min-w-0 flex-1 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
             {seat(byId.olivia)}
             <Link className={side ? 'h-4' : 'h-6'} />
-            {/* Jack's face sits lower by half the difference to his, so both centres are on the line; the columns are the
-                ones Emma, Leo and Lucas sit in, so Jack's team has the room on his left and the line down to Sophia runs on */}
+            {/* Cooper's face sits lower by half the difference to his, so both centres are on the line; the columns are the
+                ones Emma, Leo and Lucas sit in, so Cooper's team has the room on his left and the line down to Sophia runs on */}
             <div className="relative grid w-full shrink-0 grid-cols-3 items-start justify-items-center">
               <span
                 aria-hidden="true"
@@ -1513,7 +1513,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   ))}
                 </div>
               </div>
-              {/* his line down to Sophia runs past Jack's team */}
+              {/* his line down to Sophia runs past Cooper's team */}
               <div className="relative flex flex-col items-center self-stretch">
                 <button
                   type="button"

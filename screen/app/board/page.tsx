@@ -34,7 +34,7 @@ type Row = { key: string; task: string; href?: string; project: string; priority
 const TABLE_COLUMNS = ['Task', 'Project', 'Priority', 'Due date', 'Created', 'Estimate', 'Notes']
 const AGENTS: { id: string; name: string; from: string }[] = [
   { id: 'you', name: 'You (AnhTuan)', from: 'his Asana tasks' },
-  { id: 'jack', name: 'Jack', from: 'to-do lines and handed jobs' },
+  { id: 'jack', name: 'Cooper', from: 'to-do lines and handed jobs' },
   { id: 'sophia', name: 'Sophia', from: 'his late and due-today Asana tasks' },
   { id: 'emma', name: 'Emma', from: 'her to-do lines' },
   { id: 'lucas', name: 'Lucas', from: 'Asana web tasks, to-do lines and handed jobs' },
@@ -158,7 +158,7 @@ export default function BoardPage() {
               </div>
               {rows.length === 0 ? (
                 <p className="rounded-lg border border-secondary px-4 py-3 text-sm text-tertiary">
-                  {a.id === 'jack' ? 'Jack has no list of his own yet.' : 'Nothing on the list.'}
+                  {a.id === 'jack' ? 'Cooper has no list of his own yet.' : 'Nothing on the list.'}
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-lg border border-secondary">
