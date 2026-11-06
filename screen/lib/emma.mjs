@@ -35,6 +35,9 @@ export function watchPrompt(spaces, done = []) {
     `Client spaces: ${list('client')}.`,
     `Team spaces and direct messages: ${list('team')}.`,
     'Read each with mcp__google-chat__get_messages. Leave out what was answered, done, or only a thanks, and anything about CoHost or Myrinn (not his).',
+    // AnhTuan, Emma's chat, 2026-11-06: Matt Kilgore's Tàberg Falls ad targeting question was listed for him again though it
+    // is Dustin's to answer.
+    'Also leave out a client ask that is for Dustin Baker or an account manager (Alicia, Makenna, Ananya, Nicole, Charlotte, Chiara, Kristal), such as ad targeting, content, reports and promos, unless the message names AnhTuan or needs a website change. Keep what waits on AnhTuan or a developer.',
     // what he put away on a to-do (lib/dismissed.mjs): he handled it or it does not matter
     ...(done.length ? [`He already handled these; leave them out unless something new came after: ${done.map((d) => `"${d}"`).join('; ')}.`] : []),
     // Whole team room, 2026-10-30: by importance, one item per ask, web work to its developer, small or team-only to team.
