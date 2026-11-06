@@ -227,7 +227,7 @@ test('voices: an ElevenLabs voice each, his Voicebox profile Alex, and a Mac voi
   assert.equal(voiceFor('sophia'), 'EXAVITQu4vr4xnSDxMaL')
   assert.equal(voiceFor('olivia'), 'EXAVITQu4vr4xnSDxMaL')
   assert.equal(voiceFor('leo'), 'nPczCjzI2devNBz1zQrb')
-  assert.equal(voiceFor('jack'), 'JBFqnCBsd6RMkjVDRZzb', 'George')
+  assert.equal(voiceFor('jack'), '313oQQTtslwq8E1NQlxm', 'Daniel - Professional Representative')
   const mac = AGENTS.map((a) => macVoiceFor(a.id))
   assert.ok(mac.every((v) => typeof v === 'string' && v.length > 0), 'a Mac voice each')
   assert.equal(new Set(mac).size, AGENTS.length, 'no two alike')
