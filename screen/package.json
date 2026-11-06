@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 2222 -H 127.0.0.1",
     "lint": "eslint .",
-    "test": "node --test lib/*.test.mjs",
+    "test": "node --test --test-timeout=120000 lib/*.test.mjs",
     "smoke": "node scripts/brain-smoke.mjs",
     "browser-login": "umask 077 && mkdir -p \"$HOME/.hgm-screen\" && npx -y playwright open --channel chrome --save-storage \"$HOME/.hgm-screen/browser-state.json\" https://hgmportal.com; chmod 600 \"$HOME/.hgm-screen/browser-state.json\""
   },
