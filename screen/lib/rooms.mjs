@@ -17,7 +17,7 @@ import { dataPath } from './settings.mjs'
 const file = () => process.env.ROOMS_FILE ?? dataPath('rooms.json')
 const MAX_DECISIONS = 50
 
-/** The three he started with: Design, Dev and the whole team, each with its chair first. Jack chairs Design since 2026-11-02. */
+/** The three he started with: Design, Dev and the whole team, each with its chair first. Cooper chairs Design since 2026-11-02. */
 const SEED = [
   ['Design', 'jack', ['ava', 'noah']],
   ['Dev', 'lucas', ['leo', 'luke', 'mike']],
@@ -88,7 +88,7 @@ export function createRoom({ name, chair, members = [] } = {}, group = '') {
 }
 
 /**
- * Jack took the Design room's chair from Noah (AnhTuan, 2026-11-02). When the server starts (instrumentation.ts), the
+ * Cooper took the Design room's chair from Noah (AnhTuan, 2026-11-02). When the server starts (instrumentation.ts), the
  * room named `name` chaired by someone else gets `chair`: the one before stays in it as a member, its chat becomes the new
  * chair's (so its next reply is in his job description and voice, with the room's history), and the new chair joins the
  * Whole team room. Run again, it finds nothing to change. Lines for the log.
