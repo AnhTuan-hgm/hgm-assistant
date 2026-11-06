@@ -255,8 +255,11 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
 
   // After a server restart the saved chat is reopened: its claude session resumed.
   assert.equal(await loop.tick(new Date('2026-10-16T15:30:00Z'), state), '/midday started')
+  // Both waits before either event: ready and turn_end can reach the brain in one stdout chunk and go out in one pass, so
+  // a turn_end wait added once ready resolved missed it and hung the file (2026-11-05, under a busy machine).
+  const resumed = until(daily(), 'turn_end')
   assert.deepEqual(await until(daily(), 'ready'), { type: 'ready', sessionId: 'fake-session' })
-  await until(daily(), 'turn_end')
+  await resumed
   assert.equal(chats.getChat(id).turns.length, 8)
   assert.equal(chats.listChats().length, 1)
 
