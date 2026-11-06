@@ -93,7 +93,7 @@ test('scripts/tool-guard.mjs blocks with exit 2, lets a read through, and blocks
 })
 
 // Olivia's daily review, 2026-11-02: Lucas could not read stay-on-30a #9 and guessed; it was merged against its own body.
-test("toolRefusal: every agent's shell reads one PR in the exact shape; the Figma import only in Noah's or Ava's own chat", () => {
+test("toolRefusal: every agent's shell reads one PR in the exact shape; the Figma import only in Noah's or Lucy's own chat", () => {
   const view = (owner, rest = ' --json title,body,state,mergedAt,files') => `gh pr view https://github.com/${owner}/stay-on-30a/pull/9${rest}`
   for (const owner of ['AnhTuan-hgm', 'hgmwebteam']) {
     assert.equal(toolRefusal('Bash', { command: view(owner) }), '', owner)
@@ -115,8 +115,8 @@ test("toolRefusal: every agent's shell reads one PR in the exact shape; the Figm
   ]) assert.match(toolRefusal('Bash', { command: bad }), /only shell command/, bad)
 
   const IMPORT = 'node screen/scripts/figma-import.mjs designs/paradise-pointe/event-draft.html https://www.figma.com/api/upload/abc'
-  assert.match(toolRefusal('Bash', { command: IMPORT }), /only shell command/, "not from a chat that isn't Noah's or Ava's")
-  assert.equal(toolRefusal('Bash', { command: IMPORT }, '', true), '', "Noah's or Ava's own chat")
+  assert.match(toolRefusal('Bash', { command: IMPORT }), /only shell command/, "not from a chat that isn't Noah's or Lucy's")
+  assert.equal(toolRefusal('Bash', { command: IMPORT }, '', true), '', "Noah's or Lucy's own chat")
   assert.equal(toolRefusal('Bash', { command: view('hgmwebteam') }, '', true), '', 'they read PRs too')
 
   // through the hook itself: argv[3] "figma" marks their chat, argv[2] stays the step folder

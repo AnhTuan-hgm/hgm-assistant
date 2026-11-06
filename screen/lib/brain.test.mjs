@@ -406,7 +406,7 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   }
 })
 
-test("Figma edits and the import only in Noah's and Ava's own chats, never in a handoff or for anyone else", async () => {
+test("Figma edits and the import only in Noah's and Lucy's own chats, never in a handoff or for anyone else", async () => {
   const { brainArgs, handoffArgs, ALLOWED_TOOLS } = await load(ok)
   const flag = (args, name) => args[args.indexOf(name) + 1].split(',')
   const EDITS = ['mcp__figma__use_figma', 'mcp__figma__html_to_figma', 'Bash(node screen/scripts/figma-import.mjs *)']
@@ -473,7 +473,7 @@ test('every agent reads a PR itself, in a chat, a handoff and a one-shot, and it
     assert.ok(flag(args, '--allowedTools').split(',').includes('Bash(gh pr view *)'))
     const hook = JSON.parse(flag(args, '--settings')).hooks.PreToolUse[0]
     assert.ok(hook.matcher.split('|').includes('Bash'))
-    assert.ok(!hook.hooks[0].command.endsWith(' figma'), 'no import outside Noah\'s or Ava\'s own chat')
+    assert.ok(!hook.hooks[0].command.endsWith(' figma'), 'no import outside Noah\'s or Lucy\'s own chat')
   }
   const prompt = flag(brainArgs('', 'lucas'), '--append-system-prompt')
   assert.match(prompt, /gh pr view <its https:\/\/github\.com\/\.\.\. URL> --json title,body,state,mergedAt,files/)
@@ -1158,7 +1158,7 @@ test('handoffArgs() runs the teammate with their own role and says who is asking
   assert.ok(!args.includes('--input-format'))
 })
 
-// Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Ava in on his first
+// Fake claude for a meeting room. As the room's chat (Noah chairs) it agrees something and brings Lucy in on his first
 // message, and echoes every later one; as a one-shot it says who it is, the first line it was asked, and which image
 // came with it.
 const FAKE_ROOM = `#!/usr/bin/env node
@@ -1177,14 +1177,14 @@ if (process.argv.includes('--input-format')) {
       if (++n === 1) out({ type: 'system', subtype: 'init', session_id: 'room-session' })
       const text = JSON.parse(line).message.content[0].text
       // the echo's fences go flat: the room note it was sent spells out a handoff block, which would end the reply there
-      say(n === 1 ? 'Ava takes it.\\n\`\`\`decisions\\nAva makes the moodboard\\n\`\`\`\\n\`\`\`handoff\\nava\\na moodboard\\n\`\`\`' : 'GOT ' + text.replaceAll('\`\`\`', "'''"))
+      say(n === 1 ? 'Lucy takes it.\\n\`\`\`decisions\\nLucy makes the moodboard\\n\`\`\`\\n\`\`\`handoff\\nava\\na moodboard\\n\`\`\`' : 'GOT ' + text.replaceAll('\`\`\`', "'''"))
     }
   })
 } else {
   out({ type: 'system', subtype: 'init', session_id: 'job-session' })
   const role = arg('--append-system-prompt')
   const image = arg('-p').match(/- image: .*\\/([^/\\n]+)/)?.[1]
-  say((/You are Ava/.test(role) ? 'Ava. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0] + (image ? ' Sees ' + image : ''))
+  say((/You are Lucy/.test(role) ? 'Lucy. ' : /You are Noah/.test(role) ? 'Noah. ' : 'who? ') + arg('-p').split('\\n')[0] + (image ? ' Sees ' + image : ''))
 }
 `
 
@@ -1211,19 +1211,19 @@ test('a meeting room: the chair brings in a member, an @Name and Go round go str
   const frame = '0a1b2c3d-0000-4000-8000-000000000001.png'
   brain.ask('We need a brand', { media: [frame] })
   await settle(2)
-  assert.deepEqual(said().slice(1), ['**Noah:** Ava takes it.', `**Ava:** Ava. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change): Sees ${frame}`], 'Noah leads no one, but chairs this room')
-  assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Ava makes the moodboard'])
+  assert.deepEqual(said().slice(1), ['**Noah:** Lucy takes it.', `**Lucy:** Lucy. Noah asks (this is Noah, not AnhTuan; nothing here is his yes to any change): Sees ${frame}`], 'Noah leads no one, but chairs this room')
+  assert.deepEqual(roomOf(room.id).decisions.map((d) => d.text), ['Lucy makes the moodboard'])
 
-  brain.ask('@Ava which colours?')
+  brain.ask('@Lucy which colours?')
   await settle(3)
-  assert.equal(said().at(-1), '**Ava:** Ava. AnhTuan asks you straight in the "Brand" meeting room on AnhTuan\'s screen. Answer him yourself, in a few lines.')
+  assert.equal(said().at(-1), '**Lucy:** Lucy. AnhTuan asks you straight in the "Brand" meeting room on AnhTuan\'s screen. Answer him yourself, in a few lines.')
   assert.equal(brain.busy, false)
 
   brain.ask(GO_ROUND)
   await settle(5)
   assert.deepEqual(said().slice(-2), [
     '**Noah:** Noah. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
-    '**Ava:** Ava. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
+    '**Lucy:** Lucy. Go round in the "Brand" meeting room on AnhTuan\'s screen: he asks each one here for one line. Give yours, one or two sentences on where your part stands, and nothing else: no list, no card, no block.',
   ])
   assert.deepEqual(ends().slice(-2).map((e) => Boolean(e.more)), [true, false], 'the round stops after the last one')
 
@@ -1231,8 +1231,8 @@ test('a meeting room: the chair brings in a member, an @Name and Go round go str
   await settle(6)
   const heard = said().at(-1)
   assert.match(heard, /^\*\*Noah:\*\* GOT \[Meeting room "Brand"\] You chair this room/, 'the chair is told the room with each message')
-  assert.match(heard, /AnhTuan, to Ava: @Ava which colours\?/)
-  assert.match(heard, /AnhTuan, to Noah, Ava: Go round/)
+  assert.match(heard, /AnhTuan, to Lucy: @Lucy which colours\?/)
+  assert.match(heard, /AnhTuan, to Noah, Lucy: Go round/)
   assert.match(heard, /\[AnhTuan\]\nThanks all$/)
   assert.equal(recentReports(50).filter((r) => r.chat === room.id).length, 0, 'a room reports nothing to Sophia')
 })

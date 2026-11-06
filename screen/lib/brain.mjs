@@ -118,7 +118,7 @@ export const ALLOWED_TOOLS = [
   'mcp__figma-local__get_design_context',
   'mcp__figma-local__get_variable_defs',
   'mcp__figma-local__get_figjam',
-  // Search Mobbin, a user-scope MCP server, for the references Ava brings Noah (AnhTuan, 2026-11-02). Read only: no
+  // Search Mobbin, a user-scope MCP server, for the references Lucy brings Noah (AnhTuan, 2026-11-02). Read only: no
   // collections, saves or comments.
   'mcp__mobbin__search_screens',
   'mcp__mobbin__search_sections',
@@ -129,7 +129,7 @@ export const ALLOWED_TOOLS = [
   'Skill',
   'ToolSearch',
 ].join(',')
-// Noah and Ava edit his Figma files when he asks (lib/agents.mjs FIGMA_EDITORS), in their own chat only: never in a
+// Noah and Lucy edit his Figma files when he asks (lib/agents.mjs FIGMA_EDITORS), in their own chat only: never in a
 // handoff or one-shot, where nothing is his yes. No create_new_file, generate_figma_design or upload_assets. A mockup goes
 // in as layers (AnhTuan, 2026-11-02): html_to_figma gives a one-time upload URL and scripts/figma-import.mjs posts the page
 // there, their one shell command; the tool guard refuses any other (lib/steps.mjs FIGMA_IMPORT).
@@ -393,7 +393,7 @@ export function chatSpaces() {
 }
 
 // The brain's tools and rules, the same for a chat and for a handoff. An AI team agent (lib/agents.mjs) adds its role,
-// and in their own chat (own) Noah and Ava add FIGMA_EDIT. `extra`: more rules, a one-shot's Team channel (streamArgs).
+// and in their own chat (own) Noah and Lucy add FIGMA_EDIT. `extra`: more rules, a one-shot's Team channel (streamArgs).
 // Every agent reads a PR itself (PR_VIEW in lib/steps.mjs; Olivia's daily review, 2026-11-02), so every one has Bash; the
 // tool guard is the real gate, since his user settings allow some git and launchctl commands.
 const PR_READ = 'Bash(gh pr view *)'
@@ -407,7 +407,7 @@ function brainRules(agent, own = false, extra = '') {
     '--add-dir', ...ADD_DIRS,
     '--allowedTools', `${ALLOWED_TOOLS},${PR_READ}${edits ? `,${FIGMA_EDIT}` : ''}`,
     '--disallowedTools', SECRET_READS,
-    // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, or in Noah's or Ava's own chat runs the
+    // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, or in Noah's or Lucy's own chat runs the
     // Figma import (lib/steps.mjs toolRefusal)
     '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash`, '', edits),
   ]

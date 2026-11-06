@@ -71,7 +71,7 @@ test('effortFor: his pick from the next call, Default (null) when none, dropped 
   assert.equal(effortFor(''), null, 'no agent: Default')
 })
 
-test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05): Sophia, Olivia and Mike Opus, Emma and Ava Haiku, the rest Sonnet', () => {
+test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05): Sophia, Olivia and Mike Opus, Emma and Lucy Haiku, the rest Sonnet', () => {
   const want = { sophia: 'claude-opus-5-5', olivia: 'claude-opus-5-5', mike: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
   for (const a of AGENTS) assert.equal(a.model, want[a.id] ?? 'claude-sonnet-5-5', a.id)
   assert.equal(modelFor('Olivia'), 'claude-opus-5-5', 'by name too, as a card names its maker')
@@ -111,7 +111,7 @@ test("makerFor: a card runs as its chat's agent; by repo only from Sophia's, Oli
 test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
   assert.deepEqual(
     AGENTS.map((a) => a.name),
-    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Ava', 'Noah'],
+    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Lucy', 'Noah'],
   )
   for (const id of ['luke', 'mike']) assert.equal(agentOf(id).reportsTo, 'Leo', id)
   for (const id of ['ava', 'noah']) assert.equal(agentOf(id).reportsTo, 'Cooper', id)
@@ -138,7 +138,7 @@ test('canDirect: any agent hands work to any other (Lucas could not ask Olivia a
   assert.match(agentPrompt('lucas'), /a hub bug he finds he hands straight to her/)
 })
 
-test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her portal ideas; the designing is Ava's and Noah's", () => {
+test("Olivia watches the team's work all day, reviews it at 4 PM and keeps her portal ideas; the designing is Lucy's and Noah's", () => {
   const olivia = agentPrompt('olivia')
   assert.match(olivia, /Watches everyone's work on the team all day/)
   assert.match(olivia, /every weekday at 4 PM .*three biggest slowdowns.*fix card when it is code/)
@@ -159,11 +159,11 @@ test('Whole team room, 2026-10-30: Leo keeps triage and review, Lucas maps the A
   assert.match(agentPrompt('emma'), /Ranks her to-do by importance, not by when it came/)
 })
 
-test("Cooper leads Ava and Noah: playbook rules from every note of AnhTuan's, briefs, reviews, the Design room (AnhTuan, 2026-11-02)", () => {
+test("Cooper leads Lucy and Noah: playbook rules from every note of AnhTuan's, briefs, reviews, the Design room (AnhTuan, 2026-11-02)", () => {
   const jack = agentPrompt('jack')
   assert.match(jack, /You are Cooper, Design lead\. You report to Sophia\./)
   assert.match(jack, /Reads every Loom and design comment of AnhTuan's[^\n]*Turns each correction into a rule in docs\/design-playbook\.md[^\n]*one fix card for this hub/)
-  assert.match(jack, /Writes the brief for each design job[^\n]*Has Ava bring references first[^\n]*then Noah drafts/)
+  assert.match(jack, /Writes the brief for each design job[^\n]*Has Lucy bring references first[^\n]*then Noah drafts/)
   assert.match(jack, /Reviews every mockup[^\n]*docs\/design-playbook\.md, docs\/design-system\/, AA contrast[^\n]*390 px phone width\. Sends it back to Noah/)
   assert.match(jack, /Chairs the Design room and the design sync every 15 minutes/)
   assert.match(jack, /Building it goes to Lucas's team[^\n]*booking or money flow[^\n]*goes to Leshan/)
@@ -171,15 +171,15 @@ test("Cooper leads Ava and Noah: playbook rules from every note of AnhTuan's, br
   assert.doesNotMatch(agentPrompt('noah'), /lessons into docs\/design-playbook\.md/, 'the playbook rules are Cooper\'s now, not written twice')
   assert.match(agentPrompt('noah'), /Sends each mockup to Cooper for review/)
   assert.match(agentPrompt('ava'), /when Cooper, Sophia or AnhTuan asked, she ends with a handoff to Noah/)
-  assert.match(agentPrompt('sophia'), /a design job [^\n]*to Cooper, who briefs Ava and Noah/)
+  assert.match(agentPrompt('sophia'), /a design job [^\n]*to Cooper, who briefs Lucy and Noah/)
   assert.match(agentPrompt('olivia'), /Cooper a design/)
 })
 
-test("Ava's main job is inspiration for Noah, and Noah asks her before a new design (AnhTuan, 2026-11-02)", () => {
+test("Lucy's main job is inspiration for Noah, and Noah asks her before a new design (AnhTuan, 2026-11-02)", () => {
   assert.match(agentPrompt('ava'), /Her main job is inspiration for Noah\. Before he designs a new page or site, she finds 5 to 8 real references/)
   assert.match(agentPrompt('ava'), /link, a screenshot .*what Noah should borrow from it, and the docs\/design-playbook\.md principle it shows/)
   assert.match(agentPrompt('ava'), /A smaller part of her job: a client's brand/)
-  assert.match(agentPrompt('noah'), /Asks Ava for inspiration before he designs a new page or site/)
+  assert.match(agentPrompt('noah'), /Asks Lucy for inspiration before he designs a new page or site/)
 })
 
 test("Noah designs, Lucas builds: Noah's work ends as a mockup in designs/ or in Figma, never client site code (AnhTuan, 2026-11-02)", () => {

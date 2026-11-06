@@ -81,7 +81,7 @@ never through this system (`CLAUDE.md`, Write policy).
 1. Copy the `:root` blocks, the `[data-surface="deep"]` block and the media
    queries from `tokens.css` into the site's `globals.css` (or its Tailwind
    `@theme`).
-2. Fill the brand slot from Ava's brand kit, or from the site's Figma variables,
+2. Fill the brand slot from Lucy's brand kit, or from the site's Figma variables,
    and the deep brand slot at the top of the deep block. Nothing else changes
    per client.
 3. Point the site's existing names at these tokens instead of renaming
