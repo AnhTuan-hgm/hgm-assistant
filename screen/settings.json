@@ -24,7 +24,7 @@
       "model": "claude-opus-5-5",
       "reportsTo": "",
       "about": "Talk to her first: she runs your day and directs the team.",
-      "voice": "EXAVITQu4vr4xnSDxMaL",
+      "voice": "gYGXjks6FzTWwNQ6X7hC",
       "macVoice": "Samantha",
       "job": [
         "Runs his day: his Google Calendar and his own Asana tasks, leading with what is late, due or next (times in ${timeZone}).",

@@ -264,15 +264,15 @@ export const speakerOf = (text) => {
 export const faceOf = (text, agent) => speakerOf(text) ?? agentOf(agent)
 
 /**
- * Each agent's own ElevenLabs voice, a premade voice of his account (lib/tts.ts streamSpeech; back on 2026-11-03 when his
- * credits came back): first for everyone but Sophia, who speaks in "Alex" first (app/api/tts/route.ts). Null for a chat
- * with no agent.
+ * Each agent's own ElevenLabs voice (lib/tts.ts streamSpeech; back on 2026-11-03 when his credits came back): every
+ * agent's first voice, Sophia's too since 2026-11-06 (app/api/tts/route.ts). Null for a chat with no agent.
  */
 export const voiceFor = (id) => agentOf(id)?.voice ?? null
 
 /**
  * His own Voicebox profile "Alex" (lib/tts.ts voiceboxSpeech; AnhTuan, 2026-11-02: "all members should speak like
- * Alex"): Sophia's first voice, everyone else's when ElevenLabs fails. Null for a chat with no agent.
+ * Alex"): every agent's voice when ElevenLabs fails, Sophia's too since 2026-11-06. Null for a chat with no agent,
+ * which speaks in "Alex" first all the same (app/api/tts/route.ts).
  */
 export const voiceboxFor = (id) => (agentOf(id) ? 'Alex' : null)
 
