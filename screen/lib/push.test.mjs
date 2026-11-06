@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { moneyHits, pullHub, pushLive, runsOnItsOwn } from './push.mjs'
+import { moneyHits, pullHub, pushLive, runsOnItsOwn, settleCard } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
 const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
@@ -81,6 +81,26 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', rules), pull: async () => 'pulled' })
   assert.equal(hub.said, 'pulled')
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'the hub has no booking or money flow, only rules that name it')
+})
+
+test('settleCard: merged outside the card is pushed, closed without merging is cancelled; an open PR and his own stamp stay', () => {
+  const card = (over = {}) => ({ id: 'p', kind: 'push', pr: PR, title: 't', ...over })
+  const merged = { state: 'MERGED', mergedAt: '2026-11-05T15:42:00Z', closedAt: '2026-11-05T15:42:00Z' }
+  const a = card()
+  assert.equal(settleCard(a, merged), true)
+  assert.deepEqual(a.pushed, { mergedAt: '2026-11-05T15:42:00Z', said: 'It was merged already.' })
+  const b = card()
+  assert.equal(settleCard(b, { state: 'CLOSED', mergedAt: null, closedAt: '2026-11-04T20:00:00Z' }), true)
+  assert.deepEqual([b.cancelled, b.pushed], ['2026-11-04T20:00:00Z', undefined])
+  const c = card()
+  assert.equal(settleCard(c, { state: 'OPEN', mergedAt: null, closedAt: null }), false)
+  assert.deepEqual(c, card())
+  // his own Push live or Cancel stands
+  const his = { mergedAt: '2026-11-05T15:00:00Z', said: 'Netlify builds main; it is live once that deploy finishes.' }
+  assert.equal(settleCard(card({ pushed: his }), merged), false)
+  const gone = card({ cancelled: '2026-11-05T14:00:00Z' })
+  assert.equal(settleCard(gone, merged), false)
+  assert.equal(gone.pushed, undefined)
 })
 
 test('pullHub backs out a pull that stops on a conflict, refuses to pull over an unfinished merge, and pulls a clean one', async () => {
