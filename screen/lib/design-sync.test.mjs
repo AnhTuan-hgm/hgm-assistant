@@ -14,7 +14,7 @@ before(async () => {
   process.env.HUB_ROOT = dir
   process.env.CHATS_DIR = path.join(dir, 'chats')
   process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
-  for (const name of ['REPORTS', 'CHANNEL', 'DISMISSED', 'GROUPS', 'ROOMS', 'PAUSE', 'EMMA', 'DESIGN_SYNC', 'WORK']) process.env[`${name}_FILE`] = path.join(dir, `${name}.json`)
+  for (const name of ['REPORTS', 'CHANNEL', 'DISMISSED', 'GROUPS', 'ROOMS', 'PAUSE', 'EMMA', 'DESIGN_SYNC', 'WORK', 'TURN_BUDGET']) process.env[`${name}_FILE`] = path.join(dir, `${name}.json`)
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
   fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node
 const out = (o) => console.log(JSON.stringify(o))
