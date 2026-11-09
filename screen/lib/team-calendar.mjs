@@ -1,0 +1,69 @@
+import { DEVELOPERS, taskOwner } from './agents.mjs'
+import { TZ } from './settings.mjs'
+
+/**
+ * The AI team's calendar (AnhTuan's Loom "Agent features, calendar and designer overview", 2026-11-09: "the calendar,
+ * a calendar for the team"): on each day of a week, what is due on whose to-do (his Asana tasks, each with the agent whose
+ * list has it, lib/agents.mjs taskOwner, else Sophia's, who keeps his tasks) and what each agent finished (their reports
+ * to Sophia, lib/reports.mjs). Days are Toronto's.
+ */
+
+/** A time's day in Toronto, YYYY-MM-DD. */
+export const dayOf = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ })
+
+/** The week (Sunday first) a YYYY-MM-DD day falls in, as its seven days. */
+export function weekOf(day) {
+  const d = new Date(`${day}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay())
+  return Array.from({ length: 7 }, (_, i) => {
+    const x = new Date(d)
+    x.setUTCDate(d.getUTCDate() + i)
+    return x.toISOString().slice(0, 10)
+  })
+}
+
+/** The day `n` days from a YYYY-MM-DD day. */
+export function addDays(day, n) {
+  const d = new Date(`${day}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * The one line a report shows (AnhTuan's Loom, 2026-10-30: the reports give him too much): its first line without marks or
+ * the name label, with the line after a bare "Done" (lib/agents.mjs TEAM: Done, what changed, the link).
+ */
+export function oneLine(text = '') {
+  const lines = text
+    .replace(/^\s*\*\*[^*\n]+:\*\*/, '')
+    .split('\n')
+    .map((l) => l.replace(/[*=#`]/g, '').trim())
+    .filter(Boolean)
+  return /^(not )?done[.!]?$/i.test(lines[0] ?? '') ? lines.slice(0, 2).join(' · ') : (lines[0] ?? '')
+}
+
+/** Whose list an Asana task of his is on: a developer's by taskOwner, else Sophia's. */
+export const ownerOf = (task) => {
+  const id = taskOwner(task)
+  return id && DEVELOPERS.includes(id) ? id : 'sophia'
+}
+
+/**
+ * The calendar's items from his open tasks (app/api/asana/tasks `groups`) and the team's reports: `days`, each day's
+ * items (due ones first), and `undated`, the tasks with no due date. `today` decides which due ones are late.
+ */
+export function calendarItems(groups, reports, today) {
+  const days = {}
+  const put = (day, item) => (days[day] ??= []).push(item)
+  const tasks = ['overdue', 'today', 'upcoming'].flatMap((g) => groups?.[g] ?? [])
+  for (const t of tasks) {
+    const day = t.due.length === 10 ? t.due : dayOf(t.due)
+    put(day, { key: `asana:${t.gid}`, kind: 'due', agent: ownerOf(t), title: t.name, url: t.url, late: day < today })
+  }
+  for (const r of reports ?? []) {
+    put(dayOf(r.at), { key: `report:${r.id}`, kind: 'done', agent: r.agent, title: oneLine(r.said).replace(/^Done · /, '') || r.asked || 'Finished a job', chat: r.chat, at: r.at })
+  }
+  for (const list of Object.values(days)) list.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'due' ? -1 : 1))
+  const undated = (groups?.none ?? []).map((t) => ({ key: `asana:${t.gid}`, kind: 'due', agent: ownerOf(t), title: t.name, url: t.url }))
+  return { days, undated }
+}

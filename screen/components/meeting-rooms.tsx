@@ -60,7 +60,7 @@ export function RoomTiles({ rooms, current, channel, wide, small, onOpen, onChan
       aria-label="Meeting rooms"
       className={cx(
         'flex shrink-0 gap-2',
-        !wide ? 'w-full overflow-x-auto pt-2 pb-1' : small ? 'w-32 flex-col pt-4' : 'flex-wrap pt-6 @min-[48rem]:w-44 @min-[48rem]:flex-col',
+        !wide ? 'w-full overflow-x-auto pt-2 pb-1' : small ? 'w-full flex-col' : 'flex-wrap pt-6 @min-[48rem]:w-44 @min-[48rem]:flex-col',
       )}
     >
       <button

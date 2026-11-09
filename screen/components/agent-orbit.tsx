@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Check, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { Calendar, Check, HomeLine, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { AgentDocs, AgentOverview } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { store, useStored } from '@/components/chat-sidebar'
 import { Frame, button, quiet } from '@/components/dialogs'
@@ -12,6 +13,7 @@ import { NeedsYou } from '@/components/needs-you'
 import { ReviewList, useReview } from '@/components/review-list'
 import { reportFor } from '@/lib/needs-you.mjs'
 import { DesignFolder } from '@/components/design-folder'
+import { TeamCalendar } from '@/components/team-calendar'
 import { Face, useWide } from '@/components/team-orbit'
 import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
@@ -20,6 +22,7 @@ import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/li
 import { minutesOver, usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
+import { oneLine } from '@/lib/team-calendar.mjs'
 import { ago, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -181,18 +184,6 @@ type Todo = {
 }
 type Site = { name: string; domain: string }
 
-/**
- * The one line a team report shows (AnhTuan's Loom, 2026-10-30: the reports give him too much): its first line without
- * marks or the name label, with the line after a bare "Done" (lib/agents.mjs TEAM: Done, what changed, the link).
- */
-function oneLine(text: string) {
-  const lines = text
-    .replace(/^\s*\*\*[^*\n]+:\*\*/, '')
-    .split('\n')
-    .map((l) => l.replace(/[*=#`]/g, '').trim())
-    .filter(Boolean)
-  return /^(not )?done[.!]?$/i.test(lines[0] ?? '') ? lines.slice(0, 2).join(' · ') : (lines[0] ?? '')
-}
 /** An agent's list; `writing` while Olivia writes new ideas (the page asks again), `note` a line under the heading. */
 type TodoList = { items: Todo[]; writing?: boolean; note?: string; reports?: Todo[]; handed?: Todo[] }
 type Jobs = {
@@ -240,7 +231,7 @@ function Pill({ state }: { state: State }) {
   )
 }
 /** A website as Untitled UI's tables show a company: its icon, name and domain (lib/sites.mjs); an Asana project has no domain. */
-function SiteCell({ site }: { site?: Site }) {
+export function SiteCell({ site }: { site?: Site }) {
   const [broken, setBroken] = useState(false)
   if (!site?.name) return <span className="text-sm text-quaternary">—</span>
   return (
@@ -647,13 +638,11 @@ function readOpen(): { room?: string; agent?: string; chat?: string; channel?: b
     return {}
   }
 }
-// With an agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31), and the work
-// column on the left by dragging its right edge (his Loom "Adjust To Do Layout and Move Work", 2026-11-06). The rooms and
-// chart between them are the page's give: both edges take from them, and they keep CHART_MIN. WORK_W's max gives the
-// work table room to open out of its stacked rows (40rem of table; at 1440 once the chat is narrowed too) and, on a
-// bigger screen, to breathe. Widths stay in this browser, as the sidebar's do; unset, the page's own.
+// With an agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31). The middle,
+// their page, is the page's give and keeps CHART_MIN. The work column he dragged from 2026-11-06 is gone: their work sits
+// in their page in the middle (AnhTuan's Looms, 2026-11-09). Widths stay in this browser, as the sidebar's do; unset, the
+// page's own.
 const CHAT_W = { key: 'hgm-ai-chat-width', min: 384, max: 1100 }
-const WORK_W = { key: 'hgm-ai-work-width', min: 224, max: 960 }
 const CHART_MIN = 360
 
 /** A panel's width: the one being dragged, else the one he kept, else null for the page's own. */
@@ -664,16 +653,16 @@ function usePanel(key: string) {
 }
 
 /**
- * The edge between the rooms and chart and the panel `sized`, before or after them in the row, dragged as the sidebar's
- * (chat-sidebar.tsx): it moves with the pointer, arrow keys move it 16 px, and a double-click gives the page's own back.
+ * The edge between the middle and the chat after it in the row, dragged as the sidebar's (chat-sidebar.tsx): it moves with
+ * the pointer, arrow keys move it 16 px, and a double-click gives the page's own back.
  */
-function Edge({ label, size, sized, width, onDrag }: { label: string; size: typeof CHAT_W; sized: 'before' | 'after'; width: number | null; onDrag: (w: number | null) => void }) {
+function Edge({ label, size, width, onDrag }: { label: string; size: typeof CHAT_W; width: number | null; onDrag: (w: number | null) => void }) {
   const measure = (handle: HTMLElement) => {
-    const [panel, chart] = (sized === 'before' ? [handle.previousElementSibling, handle.nextElementSibling] : [handle.nextElementSibling, handle.previousElementSibling]) as HTMLElement[]
+    const [panel, chart] = [handle.nextElementSibling, handle.previousElementSibling] as HTMLElement[]
     const from = panel.offsetWidth
     const top = Math.min(size.max, from + chart.offsetWidth - CHART_MIN)
-    // moving the edge right widens the panel before it and narrows the one after
-    return (dx: number) => Math.round(Math.max(size.min, Math.min(top, from + (sized === 'before' ? dx : -dx))))
+    // moving the edge right narrows the chat after it
+    return (dx: number) => Math.round(Math.max(size.min, Math.min(top, from - dx)))
   }
   const start = (e: PointerEvent<HTMLDivElement>) => {
     e.preventDefault()
@@ -807,7 +796,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const [since, setSince] = useState<Record<string, string>>({})
   const wide = useWide()
   const [chatW, dragChat] = usePanel(CHAT_W.key)
-  const [workW, dragWork] = usePanel(WORK_W.key)
+  // The team calendar in the middle (components/team-calendar.tsx), from Calendar in the team list; an open chat stays.
+  const [calendar, setCalendar] = useState(false)
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
@@ -913,6 +903,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   }
   // A phone has no room beside the orbit: the chat opens as its own page.
   const go = (a: Agent) => {
+    setCalendar(false)
     if (wide) return choose(a)
     const last = chatsOf(a, chats)[0]
     window.location.assign(last ? `/?chat=${last.id}` : newChat(a, group))
@@ -924,12 +915,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     if (roomId === r.id && !ask && frame.chat === r.id) return // already open: a reload would cut its voice
     setPick(null)
     setRoomId(r.id)
+    setCalendar(false)
     show(src, r.id, '')
   }
   /** The Team channel in the team's panel: the whole team on the chart, the channel beside it; a phone has it below. */
   const openChannel = () => {
     setPick(null)
     setRoomId(null)
+    setCalendar(false)
     setChannel(true)
     if (!wide) requestAnimationFrame(() => document.getElementById('team-channel')?.scrollIntoView({ behavior: 'smooth' }))
   }
@@ -1388,6 +1381,25 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const speakingId = announcing || (speaking && (open || room) && wide ? voice.agent || open?.id || room?.chair || '' : '')
   // the chart is small, with the agent's work or the room's Decisions left of it and their chat on its right
   const side = Boolean((open || room) && wide)
+  // What the middle shows: the open agent's own page, the open room's decisions, the team calendar, or home (the chart)
+  const page = wide && calendar ? 'calendar' : side && open ? 'agent' : side && room ? 'room' : 'home'
+  const goHome = () => {
+    setPick(null)
+    setRoomId(null)
+    setChannel(false)
+    setCalendar(false)
+  }
+  const navItem = (here: boolean) =>
+    cx(
+      'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-semibold text-secondary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2',
+      here && 'bg-secondary text-primary hover:bg-secondary_hover',
+    )
+  /** A finished job on the calendar: its chat on the right, the calendar staying in the middle. */
+  const openReportChat = (agent: string, chat: string) => {
+    if (!AGENTS.some((a) => a.id === agent)) return
+    pickAgent(agent)
+    show(`/?chat=${chat}`, chat, agent)
+  }
   const items = todo?.id === pick ? todo : null
   // the open details follow the row as its status moves on, and close when the row goes
   const current = detail && [...(items?.list?.handed ?? []), ...(items?.list?.items ?? [])].find((x) => x.key === detail.key)
@@ -1459,260 +1471,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     )
   }
 
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
-      {/* With an agent open, their work down the left on its own scroll, and with a room open its Decisions; with nothing
-          open there is no column (AnhTuan's Loom "Adjust To Do Layout and Move Work", 2026-11-06: My to-do sat here, and
-          it has its own tab and /todo). The rooms and chart keep the middle. It shrinks with the chat in a window too
-          narrow for the width he dragged it to, down to WORK_W's min, so neither is crushed. */}
-      {side && (
-        <aside
-          aria-label={room ? `The ${room.name} room's decisions` : `${open?.name}'s work`}
-          style={workW ? { width: workW } : undefined}
-          className="flex min-h-0 w-72 min-w-56 flex-col border-r border-secondary xl:w-80"
-        >
-          {room && <Decisions room={room} />}
-          {open && (
-            // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside this panel it
-            // escaped its scroll and made the page taller than the window, so scrolling past the end moved the whole page
-            // up over a blank band (AnhTuan's Loom, 2026-11-02); overscroll-contain keeps a scroll at its end in here
-            <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 py-4">
-              {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
-                  double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
-                  the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
-                  columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
-              {items?.list && (
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="flex-1 text-sm font-semibold text-primary">
-                      {open.name}&apos;s work{' '}
-                      <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
-                    </h2>
-                    {(open.id === 'olivia' || open.id === 'emma') && (
-                      <button
-                        type="button"
-                        disabled={items.list.writing}
-                        onClick={() => loadTodo(open.id, true)}
-                        className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
-                      >
-                        {open.id === 'olivia' ? 'New ideas' : 'Check now'}
-                      </button>
-                    )}
-                  </div>
-                  {items.list.note && (
-                    <p role={items.list.writing ? 'status' : undefined} className="mt-1 text-xs text-tertiary">
-                      {items.list.note}
-                    </p>
-                  )}
-                  <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
-                    <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
-                      <thead className="@max-[40rem]:hidden">
-                        <tr className="text-xs font-semibold text-tertiary">
-                          <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
-                          <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
-                          <th scope="col" className="px-3 py-3 font-semibold">Task</th>
-                          <th scope="col" className="w-24 px-3 py-3 font-semibold">Handed by</th>
-                          <th scope="col" className="w-36 px-3 py-3 font-semibold">Progress</th>
-                          <th scope="col" className="w-18 py-3 pr-2">
-                            <span className="sr-only">Done or remove</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      {!!items.list.handed?.length && (
-                        <tbody className="@max-[40rem]:block">
-                          {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
-                          {rows(items.list.handed, 'handed')}
-                        </tbody>
-                      )}
-                      <tbody className="@max-[40rem]:block">
-                        {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
-                        {items.list.items.length === 0 && !items.list.writing && (
-                          <tr className="@max-[40rem]:block">
-                            <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
-                              Nothing on {open.name}&apos;s list right now.
-                            </td>
-                          </tr>
-                        )}
-                        {rows(items.list.items, 'items')}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-              {current && (
-                <JobDialog
-                  t={current}
-                  state={current.status ?? ''}
-                  by={handedBy(current.by, true)}
-                  name={open.name}
-                  onAsk={() => {
-                    setDetail(null)
-                    ask(open, current)
-                  }}
-                  onClose={() => setDetail(null)}
-                />
-              )}
-              {!!items?.list?.reports?.length && (
-                <div>
-                  <h2 className="text-sm font-semibold text-primary">
-                    Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
-                  </h2>
-                  <Lines
-                    rows={items.list.reports}
-                    stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
-                    row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
-                  />
-                </div>
-              )}
-              {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
-              {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
-              <div>
-                <h2 className="text-sm font-semibold text-primary">
-                  History <span className="font-normal text-tertiary">· {history.length}</span>
-                </h2>
-                {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-                <Lines
-                  rows={history}
-                  stateOf={(c) => chatState(open.id, c.id)}
-                  row={(c) => (
-                    <li key={c.id} className={cx(chatState(open.id, c.id) === 'done' && 'opacity-60')}>
-                      <button
-                        type="button"
-                        onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
-                        aria-current={frame.chat === c.id ? 'true' : undefined}
-                        className={cx(
-                          'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
-                          frame.chat === c.id && 'bg-primary_hover',
-                        )}
-                      >
-                        <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
-                        <Pill state={chatState(open.id, c.id)} />
-                        <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
-                      </button>
-                    </li>
-                  )}
-                />
-              </div>
-            </div>
-          )}
-        </aside>
-      )}
-      {side && <Edge label="Resize the work panel" size={WORK_W} sized="before" width={workW} onDrag={dragWork} />}
-      <section
-        aria-label="AI team"
-        className={cx(
-          '@container shrink-0 overscroll-contain px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:pb-10',
-          side && 'lg:min-w-90',
-        )}
-      >
-        {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
-            the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
-            leads them (AnhTuan, 2026-10-29); Cooper, the design lead, beside him on a line through his face, with Lucy and
-            Noah under Cooper, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
-            2026-10-30). The meeting rooms are a column left of it, as his Figma sketch has them; a phone has them across
-            the top. */}
-        {/* the big chart needs its width: with too little beside it the tiles run across above it instead */}
-        <div className={cx('flex shrink-0', !wide ? 'flex-col' : side ? 'items-start gap-4' : 'flex-col @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:gap-4')}>
-          {rooms && (
-            <RoomTiles
-              rooms={rooms}
-              current={room?.id ?? ''}
-              channel={channel && !side}
-              wide={wide}
-              small={side}
-              onOpen={(r) => openRoom(r)}
-              onChannel={openChannel}
-              // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
-              onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
-            />
-          )}
-          <div className={cx('mx-auto flex w-full min-w-0 flex-1 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
-            {seat(byId.olivia)}
-            <Link className={side ? 'h-4' : 'h-6'} />
-            {/* Cooper's face sits lower by half the difference to his, so both centres are on the line; the columns are the
-                ones Emma, Leo and Lucas sit in, so Cooper's team has the room on his left and the line down to Sophia runs on */}
-            <div className="relative grid w-full shrink-0 grid-cols-3 items-start justify-items-center">
-              <span
-                aria-hidden="true"
-                className={cx('absolute right-1/2 left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
-              />
-              <div className={cx('flex flex-col items-center', side ? 'mt-0.5' : 'mt-1 sm:mt-2')}>
-                {seat(byId.jack)}
-                <Link className={side ? 'h-3' : 'h-5'} />
-                <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-24' : 'w-36 sm:w-44')}>
-                  <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
-                  {(['ava', 'noah'] as const).map((id) => (
-                    <div key={id} className="flex min-w-0 flex-col items-center">
-                      <Link className={side ? 'h-3' : 'h-5'} />
-                      {seat(byId[id])}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              {/* his line down to Sophia runs past Cooper's team */}
-              <div className="relative flex flex-col items-center self-stretch">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPick(null)
-                    setRoomId(null)
-                    setChannel(false)
-                  }}
-                  aria-label="You: the whole team"
-                  // relative so his face paints over the line, as the agents' faces do
-                  className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
-                >
-                  <Face
-                    src={me?.avatar ?? null}
-                    name={me?.name ?? 'AnhTuan'}
-                    className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick || room ? 'ring-transparent' : 'ring-brand')}
-                  />
-                  <span className="text-sm font-semibold text-primary">You</span>
-                </button>
-                <Link className="flex-1" />
-              </div>
-            </div>
-            <Link className={side ? 'h-4' : 'h-6'} />
-            {seat(byId.sophia)}
-            <Link className={side ? 'h-4' : 'h-6'} />
-            <div className="relative grid w-full grid-cols-3">
-              {/* the bar from the first one's centre to the last one's */}
-              <span aria-hidden="true" className="absolute top-0 right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20" />
-              {(['emma', 'leo', 'lucas'] as const).map((id) => (
-                <div key={id} className="flex flex-col items-center">
-                  <Link className={id === 'lucas' ? (side ? 'h-7' : 'h-12') : side ? 'h-4' : 'h-6'} />
-                  {seat(byId[id])}
-                  {id === 'leo' && (
-                    <>
-                      <Link className={side ? 'h-3' : 'h-5'} />
-                      {/* wider than Leo's column when the roles show: it sits below Emma and Lucas, so it may spread */}
-                      <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-28' : 'w-80')}>
-                        <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
-                        {(['luke', 'mike'] as const).map((dev) => (
-                          <div key={dev} className="flex min-w-0 flex-col items-center">
-                            <Link className={side ? 'h-3' : 'h-5'} />
-                            {seat(byId[dev])}
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-            {!side && (
-              <ul aria-label="What the dots mean" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
-                {DOTS.map((d) => (
-                  <li key={d.key} className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className={cx('size-2 rounded-full', d.color)} />
-                    {d.label}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-        {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05: they are in the tab row now */}
+  const notes = (
+    <>
         {heard && byId[heard.agent] && (
           <div className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
             <Mark agent={byId[heard.agent]} className="size-8 shrink-0" state={announcing === heard.agent ? 'speaking' : undefined} />
@@ -1773,11 +1533,346 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             </div>
           </div>
         )}
-        {!side && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
-        {!side && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
-        {!side && <DesignFolder className="mx-auto w-full max-w-140" />}
+    </>
+  )
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
+      {/* The team down the left on a wide screen (AnhTuan's Looms "Agent features, calendar and designer overview" and the
+          Advice Team's, 2026-11-09: "these agents can appear on the left"): Home, the team calendar, the Team channel and
+          rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right;
+          Home shows the whole team as the org chart again. A phone keeps the chart, with the rooms across its top. */}
+      {wide && (
+        <nav aria-label="The AI team" className="flex min-h-0 w-60 shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain border-r border-secondary px-3 py-4">
+          <ul className="flex flex-col gap-0.5">
+            {(
+              [
+                ['home', 'Home', HomeLine],
+                ['calendar', 'Calendar', Calendar],
+              ] as const
+            ).map(([id, name, Icon]) => (
+              <li key={id}>
+                <button type="button" aria-current={page === id ? 'page' : undefined} onClick={() => (id === 'home' ? goHome() : setCalendar(true))} className={navItem(page === id)}>
+                  <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {rooms && (
+            <RoomTiles
+              rooms={rooms}
+              current={room?.id ?? ''}
+              channel={channel && !side}
+              wide={wide}
+              small
+              onOpen={(r) => openRoom(r)}
+              onChannel={openChannel}
+              // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
+              onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
+            />
+          )}
+          <div>
+            <h2 className="px-2 text-xs font-semibold text-tertiary">Your team</h2>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {AGENTS.map((a) => {
+                const dot = dotFor(a.id)
+                const here = page === 'agent' && pick === a.id
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      aria-current={here ? 'page' : undefined}
+                      aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+                      onClick={() => {
+                        setCalendar(false)
+                        choose(a)
+                      }}
+                      className={navItem(here)}
+                    >
+                      <span className="relative shrink-0">
+                        <Mark agent={a} className={cx('size-8', a.id === speakingId && 'hgm-avatar')} state={a.id === speakingId ? 'speaking' : undefined} />
+                        {dot && (
+                          <span
+                            aria-hidden="true"
+                            className={cx(
+                              'absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]',
+                              dot.n ? 'h-4 min-w-4 px-1' : 'size-3',
+                              dot.color,
+                            )}
+                          >
+                            {dot.n || null}
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1 text-left">
+                        <span className="block truncate text-sm font-semibold text-primary">{a.name}</span>
+                        <span className="block truncate text-xs font-normal text-tertiary">{a.role}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </nav>
+      )}
+      <section
+        aria-label="AI team"
+        className={cx(
+          '@container shrink-0 overscroll-contain px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:pb-10',
+          side && 'lg:min-w-90',
+        )}
+      >
+        {page === 'agent' && open ? (
+          // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
+          // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02)
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 pt-6">
+            <AgentOverview
+              key={open.id}
+              agent={open}
+              lines={items?.list ? [...(items.list.handed ?? []), ...items.list.items].map((t) => ({ status: t.status, late: t.late })) : null}
+              prs={reviewList.review?.items ?? []}
+              chats={history}
+              waiting={Object.values(status ?? {}).reduce((n, s) => n + s.review, 0)}
+            />
+          {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
+              double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
+              the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
+              columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
+          {items?.list && (
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="flex-1 text-sm font-semibold text-primary">
+                  {open.name}&apos;s work{' '}
+                  <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
+                </h2>
+                {(open.id === 'olivia' || open.id === 'emma') && (
+                  <button
+                    type="button"
+                    disabled={items.list.writing}
+                    onClick={() => loadTodo(open.id, true)}
+                    className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+                  >
+                    {open.id === 'olivia' ? 'New ideas' : 'Check now'}
+                  </button>
+                )}
+              </div>
+              {items.list.note && (
+                <p role={items.list.writing ? 'status' : undefined} className="mt-1 text-xs text-tertiary">
+                  {items.list.note}
+                </p>
+              )}
+              <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
+                <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
+                  <thead className="@max-[40rem]:hidden">
+                    <tr className="text-xs font-semibold text-tertiary">
+                      <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
+                      <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
+                      <th scope="col" className="px-3 py-3 font-semibold">Task</th>
+                      <th scope="col" className="w-24 px-3 py-3 font-semibold">Handed by</th>
+                      <th scope="col" className="w-36 px-3 py-3 font-semibold">Progress</th>
+                      <th scope="col" className="w-18 py-3 pr-2">
+                        <span className="sr-only">Done or remove</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  {!!items.list.handed?.length && (
+                    <tbody className="@max-[40rem]:block">
+                      {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
+                      {rows(items.list.handed, 'handed')}
+                    </tbody>
+                  )}
+                  <tbody className="@max-[40rem]:block">
+                    {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
+                    {items.list.items.length === 0 && !items.list.writing && (
+                      <tr className="@max-[40rem]:block">
+                        <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
+                          Nothing on {open.name}&apos;s list right now.
+                        </td>
+                      </tr>
+                    )}
+                    {rows(items.list.items, 'items')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {current && (
+            <JobDialog
+              t={current}
+              state={current.status ?? ''}
+              by={handedBy(current.by, true)}
+              name={open.name}
+              onAsk={() => {
+                setDetail(null)
+                ask(open, current)
+              }}
+              onClose={() => setDetail(null)}
+            />
+          )}
+          {!!items?.list?.reports?.length && (
+            <div>
+              <h2 className="text-sm font-semibold text-primary">
+                Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
+              </h2>
+              <Lines
+                rows={items.list.reports}
+                stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
+                row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
+              />
+            </div>
+          )}
+          {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
+          {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
+          <AgentDocs key={`docs-${open.id}`} agent={open} />
+          <div>
+            <h2 className="text-sm font-semibold text-primary">
+              History <span className="font-normal text-tertiary">· {history.length}</span>
+            </h2>
+            {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
+            <Lines
+              rows={history}
+              stateOf={(c) => chatState(open.id, c.id)}
+              row={(c) => (
+                <li key={c.id} className={cx(chatState(open.id, c.id) === 'done' && 'opacity-60')}>
+                  <button
+                    type="button"
+                    onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
+                    aria-current={frame.chat === c.id ? 'true' : undefined}
+                    className={cx(
+                      'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                      frame.chat === c.id && 'bg-primary_hover',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
+                    <Pill state={chatState(open.id, c.id)} />
+                    <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
+                  </button>
+                </li>
+              )}
+            />
+          </div>
+          </div>
+        ) : page === 'room' && room ? (
+          <Decisions room={room} />
+        ) : page === 'calendar' ? (
+          <TeamCalendar className="pt-6" onOpenChat={openReportChat} />
+        ) : (
+          <>
+          {/* The team as an org chart (AnhTuan's Loom, 2026-10-28): Olivia above him, his adviser; Sophia under him, running
+              the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
+              leads them (AnhTuan, 2026-10-29); Cooper, the design lead, beside him on a line through his face, with Lucy and
+              Noah under Cooper, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
+              2026-10-30). The meeting rooms are a column left of it, as his Figma sketch has them; a phone has them across
+              the top. */}
+          {/* the big chart needs its width: with too little beside it the tiles run across above it instead */}
+          <div className={cx('flex shrink-0', !wide ? 'flex-col' : side ? 'items-start gap-4' : 'flex-col @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:gap-4')}>
+            {rooms && !wide && (
+              <RoomTiles
+                rooms={rooms}
+                current={room?.id ?? ''}
+                channel={channel && !side}
+                wide={wide}
+                small={false}
+                onOpen={(r) => openRoom(r)}
+                onChannel={openChannel}
+                // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
+                onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
+              />
+            )}
+            <div className={cx('mx-auto flex w-full min-w-0 flex-1 flex-col items-center', side ? 'max-w-80 py-4' : 'max-w-140 py-6')}>
+              {seat(byId.olivia)}
+              <Link className={side ? 'h-4' : 'h-6'} />
+              {/* Cooper's face sits lower by half the difference to his, so both centres are on the line; the columns are the
+                  ones Emma, Leo and Lucas sit in, so Cooper's team has the room on his left and the line down to Sophia runs on */}
+              <div className="relative grid w-full shrink-0 grid-cols-3 items-start justify-items-center">
+                <span
+                  aria-hidden="true"
+                  className={cx('absolute right-1/2 left-[calc(100%/6)] h-px bg-white/20', side ? 'top-6.5' : 'top-9 sm:top-11')}
+                />
+                <div className={cx('flex flex-col items-center', side ? 'mt-0.5' : 'mt-1 sm:mt-2')}>
+                  {seat(byId.jack)}
+                  <Link className={side ? 'h-3' : 'h-5'} />
+                  <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-24' : 'w-36 sm:w-44')}>
+                    <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
+                    {(['ava', 'noah'] as const).map((id) => (
+                      <div key={id} className="flex min-w-0 flex-col items-center">
+                        <Link className={side ? 'h-3' : 'h-5'} />
+                        {seat(byId[id])}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {/* his line down to Sophia runs past Cooper's team */}
+                <div className="relative flex flex-col items-center self-stretch">
+                  <button
+                    type="button"
+                    onClick={goHome}
+                    aria-label="You: the whole team"
+                    // relative so his face paints over the line, as the agents' faces do
+                    className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
+                  >
+                    <Face
+                      src={me?.avatar ?? null}
+                      name={me?.name ?? 'AnhTuan'}
+                      className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick || room ? 'ring-transparent' : 'ring-brand')}
+                    />
+                    <span className="text-sm font-semibold text-primary">You</span>
+                  </button>
+                  <Link className="flex-1" />
+                </div>
+              </div>
+              <Link className={side ? 'h-4' : 'h-6'} />
+              {seat(byId.sophia)}
+              <Link className={side ? 'h-4' : 'h-6'} />
+              <div className="relative grid w-full grid-cols-3">
+                {/* the bar from the first one's centre to the last one's */}
+                <span aria-hidden="true" className="absolute top-0 right-[calc(100%/6)] left-[calc(100%/6)] h-px bg-white/20" />
+                {(['emma', 'leo', 'lucas'] as const).map((id) => (
+                  <div key={id} className="flex flex-col items-center">
+                    <Link className={id === 'lucas' ? (side ? 'h-7' : 'h-12') : side ? 'h-4' : 'h-6'} />
+                    {seat(byId[id])}
+                    {id === 'leo' && (
+                      <>
+                        <Link className={side ? 'h-3' : 'h-5'} />
+                        {/* wider than Leo's column when the roles show: it sits below Emma and Lucas, so it may spread */}
+                        <div className={cx('relative grid shrink-0 grid-cols-2', side ? 'w-28' : 'w-80')}>
+                          <span aria-hidden="true" className="absolute top-0 right-1/4 left-1/4 h-px bg-white/20" />
+                          {(['luke', 'mike'] as const).map((dev) => (
+                            <div key={dev} className="flex min-w-0 flex-col items-center">
+                              <Link className={side ? 'h-3' : 'h-5'} />
+                              {seat(byId[dev])}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {!side && (
+                <ul aria-label="What the dots mean" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
+                  {DOTS.map((d) => (
+                    <li key={d.key} className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className={cx('size-2 rounded-full', d.color)} />
+                      {d.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+          </>
+        )}
+        {page !== 'home' && notes}
+        {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05: they are in the tab row now */}
+        {page === 'home' && notes}
+        {page === 'home' && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
+        {page === 'home' && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
+        {page === 'home' && <DesignFolder className="mx-auto w-full max-w-140" />}
       </section>
-      {side && <Edge label="Resize the chat" size={CHAT_W} sized="after" width={chatW} onDrag={dragChat} />}
+      {side && <Edge label="Resize the chat" size={CHAT_W} width={chatW} onDrag={dragChat} />}
       <aside
         aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : 'The team'}
         // unset, half of what the work column leaves (its w-72, xl:w-80), the rooms and chart the other half; a narrower
@@ -1785,7 +1880,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         style={side && chatW ? { flexBasis: chatW } : undefined}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
-          side ? 'min-h-0 grow-0 basis-[calc((100%-18rem)/2)] lg:min-w-96 lg:shrink xl:basis-[calc((100%-20rem)/2)]' : 'lg:w-110',
+          side ? 'min-h-0 grow-0 basis-[calc((100%-15rem)/2)] lg:min-w-96 lg:shrink' : 'lg:w-110',
         )}
       >
         {room && side ? (

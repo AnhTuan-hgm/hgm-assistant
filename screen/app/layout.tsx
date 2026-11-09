@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Inter } from "next/font/google";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { FrameBridge } from "@/components/frame-bridge";
-import { ORBIT_FRAME } from "@/lib/frame";
+import { ORBIT_FRAME, THEME_KEY } from "@/lib/frame";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
@@ -25,6 +25,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             first paint, so it never flashes; a phone, with no tab row, keeps the sidebar. ?in-tab on the address does the same
             on its own, so a /fix job's desktop shot shows the page as a tab does (lib/in-tab.test.mjs runs this script). */}
         <script dangerouslySetInnerHTML={{ __html: "if(window.parent!==window||new URLSearchParams(location.search).has('in-tab'))document.documentElement.classList.add('in-tab')" }} />
+        {/* Light or dark, his switch in the tab row (components/tabs-shell.tsx, THEME_KEY): before the first paint, and in
+            every frame of the app as he flips it (a storage event reaches each page but the one that changed it). */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){var k=${JSON.stringify(THEME_KEY)},h=document.documentElement,set=function(v){h.classList.toggle('dark-mode',v!=='light')};try{set(localStorage.getItem(k))}catch(e){}addEventListener('storage',function(e){if(e.key===k)set(e.newValue)})})()` }} />
         {/* An agent's chat panel (ORBIT_FRAME) hides the big photo before the first paint too: added after load, his own
             photo flashed in Sophia's chat before it hid (AnhTuan's Loom, 2026-10-30). */}
         <script dangerouslySetInnerHTML={{ __html: `if(window.name===${JSON.stringify(ORBIT_FRAME)})document.documentElement.classList.add('in-orbit')` }} />

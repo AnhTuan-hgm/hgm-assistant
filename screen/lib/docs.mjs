@@ -1,0 +1,64 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { agentOf } from './agents.mjs'
+import { uploadPath } from './media.mjs'
+import { dataPath } from './settings.mjs'
+
+/**
+ * Each agent's documents (AnhTuan's Loom "Agent features, calendar and designer overview", 2026-11-09: "let me upload
+ * documents for each of them, a file manager, so they follow them"). The files are ordinary uploads (app/api/upload, in
+ * ~/.hgm-screen/uploads, which every chat already reads); this keeps which agent has which, by name, newest first.
+ * Removing one takes it off their list only; the upload stays where it is.
+ */
+const file = () => process.env.DOCS_FILE ?? dataPath('docs.json')
+
+function read() {
+  try {
+    const kept = JSON.parse(fs.readFileSync(file(), 'utf8'))
+    return kept && typeof kept === 'object' ? kept : {}
+  } catch {
+    return {}
+  }
+}
+
+function save(all) {
+  fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
+  const tmp = `${file()}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(all, null, 2), { mode: 0o600 })
+  fs.renameSync(tmp, file())
+}
+
+/** An agent's documents, newest first: `{ id, name, at }`, `id` the upload's. */
+export const docsOf = (agent) => read()[agent] ?? []
+
+/** Gives an agent an upload of his, under the name he gave it. Null for an unknown agent or anything not an upload id. */
+export function addDoc(agent, { id, name }, now = new Date()) {
+  if (!agentOf(agent) || !uploadPath(id)) return null
+  const all = read()
+  const doc = { id, name: String(name || id).slice(0, 200), at: now.toISOString() }
+  all[agent] = [doc, ...(all[agent] ?? []).filter((d) => d.id !== id)]
+  save(all)
+  return all[agent]
+}
+
+/** Takes a document off an agent's list; the file itself stays. */
+export function removeDoc(agent, id) {
+  const all = read()
+  all[agent] = (all[agent] ?? []).filter((d) => d.id !== id)
+  save(all)
+  return all[agent]
+}
+
+/**
+ * What an agent's turn is told about their documents (lib/brain.mjs), '' with none: each by name and path, an Office file
+ * by its text twin (lib/convert.mjs), which is what the brain can read.
+ */
+export function docsNote(agent) {
+  const docs = docsOf(agent).flatMap((d) => {
+    const at = uploadPath(d.id)
+    if (!at || !fs.existsSync(at)) return []
+    return [`- ${d.name}: ${fs.existsSync(`${at}.txt`) ? `${at}.txt` : at}`]
+  })
+  if (!docs.length) return ''
+  return `[Your documents]\nAnhTuan gave you these to follow. Read the ones that bear on what he asks before you answer:\n${docs.join('\n')}`
+}

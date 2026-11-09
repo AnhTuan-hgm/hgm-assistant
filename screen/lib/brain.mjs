@@ -7,6 +7,7 @@ import path from 'node:path'
 import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, effortFor, makerFor, makerOf, modelFor } from './agents.mjs'
 import { channelNote, firstUrl, gist, post } from './channel.mjs'
 import { getChat, listChats, newChatId, saveChat, titleFor } from './chats.mjs'
+import { docsNote } from './docs.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
@@ -719,7 +720,8 @@ export class Brain {
 
   /** The Team channel for this chat's turn: every AI team agent's, a room's chair too; none for a plain chat. */
   #channel() {
-    return this.chat?.agent ? channelNote() : ''
+    // and the documents he gave them to follow (lib/docs.mjs), so a file added mid-chat counts from the next turn
+    return this.chat?.agent ? [channelNote(), docsNote(this.chat.agent)].filter(Boolean).join('\n\n') : ''
   }
 
   /**

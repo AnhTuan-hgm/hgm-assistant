@@ -409,16 +409,31 @@ In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close
 AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
 Review", 2026-11-05: its open-PR count, read from `/api/review` every 5 minutes; `/review` is the Review list on a page
 of its own). At its right end sit Pause team 1 hr (Resume and the minutes left while paused; same Loom, it sat under the
-AI page's chart before), then Calendar, Google Chat and Asana as icons. A page inside the app has no sidebar (in-tab,
+AI page's chart before), then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon; AnhTuan's
+Looms, 2026-11-09: dark stays the default, light is Untitled UI's light tokens, kept in this browser's localStorage
+`hgm-theme` and read by every page before it paints, `app/layout.tsx`). A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work. On a wide screen the column at its left shows the open
-agent's work (the "<name>'s work" table and History) or the open room's Decisions, and with
-nothing open there is no column (AnhTuan's Loom "Adjust To Do Layout and Move Work",
-2026-11-06; My to-do sat there from 2026-10-29). My to-do is its own tab, /todo: the lines in
+has not opened, blue at work. On a wide screen the team runs down the page's left (AnhTuan's Looms "Agent features,
+calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, the Team channel and
+the rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right
+(`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
+`sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, what they
+reported this week; Sophia his late and due-today tasks, the cards waiting for his tap and today's team reports; Emma
+what still needs someone and what is for him), a developer's websites each with its open PRs, then the "<name>'s work"
+table, Team reports for Sophia, their Documents and History. Documents are his files for that agent to follow
+(`screen/lib/docs.mjs`, `~/.hgm-screen/docs.json`): he drops or adds them, they go up as any upload, and every turn of
+that agent's lists each one's name and path (`docsNote`, with the Team channel in `screen/lib/brain.mjs`); × takes one
+off the list only. A room opens its Decisions in the middle. Calendar is the team's week
+(`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
+the agent whose list has it (`taskOwner`, else Sophia), red once late, and each report to Sophia on its day as done, one
+agent or everyone, tasks with no date beside it; it is also the Calendar tab's first view, with his Google Calendar one
+tap away (`/calendar?view=google`; the to-do panel's `?mode=` stays Google's). Too narrow for seven columns, the week
+reads as a list of days. My to-do sat in that left column from 2026-10-29 and the open agent's work from 2026-11-06. My
+to-do is its own tab, /todo: the lines in
 Sophia's order with each agent's face, a tab per agent to filter, what he ticked done folded
 at the bottom (`screen/components/todo-column.tsx`). It shows two
 groups (2026-11-02): Needs you (his Run, Push live, Send and the team's needs) and Done on
@@ -435,11 +450,10 @@ written, sent or changed in Asana. A Hear from card drops its reply buttons once
 his went to someone its report names and shares a word with it (`answered` in
 `screen/lib/channel.mjs`).
 On a wide screen the AI page has no header row of its own, the tab row names it, and with an
-agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31)
-and the work column by dragging its right edge, up to 960 px so the work table can open out of
-its stacked rows (2026-11-06): the rooms and chart between them give the room and keep 360 px,
-widths stay in this browser's localStorage, a double-click gives the page's own back; a phone
-is as before.
+agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31):
+the middle gives the room and keeps 360 px, the width stays in this browser's localStorage, a
+double-click gives the page's own back; a phone is as before, the chart with the rooms across its
+top, an agent's chat as its own page.
 Each agent speaks in their own ElevenLabs voice again (AnhTuan, 2026-11-03, as the credits came
 back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.ts`, key from
 Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Sophia `gYGXjks6FzTWwNQ6X7hC` (AnhTuan,

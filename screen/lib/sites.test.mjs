@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { planOf, siteOf } from './sites.mjs'
+import { planOf, siteOf, sitesOf } from './sites.mjs'
 
 const clients = [
   { name: 'FLOHOM', website: 'flohom.com', netlify: [{ url: 'https://flohom.com' }], repos: ['hgmwebteam/flohom'] },
@@ -17,6 +17,19 @@ test('a repo names its client site, else the domain its stack notes give, else i
   assert.deepEqual(siteOf('hgm-doc', { clients, stack }), { name: 'hgm-doc', domain: 'hgmportal.com' })
   assert.deepEqual(siteOf('HiddenGem-Media', { clients, stack }), { name: 'HiddenGem-Media', domain: '' })
   assert.deepEqual(siteOf('nowhere', { clients, stack }), { name: 'nowhere', domain: '' })
+})
+
+test("a developer's websites: clients with a repo of theirs, then their repos no client names", () => {
+  assert.deepEqual(
+    sitesOf('Lucas', { clients, stack }).map((s) => [s.name, s.domain]),
+    [['FLOHOM', 'flohom.com'], ['Treetop Escapes', 'enjoyuniquestays.com']],
+  )
+  assert.deepEqual(sitesOf('Luke', { clients, stack }).map((s) => [s.name, s.domain]), [['hgm-doc', 'hgmportal.com']])
+  // a repo listed twice (a fork and the team's copy) is one site
+  const twice = [...stack, { repo: 'AnhTuanBui-design/hgm-doc', notes: '' }]
+  assert.deepEqual(sitesOf('Luke', { clients, stack: twice }).map((s) => s.repos), [['hgmwebteam/hgm-doc', 'AnhTuanBui-design/hgm-doc']])
+  assert.deepEqual(sitesOf('Mike', { clients, stack }).map((s) => s.repos), [['hgmwebteam/HiddenGem-Media']])
+  assert.deepEqual(sitesOf('Noah', { clients, stack }), [])
 })
 
 test('the plan is the numbered list a job opens with', () => {
