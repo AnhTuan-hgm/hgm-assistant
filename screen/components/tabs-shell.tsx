@@ -22,7 +22,7 @@ import { Dialog, Menu, MenuItem, Popover, Separator } from 'react-aria-component
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
 import { SEEN_KEY, THEME_KEY, TOLD_KEY, type ToRow, type ToTab } from '@/lib/frame'
-import { groupLabel, isAgents, isTeam } from '@/components/group-icon'
+import { groupLabel, isAgents } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { AGENTS } from '@/lib/agents.mjs'
@@ -178,8 +178,8 @@ const HOME = 'home'
 // This device's open tabs. Renamed when the four fixed tabs came (AnhTuan's Loom, 2026-10-28: "why we have so many tabs
 // like this?"), so the row starts again from them; a chat or page he opens later still gets a tab of its own.
 const KEY = 'hgm-tabs-2'
-// The tabs always there, first after Home, never closed: AI team, Web team, My to-do, Summary (the same Loom: "we actually
-// just need AI team tab, Web team tab, My to-do tab and Summary tab ... always stick"), and Review after Summary (AnhTuan's
+// The tabs always there, first after Home, never closed: AI team, My to-do, Summary (the same Loom: "we actually
+// just need AI team tab, My to-do tab and Summary tab ... always stick"; Web team tab removed, AnhTuan's Loom), and Review after Summary (AnhTuan's
 // Loom "UI Update Request for Summary and Review", 2026-11-05). Their ids start with this.
 const FIXED = 'fixed:'
 const EVENT = 'hgm-tabs-change'
@@ -243,10 +243,8 @@ export function TabsShell() {
 
   const ordered = useMemo(() => [...saved.tabs.filter((t) => t.pinned), ...saved.tabs.filter((t) => !t.pinned)], [saved.tabs])
   const ai = groups.find((g) => isAgents(groupLabel(g.name)))
-  const team = groups.find((g) => isTeam(groupLabel(g.name)))
   const fixed = [
     ...(ai ? [{ id: `${FIXED}ai`, url: `/groups/${ai.id}`, name: 'AI team', Icon: Stars02 }] : []),
-    ...(team ? [{ id: `${FIXED}team`, url: `/groups/${team.id}`, name: 'Web team', Icon: Users01 }] : []),
     { id: `${FIXED}todo`, url: '/todo', name: 'My to-do', Icon: CheckDone01 },
     { id: `${FIXED}summary`, url: '/summary', name: 'Summary', Icon: ClipboardCheck },
     { id: `${FIXED}review`, url: '/review', name: 'Review', Icon: GitPullRequest },
