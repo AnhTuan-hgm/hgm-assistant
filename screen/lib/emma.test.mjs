@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseInbox, watchPrompt } from './emma.mjs'
+import { listKey, parseInbox, watchPrompt } from './emma.mjs'
 
 test('parseInbox keeps what needs someone, cleaned, and drops what is not an item', () => {
   const answer = `Read 4 spaces.\n[{"space": "spaces/AAA", "where": "FLOHOM", "from": "Pray Nadal", "when": "2026-10-27T15:02:00Z", "what": " Asked for the FAQ wording to change. ", "next": "Hand it to Lucas.", "owner": "Lucas"},
@@ -38,4 +38,16 @@ test('watchPrompt: one item per ask timed at its first message, web work to its 
   assert.match(p, /website work the developer who builds it \(Lucas client websites, Luke the portal, Mike hiddengem\.media and the VSL page, Olivia this hub\)/)
   assert.match(p, /something small, or only for the team, team; the rest AnhTuan\./)
   assert.match(p, /"owner": "AnhTuan, Lucas, Luke, Mike, Olivia or team"/)
+})
+
+test("watchPrompt: a client site's booking, quote, pricing or payment item is AnhTuan's for Leshan, never a developer's", () => {
+  assert.match(watchPrompt([]), /a client site's booking, quote, pricing or payment item is AnhTuan's, who takes it to Leshan, never a developer's;/)
+})
+
+test('listKey: the same items in a new order are the same list; a new, gone or retimed item is not', () => {
+  const a = { space: 'spaces/A', when: '2026-11-09T20:10:00Z', what: 'Green Springs REQ-6020' }
+  const b = { space: 'spaces/B', when: '2026-11-09T20:20:00Z', what: 'Stay Saluda 422' }
+  assert.equal(listKey([a, b]), listKey([b, { ...a, what: 'Same ask, new wording' }]))
+  assert.notEqual(listKey([a, b]), listKey([a]))
+  assert.notEqual(listKey([a, b]), listKey([a, { ...b, when: '2026-11-09T21:00:00Z' }]))
 })
