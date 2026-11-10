@@ -419,7 +419,8 @@ then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, blue at work. On a wide screen the team runs down the page's left (AnhTuan's Looms "Agent features,
 calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, the Team channel and
-the rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right
+the rooms, then each agent with their dot, in the order he drags them into (or Alt+arrows; this browser's localStorage
+`hgm-team-order`, his Loom of 2026-11-09, 8:40 PM). An agent opens their own page in the middle and their chat on the right
 (`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
 `sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, the jobs
 they finished this week, a report that opens with Done (`finished` in `screen/lib/team-calendar.mjs`, not every turn:
@@ -427,13 +428,18 @@ Lucas's research turns made "Done this week 109", his Loom of 2026-11-09); Sophi
 cards waiting for his tap and today's team reports; Emma what still needs someone and what is for him), a developer's
 websites each with its open PRs. A tap on a number shows what is behind it (his Loom, 8:21 PM: "to get the information,
 click on this"), in a dialog with links and Open chat, or scrolls to its part of the page; a tap on a website shows the
-site, its repos and its open PRs. Then the "<name>'s work"
-table, Team reports for Sophia, their Documents and History. Documents are his files for that agent to follow
+site, its repos and its open PRs. Under the numbers, the jobs they finished each of the last 7 days as columns (the
+whole team's on Sophia's page; a tap on a day lists its jobs; his 8:40 PM Loom: "a bar chart"). Then the "<name>'s work"
+table, Team reports for Sophia, their Schedule, Documents and History. Schedule is a task he gives them for a set time
+(same Loom: "he do a work at 5:30 ... as long as my laptop is open"): it goes into their Queue with that time (`when` in
+`screen/lib/queue.mjs`) and starts then, after hours too, below their week on the calendar with it on its day; × takes
+it off. Documents are his files for that agent to follow
 (`screen/lib/docs.mjs`, `~/.hgm-screen/docs.json`): he drops or adds them, they go up as any upload, and every turn of
 that agent's lists each one's name and path (`docsNote`, with the Team channel in `screen/lib/brain.mjs`); × takes one
 off the list only. A room opens its Decisions in the middle. Calendar is the team's week
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
-the agent whose list has it (`taskOwner`, else Sophia), red once late, and each finished job (a report that opens with Done) on its day, one
+the agent whose list has it (`taskOwner`, else Sophia), red once late, each task he scheduled for an agent at its time
+(purple), and each finished job (a report that opens with Done) on its day, one
 agent or everyone, tasks with no date beside it; it is also the Calendar tab's first view, with his Google Calendar one
 tap away (`/calendar?view=google`; the to-do panel's `?mode=` stays Google's). Too narrow for seven columns, the week
 reads as a list of days. My to-do sat in that left column from 2026-10-29 and the open agent's work from 2026-11-06. My
@@ -591,7 +597,11 @@ counting up ("8 min", "9 min"), the same number its Handed to line shows (`useMi
 chat, 2026-10-30, after "About 70 min" was no real time). Once it ends (`job` on the turn: done or stopped) it is
 one line, Done and its PR, then any Your turn lines and its cards; the rest folds under Details,
 closed (`Job` in `screen/app/page.tsx`). Of it only "Done." is said, and a work turn stays unsaid as
-before. Team reports on the AI page show one line each with Details folded. Fix jobs and the team
+before. Team reports on the AI page show one line each with Details folded. A reply line can carry Untitled UI's alert
+colours (AnhTuan's Loom of 2026-11-09, 8:40 PM: "what important need to pay attention, what success and what
+information"): the brain starts it "> [!warning]", "> [!success]", "> [!info]" or "> [!danger]" (`DOC_STYLE` in
+`screen/lib/brain.mjs`, at most three a reply), the page draws it as a coloured box with its icon (`CALLOUT` in
+`screen/app/page.tsx`), and the mark is not read out (`screen/lib/strip.mjs`). Fix jobs and the team
 report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`).
 
 Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
@@ -599,7 +609,7 @@ Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
 there while they are busy, numbered, dragged or Alt+arrowed into order, crossed out, kept
 in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
 sends the top item as a turn in the chat it was dropped under, one at a time, ahead of their
-own work; not while the team is paused or a card of theirs waits for his tap, and its reply
+own work (an item he scheduled for a time on their page waits for it, and the first item that is due goes; 2026-11-09); not while the team is paused or a card of theirs waits for his tap, and its reply
 is unspoken like any turn nobody typed. The agent's dot shows how many wait. A line under
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
 paused, the agent busy in which chat, a card of theirs waiting for his Run, Send or Push

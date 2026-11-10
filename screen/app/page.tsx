@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Image from 'next/image'
-import { Check, Copy01, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
+import { AlertCircle, AlertTriangle, Check, CheckCircle, Copy01, InfoCircle, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, Progress, type FixProposal, type Usual } from '@/components/fix-card'
@@ -130,6 +130,17 @@ function Rich({ text }: { text: string }) {
 // only he can do, so it stands out (AnhTuan's Loom, 2026-10-28: "if anything you need me to take action, please
 // highlight it").
 const YOUR_TURN = /^\s*(?:[-*]\s+)?(?:\*\*)?your turn:(?:\*\*)?\s*/i
+// A line marked for his attention, a success or useful context, in Untitled UI's alert colours (AnhTuan's Loom of
+// 2026-11-09, 8:40 PM: "let me know what important need to pay attention, what success and what information"): the
+// brain starts it "> [!warning]", "> [!success]", "> [!info]" or "> [!danger]" (lib/brain.mjs DOC_STYLE); the lines
+// after it that start with ">" belong to it.
+const CALLOUT = /^\s*>?\s*\[!(success|warning|danger|info)\]\s*/i
+const CALLOUTS = {
+  success: { label: 'Success', icon: CheckCircle, box: 'bg-utility-green-50 ring-utility-green-200', mark: 'text-utility-green-600' },
+  warning: { label: 'Needs attention', icon: AlertTriangle, box: 'bg-utility-yellow-50 ring-utility-yellow-200', mark: 'text-utility-yellow-600' },
+  danger: { label: 'Problem', icon: AlertCircle, box: 'bg-utility-red-50 ring-utility-red-200', mark: 'text-utility-red-600' },
+  info: { label: 'Info', icon: InfoCircle, box: 'bg-utility-blue-50 ring-utility-blue-200', mark: 'text-utility-blue-600' },
+} as const
 const FENCE = /^\s*```/
 const HEADING = /^\s*(#{1,6})\s+(.+)$/
 const ITEM = /^(\s*)(?:([-*•])|(\d+)[.)])\s+(.*)$/
@@ -148,7 +159,25 @@ function Reply({ text }: { text: string }) {
     const turn = YOUR_TURN.exec(line)
     const head = HEADING.exec(line)
     const item = ITEM.exec(line)
+    const callout = CALLOUT.exec(line)
     if (!line.trim()) out.push(<div key={i} aria-hidden="true" className="h-2" />)
+    else if (callout) {
+      const c = CALLOUTS[callout[1].toLowerCase() as keyof typeof CALLOUTS]
+      let end = i + 1
+      while (end < lines.length && /^\s*>/.test(lines[end]) && !CALLOUT.test(lines[end])) end++
+      const rest = lines.slice(i + 1, end).map((l) => l.replace(/^\s*>\s?/, ''))
+      out.push(
+        <div key={i} className={cx('my-1.5 flex gap-2.5 rounded-lg px-3 py-2 text-md text-primary ring-1 ring-inset', c.box)}>
+          <c.icon aria-hidden="true" className={cx('mt-0.5 size-5 shrink-0', c.mark)} />
+          <div className="min-w-0 flex-1">
+            <span className="sr-only">{c.label}: </span>
+            <Rich text={line.slice(callout[0].length)} />
+            {rest.length > 0 && <Reply text={rest.join('\n')} />}
+          </div>
+        </div>,
+      )
+      i = end - 1
+    }
     else if (turn) {
       // the options a Your turn line lists under it stay in its box (AnhTuan's Loom, 2026-11-03)
       const end = turnEnd(lines, i)

@@ -1,20 +1,22 @@
 import { NextResponse } from 'next/server'
 import { rejectForeign } from '@/lib/guard.mjs'
-import { addToQueue, orderQueue, queueOf, removeFromQueue } from '@/lib/queue.mjs'
+import { addToQueue, orderQueue, queueOf, readQueue, removeFromQueue } from '@/lib/queue.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-/** `?agent=`: his queue for that agent (lib/queue.mjs), top first. */
+/** `?agent=`: his queue for that agent (lib/queue.mjs), top first; `?all=1`: every agent's, for the team calendar. */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
-  return NextResponse.json({ items: queueOf(new URL(req.url).searchParams.get('agent') ?? '') })
+  const q = new URL(req.url).searchParams
+  if (q.get('all')) return NextResponse.json({ queues: readQueue() })
+  return NextResponse.json({ items: queueOf(q.get('agent') ?? '') })
 }
 
-/** `{ agent, text, files, chat }`: an item he dropped under their chat. */
+/** `{ agent, text, files, chat, when? }`: an item he dropped under their chat, or scheduled for a time on their page. */
 export async function POST(req: Request) {
-  return write(req, (b) => addToQueue(b.agent, { text: b.text, files: b.files, chat: b.chat }))
+  return write(req, (b) => addToQueue(b.agent, { text: b.text, files: b.files, chat: b.chat, when: b.when }))
 }
 
 /** `{ agent, ids }`: his drag, the items in their new order. */

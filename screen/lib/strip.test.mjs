@@ -102,3 +102,8 @@ test('splitFences: a whole fence is "code omitted.", an open one waits with what
 test('stripInline: a ==highlight== is said without its marks', () => {
   assert.equal(stripInline('Merge ==PR #6== today.'), 'Merge PR 6 today.')
 })
+
+test("a reply's callout mark is not read out", () => {
+  assert.equal(stripInline('> [!warning] Leshan has to sign off first.'), 'Leshan has to sign off first.')
+  assert.equal(stripInline('> [!SUCCESS] The deck is live.'), 'The deck is live.')
+})

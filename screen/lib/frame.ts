@@ -29,7 +29,7 @@ export type ToTab =
   | ({ type: 'hgm-queue-send' } & QueuedRef)
 
 /** One item of his queue for an agent (lib/queue.mjs). */
-export type QueueItem = { id: string; text: string; files: { id: string; name: string }[]; chat: string; at: string }
+export type QueueItem = { id: string; text: string; files: { id: string; name: string }[]; chat: string; at: string; when?: string }
 /** Which item to send: the drag data of a queue item (QUEUE_DRAG), and the Send now message. */
 export type QueuedRef = { agent: string; id: string }
 /** A dragged queue item's data type: its own, so the chat's file drop and the to-do lines take no queue item. */

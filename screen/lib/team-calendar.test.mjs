@@ -44,3 +44,11 @@ test('a finished job says Done first; what it did and its PR come out of it', ()
   assert.equal(prOf(r.said), 'https://github.com/hgmwebteam/HiddenGem-Media/pull/196')
   assert.equal(prOf('no link'), '')
 })
+
+test('a task he scheduled for an agent sits on its day, after what is due and before what is done', () => {
+  const groups = { overdue: [], today: [{ gid: '2', name: 'Call with Leshan', due: '2026-11-09', url: 'u2', projects: [] }], upcoming: [], none: [] }
+  const reports = [{ id: 'r1', at: '2026-11-09T16:00:00Z', agent: 'lucas', chat: 'c1', asked: 'x', said: '**Lucas:** Done\nFooter fixed.' }]
+  const queues = { leo: [{ id: 'q1', text: 'Review the SOP PRs', when: '2026-11-09T22:30:00Z' }, { id: 'q2', text: 'no time' }] }
+  const { days } = calendarItems(groups, reports, '2026-11-09', queues)
+  assert.deepEqual(days['2026-11-09'].map((i) => [i.kind, i.agent]), [['due', 'sophia'], ['scheduled', 'leo'], ['done', 'lucas']])
+})

@@ -327,6 +327,7 @@ const DOC_STYLE = [
   'when there is more than one part, give each a short "## " heading (for example Done, Waiting on you, Next);',
   'number steps and anything in an order, use "- " bullets for the rest, at most five items a list, each starting with its key words in **bold**;',
   'wrap the one thing he must not miss in ==double equals== (the screen highlights it), once or twice a reply at most;',
+  'give a line its colour when that helps him scan, by starting it with "> [!warning]" for what needs his attention, "> [!success]" for what is done and works, "> [!info]" for context worth knowing, or "> [!danger]" for something broken or at risk, at most three such lines a reply (what only he can do still starts "Your turn:");',
   'keep paragraphs to two lines, and put links as full https URLs.',
   'No tables and no other markdown, except a fenced block (```sql on its own line, the code, ``` on its own line) for anything he must paste, such as code, SQL or a command: the screen shows it with a Copy button.',
 ].join(' ')

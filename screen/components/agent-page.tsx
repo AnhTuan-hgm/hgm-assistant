@@ -4,10 +4,11 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { File06, Upload01, XClose } from '@untitledui/icons'
 import { Mark, SiteCell, type Agent } from '@/components/agent-orbit'
 import { uploadOne } from '@/components/attachments'
+import { TeamCalendar } from '@/components/team-calendar'
 import { Frame, quiet } from '@/components/dialogs'
 import { AGENTS, DEVELOPERS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { dayOf, finished, oneLine, prOf, whatDone } from '@/lib/team-calendar.mjs'
+import { addDays, dayOf, finished, oneLine, prOf, whatDone } from '@/lib/team-calendar.mjs'
 import { ago } from '@/lib/use-library'
 
 type Site = { name: string; domain: string; status: string; repos: string[] }
@@ -33,6 +34,61 @@ const clients = (sites: Site[]) => {
 }
 const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
+
+const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+
+/**
+ * Finished jobs per day as columns (AnhTuan's Loom of 2026-11-09, 8:40 PM: "for the agent dashboard ... trending, a bar
+ * chart"), one series so no legend, the title names it. Columns at most 24px, a 4px rounded top on a square baseline,
+ * the count on the cap of today's and the tallest; each column is a button: hover or focus shows its day and count, a tap
+ * lists that day's jobs. The same counts as a table for a screen reader.
+ */
+function JobsChart({ title, days, today, counts, onDay }: { title: string; days: string[]; today: string; counts: number[]; onDay: (i: number) => void }) {
+  const max = Math.max(1, ...counts)
+  const top = counts.indexOf(Math.max(...counts))
+  return (
+    <figure className="rounded-xl px-4 pt-3 pb-2 ring-1 ring-secondary ring-inset">
+      <figcaption className="flex items-baseline justify-between gap-2">
+        <span className="text-sm font-semibold text-primary">{title}</span>
+        <span className="text-xs text-tertiary tabular-nums">{counts.reduce((a, b) => a + b, 0)} in all</span>
+      </figcaption>
+      <div aria-hidden="true" className="mt-3 flex h-28 items-end gap-2 border-b border-secondary">
+        {counts.map((n, i) => (
+          <button
+            key={days[i]}
+            type="button"
+            tabIndex={-1}
+            onClick={() => onDay(i)}
+            className="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end outline-hidden"
+          >
+            <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full rounded-md bg-primary-solid px-2 py-1 text-xs whitespace-nowrap text-white shadow-lg group-hover:block">
+              {label(days[i])}: {n} finished
+            </span>
+            {(i === top || days[i] === today) && n > 0 && <span className="mb-1 text-xs font-medium text-secondary tabular-nums">{n}</span>}
+            {n > 0 && <span style={{ height: `${(n / max) * 100}%` }} className="w-full max-w-6 min-h-1 rounded-t-[4px] bg-fg-brand-primary group-hover:opacity-80" />}
+          </button>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-2">
+        {days.map((d) => (
+          <span key={d} className={cx('flex-1 text-center text-xs', d === today ? 'font-semibold text-primary' : 'text-tertiary')}>
+            {d === today ? 'Today' : label(d).split(',')[0]}
+          </span>
+        ))}
+      </div>
+      {/* keyboard and screen reader: the same counts, each day a button that lists its jobs */}
+      <ul className="sr-only">
+        {days.map((d, i) => (
+          <li key={d}>
+            <button type="button" onClick={() => onDay(i)}>
+              {label(d)}: {counts[i]} finished
+            </button>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  )
+}
 
 /** A card's details: each line with its agent's face, a link out or its chat. */
 function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Row[] | null; onOpenChat: (agent: string, chat: string) => void; onClose: () => void }) {
@@ -114,6 +170,10 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }:
   const oldest = theirPrs.reduce((a, p) => (!a || p.createdAt < a ? p.createdAt : a), '')
   const prsOf = (s: Site) => theirPrs.filter((p) => s.repos.some((r) => same(r, p.repo)))
   const prRow = (p: PR): Row => ({ key: p.url, title: p.title, sub: `${p.repo.split('/').pop()} #${p.number} · opened ${ago(p.createdAt)}`, href: p.url, agent: p.dev })
+  // the last 7 days' finished jobs, theirs, or the whole team's on Sophia's page, who has none of her own
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
+  const charted = reports.filter((r) => finished(r) && (agent.id === 'sophia' || r.agent === agent.id))
+  const perDay = week.map((d) => charted.filter((r) => dayOf(r.at) === d))
   const reportRow = (r: Report): Row => ({ key: r.id, title: (finished(r) ? whatDone(r) : oneLine(r.said)) || r.asked, sub: when(r.at), href: prOf(r.said) || undefined, agent: r.agent, chat: r.chat || undefined })
   /** One website's details: the site, its repos and its open PRs. */
   const siteRows = (s: Site): Row[] => [
@@ -199,6 +259,13 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }:
           </li>
         ))}
       </ul>
+      <JobsChart
+        title={agent.id === 'sophia' ? 'Jobs the team finished, last 7 days' : 'Jobs finished, last 7 days'}
+        days={week}
+        today={today}
+        counts={perDay.map((d) => d.length)}
+        onDay={(i) => setShown({ title: `${agent.id === 'sophia' ? 'The team' : agent.name}: finished ${label(week[i])}`, rows: perDay[i].map(reportRow) })}
+      />
       {!!sites?.length && (
         <div>
           <h2 className="text-sm font-semibold text-primary">
@@ -233,6 +300,112 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }:
       )}
       {shown && <Details title={shown.title} rows={shown.rows} onOpenChat={onOpenChat} onClose={() => setShown(null)} />}
     </div>
+  )
+}
+
+/** The next half hour from now, as a datetime-local input wants it ("2026-11-09T17:30"). */
+function nextHalfHour(now = new Date()) {
+  const d = new Date(now)
+  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/**
+ * His tasks for an agent at a set time (AnhTuan's Loom of 2026-11-09, 8:40 PM: "add the task to this agent ... he do a
+ * work at 5:30 ... as long as my laptop is open he will be able to do at that time"): what, and when; each goes into their
+ * queue with that time (lib/queue.mjs `when`) and starts then as a turn in their latest chat, once they are free, unless
+ * the team is paused or a card of theirs waits for his tap. Their week follows, with these on it.
+ */
+export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat: (agent: string, chat: string) => void }) {
+  const [items, setItems] = useState<{ id: string; text: string; when?: string }[] | null>(null)
+  const [text, setText] = useState('')
+  const [when, setWhen] = useState(nextHalfHour)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [version, setVersion] = useState(0) // the calendar below reads again after each change
+  const take = (j: { items?: { id: string; text: string; when?: string }[] }) => {
+    setItems((j.items ?? []).filter((x) => x.when).sort((a, b) => (a.when ?? '').localeCompare(b.when ?? '')))
+    setVersion((v) => v + 1)
+  }
+  useEffect(() => {
+    fetch(`/api/agents/queue?agent=${agent.id}`)
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then(take)
+      .catch(() => setItems([]))
+  }, [agent.id])
+  const send = (method: 'POST' | 'DELETE', body: object) =>
+    fetch('/api/agents/queue', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, ...body }) }).then(async (r) => {
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error ?? 'Not saved. Try again.')
+      take(j)
+    })
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!text.trim() || !when || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await send('POST', { text: text.trim(), when: new Date(when).toISOString() })
+      setText('')
+    } catch (err) {
+      setError((err as Error).message)
+    }
+    setBusy(false)
+  }
+  const field = 'h-10 rounded-lg bg-primary px-3 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
+  return (
+    <section id="agent-schedule" aria-label={`${agent.name}'s schedule`} className="scroll-mt-4">
+      <h2 className="text-sm font-semibold text-primary">Schedule</h2>
+      <p className="mt-1 text-xs text-tertiary">
+        Give {agent.name} a task for a set time. {agent.name} starts it then, after hours too, as long as the screen is running on your laptop; if busy, as soon as
+        free.
+      </p>
+      <form onSubmit={add} className="mt-2 flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor={`task-${agent.id}`}>
+          Task
+        </label>
+        <input id={`task-${agent.id}`} value={text} onChange={(e) => setText(e.target.value)} placeholder={`What should ${agent.name} do?`} className={cx(field, 'min-w-56 flex-1')} />
+        <label className="sr-only" htmlFor={`when-${agent.id}`}>
+          When
+        </label>
+        <input id={`when-${agent.id}`} type="datetime-local" value={when} min={nextHalfHour().slice(0, 10) + 'T00:00'} onChange={(e) => setWhen(e.target.value)} className={field} />
+        <button
+          type="submit"
+          disabled={!text.trim() || !when || busy}
+          className="h-10 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50"
+        >
+          {busy ? 'Scheduling…' : 'Schedule'}
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-error-primary">
+          {error}
+        </p>
+      )}
+      {!!items?.length && (
+        <ul className="mt-3 divide-y divide-secondary rounded-xl ring-1 ring-secondary ring-inset">
+          {items.map((x) => (
+            <li key={x.id} className="group flex items-center gap-3 px-3 py-2">
+              <span className="w-32 shrink-0 text-sm font-medium text-utility-purple-700 tabular-nums">
+                {new Date(x.when ?? '').toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-primary">{x.text}</span>
+              <button
+                type="button"
+                aria-label={`Cancel: ${x.text}`}
+                title="Take it off the schedule"
+                onClick={() => send('DELETE', { id: x.id }).catch((err: Error) => setError(err.message))}
+                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
+              >
+                <XClose aria-hidden="true" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <TeamCalendar agent={agent.id} version={version} onOpenChat={onOpenChat} className="mt-4" />
+    </section>
   )
 }
 
