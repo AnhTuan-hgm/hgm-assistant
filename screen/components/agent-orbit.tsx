@@ -14,7 +14,8 @@ import { ReviewList, useReview } from '@/components/review-list'
 import { reportFor } from '@/lib/needs-you.mjs'
 import { DesignFolder } from '@/components/design-folder'
 import { TeamCalendar } from '@/components/team-calendar'
-import { Face, useWide } from '@/components/team-orbit'
+import { Thread } from '@/components/gchat-thread'
+import { Face, useWide, type Person } from '@/components/team-orbit'
 import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
@@ -23,7 +24,7 @@ import { minutesOver, usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
 import { oneLine } from '@/lib/team-calendar.mjs'
-import { ago, type ChatItem, type Group } from '@/lib/use-library'
+import { ago, send, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
 
@@ -804,12 +805,23 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
 
-  // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down.
+  // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down. The same read
+  // gives the people in the Web team rail (AnhTuan's Loom of 2026-11-09, 9:20 PM: "the team member of everybody ... the
+  // icon rail on very left side ... so I can text them directly ... Emma will manage that icon rail"), read again each minute.
+  const [people, setPeople] = useState<Person[]>([])
+  const [person, setPerson] = useState<string | null>(null) // the one whose DM shows in the middle
   useEffect(() => {
-    fetch('/api/gchat/team')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j?.me && setMe(j.me))
-      .catch(() => {})
+    const read = () =>
+      fetch('/api/gchat/team')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.me) setMe(j.me)
+          if (j?.people) setPeople(j.people)
+        })
+        .catch(() => {})
+    read()
+    const t = setInterval(read, 60_000)
+    return () => clearInterval(t)
   }, [])
 
   // The picked agent's to-do, read again each time they are picked; an answer for an earlier pick is dropped. While
@@ -856,6 +868,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   /** Picks an agent: someone new has their to-do read again, and what came after his last visit marked New. */
   const pickAgent = (id: string) => {
     setRoomId(null)
+    setPerson(null)
     if (pick !== id) {
       loadTodo(id)
       const before = readSeen()[id] ?? '' // read before markSeen below: what came after it is New
@@ -918,6 +931,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setPick(null)
     setRoomId(r.id)
     setCalendar(false)
+    setPerson(null)
     show(src, r.id, '')
   }
   /** The Team channel in the team's panel: the whole team on the chart, the channel beside it; a phone has it below. */
@@ -925,6 +939,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setPick(null)
     setRoomId(null)
     setCalendar(false)
+    setPerson(null)
     setChannel(true)
     if (!wide) requestAnimationFrame(() => document.getElementById('team-channel')?.scrollIntoView({ behavior: 'smooth' }))
   }
@@ -1384,12 +1399,35 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // the chart is small, with the agent's work or the room's Decisions left of it and their chat on its right
   const side = Boolean((open || room) && wide)
   // What the middle shows: the open agent's own page, the open room's decisions, the team calendar, or home (the chart)
-  const page = wide && calendar ? 'calendar' : side && open ? 'agent' : side && room ? 'room' : 'home'
+  const talkTo = wide ? people.find((p) => p.space === person) : undefined
+  const page = talkTo ? 'person' : wide && calendar ? 'calendar' : side && open ? 'agent' : side && room ? 'room' : 'home'
   const goHome = () => {
     setPick(null)
     setRoomId(null)
     setChannel(false)
     setCalendar(false)
+    setPerson(null)
+  }
+  /** A person on the rail: their DM in the middle, and what they sent marked seen, as on the Web team tab. */
+  const openPerson = (p: Person) => {
+    setPerson(p.space)
+    setCalendar(false)
+    const seen = p.waiting.at(-1)?.time
+    if (seen) {
+      send('/api/gchat/team', 'POST', { space: p.space, time: seen })
+      setPeople((all) => all.map((x) => (x.space === p.space ? { ...x, waiting: [] } : x)))
+    }
+  }
+  /** Ask Emma about a DM: her chat on the right with the ask, the DM staying in the middle. */
+  const askEmma = (p: Person) => {
+    const a = byId.emma
+    if (!a) return
+    const at = kept.current.emma || chatsOf(a, chats)[0]?.id
+    const ask = `Read my Google Chat direct message with ${p.name} (${p.space}). What is ${p.name.split(' ')[0]} asking me for, and what should I do next? If a reply would help, draft it for me to send.`
+    setRoomId(null)
+    setPick('emma')
+    markSeen('emma')
+    show(`${at ? `/?chat=${at}` : newChat(a, group)}&ask=${encodeURIComponent(ask)}`, at ?? '', 'emma')
   }
   // His order for the team list (AnhTuan's Loom, 2026-11-09, 8:40 PM: "drag it on top, for example Olivia"): dragged or
   // Alt+arrowed, kept in this browser; an agent he never placed joins at the bottom.
@@ -1560,6 +1598,49 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
+      {/* The Web team rail, the far left (his Loom of 2026-11-09, 9:20 PM): Emma, who keeps his DMs with them, then each
+          person with their Google Chat photo and a red count while they wait on him; a tap opens the DM in the middle. */}
+      {wide && people.length > 0 && (
+        <nav aria-label="Web team" className="flex w-16 shrink-0 flex-col items-center gap-2 overflow-y-auto overscroll-contain border-r border-secondary py-3">
+          {byId.emma && (
+            <button
+              type="button"
+              onClick={() => {
+                setPerson(null)
+                setCalendar(false)
+                choose(byId.emma)
+              }}
+              title="Emma keeps these DMs: who waits on you, and your reply drafts"
+              aria-label="Emma, who keeps your DMs with the web team"
+              className="cursor-pointer rounded-full outline-focus-ring focus-visible:outline-2"
+            >
+              <Mark agent={byId.emma} className="size-8" />
+            </button>
+          )}
+          <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[var(--color-border-secondary)]" />
+          {people.map((p) => (
+            <button
+              key={p.space}
+              type="button"
+              onClick={() => openPerson(p)}
+              aria-current={person === p.space ? 'page' : undefined}
+              aria-label={`${p.name}${p.waiting.length ? `, ${p.waiting.length} waiting on you` : ''}`}
+              title={`${p.name}${p.waiting.length ? `: ${p.waiting.length} waiting on you` : ''}`}
+              className={cx('relative shrink-0 cursor-pointer rounded-full ring-2 outline-focus-ring focus-visible:outline-2', person === p.space ? 'ring-brand' : 'ring-transparent')}
+            >
+              <Face src={p.avatar} name={p.name} className="size-10 text-sm" />
+              {p.waiting.length > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error-solid px-1 text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]"
+                >
+                  {p.waiting.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      )}
       {/* The team down the left on a wide screen (AnhTuan's Looms "Agent features, calendar and designer overview" and the
           Advice Team's, 2026-11-09: "these agents can appear on the left"): Home, the team calendar, the Team channel and
           rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right;
@@ -1574,7 +1655,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               ] as const
             ).map(([id, name, Icon]) => (
               <li key={id}>
-                <button type="button" aria-current={page === id ? 'page' : undefined} onClick={() => (id === 'home' ? goHome() : setCalendar(true))} className={navItem(page === id)}>
+                <button type="button" aria-current={page === id ? 'page' : undefined} onClick={() => {
+                    if (id === 'home') return goHome()
+                    setPerson(null)
+                    setCalendar(true)
+                  }} className={navItem(page === id)}>
                   <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
                   {name}
                 </button>
@@ -1681,7 +1766,23 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           side && 'lg:min-w-90',
         )}
       >
-        {page === 'agent' && open ? (
+        {page === 'person' && talkTo ? (
+          <div className="flex h-full min-h-0 flex-col gap-3 pt-4">
+            <div className="flex shrink-0 items-center justify-end">
+              <button
+                type="button"
+                onClick={() => askEmma(talkTo)}
+                className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+              >
+                {byId.emma && <Mark agent={byId.emma} className="size-5" />}
+                Ask Emma about this
+              </button>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col">
+              <Thread key={talkTo.space} space={talkTo.space} label={talkTo.name} uri={talkTo.uri} backLabel="AI team" onBack={() => setPerson(null)} />
+            </div>
+          </div>
+        ) : page === 'agent' && open ? (
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
           // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02)
           <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 pt-6">
