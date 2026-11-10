@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { File06, Upload01, XClose } from '@untitledui/icons'
 import { Mark, SiteCell, type Agent } from '@/components/agent-orbit'
 import { uploadOne } from '@/components/attachments'
@@ -415,9 +415,10 @@ type Doc = { id: string; name: string; at: string }
  * An agent's documents (lib/docs.mjs; the same Loom: "a file manager, so I can upload documents for them to follow"): he
  * drops or picks files, they go up as any upload does (app/api/upload) and onto this agent's list, and from their next
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
- * stays in the uploads folder.
+ * stays in the uploads folder. `children` sit under the list inside the same drop zone, so a file dropped anywhere in the
+ * agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
  */
-export function AgentDocs({ agent }: { agent: Agent }) {
+export function AgentDocs({ agent, className, children }: { agent: Agent; className?: string; children?: ReactNode }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState('')
@@ -459,7 +460,7 @@ export function AgentDocs({ agent }: { agent: Agent }) {
       }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
       onDrop={drop}
-      className={cx('rounded-xl', over && 'outline-2 outline-offset-4 outline-brand')}
+      className={cx('rounded-xl', className, over && 'outline-2 outline-offset-4 outline-brand')}
     >
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-sm font-semibold text-primary">
@@ -522,6 +523,7 @@ export function AgentDocs({ agent }: { agent: Agent }) {
           ))}
         </ul>
       )}
+      {children}
     </div>
   )
 }

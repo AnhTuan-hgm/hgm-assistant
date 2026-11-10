@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Calendar, Check, HomeLine, PauseCircle, PlayCircle, Plus, Stars02, XClose } from '@untitledui/icons'
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Calendar, Check, Hash01, HomeLine, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentDocs, AgentOverview, AgentSchedule } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { store, useStored } from '@/components/chat-sidebar'
@@ -644,6 +644,15 @@ function readOpen(): { room?: string; agent?: string; chat?: string; channel?: b
 // page's own.
 const CHAT_W = { key: 'hgm-ai-chat-width', min: 384, max: 1100 }
 const CHART_MIN = 360
+// From 1280 px an open agent's page has three columns, their Documents and Schedule on the right of their chat; narrower,
+// those fold under the left column (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
+const XL = '(min-width: 1280px)'
+const onXl = (done: () => void) => {
+  const m = window.matchMedia(XL)
+  m.addEventListener('change', done)
+  return () => m.removeEventListener('change', done)
+}
+const useXl = () => useSyncExternalStore(onXl, () => window.matchMedia(XL).matches, () => false)
 const TEAM_ORDER = 'hgm-team-order'
 const AGENT_DRAG = 'application/x-hgm-agent'
 
@@ -716,11 +725,11 @@ const short = (raw: string) => {
 
 /**
  * AnhTuan's AI team around him (Looms of 2026-10-24 and 2026-10-27), laid out like the TEAM orbit: Sophia, Lucas, Leo,
- * Luke, Mike, Emma, Olivia, Cooper, Lucy and Noah, each a Claude chat with their job (lib/agents.mjs). Picking one on a wide screen shrinks the orbit,
- * shows their work and their past chats in a column on its left, and their chat on the right; a phone opens the chat as
- * its own page. Agents are buttons, not links: in the tab row a link to a chat opens a tab of its own
- * (components/frame-bridge.tsx). The meeting rooms sit left of the chart (components/meeting-rooms.tsx); a room open shows
- * like an agent, its Decisions in that left column and its chat on the right.
+ * Luke, Mike, Emma, Olivia, Cooper, Lucy and Noah, each a Claude chat with their job (lib/agents.mjs). On a wide screen
+ * their faces run across the top; picking one shows their page on the left, their chat in the middle and their Documents
+ * and Schedule on the right (under the left below 1280 px); a phone opens the chat as its own page. Agents are buttons,
+ * not links: in the tab row a link to a chat opens a tab of its own (components/frame-bridge.tsx). The meeting rooms run
+ * across the top of Home (components/meeting-rooms.tsx); a room open shows its Decisions on the left and its chat on the right.
  */
 export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
@@ -797,6 +806,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // 2026-10-28: "can we have something just like a new here indicator").
   const [since, setSince] = useState<Record<string, string>>({})
   const wide = useWide()
+  const xl = useXl()
   const [chatW, dragChat] = usePanel(CHAT_W.key)
   // The team calendar in the middle (components/team-calendar.tsx), from Calendar in the team list; an open chat stays.
   const [calendar, setCalendar] = useState(false)
@@ -1467,11 +1477,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     ids.splice(ids.indexOf(to), 0, ...ids.splice(ids.indexOf(id), 1))
     store(TEAM_ORDER, JSON.stringify(ids))
   }
-  const navItem = (here: boolean) =>
-    cx(
-      'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-semibold text-secondary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2',
-      here && 'bg-secondary text-primary hover:bg-secondary_hover',
-    )
   /** A finished job on the calendar: its chat on the right, the calendar staying in the middle. */
   const openReportChat = (agent: string, chat: string) => {
     if (!AGENTS.some((a) => a.id === agent)) return
@@ -1578,6 +1583,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     )
   }
 
+  // The open agent's Documents, then their Schedule, one drop zone for files (components/agent-page.tsx AgentDocs): the
+  // right column from 1280 px, else under History in the left one.
+  const docsColumn = open && (
+    <AgentDocs key={`docs-${open.id}`} agent={open} className={xl ? 'min-h-full' : undefined}>
+      <div className="mt-8">
+        <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
+      </div>
+    </AgentDocs>
+  )
+
   const notes = (
     <>
         {heard && byId[heard.agent] && (
@@ -1645,11 +1660,121 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden">
-      {/* The Web team strip across the top of a wide screen (AnhTuan's Loom of 2026-11-10: "all the people icon on top of
-          this ... remove all this icon rail, so I can take advantage of this space"): Emma, who keeps his DMs with them, then
-          each person with their Google Chat photo and a red count while they wait on him; a tap opens the DM in the middle. */}
-      {wide && people.length > 0 && (
-        <nav aria-label="Web team" className="flex shrink-0 flex-row items-center gap-2 overflow-x-auto overscroll-contain border-b border-secondary px-4 py-2">
+      {/* The strip across the top of a wide screen (AnhTuan's Loom "Bringing the AI Team to the Lab" and his Figma sketch,
+          2026-11-10: the team's faces across the top, the left column gone, the chat in the middle): Home (the org chart),
+          Calendar and the Team channel, then each agent with their dot in his order (dragged, or Alt+Left/Right; this
+          browser's hgm-team-order), then Emma, who keeps his DMs, and each Web team person with a red count while they wait
+          on him (his Loom of 2026-11-10: "all the people icon on top of this"); a person's tap opens the DM in the middle.
+          A phone keeps the chart, with the rooms across its top. */}
+      {wide && (
+        <nav aria-label="The AI team" className="flex shrink-0 flex-row items-center gap-2 overflow-x-auto overscroll-contain border-b border-secondary px-4 py-2">
+          {(
+            [
+              ['home', 'Home: the whole team', HomeLine, page === 'home' && !channel, goHome],
+              [
+                'calendar',
+                'Calendar: the team’s week',
+                Calendar,
+                page === 'calendar',
+                () => {
+                  setPerson(null)
+                  setCalendar(true)
+                },
+              ],
+              ['channel', 'Team channel, kept by Sophia', Hash01, channel && !side, openChannel],
+            ] as const
+          ).map(([id, label, Icon, here, onClick]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={onClick}
+              aria-current={here ? 'page' : undefined}
+              aria-label={label}
+              title={label}
+              className={cx(
+                'flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-quaternary ring-2 outline-focus-ring hover:bg-primary_hover hover:text-fg-secondary focus-visible:outline-2',
+                here ? 'bg-secondary text-fg-secondary ring-brand' : 'ring-transparent',
+              )}
+            >
+              <Icon aria-hidden="true" className="size-5" />
+            </button>
+          ))}
+          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />
+          <ul aria-label="Your team" className="flex shrink-0 items-center gap-2">
+            {team.map((a) => {
+              const dot = dotFor(a.id)
+              const here = page === 'agent' && pick === a.id
+              return (
+                <li
+                  key={a.id}
+                  data-agent={a.id}
+                  draggable
+                  onDragStart={(e) => {
+                    teamDrag.current = a.id
+                    e.dataTransfer.setData(AGENT_DRAG, a.id)
+                    e.dataTransfer.effectAllowed = 'move'
+                  }}
+                  onDragOver={(e) => {
+                    if (!teamDrag.current || !e.dataTransfer.types.includes(AGENT_DRAG)) return
+                    e.preventDefault()
+                    if (teamOver !== a.id) setTeamOver(a.id)
+                  }}
+                  onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setTeamOver('')}
+                  onDrop={(e) => {
+                    if (!teamDrag.current) return
+                    e.preventDefault()
+                    moveAgent(teamDrag.current, a.id)
+                  }}
+                  onDragEnd={() => {
+                    teamDrag.current = ''
+                    setTeamOver('')
+                  }}
+                  onKeyDown={(e) => {
+                    if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+                    e.preventDefault()
+                    const to = team[team.indexOf(a) + (e.key === 'ArrowLeft' ? -1 : 1)]
+                    if (!to) return
+                    moveAgent(a.id, to.id)
+                    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-agent="${a.id}"] button`)?.focus())
+                  }}
+                  className={cx('rounded-full', teamOver === a.id && 'outline-2 outline-offset-2 outline-brand')}
+                >
+                  <button
+                    type="button"
+                    aria-current={here ? 'page' : undefined}
+                    aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+                    aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+                    title={`${a.name}, ${a.role}. Drag, or Alt+arrow, to change the order.`}
+                    onClick={() => {
+                      setCalendar(false)
+                      choose(a)
+                    }}
+                    className="relative flex cursor-pointer rounded-full outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    <Mark
+                      agent={a}
+                      className={cx('size-10 ring-2', here ? 'ring-brand' : 'ring-transparent', a.id === speakingId && 'hgm-avatar')}
+                      state={a.id === speakingId ? 'speaking' : undefined}
+                    />
+                    {dot && (
+                      <span
+                        aria-hidden="true"
+                        className={cx(
+                          'absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]',
+                          dot.n ? 'h-4 min-w-4 px-1' : 'size-3',
+                          dot.color,
+                          (dot.key === 'busy' || (dot.key === 'queued' && status?.[a.id]?.busy)) && 'motion-safe:animate-pulse',
+                        )}
+                      >
+                        {dot.n || null}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />
           {byId.emma && (
             <button
               type="button"
@@ -1660,12 +1785,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               }}
               title="Emma keeps these DMs: who waits on you, and your reply drafts"
               aria-label="Emma, who keeps your DMs with the web team"
-              className="cursor-pointer rounded-full outline-focus-ring focus-visible:outline-2"
+              className="shrink-0 cursor-pointer rounded-full outline-focus-ring focus-visible:outline-2"
             >
-              <Mark agent={byId.emma} className="size-8" />
+              <Mark agent={byId.emma} className="size-10" />
             </button>
           )}
-          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />
           {people.map((p) => (
             <button
               key={p.space}
@@ -1690,126 +1814,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         </nav>
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
-      {/* The team down the left on a wide screen (AnhTuan's Looms "Agent features, calendar and designer overview" and the
-          Advice Team's, 2026-11-09: "these agents can appear on the left"): Home, the team calendar, the Team channel and
-          rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right;
-          Home shows the whole team as the org chart again. A phone keeps the chart, with the rooms across its top. */}
-      {wide && (
-        <nav aria-label="The AI team" className="flex min-h-0 w-60 shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain border-r border-secondary px-3 py-4">
-          <ul className="flex flex-col gap-0.5">
-            {(
-              [
-                ['ai', 'AI team', Stars02],
-                ['home', 'Home', HomeLine],
-                ['calendar', 'Calendar', Calendar],
-              ] as const
-            ).map(([id, name, Icon]) => (
-              <li key={id}>
-                <button type="button" aria-current={page === id ? 'page' : undefined} onClick={() => {
-                    if (id === 'home' || id === 'ai') return goHome()
-                    setPerson(null)
-                    setCalendar(true)
-                  }} className={navItem(page === id)}>
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
-                  {name}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div>
-            <h2 className="px-2 text-xs font-semibold text-tertiary">Your team</h2>
-            <ul className="mt-1 flex flex-col gap-0.5">
-              {team.map((a) => {
-                const dot = dotFor(a.id)
-                const here = page === 'agent' && pick === a.id
-                return (
-                  <li
-                    key={a.id}
-                    data-agent={a.id}
-                    draggable
-                    onDragStart={(e) => {
-                      teamDrag.current = a.id
-                      e.dataTransfer.setData(AGENT_DRAG, a.id)
-                      e.dataTransfer.effectAllowed = 'move'
-                    }}
-                    onDragOver={(e) => {
-                      if (!teamDrag.current || !e.dataTransfer.types.includes(AGENT_DRAG)) return
-                      e.preventDefault()
-                      if (teamOver !== a.id) setTeamOver(a.id)
-                    }}
-                    onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setTeamOver('')}
-                    onDrop={(e) => {
-                      if (!teamDrag.current) return
-                      e.preventDefault()
-                      moveAgent(teamDrag.current, a.id)
-                    }}
-                    onDragEnd={() => {
-                      teamDrag.current = ''
-                      setTeamOver('')
-                    }}
-                    onKeyDown={(e) => {
-                      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
-                      e.preventDefault()
-                      const to = team[team.indexOf(a) + (e.key === 'ArrowUp' ? -1 : 1)]
-                      if (!to) return
-                      moveAgent(a.id, to.id)
-                      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-agent="${a.id}"] button`)?.focus())
-                    }}
-                    className={cx('rounded-lg', teamOver === a.id && 'outline-2 -outline-offset-2 outline-brand')}
-                  >
-                    <button
-                      type="button"
-                      aria-current={here ? 'page' : undefined}
-                      aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
-                      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                      title={`Open ${a.name}. Drag, or Alt+arrow, to change the order.`}
-                      onClick={() => {
-                        setCalendar(false)
-                        choose(a)
-                      }}
-                      className={navItem(here)}
-                    >
-                      <span className="relative shrink-0">
-                        <Mark agent={a} className={cx('size-8', a.id === speakingId && 'hgm-avatar')} state={a.id === speakingId ? 'speaking' : undefined} />
-                        {dot && (
-                          <span
-                            aria-hidden="true"
-                            className={cx(
-                              'absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]',
-                              dot.n ? 'h-4 min-w-4 px-1' : 'size-3',
-                              dot.color,
-                            )}
-                          >
-                            {dot.n || null}
-                          </span>
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1 text-left">
-                        <span className="block truncate text-sm font-semibold text-primary">{a.name}</span>
-                        <span className="block truncate text-xs font-normal text-tertiary">{a.role}</span>
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-          {/* the Team channel and rooms under the team (AnhTuan's Loom, 2026-11-10, 9:56 AM: "bring Your team up first, right underneath Calendar") */}
-          {rooms && (
-            <RoomTiles
-              rooms={rooms}
-              current={room?.id ?? ''}
-              channel={channel && !side}
-              wide={wide}
-              small
-              onOpen={(r) => openRoom(r)}
-              onChannel={openChannel}
-              // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
-              onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
-            />
-          )}
-        </nav>
-      )}
       <section
         aria-label="AI team"
         className={cx(
@@ -1936,8 +1940,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           )}
           {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
           {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
-          <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
-          <AgentDocs key={`docs-${open.id}`} agent={open} />
           <div id="agent-history" className="scroll-mt-4">
             <h2 className="text-sm font-semibold text-primary">
               History <span className="font-normal text-tertiary">· {history.length}</span>
@@ -1965,6 +1967,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               )}
             />
           </div>
+          {!xl && docsColumn}
           </div>
         ) : page === 'room' && room ? (
           <Decisions room={room} />
@@ -1976,16 +1979,15 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
               leads them (AnhTuan, 2026-10-29); Cooper, the design lead, beside him on a line through his face, with Lucy and
               Noah under Cooper, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
-              2026-10-30). The meeting rooms are a column left of it, as his Figma sketch has them; a phone has them across
-              the top. */}
-          {/* the big chart needs its width: with too little beside it the tiles run across above it instead */}
-          <div className={cx('flex shrink-0', !wide ? 'flex-col' : side ? 'items-start gap-4' : 'flex-col @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:gap-4')}>
-            {rooms && !wide && (
+              2026-10-30). */}
+          {/* the rooms run across the top of Home on every width, as a phone has them (AnhTuan's Loom, 2026-11-10) */}
+          <div className="flex shrink-0 flex-col">
+            {rooms && (
               <RoomTiles
                 rooms={rooms}
                 current={room?.id ?? ''}
                 channel={channel && !side}
-                wide={wide}
+                wide={false}
                 small={false}
                 onOpen={(r) => openRoom(r)}
                 onChannel={openChannel}
@@ -2086,12 +2088,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       {side && <Edge label="Resize the chat" size={CHAT_W} width={chatW} onDrag={dragChat} />}
       <aside
         aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : 'The team'}
-        // unset, half of what the work column leaves (its w-72, xl:w-80), the rooms and chart the other half; a narrower
-        // window takes from the chat and the work column once they are at CHART_MIN, never below CHAT_W's min
+        // unset, half of what the right column leaves (its w-96 with an agent open from 1280 px, else none), the page on its
+        // left the other half; a narrower window takes from the chat once the left is at CHART_MIN, never below CHAT_W's min
         style={side && chatW ? { flexBasis: chatW } : undefined}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
-          side ? 'min-h-0 grow-0 basis-[calc((100%-15rem)/2)] lg:min-w-96 lg:shrink' : 'lg:w-110',
+          side ? cx('min-h-0 grow-0 lg:min-w-96 lg:shrink', page === 'agent' && xl ? 'basis-[calc((100%-24rem)/2)]' : 'basis-1/2') : 'lg:w-110',
         )}
       >
         {room && side ? (
@@ -2195,6 +2197,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         )}
       </aside>
+      {page === 'agent' && xl && (
+        <aside aria-label={`${open?.name}'s documents and schedule`} className="min-h-0 w-96 shrink-0 overflow-y-auto overscroll-contain border-l border-secondary px-5 pt-6 pb-10">
+          {docsColumn}
+        </aside>
+      )}
       </div>
     </div>
   )
