@@ -10,7 +10,7 @@ import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { ago, announce, send, type ChatItem, type Group } from '@/lib/use-library'
 
 /** lib/orbit.mjs person(). */
-type Person = {
+export type Person = {
   space: string
   name: string
   avatar: string | null
