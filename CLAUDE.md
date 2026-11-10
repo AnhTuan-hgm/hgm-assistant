@@ -417,7 +417,13 @@ with Cooper on his left on a line through his face and Lucy and Noah under Coope
 that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work. On a wide screen the team runs down the page's left (AnhTuan's Looms "Agent features,
+has not opened, blue at work. At the very left of a wide AI page sits the Web team rail (AnhTuan's Loom of 2026-11-09,
+9:20 PM: "the team member of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will
+manage that icon rail"): Emma's face, which opens her, then each person he has a Google Chat DM with (the Web team tab's
+people, `/api/gchat/team`, read each minute) with a red count while they wait on him. A tap opens that DM in the middle
+(`Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat view) and marks it seen;
+"Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply would help. The Web
+team tab stays. Next to the rail the team runs down the page's left (AnhTuan's Looms "Agent features,
 calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, the Team channel and
 the rooms, then each agent with their dot, in the order he drags them into (or Alt+arrows; this browser's localStorage
 `hgm-team-order`, his Loom of 2026-11-09, 8:40 PM). An agent opens their own page in the middle and their chat on the right
