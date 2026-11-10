@@ -43,7 +43,8 @@ export function watchPrompt(spaces, done = []) {
     // Whole team room, 2026-10-30: by importance, one item per ask, web work to its developer, small or team-only to team.
     // One `when` per ask also keeps its key (lib/agents.mjs emmaKey) the same from one read to the next.
     'List each ask once, even when it took several messages; its "when" is the time of the first of them.',
-    '"owner" is who does the next step: website work the developer who builds it (Lucas client websites, Luke the portal, Mike hiddengem.media and the VSL page, Olivia this hub); something small, or only for the team, team; the rest AnhTuan.',
+    // Olivia, 2026-11-09: Stay Saluda's 422 price quote went to Lucas; booking and money go to Leshan through him (CLAUDE.md).
+    '"owner" is who does the next step: website work the developer who builds it (Lucas client websites, Luke the portal, Mike hiddengem.media and the VSL page, Olivia this hub), but a client site\'s booking, quote, pricing or payment item is AnhTuan\'s, who takes it to Leshan, never a developer\'s; something small, or only for the team, team; the rest AnhTuan.',
     'Answer with only a JSON array, the most important first, not the newest: a client waiting, or something broken or due, before the rest. [] when nothing waits:',
     '[{"space": "spaces/...", "where": "the client or space name", "from": "who wrote", "when": "the ISO time of the first message of the ask", "what": "what they need, one sentence", "next": "the next step, one short sentence", "owner": "AnhTuan, Lucas, Luke, Mike, Olivia or team"}]',
   ].join(' ')
@@ -74,6 +75,12 @@ export function parseInbox(text) {
     return []
   }
 }
+
+/**
+ * Her list as its item keys, sorted: she ranks it again on every read, so the same items in a new order are the same list
+ * and send Sophia no report (Olivia, 2026-11-09: 10 reports from 3:25 to 5:55 PM, a reshuffle counted as a change).
+ */
+export const listKey = (items) => JSON.stringify(items.map(emmaKey).sort())
 
 function readKept() {
   try {
@@ -117,10 +124,10 @@ function read(spaces, seen) {
       // An answer that is not a list keeps the last list; an empty list is a real answer: nothing waits.
       const items = result === null ? null : parseInbox(result)
       if (items && (items.length || /\[\s*\]/.test(result))) {
-        const before = JSON.stringify((readKept()?.items ?? []).map(emmaKey))
+        const before = listKey(readKept()?.items ?? [])
         keep({ checked: new Date().toISOString(), seen, items })
-        // Her list changed: that is a finished job, reported to Sophia (lib/reports.mjs). Compared by item, not wording.
-        if (JSON.stringify(items.map(emmaKey)) !== before)
+        // Her list changed: that is a finished job, reported to Sophia (lib/reports.mjs). Compared by item, not wording or rank.
+        if (listKey(items) !== before)
           report({
             agent: 'emma',
             asked: 'Her check of client and team Chat',
