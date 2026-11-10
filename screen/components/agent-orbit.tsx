@@ -1634,7 +1634,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               <Mark agent={byId.emma} className="size-8" />
             </button>
           )}
-          <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[var(--color-border-secondary)]" />
+          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />
           {people.map((p) => (
             <button
               key={p.space}
@@ -1658,6 +1658,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           ))}
         </nav>
       )}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
       {/* The team down the left on a wide screen (AnhTuan's Looms "Agent features, calendar and designer overview" and the
           Advice Team's, 2026-11-09: "these agents can appear on the left"): Home, the team calendar, the Team channel and
           rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right;
@@ -2162,6 +2163,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         )}
       </aside>
+      </div>
     </div>
   )
 }
