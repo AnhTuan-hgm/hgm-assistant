@@ -209,6 +209,11 @@ test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub
   assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'SOP pages: portal sidebar', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'Portal: menu covers the screen on phones', projects: [] }), 'luke', 'the portal before the screen')
+  // Olivia's daily review, 2026-11-10: both went to Lucas on "page" and "site".
+  assert.equal(taskOwner({ name: 'The Preserve: build the deliverables page and show Alicia and Dustin a preview (Alicia)', projects: [] }), 'luke')
+  assert.equal(taskOwner({ name: 'HiddenGem site: let viewers seek in the "Our focus in KPIs" video (Gillian)', projects: [] }), 'mike')
+  assert.equal(taskOwner({ name: 'HiddenGem website: footer links', projects: [] }), 'mike')
+  assert.equal(taskOwner({ name: 'HiddenGem Media: new case study', projects: [] }), 'mike')
   assert.equal(taskOwner({ name: 'Deck: The Preserve custom proposal', projects: [] }), 'mike')
   assert.equal(taskOwner({ name: 'VSL page: new hero', projects: [] }), 'mike')
   assert.equal(taskOwner({ name: 'Hub screen: queue box', projects: [] }), 'olivia')
