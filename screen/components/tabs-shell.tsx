@@ -8,6 +8,7 @@ import {
   CheckDone01,
   ClipboardCheck,
   GitPullRequest,
+  HomeLine,
   MessageChatCircle,
   MessageSquare01,
   Moon01,
@@ -569,6 +570,17 @@ export function TabsShell() {
             2026-10-28: "all 3 icons right up here, sticky over there to the right"); the sidebar no longer lists them. */}
         {/* its own background, the strip's colour (bg-primary under black/25), so tabs scrolling under it do not show */}
         <div className="hgm-strip sticky right-0 ml-auto flex h-full shrink-0 items-end gap-0.5 border-b border-secondary bg-[color-mix(in_srgb,var(--color-bg-primary),black_25%)] pr-2 pl-1">
+          {/* Home first on the right (AnhTuan's screenshot, 2026-11-10: "need home icon on this row to see my team"): the AI
+              team page, where the team is. */}
+          <button
+            type="button"
+            aria-label="Home: your team"
+            title="Your team"
+            onClick={() => show(`${FIXED}ai`)}
+            className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}
+          >
+            <HomeLine aria-hidden="true" className="size-4" />
+          </button>
           {/* Pause team before Calendar (AnhTuan's Loom, 2026-11-05): an hour with no turns of their own and no voices;
               while it lasts, Resume and the minutes left */}
           <button
