@@ -483,7 +483,8 @@ export function TabsShell() {
         >
           <Gem />
         </button>
-        {fixed.map((f) => (
+        {/* AI team moved to the left team nav (AnhTuan's Loom, 2026-11-10); its tab id stays for Hear and the bell */}
+        {fixed.filter((f) => f.id !== `${FIXED}ai`).map((f) => (
           <button
             key={f.id}
             type="button"

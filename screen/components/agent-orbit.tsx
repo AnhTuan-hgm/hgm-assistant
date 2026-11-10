@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Calendar, Check, HomeLine, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { Calendar, Check, HomeLine, PauseCircle, PlayCircle, Plus, Stars02, XClose } from '@untitledui/icons'
 import { AgentDocs, AgentOverview, AgentSchedule } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { store, useStored } from '@/components/chat-sidebar'
@@ -1669,13 +1669,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <ul className="flex flex-col gap-0.5">
             {(
               [
+                ['ai', 'AI team', Stars02],
                 ['home', 'Home', HomeLine],
                 ['calendar', 'Calendar', Calendar],
               ] as const
             ).map(([id, name, Icon]) => (
               <li key={id}>
                 <button type="button" aria-current={page === id ? 'page' : undefined} onClick={() => {
-                    if (id === 'home') return goHome()
+                    if (id === 'home' || id === 'ai') return goHome()
                     setPerson(null)
                     setCalendar(true)
                   }} className={navItem(page === id)}>
