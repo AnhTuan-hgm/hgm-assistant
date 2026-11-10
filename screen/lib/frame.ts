@@ -45,6 +45,9 @@ export type ShareWindow = Window & { hgmShareFrame?: () => Promise<Blob | null> 
 /** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */
 export const ORBIT_FRAME = 'orbit-claude'
 
+/** Light or dark (localStorage, 'light' or unset): his switch in the tab row, read before each page paints (app/layout.tsx). */
+export const THEME_KEY = 'hgm-theme'
+
 /** True inside a tab of the tab row. */
 export const inTab = () => typeof window !== 'undefined' && window.parent !== window
 
