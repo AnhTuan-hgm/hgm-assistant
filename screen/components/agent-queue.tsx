@@ -161,6 +161,12 @@ export function AgentQueue({
               <span className="w-4 shrink-0 pt-px text-right text-xs text-tertiary tabular-nums">{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-sm break-words text-primary">{x.text}</span>
+                {/* a time he set on their page: it waits for it (lib/queue.mjs dueItem) */}
+                {x.when && (
+                  <span className="mt-0.5 block text-xs font-medium text-brand-secondary">
+                    Set for {new Date(x.when).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  </span>
+                )}
                 {x.files.length > 0 && (
                   <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-tertiary">
                     {x.files.map((f) => (
@@ -171,7 +177,8 @@ export function AgentQueue({
                     ))}
                   </span>
                 )}
-                {i === 0 && why && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
+                {/* a scheduled top item shows its own time above; the reason line would only say it again */}
+                {i === 0 && why && !(x.when && why.startsWith('Set for')) && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
               </span>
               <span className="absolute top-1 right-1 flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 <button

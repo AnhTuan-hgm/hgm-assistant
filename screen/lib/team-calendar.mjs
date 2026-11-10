@@ -5,7 +5,7 @@ import { TZ } from './settings.mjs'
  * The AI team's calendar (AnhTuan's Loom "Agent features, calendar and designer overview", 2026-11-09: "the calendar,
  * a calendar for the team"): on each day of a week, what is due on whose to-do (his Asana tasks, each with the agent whose
  * list has it, lib/agents.mjs taskOwner, else Sophia's, who keeps his tasks) and what each agent finished (their reports
- * to Sophia that say Done, lib/reports.mjs). Days are Toronto's.
+ * to Sophia that say Done, lib/reports.mjs), and what he scheduled for each at a time (lib/queue.mjs). Days are Toronto's.
  */
 
 /** A time's day in Toronto, YYYY-MM-DD. */
@@ -68,7 +68,7 @@ export const ownerOf = (task) => {
  * The calendar's items from his open tasks (app/api/asana/tasks `groups`) and the team's reports: `days`, each day's
  * items (due ones first), and `undated`, the tasks with no due date. `today` decides which due ones are late.
  */
-export function calendarItems(groups, reports, today) {
+export function calendarItems(groups, reports, today, queues = {}) {
   const days = {}
   const put = (day, item) => (days[day] ??= []).push(item)
   const tasks = ['overdue', 'today', 'upcoming'].flatMap((g) => groups?.[g] ?? [])
@@ -79,7 +79,11 @@ export function calendarItems(groups, reports, today) {
   for (const r of (reports ?? []).filter(finished)) {
     put(dayOf(r.at), { key: `report:${r.id}`, kind: 'done', agent: r.agent, title: whatDone(r) || r.asked || 'Finished a job', chat: r.chat, at: r.at })
   }
-  for (const list of Object.values(days)) list.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'due' ? -1 : 1))
+  // what he scheduled for an agent at a time (lib/queue.mjs `when`), on its day, until it runs
+  for (const [agent, items] of Object.entries(queues ?? {}))
+    for (const x of Array.isArray(items) ? items : []) if (x.when) put(dayOf(x.when), { key: `queue:${x.id}`, kind: 'scheduled', agent, title: x.text, at: x.when })
+  const RANK = { due: 0, scheduled: 1, done: 2 }
+  for (const list of Object.values(days)) list.sort((a, b) => RANK[a.kind] - RANK[b.kind] || (a.at ?? '').localeCompare(b.at ?? ''))
   const undated = (groups?.none ?? []).map((t) => ({ key: `asana:${t.gid}`, kind: 'due', agent: ownerOf(t), title: t.name, url: t.url }))
   return { days, undated }
 }

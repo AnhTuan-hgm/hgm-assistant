@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Calendar, Check, HomeLine, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
-import { AgentDocs, AgentOverview } from '@/components/agent-page'
+import { AgentDocs, AgentOverview, AgentSchedule } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { store, useStored } from '@/components/chat-sidebar'
 import { Frame, button, quiet } from '@/components/dialogs'
@@ -644,6 +644,8 @@ function readOpen(): { room?: string; agent?: string; chat?: string; channel?: b
 // page's own.
 const CHAT_W = { key: 'hgm-ai-chat-width', min: 384, max: 1100 }
 const CHART_MIN = 360
+const TEAM_ORDER = 'hgm-team-order'
+const AGENT_DRAG = 'application/x-hgm-agent'
 
 /** A panel's width: the one being dragged, else the one he kept, else null for the page's own. */
 function usePanel(key: string) {
@@ -1389,6 +1391,26 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setChannel(false)
     setCalendar(false)
   }
+  // His order for the team list (AnhTuan's Loom, 2026-11-09, 8:40 PM: "drag it on top, for example Olivia"): dragged or
+  // Alt+arrowed, kept in this browser; an agent he never placed joins at the bottom.
+  const teamOrder = useStored(TEAM_ORDER, '[]')
+  const team = inOrder(AGENTS, (() => {
+    try {
+      const ids = JSON.parse(teamOrder)
+      return Array.isArray(ids) ? ids : []
+    } catch {
+      return []
+    }
+  })(), (a: Agent) => a.id)
+  const teamDrag = useRef('')
+  const [teamOver, setTeamOver] = useState('')
+  const moveAgent = (id: string, to: string) => {
+    setTeamOver('')
+    if (id === to) return
+    const ids = team.map((a) => a.id)
+    ids.splice(ids.indexOf(to), 0, ...ids.splice(ids.indexOf(id), 1))
+    store(TEAM_ORDER, JSON.stringify(ids))
+  }
   const navItem = (here: boolean) =>
     cx(
       'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-semibold text-secondary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2',
@@ -1575,15 +1597,50 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <div>
             <h2 className="px-2 text-xs font-semibold text-tertiary">Your team</h2>
             <ul className="mt-1 flex flex-col gap-0.5">
-              {AGENTS.map((a) => {
+              {team.map((a) => {
                 const dot = dotFor(a.id)
                 const here = page === 'agent' && pick === a.id
                 return (
-                  <li key={a.id}>
+                  <li
+                    key={a.id}
+                    data-agent={a.id}
+                    draggable
+                    onDragStart={(e) => {
+                      teamDrag.current = a.id
+                      e.dataTransfer.setData(AGENT_DRAG, a.id)
+                      e.dataTransfer.effectAllowed = 'move'
+                    }}
+                    onDragOver={(e) => {
+                      if (!teamDrag.current || !e.dataTransfer.types.includes(AGENT_DRAG)) return
+                      e.preventDefault()
+                      if (teamOver !== a.id) setTeamOver(a.id)
+                    }}
+                    onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setTeamOver('')}
+                    onDrop={(e) => {
+                      if (!teamDrag.current) return
+                      e.preventDefault()
+                      moveAgent(teamDrag.current, a.id)
+                    }}
+                    onDragEnd={() => {
+                      teamDrag.current = ''
+                      setTeamOver('')
+                    }}
+                    onKeyDown={(e) => {
+                      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+                      e.preventDefault()
+                      const to = team[team.indexOf(a) + (e.key === 'ArrowUp' ? -1 : 1)]
+                      if (!to) return
+                      moveAgent(a.id, to.id)
+                      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-agent="${a.id}"] button`)?.focus())
+                    }}
+                    className={cx('rounded-lg', teamOver === a.id && 'outline-2 -outline-offset-2 outline-brand')}
+                  >
                     <button
                       type="button"
                       aria-current={here ? 'page' : undefined}
                       aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+                      aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                      title={`Open ${a.name}. Drag, or Alt+arrow, to change the order.`}
                       onClick={() => {
                         setCalendar(false)
                         choose(a)
@@ -1726,6 +1783,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           )}
           {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
           {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
+          <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
           <AgentDocs key={`docs-${open.id}`} agent={open} />
           <div id="agent-history" className="scroll-mt-4">
             <h2 className="text-sm font-semibold text-primary">

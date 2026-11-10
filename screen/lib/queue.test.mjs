@@ -16,7 +16,7 @@ process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
 process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
 process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
-const { addToQueue, orderQueue, queueHolds, queueOf, removeFromQueue, takeQueue } = await import('./queue.mjs')
+const { addToQueue, dueItem, orderQueue, queueHolds, queueOf, removeFromQueue, takeQueue } = await import('./queue.mjs')
 const { pauseTeam } = await import('./pause.mjs')
 const { saveChat } = await import('./chats.mjs')
 const { startWork } = await import('./work.mjs')
@@ -79,4 +79,26 @@ test('his queue comes before their own to-do', async () => {
   const brainFor = () => ({ busy: false, ask: () => assert.fail('own work waits') })
   const tasks = [{ gid: '3', name: 'Stay on 30a footer links', projects: [], url: 'u3' }]
   assert.deepEqual(await startWork({ brainFor, tasks, inbox: [] }), ['lucas: his queue first, skipped'])
+})
+
+test('a task set for a time waits for it; one with no time goes first meanwhile', () => {
+  const now = Date.parse('2026-11-09T21:00:00Z') // 4 PM in Toronto
+  pauseTeam(0, now)
+  const at530 = '2026-11-09T22:30:00Z'
+  assert.throws(() => addToQueue('mike', { text: 'x', when: '2026-11-09T20:00:00Z' }, now), /when/, 'a time already past')
+  assert.throws(() => addToQueue('mike', { text: 'x', when: 'soon' }, now), /when/)
+  addToQueue('mike', { text: 'Deck pricing slide at 5:30', when: at530 }, now)
+  assert.equal(queueOf('mike')[0].when, new Date(at530).toISOString())
+  assert.equal(dueItem(queueOf('mike'), now), null)
+  assert.equal(queueHolds({ busy: new Set(), now }).mike, 'Set for Mon 5:30 PM.')
+  const asked = []
+  const brain = { busy: false, ask: (text) => asked.push(text) }
+  assert.ok(takeQueue({ brainFor: (a) => (a === 'mike' ? brain : { busy: true }), busy: new Set(), now }).includes('mike waits: Set for Mon 5:30 PM.'))
+  addToQueue('mike', { text: 'Now please' }, now)
+  const only = (a) => (a === 'mike' ? brain : { busy: true }) // the other agents' leftovers from the tests above stay put
+  takeQueue({ brainFor: only, busy: new Set(), now })
+  assert.deepEqual(asked, ['Now please'], 'the one with no time goes, the 5:30 one stays')
+  assert.ok(takeQueue({ brainFor: only, busy: new Set(), now: Date.parse(at530) }).includes('mike: scheduled item started'))
+  assert.deepEqual(asked, ['Now please', 'Deck pricing slide at 5:30'])
+  assert.deepEqual(queueOf('mike'), [])
 })
