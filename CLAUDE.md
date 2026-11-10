@@ -452,8 +452,11 @@ off the list only. A room opens its Decisions in the middle. Calendar is the tea
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
 the agent whose list has it (`taskOwner`, else Sophia), red once late, each task he scheduled for an agent at its time
 (purple), and each finished job (a report that opens with Done) on its day, one
-agent or everyone, tasks with no date beside it; it is also the Calendar tab's first view, with his Google Calendar one
-tap away (`/calendar?view=google`; the to-do panel's `?mode=` stays Google's). Too narrow for seven columns, the week
+agent or everyone, tasks with no date beside it. The Calendar tab is his own schedule alone (AnhTuan's Loom of
+2026-11-10, 9:39 AM: "I just want to see my schedule only for today ... I don't want to see any other people calendar"):
+Google's embed of his calendar only, in its Schedule view from today, the same as his to-do panel (`embedUrl` in
+`screen/lib/calendar.mjs`; the embed has no single-day view, so "Open today in Google Calendar" opens Google's Day view;
+the team calendars in settings.json are no longer shown). Too narrow for seven columns, the week
 reads as a list of days. My to-do sat in that left column from 2026-10-29 and the open agent's work from 2026-11-06. My
 to-do is its own tab, /todo: the lines in
 Sophia's order with each agent's face, a tab per agent to filter, what he ticked done folded
