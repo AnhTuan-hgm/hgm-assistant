@@ -78,8 +78,8 @@ export const makerOf = (proposal) => proposal.by ?? devFor(proposal.repo)
  * list still has it). The portal is tried first: its tasks often name a screen or a page.
  */
 // ponytail: word lists on the task's name and projects, not a reader; a task they miss lands with Lucas or nobody.
-const LUKE_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|sops?)\b/i
-const MIKE_WORK = /\b(hiddengem\.media|vsl|go\.hiddengem|deck|proposal|design system|career|job posting)\b/i
+const LUKE_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|sops?|deliverables)\b/i
+const MIKE_WORK = /\b(hiddengem[-. ]media|hiddengem (web)?site|vsl|go\.hiddengem|deck|proposal|design system|career|job posting)\b/i
 const HUB_WORK = /\b(screen|hub|hgm-assistant)\b/i
 const WEB_WORK = /\b(web|webteam|site|sites|website|websites|page|pages|landing|domain|dns|seo|analytics|form|forms|deploy|bug|api|dashboard|design|sanity|netlify|admin|checkout|booking|footer|header|menu|mobile)\b/i
 export function taskOwner(task) {
