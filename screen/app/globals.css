@@ -22,19 +22,30 @@
   transition-timing-function: inherit;
 }
 
-/* Dark only, Figma's file-browser gray, by AnhTuan's choice (2026-10-14). Untitled UI's dark tokens (the html
+/* Dark by default, Figma's file-browser gray, by AnhTuan's choice (2026-10-14). Untitled UI's dark tokens (the html
    element carries .dark-mode) with the colours measured from his Loom of Figma laid on top: one gray for page and
-   sidebar, #383838 hover, a blue-gray selected item, quiet dividers. Unlayered, so it beats the theme's base layer. */
+   sidebar, #383838 hover, a blue-gray selected item, quiet dividers. Unlayered, so it beats the theme's base layer.
+   His switch in the tab row takes .dark-mode off for Untitled UI's light tokens (AnhTuan's Looms, 2026-11-09). */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 .dark-mode {
+  color-scheme: dark;
   --color-bg-primary: #2c2c2c;
   --color-bg-primary_hover: #383838;
   --color-bg-secondary: #394360;
   --color-bg-secondary_hover: #415073;
   --color-border-primary: #4a4a4a;
   --color-border-secondary: #3a3a3a;
+}
+
+/* In light mode the white veils the dark theme draws its hovers, stripes, chart lines and tab strip with turn gray. */
+:root:not(.dark-mode) {
+  .bg-white\/20 { background-color: rgb(0 0 0 / 0.15); }
+  .bg-white\/5, .bg-white\/\[0\.03\] { background-color: rgb(0 0 0 / 0.03); }
+  .hover\:bg-white\/5:hover, .hover\:bg-white\/8:hover, .hover\:bg-white\/10:hover { background-color: rgb(0 0 0 / 0.05); }
+  .bg-black\/25 { background-color: var(--color-bg-secondary); }
+  .hgm-strip { background-color: var(--color-bg-secondary); }
 }
 
 html,

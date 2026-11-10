@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { devFor } from './agents.mjs'
 
 /**
  * The website a repo builds, for the Website column of each agent's table on the AI page (AnhTuan's Loom, 2026-10-31):
@@ -26,6 +27,25 @@ export function siteOf(repo, { clients, stack } = (kept ??= { clients: registry(
   if (c) return { name: c.name, domain: host(c.netlify?.[0]?.url ?? c.website) }
   const s = stack.find((x) => same(x.repo, repo))
   return { name: repo, domain: DOMAIN.exec(s?.notes ?? '')?.[0] ?? '' }
+}
+
+/**
+ * The websites a developer looks after, for their page on the AI page (AnhTuan's Loom, 2026-11-09: "Lucas, how many
+ * websites is he managing"): each client with a repo of theirs (lib/agents.mjs devFor), then their repos no client names.
+ */
+export function sitesOf(dev, { clients, stack } = (kept ??= { clients: registry('clients.json')?.clients ?? [], stack: registry('stack.json')?.repos ?? [] })) {
+  const mine = (repo) => devFor(repo.split('/').pop()) === dev
+  const sites = clients
+    .filter((c) => c.repos?.some(mine))
+    .map((c) => ({ name: c.name, domain: host(c.netlify?.[0]?.url ?? c.website), status: c.status ?? '', repos: c.repos.filter(mine) }))
+  // the stack lists a repo once per checkout (a fork and the team's copy): one site each, with all of them
+  const rest = new Map(sites.flatMap((s) => s.repos.map((r) => [r.split('/').pop().toLowerCase(), null])))
+  for (const s of stack.filter((x) => mine(x.repo))) {
+    const key = s.repo.split('/').pop().toLowerCase()
+    if (rest.has(key)) rest.get(key)?.repos.push(s.repo)
+    else rest.set(key, { name: s.repo.split('/').pop(), domain: DOMAIN.exec(s.notes ?? '')?.[0] ?? '', status: '', repos: [s.repo] })
+  }
+  return [...sites, ...[...rest.values()].filter(Boolean)]
 }
 
 /** A job's numbered plan, the list its output opens with (lib/brain.mjs FIX_PLAN), its lines without numbers or marks. */

@@ -9,6 +9,7 @@ import {
   GitPullRequest,
   MessageChatCircle,
   MessageSquare01,
+  Moon01,
   PauseCircle,
   PlayCircle,
   Plus,
@@ -19,11 +20,18 @@ import {
 import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
-import type { ToRow, ToTab } from '@/lib/frame'
+import { THEME_KEY, type ToRow, type ToTab } from '@/lib/frame'
 import { groupLabel, isAgents, isTeam } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { useLibrary } from '@/lib/use-library'
+
+/** Calls back when the page's theme class changes (THEME_KEY; app/layout.tsx sets it before the first paint). */
+function watchTheme(changed: () => void) {
+  const o = new MutationObserver(changed)
+  o.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  return () => o.disconnect()
+}
 
 /**
  * The desktop app's tab row (docs/superpowers/specs/2026-10-16-hgm-screen-tabs-design.md): Home, pinned chats, open
@@ -155,6 +163,17 @@ export function TabsShell() {
   }, [])
   const left = pause.until ? Date.parse(pause.until) - pause.at : 0
   const paused = left > 0
+  // Light or dark (AnhTuan's Looms, 2026-11-09): the class app/layout.tsx set before the first paint, flipped here and
+  // kept in THEME_KEY, whose storage event flips every tab's page too.
+  const light = useSyncExternalStore(watchTheme, () => !document.documentElement.classList.contains('dark-mode'), () => false)
+  const flipTheme = () => {
+    const next = !light
+    document.documentElement.classList.toggle('dark-mode', !next)
+    try {
+      if (next) localStorage.setItem(THEME_KEY, 'light')
+      else localStorage.removeItem(THEME_KEY)
+    } catch {}
+  }
   /**
    * His Pause team 1 hr, or Resume. A pause also holds the voice speaking now, as Pause under a reply does: every screen
    * page hears 'hold' on the hgm-voice channel (app/page.tsx; the AI page for Sophia's own lines).
@@ -395,7 +414,7 @@ export function TabsShell() {
         {/* Calendar, Google Chat and Asana stay at the right end, over tabs that scroll under them (AnhTuan's Loom,
             2026-10-28: "all 3 icons right up here, sticky over there to the right"); the sidebar no longer lists them. */}
         {/* its own background, the strip's colour (bg-primary under black/25), so tabs scrolling under it do not show */}
-        <div className="sticky right-0 ml-auto flex h-full shrink-0 items-end gap-0.5 border-b border-secondary bg-[color-mix(in_srgb,var(--color-bg-primary),black_25%)] pr-2 pl-1">
+        <div className="hgm-strip sticky right-0 ml-auto flex h-full shrink-0 items-end gap-0.5 border-b border-secondary bg-[color-mix(in_srgb,var(--color-bg-primary),black_25%)] pr-2 pl-1">
           {/* Pause team before Calendar (AnhTuan's Loom, 2026-11-05): an hour with no turns of their own and no voices;
               while it lasts, Resume and the minutes left */}
           <button
@@ -424,6 +443,16 @@ export function TabsShell() {
               <Icon aria-hidden="true" className="size-4" />
             </button>
           ))}
+          <button
+            type="button"
+            aria-label="Dark mode"
+            aria-pressed={!light}
+            title={light ? 'Switch to dark mode' : 'Switch to light mode'}
+            onClick={flipTheme}
+            className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}
+          >
+            <Moon01 aria-hidden="true" className="size-4" />
+          </button>
         </div>
       </nav>
 

@@ -53,6 +53,9 @@ export function takeReports() {
 /** The latest reports, newest first, for the AI page. */
 export const recentReports = (n = 10) => readAll().slice(0, n)
 
+/** Every kept report from `since` (an ISO time) on, newest first: what the team finished, for its calendar and pages. */
+export const reportsSince = (since) => readAll().filter((r) => r.at >= since)
+
 const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /** One report as Sophia reads it. */
