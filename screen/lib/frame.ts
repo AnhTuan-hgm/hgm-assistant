@@ -27,6 +27,7 @@ export type ToTab =
   | { type: 'hgm-play' }
   | { type: 'hgm-listen'; on: boolean }
   | ({ type: 'hgm-queue-send' } & QueuedRef)
+  | { type: 'hgm-hear'; id: string } // his Hear in the tab row's bell: the AI page plays that report (components/agent-orbit.tsx)
 
 /** One item of his queue for an agent (lib/queue.mjs). */
 export type QueueItem = { id: string; text: string; files: { id: string; name: string }[]; chat: string; at: string; when?: string }
@@ -45,6 +46,13 @@ export type ShareWindow = Window & { hgmShareFrame?: () => Promise<Blob | null> 
 /** The TEAM orbit's Claude chat frame (components/team-orbit.tsx): the page inside shows only the conversation. */
 export const ORBIT_FRAME = 'orbit-claude'
 
+/**
+ * This browser's marks on the team's reports (lib/reports.mjs), shared by the AI page and the tab row's bell: when he
+ * last opened each agent (a reply after it is new) and the last report he heard or put off (one after it is news).
+ */
+export const SEEN_KEY = 'hgm-agent-seen'
+export const TOLD_KEY = 'hgm-report-told'
+
 /** Light or dark (localStorage, 'light' or unset): his switch in the tab row, read before each page paints (app/layout.tsx). */
 export const THEME_KEY = 'hgm-theme'
 
@@ -59,7 +67,7 @@ export function toRow(msg: ToRow) {
 export function fromRow(handle: (msg: ToTab) => void) {
   const listen = (e: MessageEvent) => {
     if (e.origin !== window.location.origin || e.source !== window.parent) return
-    if (['hgm-active', 'hgm-play', 'hgm-listen', 'hgm-queue-send'].includes(e.data?.type)) handle(e.data as ToTab)
+    if (['hgm-active', 'hgm-play', 'hgm-listen', 'hgm-queue-send', 'hgm-hear'].includes(e.data?.type)) handle(e.data as ToTab)
   }
   window.addEventListener('message', listen)
   return () => window.removeEventListener('message', listen)

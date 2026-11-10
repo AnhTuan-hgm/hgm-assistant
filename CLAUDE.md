@@ -409,7 +409,13 @@ In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close
 AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
 Review", 2026-11-05: its open-PR count, read from `/api/review` every 5 minutes; `/review` is the Review list on a page
 of its own). At its right end sit Pause team 1 hr (Resume and the minutes left while paused; same Loom, it sat under the
-AI page's chart before), then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon; AnhTuan's
+AI page's chart before), then a bell (AnhTuan's Loom of 2026-11-10, 9:34 AM: "anyone want to talk to me here, want me to
+hear from them? Can I have the bell notification? Put it up top"): Sophia's "just finished" offers, each agent who finished
+a job in their own chat since he last heard one, oldest first with the count (`Bell` in `screen/components/tabs-shell.tsx`,
+the latest reports every 30 s and this browser's `hgm-report-told` and `hgm-agent-seen` marks, shared with the AI page through
+`screen/lib/frame.ts`); Hear brings the AI team tab forward and plays that report there in the agent's voice (`hgm-hear`), its
+card at the top of the page, and Later or All heard moves the mark on. Inside the app the AI page no longer shows that offer
+card; on its own (a phone) it still does. Then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon; AnhTuan's
 Looms, 2026-11-09: dark stays the default, light is Untitled UI's light tokens, kept in this browser's localStorage
 `hgm-theme` and read by every page before it paints, `app/layout.tsx`). A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
