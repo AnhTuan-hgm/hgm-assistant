@@ -430,8 +430,8 @@ people, `/api/gchat/team`, read each minute) with a red count while they wait on
 (`Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat view) and marks it seen;
 "Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply would help. The Web
 team tab stays. Next to the rail the team runs down the page's left (AnhTuan's Looms "Agent features,
-calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, the Team channel and
-the rooms, then each agent with their dot, in the order he drags them into (or Alt+arrows; this browser's localStorage
+calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, then each agent with
+their dot (right under Calendar, his Loom of 2026-11-10, 9:56 AM), then the Team channel and the rooms; the agents in the order he drags them into (or Alt+arrows; this browser's localStorage
 `hgm-team-order`, his Loom of 2026-11-09, 8:40 PM). An agent opens their own page in the middle and their chat on the right
 (`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
 `sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, the jobs

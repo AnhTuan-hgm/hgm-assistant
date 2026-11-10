@@ -1683,19 +1683,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               </li>
             ))}
           </ul>
-          {rooms && (
-            <RoomTiles
-              rooms={rooms}
-              current={room?.id ?? ''}
-              channel={channel && !side}
-              wide={wide}
-              small
-              onOpen={(r) => openRoom(r)}
-              onChannel={openChannel}
-              // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
-              onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
-            />
-          )}
           <div>
             <h2 className="px-2 text-xs font-semibold text-tertiary">Your team</h2>
             <ul className="mt-1 flex flex-col gap-0.5">
@@ -1774,6 +1761,20 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               })}
             </ul>
           </div>
+          {/* the Team channel and rooms under the team (AnhTuan's Loom, 2026-11-10, 9:56 AM: "bring Your team up first, right underneath Calendar") */}
+          {rooms && (
+            <RoomTiles
+              rooms={rooms}
+              current={room?.id ?? ''}
+              channel={channel && !side}
+              wide={wide}
+              small
+              onOpen={(r) => openRoom(r)}
+              onChannel={openChannel}
+              // a room he makes goes first (lib/rooms.mjs createRoom) and opens at once
+              onCreate={(body) => changeRooms('POST', { ...body, group: group.id }, (all) => all[0] && openRoom(all[0]))}
+            />
+          )}
         </nav>
       )}
       <section
