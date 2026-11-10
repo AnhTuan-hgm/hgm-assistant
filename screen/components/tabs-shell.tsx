@@ -26,6 +26,9 @@ import { groupLabel, isAgents } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { AGENTS } from '@/lib/agents.mjs'
+import { WebTeamStrip } from '@/components/web-team-strip'
+import { useWide } from '@/components/team-orbit'
+import { OPEN_DM_MESSAGE, sendOpenDm, type OpenDm } from '@/lib/open-dm'
 import { ago, useLibrary } from '@/lib/use-library'
 
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
@@ -182,6 +185,8 @@ const KEY = 'hgm-tabs-2'
 // just need AI team tab, My to-do tab and Summary tab ... always stick"; Web team tab removed, AnhTuan's Loom), and Review after Summary (AnhTuan's
 // Loom "UI Update Request for Summary and Review", 2026-11-05). Their ids start with this.
 const FIXED = 'fixed:'
+// The Web team strip's height above the tabs' pages (components/web-team-strip.tsx, h-14).
+const TEAM_STRIP = 56
 const EVENT = 'hgm-tabs-change'
 const EMPTY: Saved = { tabs: [], active: HOME, home: '/recents' }
 
@@ -438,6 +443,15 @@ export function TabsShell() {
     document.title = t ? `${label(t)} · HGM screen` : 'HGM screen'
   })
 
+  const wide = useWide()
+  const teamStrip = wide && saved.active !== `${FIXED}ai`
+  // A DM or Emma from the strip: the AI team tab in front, with that DM open there (lib/open-dm.ts, agent-orbit.tsx).
+  const openTeam = (d: OpenDm) => {
+    sendOpenDm(d)
+    show(`${FIXED}ai`)
+    frames.current[`${FIXED}ai`]?.contentWindow?.postMessage({ type: OPEN_DM_MESSAGE }, window.location.origin)
+  }
+
   const openMenu = (id: string, el: HTMLElement) => {
     menuAt.current = el
     setMenu(id)
@@ -621,7 +635,14 @@ export function TabsShell() {
         </Menu>
       </Popover>
 
-      <div className="absolute inset-x-0 bottom-0" style={{ top: bar }}>
+      {/* The Web team people above every tab but the AI team page, which has its own (AnhTuan's Loom, 2026-11-10: "any page
+          I click should always show this"); a tap opens that DM or Emma on the AI team page. */}
+      {teamStrip && (
+        <div className="absolute inset-x-0 z-10" style={{ top: bar }}>
+          <WebTeamStrip onOpen={openTeam} />
+        </div>
+      )}
+      <div className="absolute inset-x-0 bottom-0" style={{ top: bar + (teamStrip ? TEAM_STRIP : 0) }}>
         {[{ id: HOME, url: saved.home }, ...fixed, ...saved.tabs]
           .filter((t) => shown.has(t.id) || t.id === saved.active)
           .map((t) => {
