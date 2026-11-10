@@ -412,6 +412,7 @@ export default function Page() {
       if (m.type === 'hgm-play') return play.current()
       if (m.type === 'hgm-listen') return listen.current(m.on)
       if (m.type === 'hgm-queue-send') return void queueSend.current(m)
+      if (m.type !== 'hgm-active') return // the bell's hgm-hear is the AI page's (components/agent-orbit.tsx)
       const active = m.active
       const was = rowFront.current
       rowFront.current = active

@@ -19,7 +19,7 @@ import { Face, useWide, type Person } from '@/components/team-orbit'
 import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { ORBIT_FRAME, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
@@ -603,7 +603,6 @@ const DOTS = [
 
 // When he last opened each agent here, this browser's own: a reply after it is new. The first visit starts from now, so
 // replies from before the dots existed do not all light up.
-const SEEN_KEY = 'hgm-agent-seen'
 function readSeen(): Record<string, string> {
   try {
     const kept = localStorage.getItem(SEEN_KEY)
@@ -619,7 +618,6 @@ function readSeen(): Record<string, string> {
 
 // The last report Sophia has told him about here (this browser's own); the first visit starts from now, so the reports
 // from before this existed do not all come up.
-const TOLD_KEY = 'hgm-report-told'
 function readTold() {
   const now = new Date().toISOString()
   try {
@@ -1278,6 +1276,25 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     pickAgent(heard.agent)
     show(src, heard.chat, heard.agent)
   }
+  // The tab row's bell (components/tabs-shell.tsx): his Hear on a report there plays it here, as Hear from does.
+  const hearRef = useRef(hear)
+  useEffect(() => {
+    hearRef.current = hear
+  })
+  useEffect(
+    () =>
+      fromRow((m) => {
+        if (m.type !== 'hgm-hear') return
+        fetch('/api/agents/reports')
+          .then((r) => (r.ok ? r.json() : { reports: [] }))
+          .then((j: { reports: Report[] }) => {
+            const r = j.reports.find((x) => x.id === m.id)
+            if (r) hearRef.current(r)
+          })
+          .catch(() => {})
+      }),
+    [],
+  )
   // Her own lines below are said once, when this tab is the one in front (the tab row's hgm-active).
   const [front, setFront] = useState(() => !inTab())
   useEffect(() => fromRow((m) => m.type === 'hgm-active' && setFront(m.active)), [])
@@ -1538,7 +1555,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <Mark agent={byId[heard.agent]} className="size-8 shrink-0" state={announcing === heard.agent ? 'speaking' : undefined} />
             <div className="min-w-0 flex-1">
               <p className="max-h-48 overflow-y-auto text-sm break-words whitespace-pre-wrap text-secondary">
-                <span className="font-semibold text-primary">{nameOf(heard.agent)}:</span> {heard.text.replace(/\*\*/g, '')}
+                <span className="font-semibold text-primary">{nameOf(heard.agent)}:</span> {heard.text.replace(/^\s*\*\*[^*\n]+:\*\*\s*/, '').replace(/\*\*/g, '')}
               </p>
               {/* the short answers the report asks for, one tap each (AnhTuan's Loom of Emma's card, 2026-11-02), then Close */}
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -1564,7 +1581,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             </div>
           </div>
         )}
-        {head && (
+        {head && !inTab() && (
           <div role="status" className={cx('mx-auto mb-4 flex w-full shrink-0 items-start gap-3 rounded-xl bg-primary_hover px-4 py-3', !side && 'max-w-140')}>
             <Mark agent={AGENTS[0]} className="size-8 shrink-0" />
             <div className="min-w-0 flex-1">
@@ -1766,6 +1783,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           side && 'lg:min-w-90',
         )}
       >
+        {page !== 'home' && (heard || (head && !inTab())) && <div className="pt-4">{notes}</div>}
         {page === 'person' && talkTo ? (
           <div className="flex h-full min-h-0 flex-col gap-3 pt-4">
             <div className="flex shrink-0 items-center justify-end">
@@ -2025,7 +2043,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
           </>
         )}
-        {page !== 'home' && notes}
         {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05: they are in the tab row now */}
         {page === 'home' && notes}
         {page === 'home' && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}

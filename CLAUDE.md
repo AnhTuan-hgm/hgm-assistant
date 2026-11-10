@@ -409,7 +409,13 @@ In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close
 AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
 Review", 2026-11-05: its open-PR count, read from `/api/review` every 5 minutes; `/review` is the Review list on a page
 of its own). At its right end sit Pause team 1 hr (Resume and the minutes left while paused; same Loom, it sat under the
-AI page's chart before), then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon; AnhTuan's
+AI page's chart before), then a bell (AnhTuan's Loom of 2026-11-10, 9:34 AM: "anyone want to talk to me here, want me to
+hear from them? Can I have the bell notification? Put it up top"): Sophia's "just finished" offers, each agent who finished
+a job in their own chat since he last heard one, oldest first with the count (`Bell` in `screen/components/tabs-shell.tsx`,
+the latest reports every 30 s and this browser's `hgm-report-told` and `hgm-agent-seen` marks, shared with the AI page through
+`screen/lib/frame.ts`); Hear brings the AI team tab forward and plays that report there in the agent's voice (`hgm-hear`), its
+card at the top of the page, and Later or All heard moves the mark on. Inside the app the AI page no longer shows that offer
+card; on its own (a phone) it still does. Then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon; AnhTuan's
 Looms, 2026-11-09: dark stays the default, light is Untitled UI's light tokens, kept in this browser's localStorage
 `hgm-theme` and read by every page before it paints, `app/layout.tsx`). A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
@@ -446,8 +452,11 @@ off the list only. A room opens its Decisions in the middle. Calendar is the tea
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
 the agent whose list has it (`taskOwner`, else Sophia), red once late, each task he scheduled for an agent at its time
 (purple), and each finished job (a report that opens with Done) on its day, one
-agent or everyone, tasks with no date beside it; it is also the Calendar tab's first view, with his Google Calendar one
-tap away (`/calendar?view=google`; the to-do panel's `?mode=` stays Google's). Too narrow for seven columns, the week
+agent or everyone, tasks with no date beside it. The Calendar tab is his own schedule alone (AnhTuan's Loom of
+2026-11-10, 9:39 AM: "I just want to see my schedule only for today ... I don't want to see any other people calendar"):
+Google's embed of his calendar only, in its Schedule view from today, the same as his to-do panel (`embedUrl` in
+`screen/lib/calendar.mjs`; the embed has no single-day view, so "Open today in Google Calendar" opens Google's Day view;
+the team calendars in settings.json are no longer shown). Too narrow for seven columns, the week
 reads as a list of days. My to-do sat in that left column from 2026-10-29 and the open agent's work from 2026-11-06. My
 to-do is its own tab, /todo: the lines in
 Sophia's order with each agent's face, a tab per agent to filter, what he ticked done folded

@@ -1,22 +1,14 @@
-import { TEAM_CALENDARS, TZ } from './settings.mjs'
+import { TZ } from './settings.mjs'
 
 /**
- * The Google Calendar embed app/calendar shows for `owner`. `mode` 'schedule' is Google's Schedule view, the days ahead
- * as a list, for his to-do's side panel (app/todo), where a week has no room (AnhTuan's Loom, 2026-10-28: "I like
- * schedule view"); it shows his own calendar only (AnhTuan's Loom, 2026-11-05). The Calendar tab's week adds the team
- * calendars (TEAM_CALENDARS, screen/settings.json, 2026-11-04), each with a checkbox so he switches a person on or off;
- * Google shows only what that person shared with his account.
+ * The Google Calendar embed app/calendar shows for `owner`: his own calendar only, in Google's Schedule view from today
+ * (AnhTuan's Loom of 2026-11-10, 9:39 AM: "I just want to see my schedule only for today ... I don't want to see any other
+ * people's calendar"). The embed has no single-day view (Schedule, Week and Month only, checked 2026-11-10), so today
+ * comes first and the days after follow. The team calendars (TEAM_CALENDARS) are no longer added; the AI team's week is
+ * on the AI page (components/team-calendar.tsx).
  */
-export function embedUrl(owner, mode) {
-  const params = new URLSearchParams({
-    ctz: TZ,
-    mode: mode === 'schedule' ? 'AGENDA' : 'WEEK',
-    showTitle: '0',
-    showPrint: '0',
-    showCalendars: '1',
-    showTz: '0',
-  })
+export function embedUrl(owner) {
+  const params = new URLSearchParams({ ctz: TZ, mode: 'AGENDA', showTitle: '0', showPrint: '0', showCalendars: '0', showTz: '0' })
   params.append('src', owner)
-  if (mode !== 'schedule') for (const email of TEAM_CALENDARS) if (email !== owner) params.append('src', email)
   return `https://calendar.google.com/calendar/embed?${params}`
 }
