@@ -16,6 +16,7 @@ import { DesignFolder } from '@/components/design-folder'
 import { TeamCalendar } from '@/components/team-calendar'
 import { Thread } from '@/components/gchat-thread'
 import { Face, useWide, type Person } from '@/components/team-orbit'
+import { OPEN_DM_MESSAGE, peekOpenDm, takeOpenDm } from '@/lib/open-dm'
 import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
@@ -1481,6 +1482,35 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // the open details follow the row as its status moves on, and close when the row goes
   const current = detail && [...(items?.list?.handed ?? []), ...(items?.list?.items ?? [])].find((x) => x.key === detail.key)
   const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
+  // A DM or Emma handed over from the Web team strip on another tab (components/tabs-shell.tsx openTeam, lib/open-dm.ts): taken
+  // once the people are read, or when the tab row says one waits while this page is open. Kept until its person is listed.
+  const applyOpenDm = () => {
+    const d = peekOpenDm()
+    if (!d) return
+    if (d.agent && byId[d.agent]) {
+      takeOpenDm()
+      setPerson(null)
+      setCalendar(false)
+      choose(byId[d.agent])
+      return
+    }
+    const p = people.find((x) => x.space === d.space)
+    if (!p) return
+    takeOpenDm()
+    openPerson(p)
+  }
+  const applyRef = useRef(applyOpenDm)
+  applyRef.current = applyOpenDm
+  useEffect(() => {
+    if (people.length) applyRef.current()
+  }, [people])
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.source === window.parent && e.data?.type === OPEN_DM_MESSAGE) applyRef.current()
+    }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
   /** One agent on the chart: their mark, name and, when there is room, their role. */
   const dotFor = (id: string) => {
     const s = status?.[id]
