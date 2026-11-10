@@ -644,6 +644,9 @@ function readOpen(): { room?: string; agent?: string; chat?: string; channel?: b
 // page's own.
 const CHAT_W = { key: 'hgm-ai-chat-width', min: 384, max: 1100 }
 const CHART_MIN = 360
+// The right column (Documents, Schedule) drags from its left edge too, the chat giving the room (AnhTuan's Loom,
+// 2026-11-10 15:54); unset, its w-96.
+const DOCS_W = { key: 'hgm-ai-docs-width', min: 288, max: 720 }
 // From 1280 px an open agent's page has three columns, their Documents and Schedule on the right of their chat; narrower,
 // those fold under the left column (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
 const XL = '(min-width: 1280px)'
@@ -664,16 +667,36 @@ function usePanel(key: string) {
 }
 
 /**
- * The edge between the middle and the chat after it in the row, dragged as the sidebar's (chat-sidebar.tsx): it moves with
- * the pointer, arrow keys move it 16 px, and a double-click gives the page's own back.
+ * The edge between two panels in the row, dragged as the sidebar's (chat-sidebar.tsx): it moves with the pointer, arrow
+ * keys move it 16 px, and a double-click gives the page's own back. The panel after it is the one sized; the one before
+ * keeps `keep` px, and with `give` (the chat, before the right column) it shrinks by what the panel after grows, so the
+ * page on the left stays as it is.
  */
-function Edge({ label, size, width, onDrag }: { label: string; size: typeof CHAT_W; width: number | null; onDrag: (w: number | null) => void }) {
+function Edge({ label, size, width, onDrag, keep = CHART_MIN, give }: {
+  label: string
+  size: typeof CHAT_W
+  width: number | null
+  onDrag: (w: number | null) => void
+  keep?: number
+  give?: { key: string; onDrag: (w: number | null) => void }
+}) {
   const measure = (handle: HTMLElement) => {
-    const [panel, chart] = [handle.nextElementSibling, handle.previousElementSibling] as HTMLElement[]
-    const from = panel.offsetWidth
-    const top = Math.min(size.max, from + chart.offsetWidth - CHART_MIN)
-    // moving the edge right narrows the chat after it
-    return (dx: number) => Math.round(Math.max(size.min, Math.min(top, from - dx)))
+    const [panel, before] = [handle.nextElementSibling, handle.previousElementSibling] as HTMLElement[]
+    const [from, other] = [panel.offsetWidth, before.offsetWidth]
+    const top = Math.min(size.max, from + other - keep)
+    // moving the edge right narrows the panel after it
+    return (dx: number) => {
+      const w = Math.round(Math.max(size.min, Math.min(top, from - dx)))
+      return [w, other - (w - from)] as const
+    }
+  }
+  const show = ([w, o]: readonly [number, number] | [null, null]) => {
+    onDrag(w)
+    give?.onDrag(o)
+  }
+  const keepIt = ([w, o]: readonly [number, number]) => {
+    store(size.key, String(w))
+    if (give) store(give.key, String(o))
   }
   const start = (e: PointerEvent<HTMLDivElement>) => {
     e.preventDefault()
@@ -681,12 +704,12 @@ function Edge({ label, size, width, onDrag }: { label: string; size: typeof CHAT
     handle.setPointerCapture(e.pointerId) // keeps the drag here over the chat's iframe
     const x = e.clientX
     const at = measure(handle)
-    const moved = (ev: globalThis.PointerEvent) => onDrag(at(ev.clientX - x))
+    const moved = (ev: globalThis.PointerEvent) => show(at(ev.clientX - x))
     const done = (ev: globalThis.PointerEvent) => {
       handle.removeEventListener('pointermove', moved)
       handle.removeEventListener('pointerup', done)
-      store(size.key, String(at(ev.clientX - x)))
-      onDrag(null)
+      keepIt(at(ev.clientX - x))
+      show([null, null])
     }
     handle.addEventListener('pointermove', moved)
     handle.addEventListener('pointerup', done)
@@ -695,7 +718,7 @@ function Edge({ label, size, width, onDrag }: { label: string; size: typeof CHAT
     const step = { ArrowLeft: -16, ArrowRight: 16 }[e.key]
     if (!step) return
     e.preventDefault()
-    store(size.key, String(measure(e.currentTarget)(step)))
+    keepIt(measure(e.currentTarget)(step))
   }
   return (
     // no room of its own: it lies over the two panels' edges
@@ -808,6 +831,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const wide = useWide()
   const xl = useXl()
   const [chatW, dragChat] = usePanel(CHAT_W.key)
+  const [docsW, dragDocs] = usePanel(DOCS_W.key)
   // The team calendar in the middle (components/team-calendar.tsx), from Calendar in the team list; an open chat stays.
   const [calendar, setCalendar] = useState(false)
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
@@ -2198,7 +2222,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         )}
       </aside>
       {page === 'agent' && xl && (
-        <aside aria-label={`${open?.name}'s documents and schedule`} className="min-h-0 w-96 shrink-0 overflow-y-auto overscroll-contain border-l border-secondary px-5 pt-6 pb-10">
+        <Edge label="Resize documents and schedule" size={DOCS_W} width={docsW} onDrag={dragDocs} keep={CHAT_W.min} give={{ key: CHAT_W.key, onDrag: dragChat }} />
+      )}
+      {page === 'agent' && xl && (
+        <aside
+          aria-label={`${open?.name}'s documents and schedule`}
+          style={docsW ? { width: docsW } : undefined}
+          className="min-h-0 w-96 min-w-72 overflow-y-auto overscroll-contain border-l border-secondary px-5 pt-6 pb-10"
+        >
           {docsColumn}
         </aside>
       )}
