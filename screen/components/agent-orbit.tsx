@@ -1614,11 +1614,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   )
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
-      {/* The Web team rail, the far left (his Loom of 2026-11-09, 9:20 PM): Emma, who keeps his DMs with them, then each
-          person with their Google Chat photo and a red count while they wait on him; a tap opens the DM in the middle. */}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden">
+      {/* The Web team strip across the top of a wide screen (AnhTuan's Loom of 2026-11-10: "all the people icon on top of
+          this ... remove all this icon rail, so I can take advantage of this space"): Emma, who keeps his DMs with them, then
+          each person with their Google Chat photo and a red count while they wait on him; a tap opens the DM in the middle. */}
       {wide && people.length > 0 && (
-        <nav aria-label="Web team" className="flex w-16 shrink-0 flex-col items-center gap-2 overflow-y-auto overscroll-contain border-r border-secondary py-3">
+        <nav aria-label="Web team" className="flex shrink-0 flex-row items-center gap-2 overflow-x-auto overscroll-contain border-b border-secondary px-4 py-2">
           {byId.emma && (
             <button
               type="button"
@@ -1634,7 +1635,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               <Mark agent={byId.emma} className="size-8" />
             </button>
           )}
-          <span aria-hidden="true" className="h-px w-8 shrink-0 bg-[var(--color-border-secondary)]" />
+          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />
           {people.map((p) => (
             <button
               key={p.space}
@@ -1658,6 +1659,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           ))}
         </nav>
       )}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
       {/* The team down the left on a wide screen (AnhTuan's Looms "Agent features, calendar and designer overview" and the
           Advice Team's, 2026-11-09: "these agents can appear on the left"): Home, the team calendar, the Team channel and
           rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right;
@@ -2162,6 +2164,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         )}
       </aside>
+      </div>
     </div>
   )
 }
