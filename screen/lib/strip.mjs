@@ -39,6 +39,7 @@ export function stripInline(chunk) {
   return chunk
     .replace(/```[\s\S]*?```/g, ' code omitted. ')
     .replace(/`[^`]*`/g, '')
+    .replace(/\[!(?:success|warning|danger|info)\]/gi, '') // a reply's callout mark (app/page.tsx CALLOUT)
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S+/g, 'link')
     .replace(/[#*_>|~]+|==/g, ' ')

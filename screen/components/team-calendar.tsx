@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight } from '@untitledui/icons'
+import { Check, ChevronLeft, ChevronRight, Clock } from '@untitledui/icons'
 import { Mark, type Agent } from '@/components/agent-orbit'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { addDays, calendarItems, dayOf, weekOf } from '@/lib/team-calendar.mjs'
 
-type Item = { key: string; kind: 'due' | 'done'; agent: string; title: string; url?: string; chat?: string; late?: boolean }
+type Item = { key: string; kind: 'due' | 'done' | 'scheduled'; agent: string; title: string; url?: string; chat?: string; late?: boolean; at?: string }
 type Groups = Record<'overdue' | 'today' | 'upcoming' | 'none', { gid: string; name: string; due: string; url: string; projects: string[] }[]>
 
 const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
@@ -25,16 +25,28 @@ function range(week: string[]) {
 /** One thing on a day: a task due on an agent's list (a link to it in Asana), or a job they finished (its chat, when it has one). */
 function Chip({ item, onOpenChat }: { item: Item; onOpenChat?: (agent: string, chat: string) => void }) {
   const a = byId[item.agent]
-  const look = item.kind === 'done' ? 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200' : item.late ? 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200' : 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200'
+  const look =
+    item.kind === 'done'
+      ? 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200'
+      : item.kind === 'scheduled'
+        ? 'bg-utility-purple-50 text-utility-purple-700 ring-utility-purple-200'
+        : item.late
+          ? 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200'
+          : 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200'
+  const time = item.kind === 'scheduled' && item.at ? new Date(item.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
   const body = (
     <>
       {a ? <Mark agent={a} className="size-4 shrink-0" /> : null}
       {item.kind === 'done' && <Check aria-hidden="true" className="size-3 shrink-0" />}
-      <span className="line-clamp-2 min-w-0 text-left break-words">{item.title}</span>
+      {item.kind === 'scheduled' && <Clock aria-hidden="true" className="size-3 shrink-0" />}
+      <span className="line-clamp-2 min-w-0 text-left break-words">
+        {time && <span className="font-semibold">{time} · </span>}
+        {item.title}
+      </span>
     </>
   )
   const cls = cx('flex w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium ring-1 outline-focus-ring ring-inset focus-visible:outline-2', look)
-  const who = `${a?.name ?? item.agent}: ${item.kind === 'done' ? 'finished' : item.late ? 'late' : 'due'}, ${item.title}`
+  const who = `${a?.name ?? item.agent}: ${item.kind === 'done' ? 'finished' : item.kind === 'scheduled' ? `set for ${time}` : item.late ? 'late' : 'due'}, ${item.title}`
   if (item.kind === 'due' && item.url)
     return (
       <a href={item.url} target="_blank" rel="noreferrer" title={who} className={cx(cls, 'hover:brightness-95')}>
@@ -60,11 +72,12 @@ function Chip({ item, onOpenChat }: { item: Item; onOpenChat?: (agent: string, c
  * finished (green, their reports), one agent or everyone, and what has no date yet beside it (lib/team-calendar.mjs).
  * Tasks are his own open ones from Asana, read when it opens and on Refresh; reports from the start of the week shown.
  */
-export function TeamCalendar({ onOpenChat, className }: { onOpenChat?: (agent: string, chat: string) => void; className?: string }) {
+export function TeamCalendar({ onOpenChat, className, agent, version = 0 }: { onOpenChat?: (agent: string, chat: string) => void; className?: string; agent?: string; version?: number }) {
   const today = dayOf(new Date().toISOString())
   const [start, setStart] = useState(() => weekOf(today)[0])
   const week = weekOf(start)
-  const [only, setOnly] = useState('')
+  const [pick, setOnly] = useState('')
+  const only = agent ?? pick // on an agent's own page, theirs alone
   const [groups, setGroups] = useState<Groups | null>(null)
   const [reports, setReports] = useState<{ id: string; at: string; agent: string; chat: string; asked: string; said: string }[]>([])
   const [error, setError] = useState('')
@@ -79,6 +92,14 @@ export function TeamCalendar({ onOpenChat, className }: { onOpenChat?: (agent: s
       })
       .catch((err: Error) => setError(err.message))
   }, [n])
+  // what he scheduled for each agent at a time (lib/queue.mjs), read again when their page schedules one (`version`)
+  const [queues, setQueues] = useState<Record<string, { id: string; text: string; when?: string }[]>>({})
+  useEffect(() => {
+    fetch('/api/agents/queue?all=1')
+      .then((r) => (r.ok ? r.json() : { queues: {} }))
+      .then((j) => setQueues(j.queues))
+      .catch(() => {})
+  }, [n, version])
   useEffect(() => {
     // a day early: a Toronto day starts before UTC's
     fetch(`/api/agents/reports?since=${encodeURIComponent(`${addDays(start, -1)}T00:00:00Z`)}`)
@@ -86,7 +107,7 @@ export function TeamCalendar({ onOpenChat, className }: { onOpenChat?: (agent: s
       .then((j) => setReports(j.reports))
       .catch(() => {})
   }, [start, n])
-  const { days, undated } = calendarItems(groups, reports, today) as { days: Record<string, Item[]>; undated: Item[] }
+  const { days, undated } = calendarItems(groups, reports, today, queues) as { days: Record<string, Item[]>; undated: Item[] }
   const mine = (list: Item[] = []) => (only ? list.filter((i) => i.agent === only) : list)
   const someone = new Set([...Object.values(days).flat(), ...undated].map((i) => i.agent))
   return (
@@ -94,7 +115,7 @@ export function TeamCalendar({ onOpenChat, className }: { onOpenChat?: (agent: s
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-56 flex-1">
           <h2 className="text-lg font-semibold text-primary">{range(week)}</h2>
-          <p className="text-sm text-tertiary">What is due on each agent&apos;s list, and what they finished</p>
+          <p className="text-sm text-tertiary">{agent ? 'What is due on their list, set for a time, and what they finished' : "What is due on each agent's list, set for a time, and what they finished"}</p>
         </div>
         <button type="button" onClick={() => setStart(weekOf(today)[0])} className={BUTTON}>
           Today
@@ -112,6 +133,7 @@ export function TeamCalendar({ onOpenChat, className }: { onOpenChat?: (agent: s
         </button>
       </div>
       {/* one agent or everyone, as the Advice Team's "Only Laura" */}
+      {!agent && (
       <div role="group" aria-label="Whose" className="flex flex-wrap gap-1.5">
         {[{ id: '', name: 'Everyone' }, ...AGENTS.filter((a) => someone.has(a.id))].map((a) => (
           <button
@@ -129,6 +151,7 @@ export function TeamCalendar({ onOpenChat, className }: { onOpenChat?: (agent: s
           </button>
         ))}
       </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-error-primary">
           Asana: {error}

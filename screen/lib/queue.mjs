@@ -8,7 +8,7 @@ import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
 import { pausedUntil } from './pause.mjs'
 import { roomOf } from './rooms.mjs'
-import { dataPath } from './settings.mjs'
+import { TZ, dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { myTodo } from './todo.mjs'
 
@@ -18,7 +18,8 @@ import { myTodo } from './todo.mjs'
  * them into. Once the agent is idle the loop (lib/loop.mjs, every tick) sends the top item as a turn in the chat it was
  * dropped under, one at a time, on the same terms as their own work (lib/work.mjs): not while the team is paused
  * (lib/pause.mjs) or a card of theirs waits for his tap (lib/todo.mjs), and its reply unspoken, as for any turn nobody
- * typed (lib/quiet.mjs). Kept on disk, so a restart keeps it.
+ * typed (lib/quiet.mjs). Kept on disk, so a restart keeps it. An item can carry a time he set (`when`, his Schedule on
+ * the agent's page, 2026-11-09): it waits for it, and the first item that is due goes first.
  */
 const file = () => process.env.QUEUE_FILE ?? dataPath('queue.json')
 const MAX_ITEMS = 50
@@ -57,7 +58,7 @@ function put(agent, items) {
  * His drop: `text`, `files` uploaded through app/api/upload ({ id, name }; each must exist, so an item cannot point the
  * brain anywhere else) and `chat`, the chat it was dropped under. Goes to the bottom; answers the agent's queue.
  */
-export function addToQueue(agent, { text = '', files = [], chat = '' } = {}) {
+export function addToQueue(agent, { text = '', files = [], chat = '', when = '' } = {}, now = Date.now()) {
   if (typeof text !== 'string' || text.length > MAX_TEXT) throw new Error(`text: up to ${MAX_TEXT} characters`)
   if (!Array.isArray(files) || files.length > 10) throw new Error('files: up to 10')
   const known = files.every((f) => {
@@ -66,6 +67,10 @@ export function addToQueue(agent, { text = '', files = [], chat = '' } = {}) {
   })
   if (!known) throw new Error('unknown attachment')
   if (!text.trim() && !files.length) throw new Error('empty')
+  // a time he set for it (AnhTuan's Loom, 2026-11-09: "he do a work at 5:30 ... as long as my laptop is open"): due then,
+  // not before; within 60 days, and not one already past
+  const at = when ? Date.parse(when) : NaN
+  if (when && (typeof when !== 'string' || Number.isNaN(at) || at < now - 60_000 || at > now + 60 * 86400_000)) throw new Error('when: a time in the next 60 days')
   const items = queueOf(agent)
   if (items.length >= MAX_ITEMS) throw new Error(`the queue holds ${MAX_ITEMS}`)
   const item = {
@@ -74,7 +79,8 @@ export function addToQueue(agent, { text = '', files = [], chat = '' } = {}) {
     text: text.trim() || 'See what I attached.',
     files: files.map((f) => ({ id: f.id, name: typeof f.name === 'string' ? f.name.slice(0, 200) : '' })),
     chat: typeof chat === 'string' ? chat.slice(0, 100) : '',
-    at: new Date().toISOString(),
+    at: new Date(now).toISOString(),
+    ...(when && { when: new Date(at).toISOString() }),
   }
   return put(agent, [...items, item])
 }
@@ -91,6 +97,11 @@ export function orderQueue(agent, ids) {
   const at = (x) => (ids.includes(x.id) ? ids.indexOf(x.id) : ids.length)
   return put(agent, [...items].sort((a, b) => at(a) - at(b)))
 }
+
+/** The item an agent takes next: the first with no time set or whose time has come; null while all wait for theirs. */
+export const dueItem = (items, now = Date.now()) => items.find((x) => !x.when || Date.parse(x.when) <= now) ?? null
+
+const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /**
  * The brain an item runs in: the chat it was dropped under when that is still theirs, else their latest chat (a new one
@@ -130,8 +141,11 @@ export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.
     agents.map((agent) => {
       const name = agentOf(agent).name
       const card = cards.find((i) => i.agent === agent)
+      const due = dueItem(all[agent], now)
+      const next = all[agent].filter((x) => x.when).sort((a, b) => a.when.localeCompare(b.when))[0]
       let why = ''
-      if (!q.looked) why = `The loop has not run since the server started${process.env.LOOP === 'off' ? ' (LOOP=off)' : ''}.`
+      if (!due) why = `Set for ${clock(next.when)}.`
+      else if (!q.looked) why = `The loop has not run since the server started${process.env.LOOP === 'off' ? ' (LOOP=off)' : ''}.`
       else if (paused) why = 'The team is paused.'
       else if (busy.has(agent)) why = `${name} is busy in ${chatName(busyChat(agent), agent)}.`
       else if (card) why = `A card of ${name}'s waits for your ${VERB[card.proposal.kind] ?? 'Send'} in ${chatName(getChat(card.chat), agent)}.`
@@ -157,7 +171,7 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
       if (q.said[agent] !== why) lines.push(`${agent} waits: ${why}`)
       continue
     }
-    const [item] = all[agent]
+    const item = dueItem(all[agent], now)
     const brain = brainFor(agent, item.chat)
     if (brain.busy) continue
     try {
@@ -166,8 +180,8 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
       lines.push(`${agent}: ${err.message}`)
       continue
     }
-    all[agent] = all[agent].slice(1)
-    lines.push(`${agent}: queue item started`)
+    all[agent] = all[agent].filter((x) => x.id !== item.id)
+    lines.push(`${agent}: ${item.when ? 'scheduled' : 'queue'} item started`)
   }
   q.said = said
   if (lines.some((l) => l.endsWith('started'))) save(all)
