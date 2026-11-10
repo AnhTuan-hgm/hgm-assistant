@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
 import {
+  Bell01,
   Calendar,
   CheckCircle,
   CheckDone01,
@@ -17,14 +18,144 @@ import {
   Users01,
   XClose,
 } from '@untitledui/icons'
-import { Menu, MenuItem, Popover, Separator } from 'react-aria-components'
+import { Dialog, Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
-import { THEME_KEY, type ToRow, type ToTab } from '@/lib/frame'
+import { SEEN_KEY, THEME_KEY, TOLD_KEY, type ToRow, type ToTab } from '@/lib/frame'
 import { groupLabel, isAgents, isTeam } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
-import { useLibrary } from '@/lib/use-library'
+import { AGENTS } from '@/lib/agents.mjs'
+import { ago, useLibrary } from '@/lib/use-library'
+
+type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
+const watchMarks = (changed: () => void) => {
+  // the AI page writes them in its own frame: a storage event reaches this page
+  window.addEventListener('storage', changed)
+  return () => window.removeEventListener('storage', changed)
+}
+const readMarks = () => {
+  try {
+    return `${localStorage.getItem(TOLD_KEY) ?? ''}|${localStorage.getItem(SEEN_KEY) ?? '{}'}`
+  } catch {
+    return '|{}'
+  }
+}
+// "Lucas just finished “…”": the ask without its Chat space id or work-turn lead (as the AI page shortens it)
+const shortAsk = (raw: string) => {
+  const s = raw.replace(/\s*\(spaces\/[^)]*\)/g, '').replace(/^On your own, from your to-do \(nobody asked yet\): /, '')
+  return (s.length > 80 ? `${s.slice(0, 80).trimEnd()}…` : s) || 'a job'
+}
+const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id
+
+/**
+ * The bell in the tab row (AnhTuan's Loom of 2026-11-10, 9:34 AM: "anyone want to talk to me here, want me to hear
+ * from them? Can I have the bell notification? Put it up top"): every agent who finished a job in their own chat since
+ * he last heard one, as Sophia's "just finished" card on the AI page offered them one at a time, oldest first, with the
+ * count. Hear plays it on the AI page in their voice (hgm-hear); Later, or All heard, moves this browser's mark on.
+ */
+function Bell({ onHear }: { onHear: (r: Report) => void }) {
+  const [reports, setReports] = useState<Report[]>([])
+  const [since] = useState(() => new Date().toISOString()) // a first visit, before the AI page set a mark
+  useEffect(() => {
+    const read = () =>
+      fetch('/api/agents/reports')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => j && setReports(j.reports))
+        .catch(() => {})
+    read()
+    const t = setInterval(read, 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const marks = useSyncExternalStore(watchMarks, readMarks, () => '|{}')
+  const [kept, seenRaw] = [marks.slice(0, marks.indexOf('|')), marks.slice(marks.indexOf('|') + 1)]
+  const told = kept || since
+  let seen: Record<string, string> = {}
+  try {
+    seen = JSON.parse(seenRaw)
+  } catch {}
+  const news = reports.filter((r) => r.chat && r.agent !== 'sophia' && r.at > told && r.at > (seen[r.agent] ?? '')).sort((a, b) => a.at.localeCompare(b.at))
+  const later = (at: string) => {
+    try {
+      localStorage.setItem(TOLD_KEY, at)
+    } catch {}
+    window.dispatchEvent(new StorageEvent('storage', { key: TOLD_KEY })) // this page's own read, which no storage event reaches
+  }
+  const [open, setOpen] = useState(false)
+  const at = useRef<HTMLButtonElement>(null)
+  const close = () => setOpen(false)
+  return (
+    <>
+      <button
+        ref={at}
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        aria-label={news.length ? `${news.length} finished, waiting for you to hear` : 'Nothing new from the team'}
+        title={news.length ? `${news.length} finished` : 'Nothing new from the team'}
+        className="relative flex h-full shrink-0 cursor-pointer items-center rounded-t-lg px-2.5 text-tertiary outline-focus-ring hover:bg-white/5 hover:text-secondary focus-visible:outline-2"
+      >
+        <Bell01 aria-hidden="true" className="size-4" />
+        {news.length > 0 && (
+          <span className="absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error-solid px-1 text-[10px] font-semibold text-white">
+            {news.length}
+          </span>
+        )}
+      </button>
+      <Popover triggerRef={at} isOpen={open} onOpenChange={setOpen} placement="bottom end" className={cx(popover, 'w-96 max-w-[calc(100vw-2rem)]')}>
+        <Dialog aria-label="From the team" className="outline-hidden">
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2 px-3 pt-2 pb-1.5">
+                <p className="flex-1 text-sm font-semibold text-primary">From the team</p>
+                {news.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => later(news[news.length - 1].at)}
+                    className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
+                  >
+                    All heard
+                  </button>
+                )}
+              </div>
+              {news.length === 0 && <p className="px-3 pb-3 text-sm text-tertiary">Nothing new. Each job the team finishes shows here until you hear it.</p>}
+              <ul className="max-h-[60vh] overflow-y-auto">
+                {news.map((r) => (
+                  <li key={r.id} className="flex items-start gap-3 border-t border-secondary px-3 py-2.5">
+                    <img src={`/agents/${r.agent}.webp`} alt="" className="mt-0.5 size-8 shrink-0 rounded-full object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-secondary">
+                        <span className="font-semibold text-primary">{agentName(r.agent)}</span> just finished “{shortAsk(r.asked)}”
+                      </p>
+                      <p className="text-xs text-tertiary">{ago(r.at)}</p>
+                      <div className="mt-1.5 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close()
+                            onHear(r)
+                          }}
+                          className="h-7 cursor-pointer rounded-md bg-brand-solid px-2.5 text-xs font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                        >
+                          Hear from {agentName(r.agent)}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => later(r.at)}
+                          className="h-7 cursor-pointer rounded-md px-2.5 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover focus-visible:outline-2"
+                        >
+                          Later
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+        </Dialog>
+      </Popover>
+    </>
+  )
+}
 
 /** Calls back when the page's theme class changes (THEME_KEY; app/layout.tsx sets it before the first paint). */
 function watchTheme(changed: () => void) {
@@ -290,6 +421,16 @@ export function TabsShell() {
     return () => window.removeEventListener('message', listen)
   })
 
+  // The bell's Hear: the AI team tab in front and the report played there (components/agent-orbit.tsx hgm-hear); a frame not
+  // loaded yet gets it on load.
+  const hearing = useRef('')
+  const hearReport = (r: Report) => {
+    const id = `${FIXED}ai`
+    show(id)
+    const f = frames.current[id]
+    if (f?.contentWindow && f.getAttribute('src')) f.contentWindow.postMessage({ type: 'hgm-hear', id: r.id } satisfies ToTab, window.location.origin)
+    else hearing.current = r.id
+  }
   // Only the tab in front speaks and listens; tell every loaded tab where it stands whenever that changes.
   const tell = (id: string) =>
     frames.current[id]?.contentWindow?.postMessage({ type: 'hgm-active', active: id === parse(raw()).active } satisfies ToTab, window.location.origin)
@@ -432,6 +573,7 @@ export function TabsShell() {
               'Pause team 1 hr'
             )}
           </button>
+          <Bell onHear={hearReport} />
           {(
             [
               ['/calendar', 'Calendar', Calendar],
@@ -498,6 +640,12 @@ export function TabsShell() {
                 allow="microphone; autoplay; clipboard-write; display-capture" // display-capture: a meeting room's Share screen, on the AI page
                 onLoad={() => {
                   tell(t.id)
+                  if (t.id === `${FIXED}ai` && hearing.current) {
+                    const id = hearing.current
+                    hearing.current = ''
+                    // the page wires its listener once it renders; give it a moment after load
+                    setTimeout(() => frames.current[t.id]?.contentWindow?.postMessage({ type: 'hgm-hear', id } satisfies ToTab, window.location.origin), 1500)
+                  }
                   // The Home tab moves between Recents and group pages on its own: keep where it is for next time.
                   if (t.id === HOME) {
                     const at = frames.current[HOME]?.contentWindow?.location
