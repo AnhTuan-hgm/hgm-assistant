@@ -654,7 +654,9 @@ export function TabsShell() {
           <WebTeamStrip onOpen={openTeam} />
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0" style={{ top: bar + (teamStrip ? TEAM_STRIP : 0) }}>
+      {/* bar is a CSS env() string, so the strip's height joins it in calc(); a plain + made "env(...)0", no height, every
+          tab blank (2026-11-10) */}
+      <div className="absolute inset-x-0 bottom-0" style={{ top: teamStrip ? `calc(${bar} + ${TEAM_STRIP}px)` : bar }}>
         {[{ id: HOME, url: saved.home }, ...fixed, ...saved.tabs]
           .filter((t) => shown.has(t.id) || t.id === saved.active)
           .map((t) => {
