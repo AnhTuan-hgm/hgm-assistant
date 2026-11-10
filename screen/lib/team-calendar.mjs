@@ -5,7 +5,7 @@ import { TZ } from './settings.mjs'
  * The AI team's calendar (AnhTuan's Loom "Agent features, calendar and designer overview", 2026-11-09: "the calendar,
  * a calendar for the team"): on each day of a week, what is due on whose to-do (his Asana tasks, each with the agent whose
  * list has it, lib/agents.mjs taskOwner, else Sophia's, who keeps his tasks) and what each agent finished (their reports
- * to Sophia, lib/reports.mjs). Days are Toronto's.
+ * to Sophia that say Done, lib/reports.mjs). Days are Toronto's.
  */
 
 /** A time's day in Toronto, YYYY-MM-DD. */
@@ -42,6 +42,22 @@ export function oneLine(text = '') {
   return /^(not )?done[.!]?$/i.test(lines[0] ?? '') ? lines.slice(0, 2).join(' · ') : (lines[0] ?? '')
 }
 
+/**
+ * A report of a finished job (lib/agents.mjs JOB_REPLY: Done, what changed, the link), not an ordinary turn: his Loom of
+ * 2026-11-09 asked what Lucas's "Done this week 109" was, every research turn and Chat check counted as done.
+ */
+export const finished = (r) => /^done\b/i.test(oneLine(r.said))
+
+/** What a finished job did, without its "Done ·" or links (its PR is prOf's). */
+export const whatDone = (r) =>
+  oneLine(r.said)
+    .replace(/^done[.!]?( · )?/i, '')
+    .replace(/\s*https?:\/\/\S+/g, '')
+    .trim()
+
+/** The first PR a report links to, or ''. */
+export const prOf = (text = '') => /https:\/\/github\.com\/[^\s)\]]+\/pull\/\d+/.exec(text)?.[0] ?? ''
+
 /** Whose list an Asana task of his is on: a developer's by taskOwner, else Sophia's. */
 export const ownerOf = (task) => {
   const id = taskOwner(task)
@@ -60,8 +76,8 @@ export function calendarItems(groups, reports, today) {
     const day = t.due.length === 10 ? t.due : dayOf(t.due)
     put(day, { key: `asana:${t.gid}`, kind: 'due', agent: ownerOf(t), title: t.name, url: t.url, late: day < today })
   }
-  for (const r of reports ?? []) {
-    put(dayOf(r.at), { key: `report:${r.id}`, kind: 'done', agent: r.agent, title: oneLine(r.said).replace(/^Done · /, '') || r.asked || 'Finished a job', chat: r.chat, at: r.at })
+  for (const r of (reports ?? []).filter(finished)) {
+    put(dayOf(r.at), { key: `report:${r.id}`, kind: 'done', agent: r.agent, title: whatDone(r) || r.asked || 'Finished a job', chat: r.chat, at: r.at })
   }
   for (const list of Object.values(days)) list.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'due' ? -1 : 1))
   const undated = (groups?.none ?? []).map((t) => ({ key: `asana:${t.gid}`, kind: 'due', agent: ownerOf(t), title: t.name, url: t.url }))
