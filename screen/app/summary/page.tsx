@@ -1,6 +1,7 @@
 import { ClipboardCheck } from '@untitledui/icons'
 import { DaySummary } from '@/components/day-summary'
 import { DailyUpdate } from '@/components/daily-update'
+import { SophiaChat } from '@/components/sophia-chat'
 
 /** His work summary for yesterday and today, under My to-do in the sidebar (components/day-summary.tsx). */
 export default function SummaryPage() {
@@ -11,13 +12,16 @@ export default function SummaryPage() {
         <h1 className="text-display-xs font-semibold text-primary">Summary</h1>
         <span className="text-md text-tertiary">Yesterday and today</span>
       </header>
-      {/* The table, and beside it the daily update, sticky while he scrolls the table (AnhTuan's Loom, 2026-10-28) */}
+      {/* The table, the daily update and Sophia's chat beside it, each sticky while he scrolls (AnhTuan's Loom, 2026-10-28; 2026-11-10) */}
       <div className="flex flex-col gap-6 px-3 pb-10 md:px-7 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1">
           <DaySummary page />
         </div>
         <aside className="w-full px-3 xl:sticky xl:top-6 xl:w-96 xl:shrink-0 xl:px-0">
           <DailyUpdate />
+        </aside>
+        <aside className="w-full px-3 xl:sticky xl:top-6 xl:w-[26rem] xl:shrink-0 xl:px-0">
+          <SophiaChat />
         </aside>
       </div>
     </main>
