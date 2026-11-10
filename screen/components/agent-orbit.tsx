@@ -1635,13 +1635,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               prs={reviewList.review?.items ?? []}
               chats={history}
               waiting={Object.values(status ?? {}).reduce((n, s) => n + s.review, 0)}
+              onOpenChat={openReportChat}
             />
           {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
               double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
               the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
               columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
           {items?.list && (
-            <div>
+            <div id="agent-work" className="scroll-mt-4">
               <div className="flex items-center gap-2">
                 <h2 className="flex-1 text-sm font-semibold text-primary">
                   {open.name}&apos;s work{' '}
@@ -1726,7 +1727,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
           {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
           <AgentDocs key={`docs-${open.id}`} agent={open} />
-          <div>
+          <div id="agent-history" className="scroll-mt-4">
             <h2 className="text-sm font-semibold text-primary">
               History <span className="font-normal text-tertiary">· {history.length}</span>
             </h2>

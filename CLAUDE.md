@@ -421,15 +421,19 @@ has not opened, blue at work. On a wide screen the team runs down the page's lef
 calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, the Team channel and
 the rooms, then each agent with their dot. An agent opens their own page in the middle and their chat on the right
 (`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
-`sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, what they
-reported this week; Sophia his late and due-today tasks, the cards waiting for his tap and today's team reports; Emma
-what still needs someone and what is for him), a developer's websites each with its open PRs, then the "<name>'s work"
+`sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, the jobs
+they finished this week, a report that opens with Done (`finished` in `screen/lib/team-calendar.mjs`, not every turn:
+Lucas's research turns made "Done this week 109", his Loom of 2026-11-09); Sophia his late and due-today tasks, the
+cards waiting for his tap and today's team reports; Emma what still needs someone and what is for him), a developer's
+websites each with its open PRs. A tap on a number shows what is behind it (his Loom, 8:21 PM: "to get the information,
+click on this"), in a dialog with links and Open chat, or scrolls to its part of the page; a tap on a website shows the
+site, its repos and its open PRs. Then the "<name>'s work"
 table, Team reports for Sophia, their Documents and History. Documents are his files for that agent to follow
 (`screen/lib/docs.mjs`, `~/.hgm-screen/docs.json`): he drops or adds them, they go up as any upload, and every turn of
 that agent's lists each one's name and path (`docsNote`, with the Team channel in `screen/lib/brain.mjs`); × takes one
 off the list only. A room opens its Decisions in the middle. Calendar is the team's week
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
-the agent whose list has it (`taskOwner`, else Sophia), red once late, and each report to Sophia on its day as done, one
+the agent whose list has it (`taskOwner`, else Sophia), red once late, and each finished job (a report that opens with Done) on its day, one
 agent or everyone, tasks with no date beside it; it is also the Calendar tab's first view, with his Google Calendar one
 tap away (`/calendar?view=google`; the to-do panel's `?mode=` stays Google's). Too narrow for seven columns, the week
 reads as a list of days. My to-do sat in that left column from 2026-10-29 and the open agent's work from 2026-11-06. My
