@@ -11,6 +11,11 @@ import sys
 src = sys.argv[1]
 max_chars = int(sys.argv[2]) if len(sys.argv) > 2 else 4000
 
+# Claude Code's own background summary of a session (the VS Code extension asks a fresh claude for one, in this
+# folder, so its Stop hook runs too) is not a reply to him: on 2026-11-10 five of them read 82-second recaps aloud
+# over his Google Meet (AnhTuan's Loom, 9:5x AM). Such a transcript opens with this ask; it stays silent.
+SUMMARY_ASK = "Below is a conversation log from a Claude Code coding session"
+
 last = ""
 if src == "-":
     last = sys.stdin.read()
@@ -20,6 +25,13 @@ else:
             o = json.loads(line)
         except ValueError:
             continue
+        if o.get("type") == "queue-operation" and str(o.get("content", "")).startswith(SUMMARY_ASK):
+            sys.exit(0)
+        if o.get("type") == "user":
+            c = o.get("message", {}).get("content")
+            first = c if isinstance(c, str) else " ".join(b.get("text", "") for b in c or [] if isinstance(b, dict))
+            if first.startswith(SUMMARY_ASK):
+                sys.exit(0)
         if o.get("type") != "assistant":
             continue
         content = o.get("message", {}).get("content", [])
