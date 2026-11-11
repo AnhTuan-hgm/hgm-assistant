@@ -95,6 +95,7 @@ export function ideas({ fresh = false } = {}) {
   const state = g.__hgmIdeas
   if ((fresh || old) && !state.running) {
     state.error = ''
+    state.since = new Date().toISOString() // for her face on the AI page (lib/agent-status.mjs doing)
     state.running = write().finally(() => (state.running = null))
   }
   return { ideas: kept?.ideas ?? [], at: kept?.at ?? null, writing: Boolean(state.running), error: state.error }

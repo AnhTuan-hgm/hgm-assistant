@@ -21,7 +21,7 @@ import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
-import { minutesOver, usualRange } from '@/lib/proposal.mjs'
+import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
 import { oneLine } from '@/lib/team-calendar.mjs'
@@ -594,8 +594,12 @@ async function ideasOf(fresh: boolean): Promise<TodoList> {
   }
 }
 
+/** What a busy agent is at work on (lib/brain.mjs doingOf): what, why, since when, and the chat it runs in, if any. */
+export type Doing = { what: string; why: string; since: string; chat: { id: string; title: string } | null }
 /** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
-type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string }
+type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string; doing: Doing | null }
+/** "<what> · <why> · N min", on a working face's hover and their page's Working now line (AnhTuan's Loom, 2026-11-11). */
+const doingLine = (d: Doing, now: number) => [d.what, d.why, d.since && `${minutesSince(d.since, now)} min`].filter(Boolean).join(' · ')
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
@@ -851,6 +855,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
+  const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
 
   // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down. The same read
   // gives the people in the Web team rail (AnhTuan's Loom of 2026-11-09, 9:20 PM: "the team member of everybody ... the
@@ -1515,9 +1520,15 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     ids.splice(ids.indexOf(to), 0, ...ids.splice(ids.indexOf(id), 1))
     store(TEAM_ORDER, JSON.stringify(ids))
   }
-  /** A finished job on the calendar: its chat on the right, the calendar staying in the middle. */
+  /**
+   * A finished job on the calendar: its chat on the right, the calendar staying in the middle. A room's chat opens as the
+   * room (a chair at work there, the Design sync's report), as a channel line's does; the chat already open stays, so a
+   * voice in it is not cut (Working now's Open chat, 2026-11-11).
+   */
   const openReportChat = (agent: string, chat: string) => {
-    if (!AGENTS.some((a) => a.id === agent)) return
+    const r = rooms?.find((x) => x.id === chat)
+    if (r) return openRoom(r)
+    if (!AGENTS.some((a) => a.id === agent) || (pick === agent && frame.chat === chat)) return
     pickAgent(agent)
     show(`/?chat=${chat}`, chat, agent)
   }
@@ -1763,6 +1774,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             {team.map((a) => {
               const dot = dotFor(a.id)
               const here = page === 'agent' && pick === a.id
+              // a working face says what and why on hover (AnhTuan's Loom, 2026-11-11: "I don't know what and why they are working")
+              const doing = status?.[a.id]?.busy && status[a.id].doing
+              const line = doing ? doingLine(doing, clock) : ''
               return (
                 <li
                   key={a.id}
@@ -1801,9 +1815,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   <button
                     type="button"
                     aria-current={here ? 'page' : undefined}
-                    aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
+                    aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}${line ? `. Working now: ${line}` : ''}`}
                     aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
-                    title={`${a.name}, ${a.role}. Drag, or Alt+arrow, to change the order.`}
+                    title={line || `${a.name}, ${a.role}. Drag, or Alt+arrow, to change the order.`}
                     onClick={() => {
                       setCalendar(false)
                       choose(a)
@@ -1908,6 +1922,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               prs={reviewList.review?.items ?? []}
               chats={history}
               waiting={Object.values(status ?? {}).reduce((n, s) => n + s.review, 0)}
+              working={openDoing && { line: doingLine(openDoing, clock), chat: openDoing.chat }}
               onOpenChat={openReportChat}
               // their chats' sidebar, shown, with the open chat's line (else the first) in focus once it is
               onChats={() => {

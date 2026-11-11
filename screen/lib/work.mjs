@@ -50,26 +50,29 @@ function save(state) {
 
 /**
  * The next item on an agent's own list not tried in the last week, and what they are asked; null when none. `order` is
- * the order he dragged their lines into (lib/order.mjs): the top one comes first.
+ * the order he dragged their lines into (lib/order.mjs): the top one comes first. `what` and `why` name the turn on the
+ * AI page while it runs (lib/brain.mjs doingOf).
  */
 export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new Set(), order = [], now = Date.now() }) {
   // not tried this week, and not put away by him (lib/dismissed.mjs)
   const fresh = (key) => !gone.has(key) && (!tried[key] || now - Date.parse(tried[key]) >= AGAIN_MS)
   if (agent === 'emma') {
     const item = inOrder(inbox, order, emmaKey).find((i) => i.owner !== 'team' && fresh(emmaKey(i)))
-    return item ? { key: emmaKey(item), ask: emmaAsk(item) } : null
+    return item ? { key: emmaKey(item), ask: emmaAsk(item), what: fixTitle(item.what ?? ''), why: OWN } : null
   }
   const task = inOrder(tasks, order, (t) => `asana:${t.gid}`).find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
-  if (task) return { key: `asana:${task.gid}`, ask: taskAsk(task) }
+  if (task) return { key: `asana:${task.gid}`, ask: taskAsk(task), what: task.name, why: OWN }
   // nothing of Lucas's: he studies a PMS API instead, every 30 minutes of the working day (AnhTuan, 2026-11-02); each
   // weekday's first goes to Cloudbeds and counts toward the 30 minutes too (AnhTuan to Lucas, 2026-11-06)
   if (agent !== 'lucas' || !quietPhase(new Date(now))) return null
   const cloudbeds = `research:cloudbeds:${torontoDay(new Date(now).toISOString())}`
   const recent = (key) => tried[key] && now - Date.parse(tried[key]) < RESEARCH_MS
   if (recent(RESEARCH) || recent(cloudbeds)) return null
-  return tried[cloudbeds] ? { key: RESEARCH, ask: RESEARCH_ASK } : { key: cloudbeds, ask: CLOUDBEDS_ASK }
+  const why = 'nothing on their list'
+  return tried[cloudbeds] ? { key: RESEARCH, ask: RESEARCH_ASK, what: 'PMS API research', why } : { key: cloudbeds, ask: CLOUDBEDS_ASK, what: 'Cloudbeds API research', why }
 }
 
+const OWN = 'their own to-do'
 const RESEARCH = 'research'
 const RESEARCH_MS = 30 * 60_000
 // ponytail: his Work chat's claude session is his notes; a long run of research may outgrow what it keeps.
@@ -247,7 +250,7 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
     }
     try {
       const turn = brain.chat?.turns.length // where its work starts in the Work chat, for its status (agentJobs)
-      brain.ask(WORK_ASK + job.ask, { scheduled: true })
+      brain.ask(WORK_ASK + job.ask, { scheduled: true, what: job.what, why: job.why })
       state.tried[job.key] = new Date(now).toISOString()
       if (brain.chat) state.turns[job.key] = { chat: brain.chat.id, turn }
       lines.push(`${agent}: ${job.key}`)

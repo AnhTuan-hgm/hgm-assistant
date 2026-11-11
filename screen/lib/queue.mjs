@@ -175,7 +175,7 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
     const brain = brainFor(agent, item.chat)
     if (brain.busy) continue
     try {
-      brain.ask(item.text, { media: (item.files ?? []).map((f) => f.id), scheduled: true })
+      brain.ask(item.text, { media: (item.files ?? []).map((f) => f.id), scheduled: true, why: item.when ? 'scheduled by you' : 'your Queue' })
     } catch (err) {
       lines.push(`${agent}: ${err.message}`)
       continue

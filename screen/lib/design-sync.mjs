@@ -140,7 +140,7 @@ export function startSync(now = Date.now(), brainFor = roomBrain) {
     report({ agent: 'jack', asked: 'Design sync', said: [unlabel(jack), noah].filter(Boolean).join('\n\n'), chat: room.id })
   }
   brain.emitter.on('event', done)
-  brain.ask(SYNC_ASK, { scheduled: true, then: [step(brain, 'ava', AVA_PART), step(brain, 'noah', NOAH_PART)] })
+  brain.ask(SYNC_ASK, { scheduled: true, what: 'Where the design work stands', why: 'Design sync', then: [step(brain, 'ava', AVA_PART), step(brain, 'noah', NOAH_PART)] })
   save({ key, at: new Date(now).toISOString() })
   return 'started'
 }

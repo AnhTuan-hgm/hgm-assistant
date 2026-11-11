@@ -1621,6 +1621,55 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
   assert.equal(end.steps, turn.steps)
 })
 
+test('a busy agent says what it does and why (doingOf): his line, a handoff, a room member, code changes, a queued item', async (t) => {
+  const quiet = path.join(dir, 'fake-quiet') // never answers: each turn stays in flight
+  fs.writeFileSync(quiet, '#!/bin/sh\nexec sleep 60\n', { mode: 0o755 })
+  const mod = await load(quiet)
+  const open = (agent) => {
+    const { session } = mod.createBrain(freshChat({ agent }))
+    t.after(() => mod.closeBrain(session))
+    return mod.getBrain(session)
+  }
+  // without `since`, checked to be a time
+  const seen = (agent) => {
+    const d = mod.doingOf(agent)
+    if (!d) return d
+    const { since, ...rest } = d
+    assert.match(since, /^\d{4}-\d\d-\d\dT/)
+    return rest
+  }
+  const chat = (b) => ({ id: b.chat.id, title: b.chat.title })
+  const sophia = open('sophia')
+  sophia.ask('Plan my day. Then the standup.')
+  assert.deepEqual(seen('sophia'), { what: 'Plan my day', why: 'you asked', chat: chat(sophia) })
+  sophia.runHandoff('sophia', { agent: 'lucas', ask: 'Build the Aranya footer. Use the mockup.' })
+  assert.deepEqual(seen('lucas'), { what: 'Build the Aranya footer', why: 'handoff from Sophia', chat: chat(sophia) })
+  assert.equal(seen('sophia').what, 'Plan my day', "the chat's own agent keeps its turn's")
+  const jack = open('jack')
+  jack.ask('Review the landing mockup.')
+  jack.runHandoff('', { agent: 'noah', args: ['-p', 'x'] }) // a room member he asked straight answers his line
+  assert.deepEqual(seen('noah'), { what: 'Review the landing mockup', why: 'you asked', chat: chat(jack) })
+  const leo = open('leo')
+  leo.runFix({ id: 'f-doing', kind: 'fix', repo: 'hgm-doc', ask: 'Portal footer link colour. Make it blue.', by: 'Luke' })
+  assert.deepEqual(seen('leo'), { what: 'Portal footer link colour', why: "Luke's code change you ran", chat: chat(leo) })
+  const mike = open('mike')
+  mike.runFix({ id: 'f-doing-auto', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'Drop the hero zoom on the VSL page.', auto: true })
+  assert.equal(seen('mike').why, 'code change that started on its own', 'his own, so no name')
+  const emma = open('emma')
+  emma.ask('Check the Aranya space. Then draft a reply.', { scheduled: true, why: 'your Queue' })
+  assert.deepEqual(seen('emma'), { what: 'Check the Aranya space', why: 'your Queue', chat: chat(emma) })
+  assert.equal(mod.doingOf('olivia'), null, 'free')
+  leo.close()
+  assert.equal(mod.doingOf('leo'), null, 'a closed chat is at work no more')
+  // a turn that ends takes it off
+  const { brain } = make(t, await load(ok))
+  const done = until(brain, 'turn_end')
+  brain.ask('hi')
+  assert.equal(brain.doing.what, 'hi')
+  await done
+  assert.equal(brain.doing, null)
+})
+
 test("a fix job that ends with a push-live block still folds its notes, and leaves a Push live card", async (t) => {
   const bin = path.join(dir, 'fake-fix-push')
   fs.writeFileSync(bin, `#!/usr/bin/env node

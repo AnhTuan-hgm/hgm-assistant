@@ -48,13 +48,16 @@ test('each agent picks the next item of their own, skips what was tried this wee
 test('a work slot starts one turn per idle agent, skips a busy one, and the next slot moves on', async () => {
   const asked = []
   const brains = { leo: { busy: false }, lucas: { busy: true }, luke: { busy: false }, mike: { busy: false }, olivia: { busy: false }, emma: { busy: false } }
-  for (const [id, b] of Object.entries(brains)) b.ask = (text, opts) => asked.push([id, text, opts.scheduled])
+  for (const [id, b] of Object.entries(brains)) b.ask = (text, opts) => asked.push([id, text, opts.scheduled, opts.what, opts.why])
   const brainFor = (agent) => brains[agent]
   const lines = await startWork({ brainFor, tasks, inbox })
   assert.deepEqual(lines, ['lucas: busy, skipped', 'luke: asana:2', 'mike: asana:5', 'olivia: asana:6', 'emma: emma:spaces/B:Cannot sign in.'])
   assert.equal(asked.length, 4)
   assert.match(asked[0][1], /^On your own, from your to-do \(nobody asked yet\): Work on my Asana task "Portal/)
   assert.equal(asked[0][2], true)
+  // what and why name the turn on the AI page while it runs (lib/brain.mjs doingOf): the task, or Emma's item, and whose list
+  assert.deepEqual(asked[0].slice(3), ['Portal: ticket system add request', 'their own to-do'])
+  assert.deepEqual(asked[3].slice(3), ['Cannot sign in', 'their own to-do'])
   const next = await startWork({ brainFor, tasks, inbox })
   assert.deepEqual(next, ['lucas: busy, skipped', 'luke: asana:4'], 'Luke moves on; Mike, Olivia and Emma have nothing new')
 })
@@ -164,7 +167,8 @@ test('with nothing on his list Lucas studies a PMS API, every 30 minutes of the 
   assert.equal(pickWork('lucas', { tasks, now }).key, 'asana:3', 'his task first')
   assert.match(pickWork('lucas', { tried: cloudbeds, now }).ask, /Guesty, Hospitable, Cloudbeds/)
   assert.equal(pickWork('lucas', { tried: ago(10), now }), null)
-  assert.equal(pickWork('lucas', { tried: ago(30), now }).key, 'research')
+  const research = pickWork('lucas', { tried: ago(30), now })
+  assert.deepEqual([research.key, research.what, research.why], ['research', 'PMS API research', 'nothing on their list'])
   assert.equal(pickWork('lucas', { now: Date.parse('2026-11-03T03:00:00Z') }), null, 'not at night')
   assert.equal(pickWork('luke', { now }), null, 'only Lucas')
 })
