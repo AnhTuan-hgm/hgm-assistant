@@ -427,7 +427,16 @@ with Cooper on his left on a line through his face and Lucy and Noah under Coope
 that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work. At the very left of a wide AI page sits the Web team rail (AnhTuan's Loom of 2026-11-09,
+has not opened, blue at work. A working face in the top strip says on hover what they are at work on, why and for how
+long, "<what> · <why> · N min", and their page shows the same as a Working now line with Open chat (AnhTuan's Loom,
+2026-11-11: "I don't know what and why they are working"): each brain keeps it while busy (`doing` and, for a teammate
+answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#deliver`, cleared when the turn ends;
+`doingOf` in `screen/lib/brain.mjs`), the status passes it as `doing`; what is a code change's title, the Asana task or
+Emma's item a work turn takes, else the line's first sentence; why is "you asked", "code change you ran" (with whose
+when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "nothing on their
+list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (Leshan's update),
+"Emma's Chat check" or "Olivia's portal ideas". The Daily chat has no agent, so the daily loop shows on no face. At the
+very left of a wide AI page sits the Web team rail (AnhTuan's Loom of 2026-11-09,
 9:20 PM: "the team member of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will
 manage that icon rail"): Emma's face, which opens her, then each person he has a Google Chat DM with (the Web team tab's
 people, `/api/gchat/team`, read each minute) with a red count while they wait on him. A tap opens that DM in the middle

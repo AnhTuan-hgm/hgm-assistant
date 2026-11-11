@@ -54,7 +54,7 @@ test('the agent takes the top item only when idle, one at a time, as a scheduled
   assert.deepEqual(queueHolds({ busy: new Set(['leo']) }), { leo: 'Leo is busy in another chat.' }, 'the line under his top item')
   assert.deepEqual(takeQueue({ brainFor: () => ({ busy: true, ask: () => assert.fail() }), busy: new Set() }), [], 'its chat mid-turn')
   assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), ['leo: queue item started'])
-  assert.deepEqual(asked, [{ text: top.text, media: [file], scheduled: true }])
+  assert.deepEqual(asked, [{ text: top.text, media: [file], scheduled: true, why: 'your Queue' }])
   assert.deepEqual(queueOf('leo').map((x) => x.id), [next.id], 'taken off the queue')
 })
 
@@ -92,13 +92,13 @@ test('a task set for a time waits for it; one with no time goes first meanwhile'
   assert.equal(dueItem(queueOf('mike'), now), null)
   assert.equal(queueHolds({ busy: new Set(), now }).mike, 'Set for Mon 5:30 PM.')
   const asked = []
-  const brain = { busy: false, ask: (text) => asked.push(text) }
+  const brain = { busy: false, ask: (text, opts) => asked.push([text, opts.why]) } // its why, for the AI page (lib/brain.mjs doingOf)
   assert.ok(takeQueue({ brainFor: (a) => (a === 'mike' ? brain : { busy: true }), busy: new Set(), now }).includes('mike waits: Set for Mon 5:30 PM.'))
   addToQueue('mike', { text: 'Now please' }, now)
   const only = (a) => (a === 'mike' ? brain : { busy: true }) // the other agents' leftovers from the tests above stay put
   takeQueue({ brainFor: only, busy: new Set(), now })
-  assert.deepEqual(asked, ['Now please'], 'the one with no time goes, the 5:30 one stays')
+  assert.deepEqual(asked, [['Now please', 'your Queue']], 'the one with no time goes, the 5:30 one stays')
   assert.ok(takeQueue({ brainFor: only, busy: new Set(), now: Date.parse(at530) }).includes('mike: scheduled item started'))
-  assert.deepEqual(asked, ['Now please', 'Deck pricing slide at 5:30'])
+  assert.deepEqual(asked, [['Now please', 'your Queue'], ['Deck pricing slide at 5:30', 'scheduled by you']])
   assert.deepEqual(queueOf('mike'), [])
 })

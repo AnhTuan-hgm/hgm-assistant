@@ -22,6 +22,6 @@ export function startLeshan() {
   const ai = listGroups().find((g) => /\bai\b/i.test(g.name.replace(/_/g, ' ')))
   const brain = getBrain(createBrain(null, 'emma', ai?.id ?? '').session)
   brain.chat.title = LESHAN_TITLE
-  brain.ask(LESHAN_ASK, { scheduled: true })
+  brain.ask(LESHAN_ASK, { scheduled: true, why: 'daily loop' })
   return brain
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { File06, Upload01, XClose } from '@untitledui/icons'
-import { Mark, SiteCell, type Agent } from '@/components/agent-orbit'
+import { Mark, SiteCell, type Agent, type Doing } from '@/components/agent-orbit'
 import { uploadOne } from '@/components/attachments'
 import { TeamCalendar } from '@/components/team-calendar'
 import { Frame, quiet } from '@/components/dialogs'
@@ -143,9 +143,11 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
  * are, numbers about their work, and for a developer the websites they look after with each one's open PRs. Each number
  * and website opens what is behind it. Their work table follows it, their chats sit in the sidebar beside their chat
  * (`onChats` shows it) and their documents in the right column (components/agent-orbit.tsx).
- * `waiting`: his Run, Send and Push live cards.
+ * `waiting`: his Run, Send and Push live cards. `working`: while they are at work, its line, "<what> · <why> · N min",
+ * and the chat it runs in, under their name with Open chat (AnhTuan's Loom, 2026-11-11: "I see Noah is working, Luke is
+ * working, but I don't know what and why they are working").
  */
-export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat, onChats }: { agent: Agent; lines: Lines | null; prs: PR[]; chats: { updatedAt: string }[]; waiting: number; onOpenChat: (agent: string, chat: string) => void; onChats: () => void }) {
+export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOpenChat, onChats }: { agent: Agent; lines: Lines | null; prs: PR[]; chats: { updatedAt: string }[]; waiting: number; working: { line: string; chat: Doing['chat'] } | null; onOpenChat: (agent: string, chat: string) => void; onChats: () => void }) {
   const [sites, setSites] = useState<Site[] | null>(null)
   const [reports, setReports] = useState<Report[]>([])
   const [shown, setShown] = useState<{ title: string; rows: Row[] | null } | null>(null)
@@ -242,6 +244,24 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat, o
           <p className="mt-1 max-w-160 text-sm text-secondary">{agent.about}</p>
         </div>
       </header>
+      {working && (
+        <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-utility-blue-50 px-4 py-3 ring-1 ring-utility-blue-200 ring-inset">
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-utility-blue-500 motion-safe:animate-pulse" />
+          <p className="min-w-0 flex-1 text-sm break-words text-utility-blue-700">
+            <span className="font-semibold">Working now:</span> {working.line}
+          </p>
+          {working.chat && (
+            <button
+              type="button"
+              onClick={() => working.chat && onOpenChat(agent.id, working.chat.id)}
+              title={`Open “${working.chat.title || 'the chat'}”`}
+              className="shrink-0 cursor-pointer rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+            >
+              Open chat
+            </button>
+          )}
+        </div>
+      )}
       <ul aria-label={`${agent.name} in numbers`} className="grid grid-cols-2 gap-3 @min-[52rem]:grid-cols-4">
         {cards.map((c) => (
           <li key={c.label} className="flex">

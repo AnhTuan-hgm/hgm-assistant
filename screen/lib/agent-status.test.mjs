@@ -35,6 +35,22 @@ test('a card waiting for his tap is review; a run, sent, answered-past or old on
   assert.deepEqual(s.olivia.chats, {}, 'a card older than 3 days no longer needs him')
 })
 
+test("Emma's Chat check and Olivia's ideas say what they do while they run, in no chat; a free agent says nothing", () => {
+  const since = new Date().toISOString()
+  Object.assign(globalThis.__hgmEmma, { running: Promise.resolve(), since })
+  globalThis.__hgmIdeas = { running: Promise.resolve(), since }
+  try {
+    const s = agentStatus()
+    assert.equal(s.emma.busy, true)
+    assert.deepEqual(s.emma.doing, { what: 'Reading client and team Chat', why: "Emma's Chat check", since, chat: null })
+    assert.deepEqual(s.olivia.doing, { what: 'Writing new portal ideas', why: "Olivia's portal ideas", since, chat: null })
+    assert.equal(s.sophia.doing, null)
+  } finally {
+    globalThis.__hgmEmma.running = null
+    delete globalThis.__hgmIdeas
+  }
+})
+
 test('the status carries no turn count: the AI page shows none, the daily cap still holds (turn-budget.test)', () => {
   for (const a of Object.values(agentStatus())) assert.equal('turns' in a, false)
 })

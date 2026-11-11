@@ -93,6 +93,6 @@ export async function startReview(now = Date.now(), view = undefined) {
   const brain = getBrain(createBrain(null, 'olivia', ai?.id ?? '').session)
   brain.chat.title = REVIEW_TITLE
   brain.chat.notes = [reviewNotes({ day, lines, cards, prs })] // claude gets them with the ask; the chat keeps the ask alone
-  brain.ask(REVIEW_ASK, { scheduled: true })
+  brain.ask(REVIEW_ASK, { scheduled: true, what: 'What slowed the team down today', why: 'daily review' })
   return brain
 }

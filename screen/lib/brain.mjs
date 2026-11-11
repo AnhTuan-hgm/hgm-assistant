@@ -476,6 +476,10 @@ export class Brain {
     this.fixBy = null // the developer whose code change job runs in this chat (runFix), for the name on its output
     this.fix = null // that job's card, stamped done when its last turn ends (handle)
     this.run = null // a fix job or work turn under way here, { since, usual }, for the page's progress bar (app/page.tsx)
+    // What the chat's agent is at work on while busy, { what, why, since }, and the same for a teammate answering here
+    // (runHandoff), for the AI page (doingOf; AnhTuan's Loom, 2026-11-11: "I don't know what and why they are working")
+    this.doing = null
+    this.handing = null
     this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
     this.his = false // the turns in flight answer his own message (ask), not a scheduled turn or a job (lib/push.mjs runsOnItsOwn)
     this.asked = [] // teammates handed to since his last message or work turn (runHandoff): at most MAX_HOPS, each once
@@ -670,6 +674,7 @@ export class Brain {
         post({ agent: ended.by ?? '', text: `Code change for ${ended.repo}, ${job === 'stopped' ? 'stopped' : 'finished'}: ${gist(said) || fixTitle(ended.ask)}`, link: firstUrl(said), chat: this.chat?.id ?? '' })
       }
       this.speaking = null
+      this.handing = null
       if (more) handoff = null // his line comes first; the manager can hand it over again
       // A room member he asked straight answers next, one after another, once any handoff is done.
       if (!more && !handoff) next = this.round.shift() ?? null
@@ -678,6 +683,7 @@ export class Brain {
       // A message he sent that could not join this reply goes once all of that is done, one per turn (ask).
       if (!more && !handoff && !next && !held) later = this.later.shift() ?? null
       this.busy = more || Boolean(handoff || next || held || later)
+      if (!this.busy) this.doing = null
       saveError = this.#save(job, title)
       if (more) {
         this.#newTurn()
@@ -710,6 +716,7 @@ export class Brain {
     this.asked = []
     this.his = true // his own lines
     this.#newTurn()
+    this.doing = { what: fixTitle(lines[0]), why: 'you asked', since: new Date().toISOString() }
     this.reply = ''
     const notes = this.#news()
     if (this.chat) {
@@ -804,9 +811,11 @@ export class Brain {
    * page is open by then (AnhTuan's Loom, 2026-10-30: "Still answering the last one" in Noah's Design room). Returns
    * true when it waits. Throws 'busy' only for a scheduled turn, which the daily loop skips. `waited`: handle() sends
    * it now, its You line in the chat already. `then`: who answers after the chat's agent, one after another, as a room
-   * member asked straight does, each `{ agent, args }` (lib/design-sync.mjs).
+   * member asked straight does, each `{ agent, args }` (lib/design-sync.mjs). `what` and `why`: the turn as the AI page
+   * names it while it runs (doingOf), by default the line's first sentence and, for his own message, "you asked"; a
+   * scheduled turn's caller names its why (lib/queue.mjs, lib/work.mjs, ...).
    */
-  ask(text, { media = [], scheduled = false, waited = false, then = [] } = {}) {
+  ask(text, { media = [], scheduled = false, waited = false, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked' } = {}) {
     if (!this.proc) {
       // A resume that never reached ready (claude could not reopen that session) is not tried again: the next turn
       // starts a fresh session in the same chat, so the Daily chat (lib/loop.mjs) cannot fail every slot for good.
@@ -849,6 +858,7 @@ export class Brain {
     this.asked = []
     this.his = !scheduled // and so do the handoffs that follow it; a loop run, work turn or queue item does not
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
+    this.doing = { what, why, since: new Date().toISOString() }
     // A turn the team takes on its own (lib/work.mjs) shows as a progress bar against their past ones (lib/estimate.mjs).
     const worker = scheduled && text.startsWith(WORK_ASK) && this.chat?.agent
     this.run = worker ? { since: new Date().toISOString(), usual: estimate(workTimes(worker)) } : null
@@ -930,6 +940,9 @@ export class Brain {
     // its card's estimate (lib/estimate.mjs), and its title as his to-do names it, over its bar and on its Done line
     // (AnhTuan's Loom, 2026-10-30: the bar said only "58%" and "About 51 min")
     this.run = { since: proposal.ran, usual: proposal.usual ?? null, title: fixTitle(proposal.ask) }
+    // since his Run, as its bar counts; one made by someone other than the chat's agent (in Sophia's chat, a room) says whose
+    const whose = this.fixBy === agentOf(this.chat?.agent)?.name ? '' : `${this.fixBy}'s `
+    this.doing = { what: this.run.title, why: `${whose}code change ${proposal.auto ? 'that started on its own' : 'you ran'}`, since: proposal.ran }
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
     const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
@@ -949,6 +962,9 @@ export class Brain {
     this.busy = true
     this.asked.push(agent)
     this.speaking = agent
+    // a room member he asked straight, or one the Design sync brings in (ask `then`), answers the turn's own ask
+    const name = agentOf(from)?.name ?? from
+    this.handing = { what: ask ? fixTitle(ask) : (this.doing?.what ?? ''), why: from ? `handoff from ${name}` : (this.doing?.why ?? ''), since: new Date().toISOString() }
     this.#newTurn()
     this.reply = ''
     this.dirty = Boolean(this.chat)
@@ -1040,6 +1056,7 @@ export class Brain {
     if (this.idleTimer) clearTimeout(this.idleTimer)
     this.idleTimer = null
     this.busy = false
+    this.doing = this.handing = null
     this.held = []
     this.later = []
     this.round = []
@@ -1121,6 +1138,20 @@ export function haltAgent(agent) {
 /** The chat an agent is at work in (busyAgents), for the Queue box's line on why it waits; null when they are free. */
 export function busyChat(agent) {
   for (const brain of g.__hgmBrains.values()) if (brain.busy && (brain.chat?.agent === agent || brain.speaking === agent)) return brain.chat
+  return null
+}
+
+/**
+ * What an agent is at work on now (busyAgents), for their face and page on the AI page: `{ what, why, since, chat }`,
+ * the chat `{ id, title }` it runs in; null when free. The chat's own agent has its turn's, a teammate answering a
+ * handoff there their own (Brain.doing, Brain.handing).
+ */
+export function doingOf(agent) {
+  for (const brain of g.__hgmBrains.values()) {
+    if (!brain.busy) continue
+    const d = brain.speaking === agent ? brain.handing : brain.chat?.agent === agent ? brain.doing : null
+    if (d) return { ...d, chat: brain.chat ? { id: brain.chat.id, title: brain.chat.title } : null }
+  }
   return null
 }
 

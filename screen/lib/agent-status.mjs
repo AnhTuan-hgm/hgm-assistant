@@ -1,5 +1,5 @@
 import { AGENTS } from './agents.mjs'
-import { brainForChat, busyAgents } from './brain.mjs'
+import { brainForChat, busyAgents, doingOf } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { emmaInbox } from './emma.mjs'
 import { queueHolds, queueOf } from './queue.mjs'
@@ -25,14 +25,16 @@ export function workStatus(turns, { busy = false, end = true } = {}) {
  * messages Emma found that are his to answer, `latest` when the agent last finished a reply, `busy` whether one is at
  * work now, `queued` how many items wait in his queue for them (lib/queue.mjs) and `why` the top one has not started
  * (queueHolds). The page turns these into red, yellow, green and blue. `chats`: each of their chats' state (workStatus) by id, for the lines in their History and Sophia's Team
- * reports; a chat with none is left out.
+ * reports; a chat with none is left out. `doing`: while busy, what they are at work on, why and since when, and the chat
+ * it runs in (lib/brain.mjs doingOf; Emma's Chat check and Olivia's ideas run in no chat), for the hover on their face and
+ * the Working now line on their page (AnhTuan's Loom, 2026-11-11: "I don't know what and why they are working").
  */
 // A card counts while it is on a chat's last reply (nothing he wrote after it), for 3 days, and until he runs, sends, pushes
 // or cancels it (app/api/card-cancel).
 const RECENT_MS = 3 * 24 * 3600_000
 
 export function agentStatus(now = Date.now()) {
-  const status = Object.fromEntries(AGENTS.map((a) => [a.id, { busy: false, review: 0, waiting: 0, latest: '', chats: {}, queued: queueOf(a.id).length, why: '' }]))
+  const status = Object.fromEntries(AGENTS.map((a) => [a.id, { busy: false, review: 0, waiting: 0, latest: '', chats: {}, queued: queueOf(a.id).length, why: '', doing: null }]))
   for (const item of listChats()) {
     const s = status[item.agent]
     if (!s) continue
@@ -45,11 +47,18 @@ export function agentStatus(now = Date.now()) {
     const p = last.proposal
     if (p && !p.ran && !p.sent && !p.pushed && !p.cancelled && !p.refused && !p.replaced && now - Date.parse(chat.updatedAt) < RECENT_MS) s.review += 1
   }
-  for (const id of busyAgents()) if (status[id]) status[id].busy = true
+  for (const id of busyAgents()) if (status[id]) Object.assign(status[id], { busy: true, doing: doingOf(id) })
   for (const [id, why] of Object.entries(queueHolds({ now }))) if (status[id]) status[id].why = why
   const inbox = emmaInbox()
   status.emma.waiting = inbox.items.filter((i) => i.owner === 'AnhTuan').length
-  if (inbox.working) status.emma.busy = true
-  if (globalThis.__hgmIdeas?.running) status.olivia.busy = true // Olivia writing her portal ideas (lib/ideas.mjs)
+  if (inbox.working) {
+    status.emma.busy = true
+    status.emma.doing ??= { what: 'Reading client and team Chat', why: "Emma's Chat check", since: inbox.since, chat: null }
+  }
+  const ideas = globalThis.__hgmIdeas // Olivia writing her portal ideas (lib/ideas.mjs)
+  if (ideas?.running) {
+    status.olivia.busy = true
+    status.olivia.doing ??= { what: 'Writing new portal ideas', why: "Olivia's portal ideas", since: ideas.since ?? '', chat: null }
+  }
   return status
 }
