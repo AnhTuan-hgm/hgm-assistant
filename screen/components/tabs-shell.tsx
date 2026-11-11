@@ -390,7 +390,8 @@ export function TabsShell() {
     if (chat || home) window.history.replaceState(null, '', '/tabs')
   }, [])
 
-  // ⌃⌥ shortcuts (lib/shortcuts.ts) pressed while the row itself has focus; inside a tab, frame-bridge sends hgm-open.
+  // ⌃⌥ shortcuts and Shift+R (lib/shortcuts.ts) pressed while the row itself has focus; inside a tab, frame-bridge sends
+  // hgm-open.
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
       const target = shortcutFor(e)
