@@ -11,7 +11,8 @@ import { CommandCard, type CommandProposal } from '@/components/command-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { inlineParts } from '@/lib/inline.mjs'
-import { AGENTS, REFRESH_ASK, faceOf, speakerOf } from '@/lib/agents.mjs'
+import { AGENTS, REFRESH_ASK, faceOf, speakerOf, workLine } from '@/lib/agents.mjs'
+import { newestLine, planOf } from '@/lib/proposal.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
 import { QUEUE_DRAG, fromRow, inTab, toRow, type QueueItem, type QueuedRef, type ShareWindow } from '@/lib/frame'
@@ -258,10 +259,11 @@ const yourTurns = (text: string) => {
 }
 
 /**
- * A fix job or work turn (AnhTuan's Loom, 2026-10-30): a progress bar while it runs; once it ends, one line, Done and its
- * PR, then his Your turn lines. The rest of the report folds under Details, closed; its cards show under it as always.
- * A fix job's title heads its bar and sits on its Done line before the PR, one line cut short (AnhTuan's Loom, 2026-10-30:
- * the bar said only "58%" and "About 51 min").
+ * A fix job or work turn (AnhTuan's Loom, 2026-10-30): a progress bar while it runs, with its numbered plan and the newest
+ * line it wrote open under it (his Loom of Luke's work turn, 2026-11-10: a bar and "Thinking…" said nothing of the work);
+ * once it ends, one line, Done and its PR, then his Your turn lines. The rest of the report folds under Details, closed;
+ * its cards show under it as always. A fix job's title heads its bar and sits on its Done line before the PR, one line
+ * cut short (AnhTuan's Loom, 2026-10-30: the bar said only "58%" and "About 51 min").
  */
 function Job({ turn }: { turn: Turn }) {
   const title = turn.run?.title ?? turn.title
@@ -274,7 +276,9 @@ function Job({ turn }: { turn: Turn }) {
       </div>
     </details>
   )
-  if (turn.run)
+  if (turn.run) {
+    const plan = planOf(body)
+    const now = newestLine(body, plan)
     return (
       <>
         {title && (
@@ -283,9 +287,23 @@ function Job({ turn }: { turn: Turn }) {
           </p>
         )}
         <Progress run={turn.run} />
+        {plan.length > 0 && (
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-secondary marker:text-tertiary">
+            {plan.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+        )}
+        {now && (
+          <p className="mt-1.5 text-sm text-secondary">
+            <span className="font-semibold text-tertiary">Now: </span>
+            <Rich text={now} />
+          </p>
+        )}
         {details}
       </>
     )
+  }
   const pr = prOf(turn)
   const asks = yourTurns(body)
   return (
@@ -966,104 +984,116 @@ export default function Page() {
       >
         {/* Few messages sit at the bottom, by the reply box, like a chat; more than fit scroll as usual. */}
         <div aria-hidden="true" className="grow" />
-        {turns.map((t, i) => (
-          // The conversation reads like a chat: his lines on the right in Claude's colour, replies on the left, each reply with
-          // its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat", then on the main page too).
-          // relative: the sr-only label is absolute, and without a positioned row it escaped the list and made the whole page
-          // scroll past the last message (AnhTuan's Loom, 2026-10-23).
-          <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
-            <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
-            {(t.text || t.run || t.job) && (
-              <WithFace who={t.role === 'assistant' ? faceOf(t.text, face) : null}>
-                <div
-                  className={cx(
-                    'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
-                    t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
-                  )}
-                >
-                  {t.role === 'you' ? (
-                    t.text
-                  ) : t.run || t.job ? (
-                    <Job turn={t} />
-                  ) : (
-                    <>
-                      {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
-                      <Reply text={summaryOf(t)} />
-                    </>
+        {turns.map((t, i) => {
+          // A turn the team takes on its own (lib/work.mjs) is no message of his: one small line on the agent's side, not his
+          // bubble (AnhTuan's Loom of Luke's work turn, 2026-11-10: it looked like his own message). The whole ask on hover.
+          const work = t.role === 'you' ? workLine(t.text, face ?? '') : ''
+          if (work)
+            return (
+              // shrink-0: truncate's overflow lets a flex item squash, and the list is a column that scrolls
+              <p key={i} title={t.text} className="shrink-0 truncate py-1.5 pl-9 text-xs text-tertiary">
+                {work}
+              </p>
+            )
+          return (
+            // The conversation reads like a chat: his lines on the right in Claude's colour, replies on the left, each reply with
+            // its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat", then on the main page too).
+            // relative: the sr-only label is absolute, and without a positioned row it escaped the list and made the whole page
+            // scroll past the last message (AnhTuan's Loom, 2026-10-23).
+            <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
+              <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
+              {(t.text || t.run || t.job) && (
+                <WithFace who={t.role === 'assistant' ? faceOf(t.text, face) : null}>
+                  <div
+                    className={cx(
+                      'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
+                      t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
+                    )}
+                  >
+                    {t.role === 'you' ? (
+                      t.text
+                    ) : t.run || t.job ? (
+                      <Job turn={t} />
+                    ) : (
+                      <>
+                        {t.steps ? <Steps text={t.text.slice(0, t.steps)} /> : null}
+                        <Reply text={summaryOf(t)} />
+                      </>
+                    )}
+                  </div>
+                </WithFace>
+              )}
+              {t.role === 'assistant' && t.text && !t.run && (
+                <div className="mt-1 flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => playTurn(i, summaryOf(t))}
+                    className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
+                  >
+                    {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
+                      <PauseCircle aria-hidden="true" className="size-4" />
+                    ) : (
+                      <PlayCircle aria-hidden="true" className="size-4" />
+                    )}
+                    {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
+                  </button>
+                  {/* The last reply can go stale: he may have answered those people himself, or Leo or Lucas finished
+                      the job (AnhTuan's Loom, 2026-10-28). Refresh asks the agent to check and say what changed. */}
+                  {t.at && <span className="flex h-7 items-center px-1 text-xs text-quaternary">{said(t.at)}</span>}
+                  {i === lastIndex && (
+                    <button
+                      type="button"
+                      disabled={status === 'thinking'}
+                      onClick={() => send(REFRESH_ASK)}
+                      title="Check whether this reply is still right"
+                      className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-tertiary"
+                    >
+                      <RefreshCw01 aria-hidden="true" className="size-4" />
+                      Refresh
+                    </button>
                   )}
                 </div>
-              </WithFace>
-            )}
-            {t.role === 'assistant' && t.text && !t.run && (
-              <div className="mt-1 flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => playTurn(i, summaryOf(t))}
-                  className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
-                >
-                  {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? (
-                    <PauseCircle aria-hidden="true" className="size-4" />
-                  ) : (
-                    <PlayCircle aria-hidden="true" className="size-4" />
-                  )}
-                  {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
-                </button>
-                {/* The last reply can go stale: he may have answered those people himself, or Leo or Lucas finished
-                    the job (AnhTuan's Loom, 2026-10-28). Refresh asks the agent to check and say what changed. */}
-                {t.at && <span className="flex h-7 items-center px-1 text-xs text-quaternary">{said(t.at)}</span>}
-                {i === lastIndex && (
-                  <button
-                    type="button"
-                    disabled={status === 'thinking'}
-                    onClick={() => send(REFRESH_ASK)}
-                    title="Check whether this reply is still right"
-                    className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-tertiary"
-                  >
-                    <RefreshCw01 aria-hidden="true" className="size-4" />
-                    Refresh
-                  </button>
-                )}
-              </div>
-            )}
-            {/* One tap answers it: the button's words go as his message here (AnhTuan's Loom of Emma's chat, 2026-11-02:
-                "say 'accept'"). Only while nothing came after it, so an answered one leaves no stale buttons. */}
-            {t.replies?.length && i === turns.length - 1 ? (
-              <div className="mt-1 flex flex-wrap gap-2">
-                {t.replies.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    disabled={!session}
-                    onClick={() => send(r)}
-                    className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40"
-                  >
-                    {r}
-                  </button>
+              )}
+              {/* One tap answers it: the button's words go as his message here (AnhTuan's Loom of Emma's chat, 2026-11-02:
+                  "say 'accept'"). Only while nothing came after it, so an answered one leaves no stale buttons. */}
+              {t.replies?.length && i === turns.length - 1 ? (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {t.replies.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      disabled={!session}
+                      onClick={() => send(r)}
+                      className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40"
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {t.role === 'you' && t.at && (
+                <span className="mt-0.5 block text-xs text-quaternary">
+                  {said(t.at)}
+                  {t.later && ' · goes when this reply ends'}
+                </span>
+              )}
+              {t.role === 'you' && <TurnMedia ids={t.media} />}
+              {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28) */}
+              {t.proposal &&
+                ('repo' in t.proposal ? (
+                  <FixCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
+                ) : 'pr' in t.proposal ? (
+                  <PushCard session={session} proposal={t.proposal} />
+                ) : 'step' in t.proposal ? (
+                  <StepCard session={session} proposal={t.proposal} />
+                ) : 'command' in t.proposal ? (
+                  <CommandCard session={session} proposal={t.proposal} />
+                ) : (
+                  <DraftCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
                 ))}
-              </div>
-            ) : null}
-            {t.role === 'you' && t.at && (
-              <span className="mt-0.5 block text-xs text-quaternary">
-                {said(t.at)}
-                {t.later && ' · goes when this reply ends'}
-              </span>
-            )}
-            {t.role === 'you' && <TurnMedia ids={t.media} />}
-            {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28) */}
-            {t.proposal &&
-              ('repo' in t.proposal ? (
-                <FixCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
-              ) : 'pr' in t.proposal ? (
-                <PushCard session={session} proposal={t.proposal} />
-              ) : 'step' in t.proposal ? (
-                <StepCard session={session} proposal={t.proposal} />
-              ) : 'command' in t.proposal ? (
-                <CommandCard session={session} proposal={t.proposal} />
-              ) : (
-                <DraftCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
-              ))}
-          </div>
-        ))}
+            </div>
+          )
+        })}
         {interim && <p className="py-3 text-md text-tertiary italic">{interim}</p>}
         {note && <p className="py-3 text-md text-tertiary italic">{note}</p>}
         {!note && !interim && ORBIT_LABEL[status] && (

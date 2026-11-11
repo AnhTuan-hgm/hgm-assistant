@@ -631,7 +631,11 @@ since Run against the top of that range (a work turn against the agent's past wo
 `workTimes`), "N min over" in place of its percentage past that top. Its label is those minutes,
 counting up ("8 min", "9 min"), the same number its Handed to line shows (`useMinutes` in
 `screen/components/fix-card.tsx`, `minutesSince` in `screen/lib/proposal.mjs`; his Loom of Noah's
-chat, 2026-10-30, after "About 70 min" was no real time). Once it ends (`job` on the turn: done or stopped) it is
+chat, 2026-10-30, after "About 70 min" was no real time). Under the bar, open, sit its numbered plan and the newest line
+it wrote ("Now: ..."; `planOf` and `newestLine` in `screen/lib/proposal.mjs`), the rest under Details; a work turn's ask
+(`WORK_ASK`) shows as one small line on the agent's side, "From Luke's to-do: <task>" (`workLine` in
+`screen/lib/agents.mjs`), not as his message (his Loom of Luke's work turn, 2026-11-10: a bubble like his own, a 0% bar
+and "Thinking…"). Once it ends (`job` on the turn: done or stopped) it is
 one line, Done and its PR, then any Your turn lines and its cards; the rest folds under Details,
 closed (`Job` in `screen/app/page.tsx`). Of it only "Done." is said, and a work turn stays unsaid as
 before. Team reports on the AI page show one line each with Details folded. A reply line can carry Untitled UI's alert

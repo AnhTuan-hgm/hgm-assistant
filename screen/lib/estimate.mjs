@@ -1,4 +1,4 @@
-import { makerOf } from './agents.mjs'
+import { WORK_ASK, makerOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
 
 /**
@@ -61,8 +61,8 @@ export function estimate(jobs, size = '') {
 /** The estimate for a code change card: its maker's jobs (lib/agents.mjs makerFor), of its size when they have enough. */
 export const estimateFor = (name, size) => estimate(jobTimes(name), size)
 
-/** How a turn the team takes on its own starts (lib/work.mjs startWork), so its time can be found again. */
-export const WORK_ASK = 'On your own, from your to-do (nobody asked yet): '
+// How a turn the team takes on its own starts: in lib/agents.mjs, which the chat page reads too (app/page.tsx).
+export { WORK_ASK }
 
 /**
  * An agent's newest work turns that ended (lib/work.mjs), newest first: from its You line to the last reply before his

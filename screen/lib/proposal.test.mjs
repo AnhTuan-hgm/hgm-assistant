@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, fixTitle, minutesOver, minutesSince, visibleText } from './proposal.mjs'
+import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, fixTitle, minutesOver, minutesSince, newestLine, planOf, visibleText } from './proposal.mjs'
 
 test("a job's minutes are whole minutes since Run, never below 0, and over only past the top of its usual range", () => {
   const ran = '2026-10-30T23:00:00.000Z'
@@ -87,6 +87,19 @@ test('fixTitle names a fix ask by its first sentence, cut on a word past 80 char
   assert.equal(fixTitle('Use v1.2 of the font'), 'Use v1.2 of the font', 'a dot inside a word is no sentence end')
   const long = fixTitle(`Make ${'the hero image '.repeat(10)}wider`)
   assert.ok(long.length <= 81 && long.endsWith('image…'), long)
+})
+
+// AnhTuan's Loom of Luke's work turn, 2026-11-10: a running job showed a bar and "Thinking…" only.
+test("a running job's newest line is the last one with words after its plan, without marks; none while the plan is newest", () => {
+  assert.equal(newestLine(''), '')
+  assert.equal(newestLine('Reading the code first.'), 'Reading the code first.', 'before any plan')
+  assert.equal(newestLine('Plan:\n1. Read the code\n2. Change nav'), '', 'the plan still streaming shows as the plan')
+  const plan = 'Plan:\n1. Read the **header** code\n2. Change `nav.tsx`\n3. Check in the browser\n\n'
+  assert.equal(newestLine(`${plan}Header read.\n\nChanging **nav.tsx** now.\n`), 'Changing **nav.tsx** now.', 'bold stays for the page to draw')
+  assert.equal(newestLine(`${plan}## Checking\n> [!warning]\n\`\`\`\n`), 'Checking', 'heading mark off; an empty callout and a fence passed over')
+  assert.equal(newestLine(`${plan}- Built and merged: #71`), 'Built and merged: #71')
+  assert.equal(newestLine(`${plan}The one step:\n1. Open the CRM sheet`), '1. Open the CRM sheet', 'a later list is no plan')
+  assert.deepEqual(planOf(plan), ['Read the header code', 'Change nav.tsx', 'Check in the browser'])
 })
 
 test('a handoff block is hidden while streaming and read as a handoff; a bad agent name or no ask gives none', () => {

@@ -232,6 +232,36 @@ export function askLines(ask, max = 5) {
   return { first: parts[0] ?? '', rest: parts.slice(1, 1 + max) }
 }
 
+/** A job's numbered plan, the list its output opens with (lib/brain.mjs FIX_PLAN), its lines without numbers or marks. */
+export function planOf(text = '') {
+  const lines = text.slice(0, 4000).split('\n')
+  const start = lines.findIndex((l) => /^\s*1[.)]\s+\S/.test(l))
+  if (start < 0) return []
+  const plan = []
+  for (const l of lines.slice(start)) {
+    const m = /^\s*\d+[.)]\s+(.*)/.exec(l)
+    if (m) plan.push(m[1].replace(/\*\*|`/g, '').trim())
+    else if (l.trim()) break // a line that is no step ends the list; a blank one between steps does not
+  }
+  return plan.slice(0, 12)
+}
+
+/**
+ * The newest line a running job wrote, shown open under its bar with its plan (app/page.tsx Job; AnhTuan's Loom of Luke's
+ * work turn, 2026-11-10, which showed a bar and "Thinking…" only): its last line with words, without a heading, quote or
+ * list mark, code fences passed over; '' while that line is a step of its plan, which shows already.
+ */
+export function newestLine(text = '', plan = planOf(text)) {
+  for (const l of text.split('\n').reverse()) {
+    if (/^\s*```/.test(l)) continue
+    const step = /^\s*\d+[.)]\s+(.*)/.exec(l)?.[1].replace(/\*\*|`/g, '').trim()
+    if (step && plan.includes(step)) return ''
+    const words = l.replace(/^\s*(?:#{1,6}\s+|>\s*(?:\[!\w+\]\s*)?|[-*•]\s+)/, '').trim()
+    if (words) return words
+  }
+  return ''
+}
+
 /**
  * A fix card saved into a chat replaces each earlier fix card for the same repo in it that has not run, been cancelled or
  * been refused: each is marked `replaced` at `now`, so it shows no Run and counts as no waiting card (AnhTuan's Loom,
