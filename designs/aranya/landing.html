@@ -19,27 +19,45 @@
   of its photos, copy or art.
 
   Brand: Aranya's palette and roles from the live mockup's mockup.css (Forum
-  display, Montserrat body, a Parisienne kicker over each section title, the
-  copper 8px primary with an obsidian label, copper 300 on dark surfaces).
+  display, Montserrat body and eyebrows, the copper 8px primary with an
+  obsidian label, copper 300 on dark surfaces). Two fonts: Montserrat eyebrows
+  replace the Parisienne kickers.
 
-  Day to night. Each section sits on one solid colour; the colour changes only
-  in the .seam bands between sections, which hold no text. Contrast, measured
-  (WCAG 2.x relative luminance):
-    morning  story     #ECE8DE  charcoal 10.1  forest 6.9  script #795C43 5.0
-    day      cabins    #DDD7C7  charcoal 8.6   forest 5.9  script #795C43 4.3 (24px+ only)
-    golden   amenities #E6C79C  charcoal 7.7   forest 5.3  script/icons #5E4734 5.4
-    dusk     location  #3E5149  sand 5.9  forest 200 6.2  copper 300 4.7
-                       cards #455A51  sand 5.2  copper 200 5.3
-    night    gallery   #16202E  sand 11.4  soft #AEB8C4 8.2  copper 300 9.1
-    deep     ask+footer #0C131D sand 13.0  field edge #6E7D90 4.4
+  Day to night. The sections above "A day at Aranya" stay in the morning and
+  day colours (story, amenities, location alternate #ECE8DE / #DDD7C7), so the
+  page turns to night only in the ring. Each section sits on one solid colour;
+  between sections the colour changes only in the .seam bands, which hold no
+  text. In the ring the background follows the moment. Dark is only
+  data-surface="deep": the ring from dusk, the ask, the footer, and the header
+  and phone bar over them. Contrast, measured (WCAG 2.x relative luminance):
+    sunrise  #ECE8DE  ink 10.1  forest 6.9  eyebrow #5E4734 7.1  faded title 3.57
+    day      #DDD7C7  ink 8.6   forest 5.9  eyebrow 6.0          faded title 3.36
+    golden   #E6C79C  ink 7.7   forest 5.3  eyebrow 5.4          faded title 3.19
+    dusk     #3E5149  sand 5.9  soft #D4DEDA 6.2  eyebrow #D1BEAD 4.7  faded 3.34
+    night    #16202E  sand 11.4 soft 11.9  eyebrow 9.1           faded 5.19
+    deep     #0C131D  sand 13.0 soft 13.5  field edge #6E7D90 4.4
+  The faded titles are the ink mixed 62% into the background; the sun and moon
+  dot and the ticks are the eyebrow ink or soft ink (all 4.7 or more).
   Hero and header text sit on an obsidian shade of at least 0.7 where the
   text is, so sand stays 5.2:1 even over a white pixel.
 
-  Motion: the header's sun-to-moon mark follows the scroll (the one
-  scroll-driven thing); the stars twinkle for 5 s when they come into view,
-  then hold. Under prefers-reduced-motion the mark holds at dusk and the stars
-  are still. ?tour scrolls the page top to bottom by itself for a Loom (60 s;
-  ?tour=40 for 40 s); a wheel, key or touch stops it.
+  The ring: a 24-hour dial (noon top, midnight bottom, a horizon line, a tick
+  per moment) around a circle that plays Brandon's five horizontal clips from
+  the link-shared Drive folder 1Rdwd3aT-aP5KjkAoj8jKGkZS059EyJbN, one at a
+  time (no autoplay attribute; the script plays the active one, muted, only
+  while the section is on screen). Drive's thumbnails are the posters; under
+  reduced motion, or if Drive will not stream, the posters stay and the pause
+  button goes. Mapped from the thumbnails: sunrise "Quick Edit-1 horizontal",
+  day _1, golden hour _2, dusk _3, night _4. The copy under each title says only
+  what its clip shows, and sits in a fixed slot, so nothing moves.
+  Desktop (1025px and up) pins the section and the scroll scrubs through the five
+  moments; phones and reduced motion switch by tap.
+
+  Motion: the header's sun-to-moon mark follows the ring; the sun dot travels
+  to the active hour and is a moon from dusk; the stars on the ring's side
+  twinkle for 5 s when night first shows, then hold. ?tour scrolls the page top
+  to bottom by itself for a Loom (60 s; ?tour=40 for 40 s); a wheel, key or
+  touch stops it.
 
   Nothing here books, prices or takes payment. Cabin prices are made-up
   figures labelled "Sample price"; the ask form's Send does nothing.
@@ -48,7 +66,7 @@
 <link rel="icon" href="https://aranya-website.netlify.app/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Montserrat:wght@300;400;500;600&family=Parisienne&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Montserrat:wght@300;400;500;600&display=swap">
 <style>
 :root {
   --sand: #DDD7C7; --forest: #3E5149; --charcoal: #2C3638; --copper: #A27B5A;
@@ -58,15 +76,13 @@
   --night: #16202E; --deep: #0C131D;
   --font-display: "Forum", Georgia, serif;
   --font-body: "Montserrat", -apple-system, sans-serif;
-  --font-script: "Parisienne", cursive;
   --radius-md: 8px; --radius-xl: 12px; --radius-2xl: 16px; --radius-full: 9999px;
   --shadow-lg: 0px 12px 16px -4px rgba(0,0,0,.08), 0px 4px 6px -2px rgba(0,0,0,.03);
   --display-tracking: -0.02em; --eyebrow-tracking: 0.16em;
   --max: 1280px; --pad: 16px; --section-y: 56px; --seam: 72px; --hdr: 64px;
   --p: 0; /* scroll progress, 0 at the top, 1 at the bottom (script) */
   /* light roles */
-  --ink: var(--charcoal); --ink-soft: var(--forest); --script-ink: #795C43;
-  --accent: var(--copper); --accent-hover: #BC9E86; --accent-ink: var(--obsidian);
+  --ink: var(--charcoal); --ink-soft: var(--forest); --eyebrow-ink: #5E4734;  --accent: var(--copper); --accent-hover: #BC9E86; --accent-ink: var(--obsidian);
   --line-strong: rgb(44 54 56 / .35);
 }
 @media (min-width: 769px) { :root { --pad: 32px; --section-y: 80px; --seam: 120px; --hdr: 72px; } }
@@ -84,25 +100,24 @@ button { font: inherit; cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wrap { max-width: var(--max); margin: 0 auto; padding-inline: var(--pad); }
 
-/* ── stages: one solid colour each; dark ones reset the roles ── */
+/* ── stages: one solid colour each. Light is the default; the only dark is
+   data-surface="deep" (the day ring from dusk, the ask, the footer, and the
+   chrome that sits over them) ── */
 .stage { padding-block: var(--section-y); }
 .s-morning { background: var(--morning); }
 .s-day { background: var(--day); }
-.s-golden { background: var(--golden); --script-ink: #5E4734; }
-.s-dusk, .s-night, .s-deep, .top.is-solid, .bar {
-  --ink: var(--sand); --script-ink: #D1BEAD;
+.s-deep { background: var(--deep); }
+[data-surface="deep"] {
+  --ink: var(--sand); --ink-soft: #D4DEDA; --eyebrow-ink: #D1BEAD;
   --accent: #D1BEAD; --accent-hover: #E4D8CE; --line-strong: rgb(221 215 199 / .5);
   color: var(--ink);
 }
-.s-dusk { background: var(--dusk); --ink-soft: #D4DEDA; }
-.s-night { background: var(--night); --ink-soft: #AEB8C4; }
-.s-deep { background: var(--deep); --ink-soft: #AEB8C4; }
 /* the colour moves only here, where there is no text */
 .seam { height: var(--seam); background: linear-gradient(var(--a), var(--b)); }
 
 /* ── type: the Untitled UI scale, px pairs ── */
-.script { display: block; font-family: var(--font-script); font-size: 30px; line-height: 38px; color: var(--script-ink); }
-.script + .h2 { margin-top: 4px; }
+.eyebrow { display: block; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; color: var(--eyebrow-ink); }
+.eyebrow + .h2 { margin-top: 12px; }
 .h1, .h2, .h3 { font-family: var(--font-display); font-weight: 400; }
 .h1 { font-size: 60px; line-height: 72px; letter-spacing: var(--display-tracking); }
 .h2 { font-size: 36px; line-height: 44px; letter-spacing: var(--display-tracking); }
@@ -115,7 +130,6 @@ button { font: inherit; cursor: pointer; }
 .link { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 @media (max-width: 1080px) { .h1 { font-size: 48px; line-height: 60px; } }
 @media (max-width: 768px) {
-  .script { font-size: 24px; line-height: 32px; }
   .h1 { font-size: 36px; line-height: 44px; }
   .h2 { font-size: 30px; line-height: 38px; letter-spacing: 0; }
   .lede { font-size: 18px; line-height: 28px; }
@@ -142,7 +156,7 @@ button { font: inherit; cursor: pointer; }
   position: fixed; inset: 0 0 auto; z-index: 10; color: var(--sand);
   transition: background-color 240ms cubic-bezier(.4,0,.6,1);
 }
-.top.is-solid { background: rgb(62 81 73 / .92); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+.top[data-surface] { background: rgb(62 81 73 / .92); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
 .top-inner { display: flex; align-items: center; gap: 24px; min-height: var(--hdr); }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand img { width: 136px; height: auto; }
@@ -153,11 +167,12 @@ button { font: inherit; cursor: pointer; }
 .nav a { padding-block: 12px; }
 .nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
 .top .btn { --accent: var(--copper); }
-.top.is-solid .btn { --accent: #D1BEAD; }
+.top[data-surface] .btn { --accent: #D1BEAD; }
 @media (max-width: 768px) {
   .nav, .top .btn { display: none; }
   .brand img { width: 112px; }
 }
+.mark .sun, .mark .moon { transition: none; }
 
 /* ── hero: morning, the A-Frame in low sun ── */
 .hero { position: relative; min-height: min(100svh, 920px); display: flex; align-items: flex-end; color: var(--sand); background: var(--obsidian); }
@@ -169,7 +184,7 @@ button { font: inherit; cursor: pointer; }
 .hero::after { background: linear-gradient(0deg, rgb(9 13 11 / .78) 0%, rgb(9 13 11 / .7) 48%, rgb(9 13 11 / 0) 78%); }
 .hero-content { position: relative; z-index: 2; width: 100%; padding-bottom: 80px; }
 .hero-content > * { max-width: 720px; }
-.hero .script { color: #E4D8CE; }
+.hero .eyebrow { color: #E4D8CE; }
 .hero .h1 { margin-top: 8px; }
 .hero .lede { margin-top: 16px; }
 .hero .btn { margin-top: 32px; }
@@ -215,7 +230,7 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 900px) { .amen-grid { grid-template-columns: 1fr; gap: 40px; } .amen-grid > img { aspect-ratio: 4 / 3; } }
 @media (max-width: 480px) { .amen { grid-template-columns: 1fr; gap: 24px; } }
 
-/* ── location and local favorites: dusk ── */
+/* ── location and local favorites: day ── */
 .loc { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
 .loc > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-2xl); }
 .facts-list { display: grid; gap: 20px; margin-top: 32px; }
@@ -224,8 +239,8 @@ button { font: inherit; cursor: pointer; }
 .facts-list span span { color: var(--ink-soft); }
 .favs-head { margin-top: 96px; }
 .favs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
-.favs li { display: flex; flex-direction: column; padding: 24px; border-radius: var(--radius-2xl); background: #455A51; }
-.favs .label { color: #E4D8CE; font-size: 12px; line-height: 18px; }
+.favs li { display: flex; flex-direction: column; padding: 24px; border-radius: var(--radius-2xl); background: var(--morning); }
+.favs .label { color: var(--eyebrow-ink); font-size: 12px; line-height: 18px; }
 .favs .h3 { margin-top: 8px; }
 .favs p { margin-top: 8px; flex: 1; }
 .favs .more { margin-top: 16px; }
@@ -233,11 +248,57 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 900px) { .loc { grid-template-columns: 1fr; gap: 40px; } .favs-head { margin-top: 64px; } }
 @media (max-width: 560px) { .favs { grid-template-columns: 1fr; } }
 
-/* ── after dark ── */
-.gallery { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 24px; height: 640px; }
-.gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-2xl); }
-.gallery li:first-child { grid-row: span 2; }
-@media (max-width: 768px) { .gallery { grid-template-columns: 1fr; grid-template-rows: none; height: auto; gap: 16px; } .gallery li:first-child { grid-row: auto; } .gallery img { aspect-ratio: 4 / 3; height: auto; } }
+/* ── a day at Aranya: the time ring. The background follows the moment
+   (--bg, set by the script); dark only from dusk, through data-surface="deep".
+   Desktop pins the section and scrubs it with the scroll (.is-pinned);
+   phones and reduced motion switch by tap and the section flows normally. ── */
+.day { --bg: var(--morning); background: var(--bg); padding-block: var(--section-y); overflow-x: clip; }
+.day, .day * { transition: color 700ms ease, background-color 700ms ease, border-color 700ms ease, fill 700ms ease, stroke 700ms ease; }
+.day-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.day-head { max-width: 560px; }
+.ring-col { position: relative; display: grid; place-items: center; }
+.ring { position: relative; width: min(100%, 440px); aspect-ratio: 1; }
+.ring svg.dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dial .rim { fill: none; stroke: var(--ink); stroke-opacity: .35; stroke-width: 1; }
+.dial .horizon { stroke: var(--ink); stroke-opacity: .35; stroke-width: 1; }
+.dial .tick { stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; }
+.dial .tick.is-on { stroke: var(--ink); stroke-width: 3; }
+.dial .body { fill: var(--eyebrow-ink); stroke: none; }
+.dial .sun, .dial .moon { transition: opacity 500ms ease, transform var(--sun-t, 700ms) ease; }
+.dial .moon { opacity: 0; }
+.day[data-moment="3"] .dial .sun, .day[data-moment="4"] .dial .sun { opacity: 0; }
+.day[data-moment="3"] .dial .moon, .day[data-moment="4"] .dial .moon { opacity: 1; }
+.disc { position: absolute; inset: 15%; border-radius: 50%; overflow: hidden; background: var(--obsidian); }
+.disc video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 700ms ease; }
+.disc video.is-on { opacity: 1; }
+.day .ring-sky { position: absolute; inset: -12% -16%; opacity: 0; transition: opacity 900ms ease;
+  -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent); }
+.day[data-moment="4"] .ring-sky { opacity: 1; }
+.moments { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 24px; }
+.moments button {
+  min-height: 48px; padding: 0 2px; background: none; border: 0; border-bottom: 2px solid transparent;
+  font-family: var(--font-display); font-size: 24px; line-height: 32px; color: color-mix(in srgb, var(--ink) 62%, var(--bg));
+}
+.moments button[aria-pressed="true"] { color: var(--ink); border-bottom-color: currentColor; }
+.moments button:hover { color: var(--ink); }
+.slot { display: grid; margin-top: 16px; }
+.slot > div { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 500ms ease, visibility 0s 500ms; }
+.slot > div.is-on { opacity: 1; visibility: visible; transition: opacity 500ms ease, visibility 0s; }
+.slot p + p { margin-top: 8px; }
+.slot .moment-line { font-size: 18px; line-height: 28px; }
+.pause { margin-top: 24px; }
+.pause .icon { width: 20px; height: 20px; }
+.day.is-still .pause { display: none; }
+@media (min-width: 1025px) {
+  .day-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "ring head" "ring ctl"; gap: 0 64px; align-content: center; }
+  .day-head { grid-area: head; align-self: end; }
+  .ring-col { grid-area: ring; }
+  .day-ctl { grid-area: ctl; align-self: start; }
+  .ring { width: min(100%, 600px, calc(100svh - var(--hdr) - 48px)); }
+  .day.is-pinned { padding: 0; }
+  .day.is-pinned .day-track { height: 520svh; }
+  .day.is-pinned .day-stick { position: sticky; top: 0; height: 100svh; padding-top: var(--hdr); display: grid; align-items: center; }
+}
 
 /* ── stars: only in text-free bands (the last seam, the footer's sky) ── */
 .stars { position: relative; overflow: hidden; }
@@ -314,12 +375,11 @@ button { font: inherit; cursor: pointer; }
   body { padding-bottom: 80px; }
 }
 
-/* ── reduced motion: the mark holds at dusk, the stars stay lit ── */
+/* ── reduced motion: nothing scrubs or plays; the stars stay lit ── */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .mark { --p: .5; }
   .stars.is-on::before, .stars.is-on::after { animation: none; }
-  .top, .btn, .bar { transition: none; }
+  .top, .btn, .bar, .day, .day *, .slot > div { transition: none !important; }
 }
 </style>
 </head>
@@ -358,7 +418,7 @@ button { font: inherit; cursor: pointer; }
       <a href="#cabins">Cabins</a>
       <a href="#amenities">Amenities</a>
       <a href="#location">Location</a>
-      <a href="#after-dark">After dark</a>
+      <a href="#day">A day at Aranya</a>
     </nav>
     <a class="btn btn-sm" href="#inquiry">Ask about your dates</a>
   </div>
@@ -371,7 +431,7 @@ button { font: inherit; cursor: pointer; }
   </picture>
   <div class="wrap hero-content">
     <p class="clock label"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Marble Falls, Texas<span data-clock></span></span></p>
-    <p class="script" data-greet>Good morning</p>
+    <p class="eyebrow" data-greet>Good morning</p>
     <h1 id="hero-title" class="h1">Retreat. Reconnect. Remember.</h1>
     <p class="lede">Four design-led cabins in the hills of Marble Falls, Texas.</p>
     <a class="btn" href="#inquiry">Ask about your dates</a>
@@ -382,7 +442,7 @@ button { font: inherit; cursor: pointer; }
   <section class="stage s-morning" id="story" aria-labelledby="story-title">
     <div class="wrap story">
       <div>
-        <p class="script">Our story</p>
+        <p class="eyebrow">Our story</p>
         <h2 id="story-title" class="h2">Welcome to your sanctuary.</h2>
         <p class="lede" style="margin-top:20px">Aranya Resorts is a collection of design-led cabins, each one built around its deck and turned toward the view. Somewhere to slow down, look out, and stay a while.</p>
         <a class="btn btn-secondary" href="#cabins">Meet the cabins</a>
@@ -399,7 +459,7 @@ button { font: inherit; cursor: pointer; }
   <section class="stage s-day" id="cabins" aria-labelledby="cabins-title">
     <div class="wrap">
       <div class="head">
-        <p class="script">The cabins</p>
+        <p class="eyebrow">The cabins</p>
         <h2 id="cabins-title" class="h2">Four cabins, each its own shape.</h2>
       </div>
       <ul class="cabins" tabindex="0" aria-label="The four cabins">
@@ -431,14 +491,14 @@ button { font: inherit; cursor: pointer; }
     </div>
   </section>
 
-  <div class="seam" style="--a:var(--day);--b:var(--golden)" aria-hidden="true"></div>
+  <div class="seam" style="--a:var(--day);--b:var(--morning)" aria-hidden="true"></div>
 
-  <section class="stage s-golden" id="amenities" aria-labelledby="amenities-title">
+  <section class="stage s-morning" id="amenities" aria-labelledby="amenities-title">
     <div class="wrap amen-grid">
       <img src="https://aranya-website.netlify.app/images/deck-01-v.webp" alt="A cabin deck in late sun: the soaking tub and two chairs facing the hills" loading="lazy">
       <div>
         <div class="head">
-          <p class="script">Golden hour</p>
+          <p class="eyebrow">Inside the cabin</p>
           <h2 id="amenities-title" class="h2">Designed to be felt.</h2>
           <p class="lede">Warm wood, soft light, and a soaking tub that faces the window.</p>
         </div>
@@ -454,13 +514,13 @@ button { font: inherit; cursor: pointer; }
     </div>
   </section>
 
-  <div class="seam" style="--a:var(--golden);--b:var(--dusk);height:calc(var(--seam) * 1.5)" aria-hidden="true"></div>
+  <div class="seam" style="--a:var(--morning);--b:var(--day)" aria-hidden="true"></div>
 
-  <section class="stage s-dusk" id="location" aria-labelledby="location-title">
+  <section class="stage s-day" id="location" aria-labelledby="location-title">
     <div class="wrap">
       <div class="loc">
         <div>
-          <p class="script">Location</p>
+          <p class="eyebrow">Location</p>
           <h2 id="location-title" class="h2">Where the landscape is the view.</h2>
           <p class="lede" style="margin-top:20px">Cabins set into the hills, with the trees close and the view wide open.</p>
           <ul class="facts-list">
@@ -472,7 +532,7 @@ button { font: inherit; cursor: pointer; }
       </div>
 
       <div class="head favs-head">
-        <p class="script">Local favorites</p>
+        <p class="eyebrow">Local favorites</p>
         <h2 id="nearby-title" class="h2">Around Marble Falls.</h2>
       </div>
       <ul class="favs" aria-labelledby="nearby-title">
@@ -484,29 +544,67 @@ button { font: inherit; cursor: pointer; }
     </div>
   </section>
 
-  <div class="seam" style="--a:var(--dusk);--b:var(--night)" aria-hidden="true"></div>
+  <div class="seam" style="--a:var(--day);--b:var(--morning)" aria-hidden="true"></div>
 
-  <section class="stage s-night" id="after-dark" aria-labelledby="dark-title">
-    <div class="wrap">
-      <div class="head">
-        <p class="script">After dark</p>
-        <h2 id="dark-title" class="h2">When the lamps come on.</h2>
-        <p class="lede soft">Glass walls glow against the hills, and the evening slows right down.</p>
+  <!-- A day at Aranya: a 24-hour dial (noon top, midnight bottom) around the five clips -->
+  <section class="day" id="day" data-day data-moment="0" aria-labelledby="day-title">
+    <div class="day-track" data-track>
+      <div class="day-stick">
+        <div class="wrap day-grid">
+          <div class="day-head">
+            <p class="eyebrow">A day at Aranya</p>
+            <h2 id="day-title" class="h2">Stay until the stars come out.</h2>
+          </div>
+
+          <div class="ring-col">
+            <div class="ring-sky stars" aria-hidden="true" data-sky></div>
+            <div class="ring">
+              <svg class="dial" viewBox="0 0 600 600" aria-hidden="true">
+                <circle class="rim" cx="300" cy="300" r="285"/>
+                <circle class="rim" cx="300" cy="300" r="232"/>
+                <line class="horizon" x1="15" y1="300" x2="585" y2="300"/>
+                <g data-ticks></g>
+                <g class="body sun" data-sun><circle r="15"/></g>
+                <g class="body moon" data-moon><path d="M23.5 8a5 5 0 1 0 3.5 8.6A4 4 0 1 1 23.5 8z" transform="scale(3.2) translate(-23.4 -11.3)"/></g>
+              </svg>
+              <div class="disc" data-disc>
+                <video data-clip="0" muted loop playsinline preload="none" poster="https://drive.google.com/thumbnail?id=13ut_HD1UsVJvTAnuh2AKc0v3T9E-LolP&amp;sz=w1280" aria-label="Sunrise at the Octagonal cabin, a clip of the deck and the hills"></video>
+                <video data-clip="1" muted loop playsinline preload="none" poster="https://drive.google.com/thumbnail?id=1qJpYM-c7RE137wtipEbqGn8JvtLbCKj0&amp;sz=w1280" aria-label="Midday at the Octagonal cabin, a clip under a blue sky"></video>
+                <video data-clip="2" muted loop playsinline preload="none" poster="https://drive.google.com/thumbnail?id=1CpjZNbRxW4pgrdK-gdyVdtugI-YDbBf1&amp;sz=w1280" aria-label="Golden hour at the Octagonal cabin, a clip with the low sun behind the hills"></video>
+                <video data-clip="3" muted loop playsinline preload="none" poster="https://drive.google.com/thumbnail?id=1FPgtxpaH-w4dEjiaDI_OjfX6rdMrdQxz&amp;sz=w1280" aria-label="Dusk at the Octagonal cabin, a clip with the lamps coming on"></video>
+                <video data-clip="4" muted loop playsinline preload="none" poster="https://drive.google.com/thumbnail?id=13OINNd3wFC95kGXAotsSz1-vqz-c-D2k&amp;sz=w1280" aria-label="Night at the Octagonal cabin, a clip under the stars"></video>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-ctl">
+            <div class="moments" role="group" aria-label="Moments of the day" data-moments>
+              <button type="button" aria-pressed="true">Sunrise</button>
+              <button type="button" aria-pressed="false">Day</button>
+              <button type="button" aria-pressed="false">Golden hour</button>
+              <button type="button" aria-pressed="false">Dusk</button>
+              <button type="button" aria-pressed="false">Night</button>
+            </div>
+            <div class="slot" data-slot>
+              <div class="is-on"><p class="eyebrow">First light</p><p class="moment-line">Soft light over the hills, and the deck still and quiet.</p></div>
+              <div><p class="eyebrow">Full day</p><p class="moment-line">A blue sky over the roof, and the glass walls open to the trees.</p></div>
+              <div><p class="eyebrow">Low sun</p><p class="moment-line">The sun sinks behind the hills and the leaves turn gold.</p></div>
+              <div><p class="eyebrow">Last light</p><p class="moment-line">The sky turns violet and the lamps come on inside.</p></div>
+              <div><p class="eyebrow">Starlight</p><p class="moment-line">Stars over the roof, and the bedroom glowing behind the glass.</p></div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm pause" data-pause><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M200,26H168a14,14,0,0,0-14,14V216a14,14,0,0,0,14,14h32a14,14,0,0,0,14-14V40A14,14,0,0,0,200,26Zm2,190a2,2,0,0,1-2,2H168a2,2,0,0,1-2-2V40a2,2,0,0,1,2-2h32a2,2,0,0,1,2,2ZM88,26H56A14,14,0,0,0,42,40V216a14,14,0,0,0,14,14H88a14,14,0,0,0,14-14V40A14,14,0,0,0,88,26Zm2,190a2,2,0,0,1-2,2H56a2,2,0,0,1-2-2V40a2,2,0,0,1,2-2H88a2,2,0,0,1,2,2Z"/></svg><span>Pause the film</span></button>
+          </div>
+        </div>
       </div>
-      <ul class="gallery">
-        <li><img src="https://aranya-website.netlify.app/images/br-nite-front-h.webp" alt="The bedroom: an arched headboard wall, the lamps on" loading="lazy"></li>
-        <li><img src="https://aranya-website.netlify.app/images/ext-br-card.webp" alt="The Octagonal cabin, its glass walls lit at sunset" loading="lazy"></li>
-        <li><img src="https://aranya-website.netlify.app/images/ball-h.webp" alt="The kitchen and lounge, lamp-lit" loading="lazy"></li>
-      </ul>
     </div>
   </section>
 
   <div class="seam stars" style="--a:var(--night);--b:var(--deep);height:calc(var(--seam) * 1.5)" aria-hidden="true"></div>
 
-  <section class="stage s-deep" id="inquiry" aria-labelledby="ask-title">
+  <section class="stage s-deep" data-surface="deep" id="inquiry" aria-labelledby="ask-title">
     <div class="wrap ask">
       <div>
-        <p class="script">Plan your stay</p>
+        <p class="eyebrow">Plan your stay</p>
         <h2 id="ask-title" class="h2">Ask about your dates.</h2>
         <p class="lede soft" style="margin-top:20px">Tell us when you'd like to come and how many of you there are, and we'll write back from info@stayaranya.com.</p>
       </div>
@@ -525,7 +623,7 @@ button { font: inherit; cursor: pointer; }
   </section>
 </main>
 
-<footer class="s-deep footer">
+<footer class="s-deep footer" data-surface="deep">
   <div class="sky stars" aria-hidden="true">
     <!-- Aranya's hills line art (the mockup's art/hills.svg) -->
     <svg viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -547,7 +645,7 @@ button { font: inherit; cursor: pointer; }
           <li><a href="#cabins">Cabins</a></li>
           <li><a href="#amenities">Amenities</a></li>
           <li><a href="#location">Location</a></li>
-          <li><a href="#after-dark">After dark</a></li>
+          <li><a href="#day">A day at Aranya</a></li>
         </ul>
       </div>
       <div>
@@ -565,7 +663,7 @@ button { font: inherit; cursor: pointer; }
   </div>
 </footer>
 
-<div class="bar" data-bar><a class="btn" href="#inquiry">Ask about your dates</a></div>
+<div class="bar" data-bar data-surface="deep"><a class="btn" href="#inquiry">Ask about your dates</a></div>
 
 <script>
 (() => {
@@ -584,23 +682,127 @@ button { font: inherit; cursor: pointer; }
   };
   tick(); setInterval(tick, 30000);
 
-  // header: solid once the page moves; the mark follows the scroll (--p)
+  // ── A day at Aranya: the time ring ──
+  // Five moments on a 24-hour dial (noon top, midnight bottom). Pinned and
+  // scrubbed by the scroll on desktop; tap-to-switch on phones and under
+  // reduced motion. The header mark follows it.
+  const day = document.querySelector('[data-day]');
+  const track = day.querySelector('[data-track]');
+  const HOURS = [6, 12, 17, 19.5, 22];                       // sunrise, day, golden hour, dusk, night
+  const BG = ['#ECE8DE', '#DDD7C7', '#E6C79C', '#3E5149', '#16202E'];
+  const DRIVE = ['13ut_HD1UsVJvTAnuh2AKc0v3T9E-LolP', '1qJpYM-c7RE137wtipEbqGn8JvtLbCKj0', '1CpjZNbRxW4pgrdK-gdyVdtugI-YDbBf1',
+                 '1FPgtxpaH-w4dEjiaDI_OjfX6rdMrdQxz', '13OINNd3wFC95kGXAotsSz1-vqz-c-D2k'];
+  const wide = matchMedia('(min-width: 1025px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const buttons = [...day.querySelectorAll('[data-moments] button')];
+  const panels = [...day.querySelectorAll('[data-slot] > div')];
+  const clips = [...day.querySelectorAll('video')];
+  const pauseBtn = day.querySelector('[data-pause]');
+  const sun = day.querySelector('[data-sun]'), moon = day.querySelector('[data-moon]');
+  const at = h => {                                          // dial position of an hour, radius 252
+    const a = (h - 12) / 24 * 2 * Math.PI;
+    return [300 + 252 * Math.sin(a), 300 - 252 * Math.cos(a)];
+  };
+  const ticks = day.querySelector('[data-ticks]');
+  HOURS.forEach(h => {
+    const a = (h - 12) / 24 * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a);
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('class', 'tick');
+    l.setAttribute('x1', 300 + 272 * s); l.setAttribute('y1', 300 - 272 * c);
+    l.setAttribute('x2', 300 + 285 * s); l.setAttribute('y2', 300 - 285 * c);
+    ticks.append(l);
+  });
+  const tickEls = [...ticks.children];
+  const place = h => {
+    const [x, y] = at(h), t = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    sun.style.transform = moon.style.transform = t;
+  };
+
+  let still = calm.matches, paused = false, visible = false, idx = -1, prog = 0;
+  const pauseLabel = pauseBtn.querySelector('span');
+  const fail = () => { still = true; day.classList.add('is-still'); clips.forEach(v => v.pause()); };
+  if (still) day.classList.add('is-still');
+  const play = i => {
+    clips.forEach((v, k) => { v.classList.toggle('is-on', k === i); if (k !== i) v.pause(); });
+    if (still || !visible) return;
+    const v = clips[i];
+    if (!v.src) { v.src = `https://drive.usercontent.google.com/download?id=${DRIVE[i]}&export=download`; v.addEventListener('error', fail, { once: true }); }
+    if (!paused) v.play().catch(fail);
+  };
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    pauseLabel.textContent = paused ? 'Play the film' : 'Pause the film';
+    const v = clips[idx];
+    paused ? v.pause() : v.play().catch(fail);
+  });
+  new IntersectionObserver(([e]) => {                        // nothing loads or runs off screen
+    visible = e.isIntersecting;
+    if (idx < 0) return;
+    visible ? play(idx) : clips[idx].pause();
+  }).observe(day);
+
+  const show = i => {
+    if (i === idx) return;
+    idx = i;
+    day.dataset.moment = i;
+    day.style.setProperty('--bg', BG[i]);
+    i >= 3 ? day.setAttribute('data-surface', 'deep') : day.removeAttribute('data-surface');
+    buttons.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    panels.forEach((p, k) => { p.classList.toggle('is-on', k === i); p.toggleAttribute('inert', k !== i); });
+    tickEls.forEach((t, k) => t.classList.toggle('is-on', k === i));
+    if (i === 4) day.querySelector('[data-sky]').classList.add('is-on');
+    play(i);
+  };
+  buttons.forEach((b, k) => b.addEventListener('click', () => {
+    if (day.classList.contains('is-pinned')) {               // scroll to that moment's slice of the track
+      const total = track.offsetHeight - innerHeight;
+      scrollTo(0, track.getBoundingClientRect().top + scrollY + total * (k + .5) / 5);
+    } else { show(k); place(HOURS[k]); setMark(k / 4); }
+  }));
+
+  const root2 = root.style;
+  const setMark = p => root2.setProperty('--p', p.toFixed(3));
+  const pinned = () => wide.matches && !calm.matches;
+  const layout = () => {
+    day.classList.toggle('is-pinned', pinned());
+    day.style.setProperty('--sun-t', pinned() ? '120ms' : '700ms');
+    update();
+  };
+  const update = () => {
+    if (pinned()) {                                          // the scroll drives the ring
+      const r = track.getBoundingClientRect(), total = r.height - innerHeight;
+      prog = Math.max(0, Math.min(1, -r.top / total));
+      show(Math.min(4, Math.floor(prog * 5)));
+      const c = prog * 5 - .5;                               // slice centres at .5 .. 4.5
+      const k = Math.max(0, Math.min(3, Math.floor(c)));
+      const f = Math.max(0, Math.min(1, c - k));
+      place(HOURS[k] + (HOURS[k + 1] - HOURS[k]) * f);
+      setMark(prog);
+    } else {                                                 // taps drive it; the mark waits outside the section
+      const r = day.getBoundingClientRect();
+      show(Math.max(idx, 0));
+      place(HOURS[idx]);
+      setMark(r.top > innerHeight ? 0 : r.bottom < 0 ? 1 : idx / 4);
+    }
+  };
+
+  // header: solid (and dark) once the page moves
   const top = document.querySelector('.top');
   let queued = false;
   const onScroll = () => {
     queued = false;
-    const max = root.scrollHeight - innerHeight;
-    root.style.setProperty('--p', max > 0 ? Math.min(1, scrollY / max).toFixed(3) : 0);
-    top.classList.toggle('is-solid', scrollY > 8);
+    scrollY > 8 ? top.setAttribute('data-surface', 'deep') : top.removeAttribute('data-surface');
+    update();
   };
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
-  onScroll();
+  addEventListener('resize', layout);
+  wide.addEventListener('change', layout); calm.addEventListener('change', () => { still = calm.matches || still; if (still) { day.classList.add('is-still'); } layout(); });
+  layout(); onScroll();
 
-  // stars twinkle once, when they first come into view
+  // stars (the last seam, the footer's sky) twinkle once, when they first come into view
   const seen = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('is-on'); seen.unobserve(e.target); }
   }));
-  document.querySelectorAll('.stars').forEach(el => seen.observe(el));
+  document.querySelectorAll('.stars:not([data-sky])').forEach(el => seen.observe(el));
 
   // phones: the ask bar steps aside while the hero's button or the form is on screen
   const bar = document.querySelector('[data-bar]');
