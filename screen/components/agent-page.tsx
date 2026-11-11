@@ -417,7 +417,9 @@ type Doc = { id: string; name: string; at: string }
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
  * stays in the uploads folder. `children` sit under the list inside the same drop zone, so a file dropped anywhere in the
  * agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
- * `head` sits above the list in the same zone: their Job description (AnhTuan's Loom, 2026-11-11).
+ * `head` sits above the list in the same zone: their Job description (AnhTuan's Loom, 2026-11-11) and their Queue. A
+ * zone inside it that takes its own files, the Queue, cancels the drag first: this one then leaves it, no outline and
+ * nothing added here.
  */
 export function AgentDocs({ agent, className, head, children }: { agent: Agent; className?: string; head?: ReactNode; children?: ReactNode }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
@@ -448,14 +450,16 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
     }
   }
   const drop = (e: DragEvent) => {
-    e.preventDefault()
     setOver(false)
+    if (e.defaultPrevented) return // the Queue's
+    e.preventDefault()
     void add([...e.dataTransfer.files])
   }
   return (
     <div
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
+        if (e.defaultPrevented) return setOver(false) // over the Queue
         e.preventDefault()
         setOver(true)
       }}

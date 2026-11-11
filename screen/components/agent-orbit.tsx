@@ -1616,11 +1616,31 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     )
   }
 
-  // The open agent's Job description, Documents, then their Schedule, one drop zone for files (components/agent-page.tsx
-  // AgentDocs): the right column from 1280 px, else under History in the left one. A phone has no agent page; its team
-  // list keeps each Job folded.
+  // The open agent's Job description, their Queue, Documents, then their Schedule, one drop zone for files
+  // (components/agent-page.tsx AgentDocs; a file dropped on the Queue is the Queue's only): the right column from 1280 px,
+  // else under History in the left one. A phone has no agent page; its team list keeps each Job folded. The Queue sat
+  // under the chat until AnhTuan's screenshot of 2026-11-11 ("Bring this queue to the right column, above Documents, under
+  // job description"); an item dragged onto the chat's message box, or its arrow, still sends it in the chat open there.
   const docsColumn = open && (
-    <AgentDocs key={`docs-${open.id}`} agent={open} className={xl ? 'min-h-full' : undefined} head={<Job agent={open} section className="mb-8" />}>
+    <AgentDocs
+      key={`docs-${open.id}`}
+      agent={open}
+      className={xl ? 'min-h-full' : undefined}
+      head={
+        <>
+          <Job agent={open} section className="mb-8" />
+          <AgentQueue
+            agent={open.id}
+            name={open.name}
+            chat={frame.chat}
+            count={status?.[open.id]?.queued ?? 0}
+            why={status?.[open.id]?.why ?? ''}
+            onSend={(q) => frameRef.current?.contentWindow?.postMessage({ type: 'hgm-queue-send', ...q } satisfies ToTab, window.location.origin)}
+            className="mb-8"
+          />
+        </>
+      }
+    >
       <div className="mt-8">
         <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
       </div>
@@ -2188,16 +2208,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               </button>
             </div>
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
-            {/* its own key: sharing Job's left each agent's Job behind on a switch, a column of them (AnhTuan's Loom, 2026-10-29) */}
-            <AgentQueue
-              key={`queue-${open.id}`}
-              agent={open.id}
-              name={open.name}
-              chat={frame.chat}
-              count={status?.[open.id]?.queued ?? 0}
-              why={status?.[open.id]?.why ?? ''}
-              onSend={(q) => frameRef.current?.contentWindow?.postMessage({ type: 'hgm-queue-send', ...q } satisfies ToTab, window.location.origin)}
-            />
           </>
         ) : channel ? (
           <div id="team-channel" className="flex min-h-0 flex-1 flex-col">

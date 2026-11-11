@@ -626,11 +626,14 @@ information"): the brain starts it "> [!warning]", "> [!success]", "> [!info]" o
 `screen/app/page.tsx`), and the mark is not read out (`screen/lib/strip.mjs`). Fix jobs and the team
 report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`).
 
-Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
-`screen/components/agent-queue.tsx`, 2026-10-29): a message, Loom link or file he drops
-there while they are busy, numbered, dragged or Alt+arrowed into order, crossed out, kept
+Each agent's page on the AI page has his Queue for them (`screen/lib/queue.mjs`,
+`screen/components/agent-queue.tsx`, 2026-10-29), in its right column under the Job description
+and above Documents (under History below 1280 px; under their chat until AnhTuan's screenshot of
+2026-11-11, "Bring this queue to the right column, above Documents, under job description"): a
+message, Loom link or file he drops there while they are busy (a file dropped on it is the
+Queue's, not also a Document), numbered, dragged or Alt+arrowed into order, crossed out, kept
 in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
-sends the top item as a turn in the chat it was dropped under, one at a time, ahead of their
+sends the top item as a turn in the chat open when it was added, one at a time, ahead of their
 own work (an item he scheduled for a time on their page waits for it, and the first item that is due goes; 2026-11-09); not while the team is paused or a card of theirs waits for his tap, and its reply
 is unspoken like any turn nobody typed. The agent's dot shows how many wait. A line under
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
