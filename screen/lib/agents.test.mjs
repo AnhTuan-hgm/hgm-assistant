@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { AGENTS, EFFORTS, JARVIS, agentOf, agentPrompt, canDirect, devFor, effortFor, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor } from './agents.mjs'
+import { AGENTS, EFFORTS, JARVIS, WORK_ASK, agentOf, agentPrompt, canDirect, devFor, effortFor, emmaAsk, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskAsk, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor, workLine } from './agents.mjs'
 
 // modelFor reads his picks at each call: a scratch file, never the real ~/.hgm-screen/models.json.
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-models-'))
@@ -244,4 +244,19 @@ test('voices: an ElevenLabs voice each, his Voicebox profile Alex, and a Mac voi
 
 test("every agent is told to leave a client site's booking and money flow alone and stop on it", () => {
   for (const a of AGENTS) assert.match(agentPrompt(a.id), /Never change the booking or money flow of a client website.*he takes it to Leshan/)
+})
+
+// AnhTuan's Loom of Luke's work turn, 2026-11-10: the ask read as his own message.
+test("a work turn's ask is one line naming whose to-do and what it works on; any other line is none", () => {
+  const url = 'https://app.asana.com/1/1207045074636337/task/1216672520816373'
+  assert.equal(workLine(WORK_ASK + taskAsk({ name: 'Onboarding Dashboard ', url }), 'luke'), "From Luke's to-do: Onboarding Dashboard")
+  assert.equal(workLine(WORK_ASK + taskAsk({ name: 'Fix "Book now" (mobile)', url }), 'mike'), 'From Mike\'s to-do: Fix "Book now" (mobile)', 'quotes and brackets in a name')
+  const item = { from: 'Ananya Arora', where: 'Ananya Arora (DM)', space: 'spaces/o_0HGiAAAAE', when: '2026-11-10T14:00:00Z', what: 'Ananya asked for the landing page mockup.', next: 'draft a reply' }
+  assert.equal(workLine(WORK_ASK + emmaAsk(item), 'emma'), "From Emma's to-do: Ananya Arora in Ananya Arora (DM): Ananya asked for the landing page mockup.")
+  assert.equal(workLine(WORK_ASK + emmaAsk({ ...item, where: '', when: '' }), 'emma'), "From Emma's to-do: Ananya Arora in spaces/o_0HGiAAAAE: Ananya asked for the landing page mockup.")
+  const research = 'Nothing on your list now, so research the PMS APIs. Report in a few lines.'
+  assert.equal(workLine(WORK_ASK + research, 'lucas'), "From Lucas's to-do: Nothing on your list now, so research the PMS APIs", 'else its first sentence')
+  assert.equal(workLine(WORK_ASK + taskAsk({ name: 'CRM sync', url }), ''), "From the team's to-do: CRM sync", 'a chat with no agent')
+  assert.equal(workLine('Work on my Asana task "CRM sync" (x): read it', 'luke'), '', 'his own words, typed')
+  assert.equal(workLine('', 'luke'), '')
 })

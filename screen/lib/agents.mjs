@@ -1,3 +1,4 @@
+import { fixTitle } from './proposal.mjs'
 import { JARVIS, TEAM_AGENTS, dataPath } from './settings.mjs'
 
 /**
@@ -307,6 +308,23 @@ export const projectOf = (text) => PROJECTS.find(([, re]) => re.test(text))?.[0]
 /** What one of his Asana web tasks asks Lucas or Leo, from their to-do on the AI page and on their own (lib/work.mjs). */
 export const taskAsk = (t) =>
   `Work on my Asana task "${t.name}" (${t.url}): read it, find the code it touches, and say what you would change. If it is a code change, propose it as a fix card.`
+
+/** How a turn the team takes on its own starts (lib/work.mjs startWork), so its time (lib/estimate.mjs) and its line are found again. */
+export const WORK_ASK = 'On your own, from your to-do (nobody asked yet): '
+
+/**
+ * A turn the team takes on its own as the one small line the chat shows on the agent's side, in place of a bubble that
+ * read as his own message (app/page.tsx; AnhTuan's Loom of Luke's work turn, 2026-11-10): whose to-do, then an Asana
+ * task's name (taskAsk), an Emma item's who and what (emmaAsk), else its first sentence (Lucas's research, lib/work.mjs).
+ * '' for a turn that is no WORK_ASK.
+ */
+export function workLine(text = '', agent = '') {
+  if (!text.startsWith(WORK_ASK)) return ''
+  const ask = text.slice(WORK_ASK.length)
+  const task = /^Work on my Asana task "(.*)" \(\S+\): read it/.exec(ask)?.[1].trim()
+  const item = /^About (.*?) \([^()]*\): (.*?) Read it and do the next step: /s.exec(ask)
+  return `From ${agentOf(agent)?.name ?? 'the team'}'s to-do: ${task || (item ? `${item[1]}: ${item[2]}` : fixTitle(ask))}`
+}
 
 /** What a meeting room's Go round sends (lib/rooms.mjs): everyone in it gives one line, the chair first, then it stops. */
 export const GO_ROUND = 'Go round: one line each, then stop.'

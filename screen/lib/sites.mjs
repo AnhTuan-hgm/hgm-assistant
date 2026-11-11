@@ -49,16 +49,5 @@ export function sitesOf(dev, { clients, stack } = (kept ??= { clients: registry(
   return [...sites, ...[...rest.values()].filter(Boolean)]
 }
 
-/** A job's numbered plan, the list its output opens with (lib/brain.mjs FIX_PLAN), its lines without numbers or marks. */
-export function planOf(text = '') {
-  const lines = text.slice(0, 4000).split('\n')
-  const start = lines.findIndex((l) => /^\s*1[.)]\s+\S/.test(l))
-  if (start < 0) return []
-  const plan = []
-  for (const l of lines.slice(start)) {
-    const m = /^\s*\d+[.)]\s+(.*)/.exec(l)
-    if (m) plan.push(m[1].replace(/\*\*|`/g, '').trim())
-    else if (l.trim()) break // a line that is no step ends the list; a blank one between steps does not
-  }
-  return plan.slice(0, 12)
-}
+// A job's plan lives in lib/proposal.mjs, which has no Node import, so the chat page reads it too (app/page.tsx Job).
+export { planOf } from './proposal.mjs'
