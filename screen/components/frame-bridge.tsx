@@ -15,8 +15,8 @@ import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
  */
 export function FrameBridge() {
   useEffect(() => {
-    // ⌃⌥ shortcuts (lib/shortcuts.ts): in a tab the row opens the page; a page on its own goes there. The row itself
-    // (/tabs) listens in components/tabs-shell.tsx.
+    // ⌃⌥ shortcuts and Shift+R (lib/shortcuts.ts): in a tab the row opens the page; a page on its own goes there. The
+    // row itself (/tabs) listens in components/tabs-shell.tsx.
     const key = (e: KeyboardEvent) => {
       const target = shortcutFor(e)
       if (!target) return

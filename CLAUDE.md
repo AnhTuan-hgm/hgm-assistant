@@ -502,8 +502,11 @@ voice only when `say` fails.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
 in `~/.hgm-screen` to `mike` when the server starts.
-Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, 2026-10-28):
-⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana, ⌃⌥5 Calendar, ⌃⌥N new chat.
+Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, keys in
+`screen/lib/shortcut-keys.mjs`, 2026-10-28): ⌃⌥1 AI team (Shift+R too, as the tab row's Home icon,
+except while typing in an input, textarea, select or contenteditable, so a capital R still types and
+⌘⇧R stays Chrome's reload; AnhTuan, 2026-11-11), ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana,
+⌃⌥5 Calendar, ⌃⌥N new chat.
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
