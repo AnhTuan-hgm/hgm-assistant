@@ -3,6 +3,7 @@ import { getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { PR_LINK, commandTitle, fixTitle, stepTitle } from './proposal.mjs'
+import { roomOf } from './rooms.mjs'
 
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
@@ -14,6 +15,24 @@ import { PR_LINK, commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 const RECENT_MS = 3 * 24 * 3600_000
 const TAP_NEED = /^Tap (Run|Send|Push live|Agree)\b/
 
+/** A card past his tap: ran, sent, pushed, cancelled, refused or replaced by a newer card for its repo (lib/proposal.mjs replaceCards). */
+const settled = (p) => Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused || p.replaced))
+
+/**
+ * The line of a card waiting for his tap, keyed by the card itself, so his × puts away that card and never a later one in
+ * the same chat (keyed by the chat until 2026-11-11, one × on the Design room hid its cards for 14 days). `project`: from
+ * the card's repo (a client site's repo is its own project).
+ */
+function cardItem(p, base) {
+  const text =
+    p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
+    : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`
+    : p.kind === 'step' ? `Tap Run on the live step: ${stepTitle(p)}`
+    : p.kind === 'command' ? `Tap Agree on the command card: ${commandTitle(p)}`
+    : 'Check the Chat draft and tap Send'
+  return { ...base, key: `${base.chat}-card-${p.id}`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p }
+}
+
 export function myTodo(now = Date.now()) {
   const items = []
   for (const item of listChats()) {
@@ -21,27 +40,21 @@ export function myTodo(now = Date.now()) {
     if (!agent) continue
     const chat = getChat(item.id)
     const last = chat?.turns.at(-1)
+    const base = { agent: agent.id, name: agent.name, chat: item.id, at: chat?.updatedAt ?? '' }
+    // A meeting room's newest fix card that waits, on whichever turn it is: in the Design sync Lucy and Noah speak after
+    // Cooper (lib/design-sync.mjs), and a later sync or a message of his comes after Noah, so it is seldom the last reply.
+    const open = chat?.turns.findLast((t) => t.proposal?.kind === 'fix' && !settled(t.proposal))
+    if (open && open !== last && Date.parse(open.at) >= now - RECENT_MS && roomOf(item.id)) items.push(cardItem(open.proposal, { ...base, at: open.at }))
     if (last?.role !== 'assistant' || now - Date.parse(chat.updatedAt) > RECENT_MS) continue
-    const base = { agent: agent.id, name: agent.name, chat: chat.id, at: chat.updatedAt }
-    // `project`: what the line is about (lib/agents.mjs projectOf), from its own words; a card from its repo (a client
-    // site's repo is its own project). Not from the chat's other cards: a chat moves between jobs.
-    // a "Tap Run/Send/Push live/Agree" need is past once its turn's card is ran, sent, pushed, cancelled, refused or
-    // replaced by a newer card for its repo (lib/proposal.mjs replaceCards)
+    // `project`: what the line is about (lib/agents.mjs projectOf), from its own words; a card from its repo. Not from
+    // the chat's other cards: a chat moves between jobs.
+    // a "Tap Run/Send/Push live/Agree" need is past once its turn's card is settled
     const p = last.proposal
-    const settled = Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused || p.replaced))
     for (const [i, need] of (last.needs ?? []).entries()) {
-      if (settled && TAP_NEED.test(need)) continue
+      if (settled(p) && TAP_NEED.test(need)) continue
       items.push({ ...base, key: `${chat.id}-n${i}`, text: need, focus: need, project: projectOf(need) })
     }
-    if (p && !settled) {
-      const text =
-        p.kind === 'fix' ? `Tap Run on the code change for ${p.repo}: ${fixTitle(p.ask)}`
-        : p.kind === 'push' ? `Tap Push live on ${p.title || p.pr}`
-        : p.kind === 'step' ? `Tap Run on the live step: ${stepTitle(p)}`
-        : p.kind === 'command' ? `Tap Agree on the command card: ${commandTitle(p)}`
-        : 'Check the Chat draft and tap Send'
-      items.push({ ...base, key: `${chat.id}-card`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p })
-    }
+    if (p && !settled(p)) items.push(cardItem(p, base))
   }
   // `focus` is the part of `text` he acts on, which the page highlights (AnhTuan's Loom, 2026-10-28: "highlight the
   // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her; `card` marks a card
@@ -106,7 +119,7 @@ export function myDone(now = Date.now()) {
     .filter((d) => now - Date.parse(d.at) < RECENT_MS)
     .sort((a, b) => b.at.localeCompare(a.at))
     .flatMap((d) => {
-      const agent = agentOf(d.key.startsWith('emma:') ? 'emma' : agentOfChat.get(d.key.replace(/-(n\d+|card)$/, '')))
+      const agent = agentOf(d.key.startsWith('emma:') ? 'emma' : agentOfChat.get(d.key.replace(/-(n\d+|card(-.*)?)$/, '')))
       if (!agent || seen.has(d.text)) return []
       seen.add(d.text)
       return [{ key: d.key, agent: agent.id, name: agent.name, at: d.at, text: d.text, ...(d.note && { note: d.note }) }]

@@ -8,6 +8,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-todo-'))
 process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
+process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
 const { saveChat } = await import('./chats.mjs')
 const { dismiss } = await import('./dismissed.mjs')
 const { myAuto, myDone, myTodo } = await import('./todo.mjs')
@@ -51,8 +52,10 @@ test("his to-do: an agent last reply needs and open card, Emma items not only th
   const leo = Object.fromEntries(myTodo().filter((i) => i.agent === 'leo').map((i) => [i.text, i.project]))
   assert.deepEqual(leo, { 'Pick a direction': '', 'Tap Run on the code change for hgm-doc: x': 'HGM portal' })
   assert.equal(emma.project, 'FLOHOM')
-  // the card itself rides on its line, for My to-do to show with its Run
-  assert.deepEqual(myTodo().find((i) => i.key.endsWith('-card')).proposal, { id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x' })
+  // the card itself rides on its line, for My to-do to show with its Run, keyed by the card
+  const card = myTodo().find((i) => i.card)
+  assert.deepEqual(card.proposal, { id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x' })
+  assert.equal(card.key, '11111111-1111-4111-8111-111111111111-card-p')
   assert.match(emma.ask, /^About Guest Relations in FLOHOM .*do the next step: Reply\./)
 })
 
@@ -100,14 +103,15 @@ test("his Done: lines he ticked done in the last 3 days, whose each was, newest 
   const now = Date.now()
   const leo = '11111111-1111-4111-8111-111111111111'
   dismiss(`${leo}-n0`, 'Pick a direction', now - 1000, true)
-  dismiss(`${leo}-card`, 'Pick a direction', now - 2000, true) // one of Sophia's steps: its lines share her text
+  dismiss(`${leo}-card-p`, 'Tap Run on the code change for hgm-doc: x', now - 1500, true)
+  dismiss(`${leo}-card`, 'Pick a direction', now - 2000, true) // one of Sophia's steps: its lines share her text; a card's key before 2026-11-11
   dismiss('emma:spaces/x:Cannot sign in.', 'Guest Relations: Cannot sign in.', now - 3000, true)
   dismiss('22222222-2222-4222-8222-222222222222-n0', 'Removed, not done', now, false)
   dismiss('asana:123', 'An Asana task', now, true) // an agent's own list, not his to-do
   dismiss('emma:spaces/y:Old', 'Old', now - 4 * 24 * 3600_000, true)
   assert.deepEqual(
     myDone(now).map((d) => `${d.name}: ${d.text}`),
-    ['Leo: Pick a direction', 'Emma: Guest Relations: Cannot sign in.'],
+    ['Leo: Pick a direction', 'Leo: Tap Run on the code change for hgm-doc: x', 'Emma: Guest Relations: Cannot sign in.'],
   )
   // a line he ticked leaves his to-do
   assert.ok(!myTodo().some((i) => i.key === `${leo}-n0`))
@@ -125,4 +129,40 @@ test('a Tap line leaves his to-do once its card ran, sent, pushed, cancelled, re
     assert.deepEqual(lines(n, { ...step, [flag]: now }), ['Pick a font'], flag)
   }
   assert.deepEqual(lines(6, step), ['Tap Run on the portal Supabase step', 'Pick a font', 'Tap Run on the live step: Run one SQL statement on Supabase project iymhjrmmgwrxdggcvmjn'])
+})
+
+test("a room's newest fix card that waits is on his to-do though others spoke after it, and his × puts away that card only", () => {
+  const ROOM = '77777777-7777-4777-8777-777777777777'
+  fs.writeFileSync(process.env.ROOMS_FILE, JSON.stringify([{ id: ROOM, name: 'Design', chair: 'jack', members: ['ava', 'noah'], decisions: [] }]))
+  const at = (h) => new Date(Date.now() - h * 3600_000).toISOString()
+  const fix = (id, more) => ({ id, kind: 'fix', repo: 'hgm-assistant', ask: `Needs you rows ${id}.`, ...more })
+  // a Design sync: its ask, Cooper with the card, then Lucy and Noah (lib/design-sync.mjs)
+  const sync = (h, card) => [
+    { role: 'you', text: 'Design sync', at: at(h) },
+    { role: 'assistant', text: '**Cooper:** Not ready.', at: at(h), proposal: card },
+    { role: 'assistant', text: '**Lucy:** Two improvements.', at: at(h) },
+    { role: 'assistant', text: '**Noah:** Applied in the card.', at: at(h) },
+  ]
+  const room = (turns, id = ROOM) => saveChat({ id, title: 'Design', createdAt: at(90), updatedAt: at(0), claudeSessionId: '', agent: 'jack', turns })
+  const waiting = (id = ROOM) => myTodo().filter((i) => i.chat === id && i.card)
+  room(sync(3, fix('a')))
+  const [a] = waiting()
+  assert.deepEqual([a.proposal.id, a.agent, a.text], ['a', 'jack', 'Tap Run on the code change for hgm-assistant: Needs you rows a'])
+  // his × on it puts that card away, not the next one; nor does a × keyed by the room's chat, before 2026-11-11
+  dismiss(a.key, a.text)
+  dismiss(`${ROOM}-card`, 'an older card')
+  assert.deepEqual(waiting(), [])
+  room([...sync(3, fix('a', { replaced: at(1) })), ...sync(1, fix('b'))])
+  assert.deepEqual(waiting().map((i) => i.proposal.id), ['b'])
+  // still waiting with his message after it, and while the reply to it comes
+  room([...sync(1, fix('b')), { role: 'you', text: 'Design team, stop.', at: at(0) }])
+  assert.deepEqual(waiting().map((i) => i.proposal.id), ['b'])
+  // not once it ran, nor when it is over 3 days old; in a chat that is no room, only the last reply's card counts
+  room(sync(1, fix('b', { ran: at(0) })))
+  assert.deepEqual(waiting(), [])
+  room(sync(73, fix('c')))
+  assert.deepEqual(waiting(), [])
+  const COOPER = '88888888-8888-4888-8888-888888888888'
+  room(sync(1, fix('d')), COOPER)
+  assert.deepEqual(waiting(COOPER), [])
 })

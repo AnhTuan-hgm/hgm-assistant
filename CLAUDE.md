@@ -568,7 +568,10 @@ which he applies and puts the agreed change as one fix card, with a decisions
 block. Lucy and Noah answer as a room member asked straight does, each handed the
 room as it is by then (`then` on `Brain.ask`). Nothing new since the last sync,
 the team paused, Cooper, Lucy or Noah at work, or a card of theirs waiting for his
-tap: skipped, not run later. It is unspoken like any loop turn, and though a room
+tap: skipped, not run later. A room's newest fix card that waits is on My to-do from
+whichever turn it is on, not only the last reply, and his × there puts away that card
+only, keyed `<chat>-card-<card id>` (`lib/todo.mjs`, 2026-11-11: one × keyed by the room
+hid every Design room card from Nov 4, so the syncs made the same fixes again). It is unspoken like any loop turn, and though a room
 reports nothing on its own, the sync reports Cooper's review with Noah's answer under
 it to Sophia, as Cooper's, so it is on the Team channel too. Like the review, it sees only what the
 screen recorded. `LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
