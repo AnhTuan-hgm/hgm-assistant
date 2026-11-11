@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  Cloudbeds template homepage: mockup of hgmwebteam/Template---Cloudbeds main
+  (4265e42, PR #1) redrawn in Flohom's and CoHost's section order, for Lucas's
+  team to build in that repo. Asked by AnhTuan in Lucas's chat, Nov 11, 2026.
+  One self-contained file that opens by double-click: fonts from Google Fonts,
+  photos from img/ beside it (the template's public/sample/, since the
+  template has no live site). Links that start with "/" are the site's routes;
+  here they show a note instead of leaving the page. Photos load at once here
+  so a full-page screenshot shows them; on the site every photo below the
+  hero loads lazily (next/image).
+
+  Content, all the template's own sample: cabins from lib/pms/sample.ts with
+  CABIN_DETAILS from site.config.ts (bedrooms, baths, badge); copy from
+  content.ts (HOME, WEDDINGS.lead, WEDDINGS.distances, POSTS) and SITE. The
+  offer cards' celebration line and the thank-you note are new sample copy for
+  content.ts. No price, rate, availability or discount anywhere: booking is
+  Leshan's engine and is not in the template.
+
+  Design system (hub docs/design-system/): tokens.css with a neutral brand
+  slot, brand and secondary ramps on the shared --n-* neutrals, accent --n-800
+  (white label 14.5:1), deep accent --n-100 under --n-975 (18.8:1), Newsreader
+  display, Inter body, buttons --radius-md, cards --radius-2xl. One change from
+  the slot's defaults: --input-line points at --n-500 (4.7:1), as --brand-400
+  on neutrals is --n-400, 2.5:1, under the 3:1 a field's edge needs.
+  Search pill (stays.md) with Dates and Guests only (single property drops
+  Where); its row is --radius-xl and its ring --radius-3xl, so the 8px button
+  inside nests (8 + 4px padding = 12, 12 + 8px ring = 20) rather than a pill
+  round a square-cornered button.
+
+  Section order (README, Homepage section order): 1 sample banner, header,
+  hero; 2 Our story; 3 Our cabins; 4 What we offer; 5 photo strip; 6 Location;
+  7 Local favorites; 8 Reviews slot; 9 Why book direct; 10 Instagram slot;
+  11 Plan your stay; 12 Newsletter slot; 13 thank-you note; 14 footer and the
+  phone sticky search. Slots (Featured In, Reviews, Instagram, Newsletter)
+  show a "Shows when set" note; on the site each is hidden until its setting
+  is filled.
+-->
+<meta name="robots" content="noindex, nofollow">
+<title>Homepage mockup | Cloudbeds template</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
+<style>
+/* ── Tokens: hub docs/design-system/tokens.css, neutral brand slot ───────── */
+:root {
+  --n-0: #FFFFFF; --n-25: #FCFCFC; --n-50: #F7F7F7; --n-100: #F5F5F5; --n-200: #E5E5E5;
+  --n-300: #D6D6D6; --n-400: #A3A3A3; --n-500: #737373; --n-600: #525252; --n-700: #424242;
+  --n-800: #292929; --n-900: #141414; --n-950: #0F0F0F; --n-975: #0A0A0A;
+
+  /* BRAND SLOT: both ramps are the neutrals */
+  --brand-25: var(--n-25); --brand-50: var(--n-50); --brand-100: var(--n-100); --brand-200: var(--n-200);
+  --brand-300: var(--n-300); --brand-400: var(--n-400); --brand-500: var(--n-500); --brand-600: var(--n-600);
+  --brand-700: var(--n-700); --brand-800: var(--n-800); --brand-900: var(--n-900); --brand-950: var(--n-950);
+  --brand-975: var(--n-975);
+  --secondary-25: var(--n-25); --secondary-50: var(--n-50); --secondary-100: var(--n-100); --secondary-200: var(--n-200);
+  --secondary-300: var(--n-300); --secondary-400: var(--n-400); --secondary-500: var(--n-500); --secondary-600: var(--n-600);
+  --secondary-700: var(--n-700); --secondary-800: var(--n-800); --secondary-900: var(--n-900); --secondary-950: var(--n-950);
+  --secondary-975: var(--n-975);
+  --accent: var(--n-800);
+  --accent-hover: var(--n-900);
+  --accent-ink: #FFFFFF;
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --radius-button: var(--radius-md);
+  --radius-card: var(--radius-2xl);
+  --button-case: none;
+  --button-tracking: 0;
+
+  /* Roles */
+  --bg: var(--n-0);
+  --bg-soft: var(--brand-25);
+  --bg-inset: var(--brand-50);
+  --bg-deep: var(--brand-950);
+  --ink: var(--brand-950);
+  --ink-soft: var(--brand-700);
+  --ink-faint: var(--n-600);
+  --line: var(--brand-100);
+  --line-strong: var(--brand-200);
+  --card: var(--bg);
+  --input-bg: var(--bg);
+  --input-line: var(--n-500);
+  --focus-ring: var(--accent);
+
+  /* Type pairs */
+  --text-xs: 0.75rem; --text-xs--lh: 1.125rem;
+  --text-sm: 0.875rem; --text-sm--lh: 1.25rem;
+  --text-md: 1rem; --text-md--lh: 1.5rem;
+  --text-lg: 1.125rem; --text-lg--lh: 1.75rem;
+  --text-xl: 1.25rem; --text-xl--lh: 1.875rem;
+  --display-xs: 1.5rem; --display-xs--lh: 2rem;
+  --display-sm: 1.875rem; --display-sm--lh: 2.375rem;
+  --display-md: 2.25rem; --display-md--lh: 2.75rem;
+  --display-lg: 3rem; --display-lg--lh: 3.75rem;
+  --display-xl: 3.75rem; --display-xl--lh: 4.5rem;
+  --display-tracking: -0.02em;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+  --sp-10: 40px; --sp-12: 48px; --sp-16: 64px; --sp-20: 80px; --sp-24: 96px;
+
+  --radius-md: 8px; --radius-xl: 12px; --radius-2xl: 16px; --radius-3xl: 20px; --radius-full: 9999px;
+
+  --shadow-xs: 0px 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0px 1px 3px rgba(0, 0, 0, 0.1), 0px 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0px 4px 6px -1px rgba(0, 0, 0, 0.1), 0px 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0px 12px 16px -4px rgba(0, 0, 0, 0.08), 0px 4px 6px -2px rgba(0, 0, 0, 0.03), 0px 2px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0px 20px 24px -4px rgba(0, 0, 0, 0.08), 0px 8px 8px -4px rgba(0, 0, 0, 0.03), 0px 3px 3px -1.5px rgba(0, 0, 0, 0.04);
+  --shadow-2xl: 0px 24px 48px -12px rgba(0, 0, 0, 0.18), 0px 4px 4px -2px rgba(0, 0, 0, 0.04);
+
+  --button-h-md: 40px;
+  --button-h-lg: 48px;
+  --container-max: 1280px;
+  --paragraph-max: 720px;
+  --container-pad: 16px;
+  --section-y: 64px;
+
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-state: cubic-bezier(0.4, 0, 0.6, 1);
+  --dur-100: 100ms; --dur-160: 160ms; --dur-240: 240ms; --dur-320: 320ms;
+
+  --header-h: 72px;
+  --field-h: 56px;
+  --bar-pad: 12px;
+  --scrim: rgba(0, 0, 0, 0.4);
+  --z-bar: 10; --z-header: 20; --z-sheet: 40;
+}
+[data-surface="deep"] {
+  color-scheme: dark;
+  --accent: var(--n-100);
+  --accent-hover: var(--n-200);
+  --accent-ink: var(--n-975);
+  --focus-ring: var(--n-100);
+  --bg-soft: var(--brand-975);
+  --bg: var(--brand-950);
+  --card: var(--brand-900);
+  --bg-inset: var(--brand-800);
+  --bg-deep: var(--brand-975);
+  --ink: var(--brand-25);
+  --ink-soft: var(--brand-200);
+  --ink-faint: var(--brand-300);
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  background-color: var(--bg);
+  color: var(--ink);
+}
+@media (min-width: 768px) { :root { --container-pad: 32px; } }
+@media (min-width: 1024px) { :root { --section-y: 96px; } }
+@media (max-width: 767px) {
+  :root { --text-xs: 1rem; --text-xs--lh: 1.375rem; --text-sm: 1rem; --text-sm--lh: 1.5rem; --header-h: 64px; }
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-padding-bottom: calc(var(--field-h) + 2 * var(--bar-pad) + 16px); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--text-md); line-height: var(--text-md--lh); -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; margin: 0; }
+p { margin: 0; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.container { max-width: var(--container-max); margin: 0 auto; padding: 0 var(--container-pad); }
+.section { padding: var(--section-y) 0; }
+.section-soft { background: var(--bg-soft); }
+.eyebrow { font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.h-section { font-size: var(--display-md); line-height: var(--display-md--lh); letter-spacing: var(--display-tracking); margin-top: var(--sp-3); }
+.lead { font-size: var(--text-lg); line-height: var(--text-lg--lh); color: var(--ink-soft); }
+.muted { color: var(--ink-soft); }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: var(--sp-6); margin-bottom: var(--sp-10); }
+.link-arrow { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; font-size: var(--text-md); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.link-arrow span { transition: transform var(--dur-240) var(--ease-state); }
+@media (hover: hover) { .link-arrow:hover span { transform: translateX(4px); } }
+@media (max-width: 767px) { .h-section { font-size: var(--display-sm); line-height: var(--display-sm--lh); letter-spacing: 0; } .section-head { margin-bottom: var(--sp-8); } }
+
+/* Buttons: one primary style */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); height: var(--button-h-md); padding: 0 var(--sp-4); border-radius: var(--radius-button); border: 1px solid transparent; font: 600 var(--text-sm)/var(--text-sm--lh) var(--font-body); text-transform: var(--button-case); letter-spacing: var(--button-tracking); text-decoration: none; cursor: pointer; white-space: nowrap; transition: background-color var(--dur-240) var(--ease-state), border-color var(--dur-240) var(--ease-state), color var(--dur-240) var(--ease-state); }
+.btn-lg { height: var(--button-h-lg); padding: 0 var(--sp-5); font-size: var(--text-md); line-height: var(--text-md--lh); }
+.btn-field { height: var(--field-h); }
+.btn-block { width: 100%; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.btn-secondary:hover { background: var(--bg-inset); }
+
+/* Slot: an embed that shows only once its setting is filled */
+.slot { display: grid; place-items: center; gap: var(--sp-2); padding: var(--sp-10) var(--sp-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-card); text-align: center; color: var(--ink-soft); }
+.slot strong { font-weight: 600; color: var(--ink); }
+.when-set { display: inline-block; padding: 0 var(--sp-2); border-radius: var(--radius-full); background: var(--bg-inset); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 500; }
+
+/* ── 1 Sample banner, header, hero ─────────────────────────────────────── */
+.sample-banner { padding: var(--sp-2) var(--container-pad); background: var(--bg-inset); color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--text-sm--lh); text-align: center; }
+.site-header { position: sticky; top: 0; z-index: var(--z-header); height: var(--header-h); margin-bottom: calc(-1 * var(--header-h)); color: #FFFFFF; transition: background-color var(--dur-240) var(--ease-state), color var(--dur-240) var(--ease-state), box-shadow var(--dur-240) var(--ease-state); }
+.site-header[data-solid="true"] { background: var(--bg); color: var(--ink); box-shadow: var(--shadow-sm); }
+.header-inner { height: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-4); }
+.logo { font-family: var(--font-display); font-size: var(--display-xs); line-height: var(--display-xs--lh); font-weight: 500; text-decoration: none; }
+.nav { display: flex; gap: var(--sp-1); }
+.nav a { display: inline-flex; align-items: center; height: 40px; padding: 0 var(--sp-3); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; text-decoration: none; transition: background-color var(--dur-240) var(--ease-state); }
+.nav a:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.header-end { justify-self: end; }
+.icon-btn { display: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; cursor: pointer; }
+.icon-btn svg { width: 24px; height: 24px; }
+/* Over the photo the header's button is the deep primary, as on a dark band */
+.site-header:not([data-solid="true"]) .btn-primary { background: var(--n-100); color: var(--n-975); }
+.site-header:not([data-solid="true"]) .btn-primary:hover { background: var(--n-200); }
+@media (max-width: 1023px) {
+  .nav, .header-end .btn { display: none; }
+  .icon-btn { display: inline-grid; }
+  .header-inner { grid-template-columns: 44px 1fr 44px; }
+  .logo { justify-self: center; }
+}
+
+.hero { position: relative; min-height: min(100svh, 880px); display: flex; flex-direction: column; justify-content: end; color: #FFFFFF; isolation: isolate; }
+.hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.7) 100%); }
+.hero-inner { width: 100%; padding-top: calc(var(--header-h) + var(--sp-24)); padding-bottom: var(--sp-10); }
+.hero h1 { max-width: 16ch; font-size: var(--display-xl); line-height: var(--display-xl--lh); letter-spacing: var(--display-tracking); }
+.hero-lead { max-width: 40ch; margin-top: var(--sp-4); font-size: var(--text-xl); line-height: var(--text-xl--lh); color: rgba(255,255,255,0.92); }
+@media (max-width: 1023px) { .hero h1 { font-size: var(--display-lg); line-height: var(--display-lg--lh); } }
+@media (max-width: 767px) {
+  .hero { min-height: 640px; }
+  .hero-inner { padding-top: calc(var(--header-h) + var(--sp-16)); padding-bottom: var(--sp-8); }
+  .hero h1 { font-size: var(--display-md); line-height: var(--display-md--lh); }
+  .hero-lead { font-size: var(--text-lg); line-height: var(--text-lg--lh); }
+}
+
+.search-ring { width: 100%; max-width: 560px; margin-top: var(--sp-8); padding: var(--sp-2); border-radius: var(--radius-3xl); background: rgba(255,255,255,0.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--shadow-xl); }
+.search-row { display: flex; align-items: center; padding: var(--sp-1); border-radius: var(--radius-xl); background: var(--bg); color: var(--ink); }
+.field { flex: 1; display: grid; gap: 2px; min-height: var(--field-h); padding: var(--sp-2) var(--sp-5); border-radius: var(--radius-md); text-decoration: none; transition: background-color var(--dur-240) var(--ease-state); }
+.field:hover { background: var(--bg-soft); }
+.field small { font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; color: var(--ink-soft); }
+.field span { font-size: var(--text-md); line-height: var(--text-md--lh); font-weight: 500; color: var(--ink-faint); }
+.divider { width: 1px; height: 24px; background: var(--line-strong); }
+.search-phone { display: none; }
+@media (max-width: 767px) {
+  .search-row .field, .search-row .divider, .search-row .search-go { display: none; }
+  .search-phone { display: flex; }
+}
+.featured { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin-top: var(--sp-10); padding-top: var(--sp-5); border-top: 1px solid rgba(255,255,255,0.24); font-size: var(--text-xs); line-height: var(--text-xs--lh); }
+.featured .label { font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.92); }
+.featured .logos { flex: 1; min-width: 200px; height: 40px; display: grid; place-items: center; border: 1px dashed rgba(255,255,255,0.4); border-radius: var(--radius-md); color: rgba(255,255,255,0.92); }
+.featured .when-set { background: rgba(0,0,0,0.4); color: #FFFFFF; }
+@media (max-width: 767px) { .featured { gap: var(--sp-3); } .featured .logos { order: 3; flex-basis: 100%; height: auto; min-height: 44px; padding: var(--sp-2) var(--sp-3); text-align: center; } }
+
+/* ── 2 Story ───────────────────────────────────────────────────────────── */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-16); align-items: center; }
+.split img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-card); }
+.prose p + p { margin-top: var(--sp-4); }
+.story-copy .lead { margin: var(--sp-6) 0 var(--sp-8); max-width: var(--paragraph-max); }
+@media (max-width: 1023px) { .split { grid-template-columns: 1fr; gap: var(--sp-10); } .split img { aspect-ratio: 4 / 3; } }
+
+/* ── 3 Cabins ──────────────────────────────────────────────────────────── */
+.cabins { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+.stay-card { position: relative; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-xs); overflow: hidden; transition: transform var(--dur-240) var(--ease-state), box-shadow var(--dur-240) var(--ease-state); }
+.stay-card:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.stay-card :focus-visible { outline: none; }
+@media (hover: hover) { .stay-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); } .stay-card:hover .stay-name a { color: var(--accent); } }
+.stay-photo { position: relative; background: var(--bg-inset); }
+.stay-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.badge { position: absolute; top: var(--sp-3); left: var(--sp-3); padding: var(--sp-1) var(--sp-3); border-radius: var(--radius-full); background: var(--bg); color: var(--ink); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 600; }
+.stay-body { display: grid; gap: var(--sp-3); padding: var(--sp-5) var(--sp-6) var(--sp-6); }
+.stay-name { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+.stay-name a { text-decoration: none; transition: color var(--dur-240) var(--ease-state); }
+.stay-name a::after { content: ""; position: absolute; inset: 0; }
+.stay-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-soft); }
+.facts { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 500; }
+.facts span + span::before { content: "·"; margin-right: var(--sp-2); color: var(--ink-faint); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0; margin: 0; list-style: none; }
+.chips li { padding: 2px var(--sp-3); border-radius: var(--radius-full); background: var(--bg-inset); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--text-xs--lh); font-weight: 500; }
+.more { margin-top: var(--sp-10); text-align: center; }
+
+/* Phone rails (phone rule 7): one card and the edge of the next */
+@media (max-width: 767px) {
+  div.rail { display: grid; grid-auto-flow: column; grid-auto-columns: 85%; grid-template-columns: none; gap: var(--sp-4); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(-1 * var(--container-pad)); padding: 0 var(--container-pad) var(--sp-1); scroll-padding: 0 var(--container-pad); }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { scroll-snap-align: start; }
+}
+
+/* ── 4 What we offer ───────────────────────────────────────────────────── */
+.offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-6); }
+.offer { position: relative; display: flex; flex-direction: column; justify-content: end; min-height: 440px; padding: var(--sp-6); border-radius: var(--radius-card); overflow: hidden; color: #FFFFFF; text-decoration: none; isolation: isolate; }
+.offer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 400ms var(--ease-state); }
+.offer::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.75) 100%); }
+@media (hover: hover) { .offer:hover img { transform: scale(1.03); } .offer:hover .link-arrow span { transform: translateX(4px); } }
+.offer h3 { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+.offer p { margin-top: var(--sp-2); color: rgba(255,255,255,0.92); }
+.offer .link-arrow { margin-top: var(--sp-3); min-height: 0; font-size: var(--text-sm); line-height: var(--text-sm--lh); }
+@media (max-width: 1023px) and (min-width: 768px) { .offers { grid-template-columns: 1fr 1fr; } .offer:last-child { grid-column: span 2; min-height: 320px; } }
+@media (max-width: 767px) { .offer { min-height: 400px; } }
+
+/* ── 5 Photo strip: still, native scroll-snap ──────────────────────────── */
+.strip { display: flex; gap: var(--sp-3); overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 var(--container-pad); scroll-padding: 0 var(--container-pad); scrollbar-width: thin; }
+.strip img { flex: none; height: 400px; width: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--radius-card); scroll-snap-align: start; }
+.strip img.wide { aspect-ratio: 3 / 2; }
+@media (max-width: 767px) { .strip img { height: 280px; } }
+
+/* ── 6 Location ────────────────────────────────────────────────────────── */
+.location { display: grid; grid-template-columns: 5fr 7fr; gap: var(--sp-16); align-items: center; }
+.location address { font-style: normal; margin-top: var(--sp-6); }
+.drive { display: grid; gap: 0; margin: var(--sp-8) 0 0; }
+.drive div { display: flex; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; border-top: 1px solid var(--line-strong); }
+.drive dt { color: var(--ink-soft); }
+.drive dd { margin: 0; font-weight: 600; text-align: right; }
+.map-frame { aspect-ratio: 4 / 3; border-radius: var(--radius-card); overflow: hidden; background: var(--bg-inset); border: 1px solid var(--line-strong); }
+.map-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.map-cover { width: 100%; height: 100%; display: grid; place-content: center; justify-items: center; gap: var(--sp-4); border: 0; cursor: pointer; color: var(--ink); font: inherit;
+  background: radial-gradient(circle at 50% 46%, var(--n-200) 0 3px, transparent 4px) 0 0 / 28px 28px, var(--bg-inset); }
+.map-cover svg { width: 40px; height: 40px; }
+.map-cover .btn { pointer-events: none; }
+@media (max-width: 1023px) { .location { grid-template-columns: 1fr; gap: var(--sp-10); } }
+
+/* ── 7 Local favorites ─────────────────────────────────────────────────── */
+.posts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+.post { position: relative; display: grid; gap: var(--sp-3); }
+.post img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-card); margin-bottom: var(--sp-2); }
+.post time { font-size: var(--text-sm); line-height: var(--text-sm--lh); color: var(--ink-faint); }
+.post h3 { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+.post h3 a { text-decoration: none; }
+.post h3 a::after { content: ""; position: absolute; inset: 0; }
+@media (hover: hover) { .post:hover h3 a { text-decoration: underline; text-underline-offset: 4px; } }
+
+/* ── 9 Why book direct ─────────────────────────────────────────────────── */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-6); }
+.tile { padding: var(--sp-8); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.tile svg { width: 32px; height: 32px; color: var(--ink-soft); margin-bottom: var(--sp-6); }
+.tile h3 { font-size: var(--display-xs); line-height: var(--display-xs--lh); margin-bottom: var(--sp-3); }
+@media (max-width: 1023px) { .tiles { grid-template-columns: 1fr; gap: var(--sp-4); } .tile { padding: var(--sp-6); } }
+
+/* ── 11 Plan your stay ─────────────────────────────────────────────────── */
+.plan { position: relative; display: grid; place-items: center stretch; min-height: 560px; padding: var(--sp-24) 0; text-align: center; isolation: isolate; background: transparent; }
+.plan > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.plan::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0,0,0,0.5); }
+.plan h2 { font-size: var(--display-lg); line-height: var(--display-lg--lh); letter-spacing: var(--display-tracking); color: #FFFFFF; }
+.plan p { margin: var(--sp-4) auto var(--sp-8); max-width: 40ch; font-size: var(--text-xl); line-height: var(--text-xl--lh); color: rgba(255,255,255,0.92); }
+@media (max-width: 767px) { .plan { min-height: 440px; } .plan h2 { font-size: var(--display-md); line-height: var(--display-md--lh); } .plan p { font-size: var(--text-lg); line-height: var(--text-lg--lh); } }
+
+/* ── 12 Newsletter, 13 Thank you ───────────────────────────────────────── */
+.newsletter { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-16); align-items: center; }
+@media (max-width: 1023px) { .newsletter { grid-template-columns: 1fr; gap: var(--sp-8); } }
+.thanks { display: grid; grid-template-columns: 5fr 7fr; gap: var(--sp-16); align-items: center; }
+.thanks img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-card); }
+.thanks blockquote { margin: 0; font-family: var(--font-display); font-size: var(--display-sm); line-height: var(--display-sm--lh); }
+.thanks blockquote p + p { margin-top: var(--sp-4); }
+.thanks .sign { margin-top: var(--sp-8); color: var(--ink-soft); font-size: var(--text-lg); line-height: var(--text-lg--lh); }
+@media (max-width: 1023px) { .thanks { grid-template-columns: 1fr; gap: var(--sp-8); } .thanks img { aspect-ratio: 4 / 3; } }
+@media (max-width: 767px) { .thanks blockquote { font-size: var(--display-xs); line-height: var(--display-xs--lh); } }
+
+/* ── 14 Footer, phone sticky search ────────────────────────────────────── */
+.site-footer { padding: var(--sp-16) 0 var(--sp-8); }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: var(--sp-10); }
+.footer-grid h2 { font-family: var(--font-body); font-size: var(--text-sm); line-height: var(--text-sm--lh); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); margin-bottom: var(--sp-4); }
+.footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.footer-grid li a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: none; color: var(--ink-soft); }
+.footer-grid li a:hover { color: var(--ink); }
+.footer-brand p { margin-top: var(--sp-3); max-width: 32ch; }
+.footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-12); padding-top: var(--sp-6); border-top: 1px solid var(--line); font-size: var(--text-xs); line-height: var(--text-xs--lh); color: var(--ink-faint); }
+.footer-bar a { color: var(--ink-faint); }
+@media (max-width: 1023px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: span 2; } }
+@media (max-width: 767px) { .site-footer { padding-bottom: calc(var(--field-h) + 2 * var(--bar-pad) + var(--sp-8) + env(safe-area-inset-bottom)); } }
+
+.sticky-search { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); padding: var(--bar-pad) var(--container-pad) calc(var(--bar-pad) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line-strong); box-shadow: 0 -4px 12px rgba(0,0,0,0.06); transform: translateY(100%); visibility: hidden; transition: transform var(--dur-160) var(--ease-state), visibility 0s var(--dur-160); }
+.sticky-search.on { transform: none; visibility: visible; transition: transform var(--dur-320) var(--ease-enter); }
+@media (min-width: 1024px) { .sticky-search { display: none; } }
+
+/* Dialogs: the template's "Booking opens soon" note, the phone menu sheet */
+dialog { border: 0; padding: 0; color: var(--ink); background: var(--card); }
+dialog::backdrop { background: var(--scrim); }
+.dialog { width: min(440px, calc(100% - 2 * var(--sp-4))); border-radius: var(--radius-card); box-shadow: var(--shadow-2xl); }
+.dialog[open] { animation: rise var(--dur-320) var(--ease-enter); }
+@keyframes rise { from { opacity: 0; transform: scale(0.96); } }
+.dialog-body { display: grid; gap: var(--sp-4); padding: var(--sp-10) var(--sp-8) var(--sp-8); }
+.dialog-body h2 { font-size: var(--display-xs); line-height: var(--display-xs--lh); }
+.dialog-body .faint { font-size: var(--text-sm); line-height: var(--text-sm--lh); color: var(--ink-faint); }
+.dialog-close { position: absolute; top: var(--sp-2); right: var(--sp-2); display: inline-grid; }
+.sheet { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; background: var(--bg); }
+.sheet[open] { display: flex; flex-direction: column; animation: drop var(--dur-320) var(--ease-enter); }
+@keyframes drop { from { opacity: 0; transform: translateY(-12px); } }
+.sheet-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: var(--header-h); padding: 0 var(--container-pad); border-bottom: 1px solid var(--line); }
+.sheet-top .logo { justify-self: center; }
+.sheet-body { flex: 1; overflow-y: auto; padding: var(--sp-6) var(--container-pad); }
+.sheet-links { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+.sheet-links a { display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); text-decoration: none; font-size: var(--text-lg); line-height: var(--text-lg--lh); }
+.sheet-foot { padding: var(--bar-pad) var(--container-pad) calc(var(--bar-pad) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+
+.toast { position: fixed; left: 50%; bottom: calc(var(--sp-6) + var(--field-h) + 2 * var(--bar-pad)); z-index: var(--z-sheet); translate: -50% 0; padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-md); background: var(--n-900); color: #FFFFFF; font-size: var(--text-sm); line-height: var(--text-sm--lh); box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: opacity var(--dur-240) var(--ease-state); }
+.toast.on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-search, .sticky-search.on, .offer img { transition: none; }
+  .dialog[open], .sheet[open] { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- 1 ───── Sample banner (Shell.tsx, shows while the sample adapter runs) -->
+<div class="sample-banner" role="note">Sample content: made-up cabins, words and photos. Booking is not built yet.</div>
+
+<header class="site-header" data-solid="false">
+  <div class="container header-inner">
+    <button type="button" class="icon-btn" aria-label="Open menu" data-open="menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a href="#top" class="logo">Fernhollow</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/stays">Cabins</a>
+      <a href="/weddings">Weddings &amp; events</a>
+      <a href="/about-us">About</a>
+      <a href="/blog">Journal</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <div class="header-end">
+      <button type="button" class="btn btn-primary" data-open="soon">Booking opens soon</button>
+      <a href="/stays" class="icon-btn" aria-label="Search the cabins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <img src="img/stilt-cabin.webp" alt="" fetchpriority="high">
+    <div class="container hero-inner">
+      <h1>Cabins in the woods, two hours from the city</h1>
+      <p class="hero-lead">Quiet cabins with a fire pit, a hot tub and nothing on the calendar.</p>
+
+      <div class="search-ring" id="hero-search">
+        <div class="search-row">
+          <a class="field" href="/stays"><small>Dates</small><span>Add dates</span></a>
+          <span class="divider" aria-hidden="true"></span>
+          <a class="field" href="/stays"><small>Guests</small><span>Add guests</span></a>
+          <a class="btn btn-primary btn-lg btn-field search-go" href="/stays">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+            Search
+          </a>
+          <a class="btn btn-primary btn-lg btn-field btn-block search-phone" href="/stays">Start your search</a>
+        </div>
+      </div>
+
+      <div class="featured">
+        <span class="label">Featured in</span>
+        <span class="logos">Press logos, 24px high, one colour</span>
+        <span class="when-set">Shows when set</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 ───── Our story (HOME.story*, Cloudbeds' property description first) -->
+  <section class="section">
+    <div class="container split">
+      <div class="story-copy prose">
+        <p class="eyebrow">Our story</p>
+        <h2 class="h-section">Built for slow weekends</h2>
+        <div class="lead">
+          <p>Four private cabins on twenty acres of forest and meadow, two hours from the city. No lobby, no crowds: your cabin, your fire, your quiet.</p>
+          <p>Book direct with us and you talk to the people who built the place.</p>
+        </div>
+        <a href="/about-us" class="btn btn-secondary btn-lg">About us</a>
+      </div>
+      <img src="img/fire-pit-hillside.webp" alt="Fire pit and chairs below the hillside cabins">
+    </div>
+  </section>
+
+  <!-- 3 ───── Our cabins (sample adapter + CABIN_DETAILS), 2 by 2, no price -->
+  <section class="section section-soft" id="cabins">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Stay</p>
+          <h2 class="h-section">Our cabins</h2>
+        </div>
+      </div>
+      <div class="cabins rail">
+        <article class="stay-card">
+          <div class="stay-photo"><img src="img/mirror-cabin-dusk.webp" alt="Mirrored cabin on stilts at dusk"><span class="badge">Guest favorite</span></div>
+          <div class="stay-body">
+            <h3 class="stay-name"><a href="/property/the-glass-house">The Glass House</a></h3>
+            <p class="stay-desc">A mirrored cabin on the ridge, built for two. It disappears into the trees by day and catches the sunset by evening.</p>
+            <ul class="chips" aria-label="Features"><li>Fire pit</li><li>Wood stove</li><li>Full kitchen</li></ul>
+            <p class="facts"><span>2 guests</span><span>1 bedroom</span><span>1 bath</span></p>
+          </div>
+        </article>
+        <article class="stay-card">
+          <div class="stay-photo"><img src="img/black-cabin.webp" alt="Black timber cabin with a deck and hot tub"></div>
+          <div class="stay-body">
+            <h3 class="stay-name"><a href="/property/the-blackbird">The Blackbird</a></h3>
+            <p class="stay-desc">Two bedrooms in a black timber cabin, with a long deck, a hot tub and a table for six. Room for a small family or two couples.</p>
+            <ul class="chips" aria-label="Features"><li>Hot tub</li><li>Grill</li><li>Full kitchen</li></ul>
+            <p class="facts"><span>4 guests</span><span>2 bedrooms</span><span>1 bath</span></p>
+          </div>
+        </article>
+        <article class="stay-card">
+          <div class="stay-photo"><img src="img/white-cabin.webp" alt="White cabin above a stone fire circle"><span class="badge">New</span></div>
+          <div class="stay-body">
+            <h3 class="stay-name"><a href="/property/the-white-pine">The White Pine</a></h3>
+            <p class="stay-desc">A small white cabin above the stone fire circle, with room for your dog. The meadow is a two-minute walk down the path.</p>
+            <ul class="chips" aria-label="Features"><li>Pet friendly</li><li>Fire pit</li><li>Kitchenette</li></ul>
+            <p class="facts"><span>2 guests</span><span>1 bedroom</span><span>1 bath</span></p>
+          </div>
+        </article>
+        <article class="stay-card">
+          <div class="stay-photo"><img src="img/stilt-cabin.webp" alt="Mirrored cabin on stilts among autumn trees"></div>
+          <div class="stay-body">
+            <h3 class="stay-name"><a href="/property/the-fern-house">The Fern House</a></h3>
+            <p class="stay-desc">The largest cabin, three bedrooms on stilts among the oaks. Built for families and friends who want to cook together and sit up late.</p>
+            <ul class="chips" aria-label="Features"><li>Hot tub</li><li>Fireplace</li><li>Full kitchen</li></ul>
+            <p class="facts"><span>6 guests</span><span>3 bedrooms</span><span>2 baths</span></p>
+          </div>
+        </article>
+      </div>
+      <div class="more"><a href="/stays" class="btn btn-secondary btn-lg">View all cabins</a></div>
+    </div>
+  </section>
+
+  <!-- 4 ───── What we offer -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Gather here</p>
+          <h2 class="h-section">What we offer</h2>
+        </div>
+      </div>
+      <div class="offers rail">
+        <a class="offer" href="/weddings">
+          <img src="img/fire-pit-hillside.webp" alt="">
+          <h3>Weddings and events</h3>
+          <p>Gather your people in the forest, then send them to bed in a cabin a short walk away.</p>
+          <span class="link-arrow">See weddings &amp; events <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="offer" href="/contact">
+          <img src="img/snowy-pond.webp" alt="">
+          <h3>The whole place for your group</h3>
+          <p>Take every cabin: the whole property for your group, for the weekend.</p>
+          <span class="link-arrow">Ask us <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="offer" href="/contact">
+          <img src="img/living-room.webp" alt="">
+          <h3>Birthdays and celebrations</h3>
+          <p>An anniversary, a birthday, a reunion. Tell us what you are marking and we will help you plan it.</p>
+          <span class="link-arrow">Tell us about it <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 ───── Photo strip: still, scroll-snap, no autoplay -->
+  <section class="section-strip" aria-label="Photos of Fernhollow">
+    <div class="strip">
+      <img src="img/stilt-cabin.webp" alt="Mirrored cabin on stilts among autumn trees">
+      <img class="wide" src="img/living-room.webp" alt="Living room with a spiral staircase and a deck view">
+      <img src="img/white-cabin.webp" alt="White cabin above a stone fire circle">
+      <img class="wide" src="img/snowy-pond.webp" alt="Snow over the pond in winter">
+      <img src="img/black-cabin.webp" alt="Black timber cabin with a deck and hot tub">
+      <img class="wide" src="img/fire-pit-hillside.webp" alt="Fire pit and chairs below the hillside cabins">
+      <img src="img/mirror-cabin-dusk.webp" alt="Mirrored cabin on stilts at dusk">
+    </div>
+  </section>
+
+  <!-- 6 ───── Location: click-to-open map, address, drive times (WEDDINGS.distances) -->
+  <section class="section">
+    <div class="container location">
+      <div>
+        <p class="eyebrow">Location</p>
+        <h2 class="h-section">Where we are</h2>
+        <address class="lead">100 Sample Road<br>Sampleton, NY, 12345</address>
+        <dl class="drive">
+          <div><dt>Nearest airport</dt><dd>35 miles · 45 min</dd></div>
+          <div><dt>Nearest town</dt><dd>6 miles · 10 min</dd></div>
+          <div><dt>New York City</dt><dd>95 miles · 2 hr</dd></div>
+        </dl>
+      </div>
+      <div class="map-frame" id="map">
+        <button type="button" class="map-cover" aria-label="Open the map of Fernhollow Cabins">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <span class="btn btn-secondary">Use the map</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 ───── Local favorites: the journal's 2 posts (POSTS) -->
+  <section class="section section-soft">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Local favorites</p>
+          <h2 class="h-section">From the journal</h2>
+        </div>
+        <a href="/blog" class="link-arrow">All posts <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="posts rail">
+        <article class="post">
+          <img src="img/fire-pit-hillside.webp" alt="Hillside above the cabins">
+          <time datetime="2026-10-02">October 2, 2026</time>
+          <h3><a href="/blog/five-trails-near-fernhollow">Five trails within twenty minutes of your cabin</a></h3>
+          <p class="muted">From a flat river walk to a ridge with a view of three counties.</p>
+        </article>
+        <article class="post">
+          <img src="img/snowy-pond.webp" alt="Snow over the pond in winter">
+          <time datetime="2026-11-01">November 1, 2026</time>
+          <h3><a href="/blog/a-winter-weekend">What to pack for a winter weekend</a></h3>
+          <p class="muted">Boots, a good book and less than you think.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 ───── Reviews slot (Elfsight), no sample reviews -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Reviews</p>
+          <h2 class="h-section">What guests say</h2>
+        </div>
+      </div>
+      <div class="slot">
+        <strong>Guest reviews from the Elfsight widget</strong>
+        <span>Loads as it nears the screen.</span>
+        <span class="when-set">Shows when set</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 ───── Why book direct: deep band, HOME.benefits -->
+  <section class="section" data-surface="deep">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Book direct</p>
+          <h2 class="h-section">Why book with us</h2>
+        </div>
+      </div>
+      <div class="tiles">
+        <div class="tile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>
+          <h3>Talk to us, not a call centre</h3>
+          <p class="muted">Questions before or during your stay go straight to our team.</p>
+        </div>
+        <div class="tile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>
+          <h3>Local tips</h3>
+          <p class="muted">Every booking gets our own list of trails, swims and places to eat.</p>
+        </div>
+        <div class="tile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Your details stay with us</h3>
+          <p class="muted">We never sell or share guest information.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 ───── Instagram slot (SITE.instagramUrl) -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Instagram</p>
+          <h2 class="h-section">Follow along</h2>
+        </div>
+      </div>
+      <div class="slot">
+        <strong>Instagram feed from the Elfsight widget</strong>
+        <span>Needs the handle in site.config.ts.</span>
+        <span class="when-set">Shows when set</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 ───── Plan your stay: photo band, deep primary over it -->
+  <section class="plan" data-surface="deep">
+    <img src="img/mirror-cabin-dusk.webp" alt="">
+    <div class="container">
+      <h2>Plan your stay</h2>
+      <p>Pick a cabin and tell us your dates.</p>
+      <a href="/stays" class="btn btn-primary btn-lg">See the cabins</a>
+    </div>
+  </section>
+
+  <!-- 12 ───── Newsletter slot (SITE.ghlFormId), no discount -->
+  <section class="section section-soft">
+    <div class="container newsletter">
+      <div>
+        <p class="eyebrow">Newsletter</p>
+        <h2 class="h-section">News from the woods</h2>
+        <p class="lead" style="margin-top: var(--sp-4)">A few emails a year: new cabins, journal posts and what is in season.</p>
+      </div>
+      <div class="slot">
+        <strong>GoHighLevel sign-up form</strong>
+        <span>Needs the form id in site.config.ts.</span>
+        <span class="when-set">Shows when set</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 ───── The owners' thank-you note (sample; the owners' own photo replaces this one) -->
+  <section class="section">
+    <div class="container thanks">
+      <img src="img/living-room.webp" alt="Living room with a spiral staircase and a deck view">
+      <div>
+        <p class="eyebrow">A note from us</p>
+        <blockquote style="margin-top: var(--sp-6)">
+          <p>Thank you for finding us. We built these cabins for the weekends we wanted ourselves: quiet, warm and slow.</p>
+          <p>We hope you find one here.</p>
+        </blockquote>
+        <p class="sign">The Fernhollow family</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 14 ───── Footer (Shell.tsx) -->
+<footer class="site-footer" data-surface="deep">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#top" class="logo">Fernhollow</a>
+        <p class="muted">Private cabins in the woods. Hudson Valley, New York.</p>
+      </div>
+      <div>
+        <h2>Quick menu</h2>
+        <ul>
+          <li><a href="#top">Home</a></li>
+          <li><a href="/stays">Cabins</a></li>
+          <li><a href="/weddings">Weddings &amp; events</a></li>
+          <li><a href="/about-us">About</a></li>
+          <li><a href="/blog">Journal</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Cabins</h2>
+        <ul>
+          <li><a href="/property/the-glass-house">The Glass House</a></li>
+          <li><a href="/property/the-blackbird">The Blackbird</a></li>
+          <li><a href="/property/the-white-pine">The White Pine</a></li>
+          <li><a href="/property/the-fern-house">The Fern House</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:hello@example.com">hello@example.com</a></li>
+          <li><a href="tel:+15550100100">+1 (555) 010-0100</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bar">
+      <span>© 2026 Fernhollow Cabins LLC</span>
+      <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://hiddengem.media/" target="_blank" rel="noopener noreferrer">Powered by HiddenGem Media</a></span>
+    </div>
+  </div>
+</footer>
+
+<!-- Phone sticky search: below 1024px, once the hero search has gone -->
+<div class="sticky-search" inert>
+  <a class="btn btn-primary btn-lg btn-field btn-block" href="/stays">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+    Add dates · Add guests
+  </a>
+</div>
+
+<!-- The template's note (BookButton.tsx), opened by "Booking opens soon" -->
+<dialog class="dialog" id="soon" aria-labelledby="soon-title">
+  <button type="button" class="icon-btn dialog-close" aria-label="Close" data-close>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <div class="dialog-body">
+    <h2 id="soon-title">Booking opens soon</h2>
+    <p class="muted">Online booking is on its way. Until then, write to us with your dates and we will get back to you.</p>
+    <a class="btn btn-primary btn-lg btn-block" href="/contact">Contact us</a>
+    <p class="faint">Or email <a href="mailto:hello@example.com">hello@example.com</a>. Nothing is booked or charged here.</p>
+  </div>
+</dialog>
+
+<!-- Phone menu sheet (stays.md, Phone header) -->
+<dialog class="sheet" id="menu" aria-label="Menu">
+  <div class="sheet-top">
+    <button type="button" class="icon-btn" style="display: inline-grid" aria-label="Close menu" data-close>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <span class="logo">Fernhollow</span>
+  </div>
+  <div class="sheet-body">
+    <p class="eyebrow">Quick menu</p>
+    <ul class="sheet-links">
+      <li><a href="#top">Home</a></li>
+      <li><a href="/stays">Cabins</a></li>
+      <li><a href="/weddings">Weddings &amp; events</a></li>
+      <li><a href="/about-us">About</a></li>
+      <li><a href="/blog">Journal</a></li>
+      <li><a href="/contact">Contact</a></li>
+    </ul>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="btn btn-primary btn-lg btn-block" data-open="soon">Booking opens soon</button>
+  </div>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Header turns solid past 8px of scroll (HeaderClient.tsx).
+const header = document.querySelector('.site-header')
+const solid = () => header.dataset.solid = String(scrollY > 8)
+addEventListener('scroll', solid, { passive: true }); solid()
+
+// Dialogs: data-open names one, data-close closes its own, a backdrop click closes.
+document.addEventListener('click', (e) => {
+  const open = e.target.closest('[data-open]')
+  if (open) { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); document.getElementById(open.dataset.open).showModal(); return }
+  if (e.target.closest('[data-close]') || e.target.matches('dialog')) e.target.closest('dialog').close()
+  if (e.target.closest('#menu a')) document.getElementById('menu').close()
+})
+
+// Click-to-open map (ClickMap.tsx): the embed loads only once asked.
+document.querySelector('.map-cover').addEventListener('click', () => {
+  document.getElementById('map').innerHTML = '<iframe title="Map of Fernhollow Cabins" src="https://www.google.com/maps?q=41.7,-74.1&z=12&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>'
+})
+
+// Phone sticky search: shown once the hero search, the cabins and the footer are all off screen.
+const bar = document.querySelector('.sticky-search')
+const seen = new Map()
+const watch = ['#hero-search', '#cabins', '.site-footer'].map((s) => document.querySelector(s))
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((en) => seen.set(en.target, en.isIntersecting))
+  const on = watch.every((el) => seen.has(el) && !seen.get(el))
+  bar.classList.toggle('on', on); bar.inert = !on
+})
+watch.forEach((el) => io.observe(el))
+
+// Mockup only: the site's own routes are not here, so say where a link goes.
+const toast = document.querySelector('.toast'); let t
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="/"]')
+  if (!a) return
+  e.preventDefault()
+  toast.textContent = 'On the site this goes to ' + a.getAttribute('href')
+  toast.classList.add('on'); clearTimeout(t); t = setTimeout(() => toast.classList.remove('on'), 2400)
+})
+</script>
+</body>
+</html>
