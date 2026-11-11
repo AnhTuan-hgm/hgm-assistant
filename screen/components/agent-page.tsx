@@ -417,8 +417,9 @@ type Doc = { id: string; name: string; at: string }
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
  * stays in the uploads folder. `children` sit under the list inside the same drop zone, so a file dropped anywhere in the
  * agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
+ * `head` sits above the list in the same zone: their Job description (AnhTuan's Loom, 2026-11-11).
  */
-export function AgentDocs({ agent, className, children }: { agent: Agent; className?: string; children?: ReactNode }) {
+export function AgentDocs({ agent, className, head, children }: { agent: Agent; className?: string; head?: ReactNode; children?: ReactNode }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState('')
@@ -462,6 +463,7 @@ export function AgentDocs({ agent, className, children }: { agent: Agent; classN
       onDrop={drop}
       className={cx('rounded-xl', className, over && 'outline-2 outline-offset-4 outline-brand')}
     >
+      {head}
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-sm font-semibold text-primary">
           Documents <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
