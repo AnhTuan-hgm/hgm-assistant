@@ -182,7 +182,7 @@ function NewRoom({ onCreate, onClose }: { onCreate: (body: { name: string; chair
 
 /**
  * The open room's header: its name and faces, the chair first and marked, × on a member to take them out and Add to bring
- * one in; Share screen, Go round, and Delete with an are-you-sure, after which its chat stays in the chair's History.
+ * one in; Share screen, Go round, and Delete with an are-you-sure, after which its chat stays in the chair's chats.
  * Whole team has no Delete (lib/rooms.mjs deleteRoom refuses it too).
  */
 export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { room: Room; busy: boolean; onChange: (method: string, body: unknown) => Promise<string | null>; onGoRound: () => void; onDeleted: () => void }) {
@@ -344,7 +344,7 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
           title="Delete room?"
           body={
             <>
-              “{room.name}” goes. Its chat stays, in {chair?.name ?? 'the chair'}&apos;s History.
+              “{room.name}” goes. Its chat stays, in {chair?.name ?? 'the chair'}&apos;s chats.
             </>
           }
           onClose={() => setDeleting(false)}

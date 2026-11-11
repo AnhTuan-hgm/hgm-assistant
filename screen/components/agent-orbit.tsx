@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Calendar, Check, Hash01, HomeLine, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentDocs, AgentOverview, AgentSchedule } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { store, useStored } from '@/components/chat-sidebar'
@@ -656,6 +656,10 @@ const CHART_MIN = 360
 // The right column (Documents, Schedule) drags from its left edge too, the chat giving the room (AnhTuan's Loom,
 // 2026-11-10 15:54); unset, its w-96.
 const DOCS_W = { key: 'hgm-ai-docs-width', min: 288, max: 720 }
+// The open agent's chats in a sidebar on the left of their chat, as Claude lists its own (AnhTuan's screenshots,
+// 2026-11-11: "I want to see chat history, can we do claude style, the side bar will be a part of second column of the
+// screen"); its button in the chat's header hides or shows it, '1' or '0' in this browser, shown at first.
+const CHATS_KEY = 'hgm-ai-chats'
 // From 1280 px an open agent's page has three columns, their Documents and Schedule on the right of their chat; narrower,
 // those fold under the left column (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
 const XL = '(min-width: 1280px)'
@@ -766,7 +770,7 @@ const short = (raw: string) => {
 export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
   const [pick, setPick] = useState<string | null>(null)
-  // A room's chat is the chair's, but it is not one of their chats here (History, their latest) until the room is deleted.
+  // A room's chat is the chair's, but it is not one of their chats here (the chats sidebar, their latest) until the room is deleted.
   const { rooms, load: loadRooms, change: changeRooms } = useRooms(group.id)
   const [roomId, setRoomId] = useState<string | null>(null)
   const room = rooms?.find((r) => r.id === roomId) ?? null
@@ -841,6 +845,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const xl = useXl()
   const [chatW, dragChat] = usePanel(CHAT_W.key)
   const [docsW, dragDocs] = usePanel(DOCS_W.key)
+  const chatsShown = useStored(CHATS_KEY, '1') === '1'
   // The team calendar in the middle (components/team-calendar.tsx), from Calendar in the team list; an open chat stays.
   const [calendar, setCalendar] = useState(false)
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
@@ -1085,7 +1090,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       })
       .catch(() => setTodo((cur) => (cur ? { ...cur, error: 'Could not keep that order. Try again.' } : cur)))
   }
-  /** Where one of their chats stands (lib/agent-status.mjs), for its History line and Sophia's report from it. */
+  /** Where one of their chats stands (lib/agent-status.mjs), for its line in the chats sidebar and Sophia's report from it. */
   const chatState = (agent: string, chat: string): State => status?.[agent]?.chats?.[chat] ?? ''
   /** One team report under Sophia, with where its chat stands (AnhTuan's Loom, 2026-10-28), dimmed once done. */
   const line = (t: Todo, { state, hint }: { state: State; hint: string }) => {
@@ -1618,7 +1623,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
 
   // The open agent's Job description, their Queue, Documents, then their Schedule, one drop zone for files
   // (components/agent-page.tsx AgentDocs; a file dropped on the Queue is the Queue's only): the right column from 1280 px,
-  // else under History in the left one. A phone has no agent page; its team list keeps each Job folded. The Queue sat
+  // else at the foot of the left one. A phone has no agent page; its team list keeps each Job folded. The Queue sat
   // under the chat until AnhTuan's screenshot of 2026-11-11 ("Bring this queue to the right column, above Documents, under
   // job description"); an item dragged onto the chat's message box, or its arrow, still sends it in the chat open there.
   const docsColumn = open && (
@@ -1904,6 +1909,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               chats={history}
               waiting={Object.values(status ?? {}).reduce((n, s) => n + s.review, 0)}
               onOpenChat={openReportChat}
+              // their chats' sidebar, shown, with the open chat's line (else the first) in focus once it is
+              onChats={() => {
+                store(CHATS_KEY, '1')
+                requestAnimationFrame(() => (document.querySelector<HTMLElement>('#agent-chats [aria-current]') ?? document.querySelector<HTMLElement>('#agent-chats li button'))?.focus())
+              }}
             />
           {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
               double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
@@ -1994,33 +2004,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           )}
           {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
           {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
-          <div id="agent-history" className="scroll-mt-4">
-            <h2 className="text-sm font-semibold text-primary">
-              History <span className="font-normal text-tertiary">· {history.length}</span>
-            </h2>
-            {history.length === 0 && <p className="mt-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-            <Lines
-              rows={history}
-              stateOf={(c) => chatState(open.id, c.id)}
-              row={(c) => (
-                <li key={c.id} className={cx(chatState(open.id, c.id) === 'done' && 'opacity-60')}>
-                  <button
-                    type="button"
-                    onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
-                    aria-current={frame.chat === c.id ? 'true' : undefined}
-                    className={cx(
-                      'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
-                      frame.chat === c.id && 'bg-primary_hover',
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate text-sm text-primary">{c.title || 'Untitled'}</span>
-                    <Pill state={chatState(open.id, c.id)} />
-                    <span className="shrink-0 text-xs text-tertiary">{ago(c.updatedAt)}</span>
-                  </button>
-                </li>
-              )}
-            />
-          </div>
           {!xl && docsColumn}
           </div>
         ) : page === 'room' && room ? (
@@ -2143,11 +2126,18 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       <aside
         aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : 'The team'}
         // unset, half of what the right column leaves (its w-96 with an agent open from 1280 px, else none), the page on its
-        // left the other half; a narrower window takes from the chat once the left is at CHART_MIN, never below CHAT_W's min
+        // left the other half; a narrower window takes from the chat once the left is at CHART_MIN, never below CHAT_W's min,
+        // and with their chats' sidebar shown (w-56) never below that min beside it
         style={side && chatW ? { flexBasis: chatW } : undefined}
         className={cx(
           'flex w-full min-w-0 flex-col border-t border-secondary lg:min-h-0 lg:shrink-0 lg:border-t-0 lg:border-l',
-          side ? cx('min-h-0 grow-0 lg:min-w-96 lg:shrink', page === 'agent' && xl ? 'basis-[calc((100%-24rem)/2)]' : 'basis-1/2') : 'lg:w-110',
+          side
+            ? cx(
+                'min-h-0 grow-0 lg:shrink',
+                !room && open && chatsShown ? 'lg:min-w-[38rem]' : 'lg:min-w-96',
+                page === 'agent' && xl ? 'basis-[calc((100%-24rem)/2)]' : 'basis-1/2',
+              )
+            : 'lg:w-110',
         )}
       >
         {room && side ? (
@@ -2169,6 +2159,17 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <>
             <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => store(CHATS_KEY, chatsShown ? '0' : '1')}
+                  aria-expanded={chatsShown}
+                  aria-controls="agent-chats"
+                  aria-label={`${chatsShown ? 'Hide' : 'Show'} the chats with ${open.name}`}
+                  title={chatsShown ? 'Hide chats' : 'Show chats'}
+                  className="-ml-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-quaternary outline-focus-ring hover:bg-primary_hover hover:text-fg-secondary focus-visible:outline-2"
+                >
+                  <LayoutLeft aria-hidden="true" className="size-5" />
+                </button>
                 <p className="min-w-0 truncate text-md font-semibold text-primary">
                   {open.name} <span className="font-normal text-tertiary">· {open.role}</span>
                 </p>
@@ -2207,7 +2208,55 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 New chat
               </button>
             </div>
-            <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
+            <div className="flex min-h-0 flex-1">
+              {/* Their chats (CHATS_KEY), History at the foot of their page until then: a mark for where each stands (Pill's
+                  dot while it needs him or works, a check once done, an empty ring otherwise), the title, the time on hover.
+                  Hidden, not gone, so its folded done ones stay as he left them. */}
+              <nav
+                id="agent-chats"
+                hidden={!chatsShown}
+                aria-label={`Chats with ${open.name}`}
+                className="w-56 shrink-0 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3"
+              >
+                <h2 className="px-2 text-xs font-semibold text-quaternary">
+                  Chats <span className="font-normal">· {history.length}</span>
+                </h2>
+                {history.length === 0 && <p className="mt-2 px-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
+                <Lines
+                  rows={history}
+                  stateOf={(c) => chatState(open.id, c.id)}
+                  row={(c) => {
+                    const state = chatState(open.id, c.id)
+                    const here = frame.chat === c.id
+                    return (
+                      <li key={c.id} className={cx(state === 'done' && 'opacity-60')}>
+                        <button
+                          type="button"
+                          onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
+                          aria-current={here ? 'true' : undefined}
+                          title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}`}
+                          className={cx(
+                            'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
+                            here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
+                          )}
+                        >
+                          <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
+                            {state === 'done' ? (
+                              <Check className="size-3 text-fg-quaternary" />
+                            ) : (
+                              <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{c.title || 'Untitled'}</span>
+                          {state && <span className="sr-only">, {PILL[state].label}</span>}
+                        </button>
+                      </li>
+                    )
+                  }}
+                />
+              </nav>
+              <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-w-0 flex-1 bg-primary" />
+            </div>
           </>
         ) : channel ? (
           <div id="team-channel" className="flex min-h-0 flex-1 flex-col">
