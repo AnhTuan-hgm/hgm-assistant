@@ -20,9 +20,10 @@ type Lines = { status?: string; late?: boolean }[]
 type Row = { key: string; title: string; sub?: string; href?: string; agent?: string; chat?: string }
 /**
  * A number on the page. A tap shows what is behind it (AnhTuan's Loom of 2026-11-09, 8:21 PM, tapping Websites: "to get
- * the information, click on this"): its `rows` in a dialog, or the part of the page with them (`jump`, an element id).
+ * the information, click on this"): its `rows` in a dialog, the part of the page with them (`jump`, an element id), or
+ * `act`, the panel with them (their chats' sidebar beside the chat).
  */
-type Card = { label: string; value: string | number; sub: string; tone?: 'brand' | 'warning'; rows?: () => Row[] | Promise<Row[]>; jump?: string }
+type Card = { label: string; value: string | number; sub: string; tone?: 'brand' | 'warning'; rows?: () => Row[] | Promise<Row[]>; jump?: string; act?: () => void }
 
 const WEEK_MS = 7 * 24 * 3600_000
 const RANK: Record<string, number> = { current: 0, onboarding: 1, '': 2 }
@@ -140,10 +141,11 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
  * The top of an agent's own page on the AI page (AnhTuan's Loom "Agent features, calendar and designer overview",
  * 2026-11-09: "each one has their own overview ... be creative, like Lucas, how many websites he is managing"): who they
  * are, numbers about their work, and for a developer the websites they look after with each one's open PRs. Each number
- * and website opens what is behind it. Their work table, history and documents follow it (components/agent-orbit.tsx).
+ * and website opens what is behind it. Their work table follows it, their chats sit in the sidebar beside their chat
+ * (`onChats` shows it) and their documents in the right column (components/agent-orbit.tsx).
  * `waiting`: his Run, Send and Push live cards.
  */
-export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }: { agent: Agent; lines: Lines | null; prs: PR[]; chats: { updatedAt: string }[]; waiting: number; onOpenChat: (agent: string, chat: string) => void }) {
+export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat, onChats }: { agent: Agent; lines: Lines | null; prs: PR[]; chats: { updatedAt: string }[]; waiting: number; onOpenChat: (agent: string, chat: string) => void; onChats: () => void }) {
   const [sites, setSites] = useState<Site[] | null>(null)
   const [reports, setReports] = useState<Report[]>([])
   const [shown, setShown] = useState<{ title: string; rows: Row[] | null } | null>(null)
@@ -183,7 +185,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }:
   ]
   const list: Card = { label: 'On their list', value: lines ? open.length : '…', sub: needs ? `${needs} need you` : 'Nothing waiting on you', tone: needs ? 'warning' : undefined, jump: 'agent-work' }
   const done: Card = { label: 'Finished this week', value: jobs.length, sub: jobs[0] ? whatDone(jobs[0]) : 'No finished jobs yet', rows: () => jobs.map(reportRow) }
-  const talks = (who: string): Card => ({ label: `Chats with ${who}`, value: chats.length, sub: chats[0] ? `Last ${ago(chats[0].updatedAt)}` : 'None yet', jump: 'agent-history' })
+  const talks = (who: string): Card => ({ label: `Chats with ${who}`, value: chats.length, sub: chats[0] ? `Last ${ago(chats[0].updatedAt)}` : 'None yet', act: onChats })
   // his cards waiting for a tap, from his to-do (app/api/todo), each with the chat it is in
   const cardsWaiting = () =>
     fetch('/api/todo')
@@ -223,6 +225,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }:
             ]
           : [list, done, talks('them')]
   const tap = async (c: Card) => {
+    if (c.act) return c.act()
     if (c.jump) return document.getElementById(c.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     if (!c.rows) return
     setShown({ title: `${agent.name}: ${c.label.toLowerCase()}`, rows: null })
@@ -245,7 +248,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, onOpenChat }:
             <button
               type="button"
               onClick={() => void tap(c)}
-              title={c.jump ? 'Show them on this page' : 'Show what this is'}
+              title={c.jump || c.act ? 'Show them on this page' : 'Show what this is'}
               className={cx(
                 'flex w-full min-w-0 cursor-pointer flex-col rounded-xl px-4 py-3 text-left ring-1 ring-secondary outline-focus-ring ring-inset hover:ring-primary focus-visible:outline-2',
                 c.tone === 'warning' && 'bg-utility-yellow-50 ring-utility-yellow-200',
@@ -417,7 +420,9 @@ type Doc = { id: string; name: string; at: string }
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
  * stays in the uploads folder. `children` sit under the list inside the same drop zone, so a file dropped anywhere in the
  * agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
- * `head` sits above the list in the same zone: their Job description (AnhTuan's Loom, 2026-11-11).
+ * `head` sits above the list in the same zone: their Job description (AnhTuan's Loom, 2026-11-11) and their Queue. A
+ * zone inside it that takes its own files, the Queue, cancels the drag first: this one then leaves it, no outline and
+ * nothing added here.
  */
 export function AgentDocs({ agent, className, head, children }: { agent: Agent; className?: string; head?: ReactNode; children?: ReactNode }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
@@ -448,14 +453,16 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
     }
   }
   const drop = (e: DragEvent) => {
-    e.preventDefault()
     setOver(false)
+    if (e.defaultPrevented) return // the Queue's
+    e.preventDefault()
     void add([...e.dataTransfer.files])
   }
   return (
     <div
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
+        if (e.defaultPrevented) return setOver(false) // over the Queue
         e.preventDefault()
         setOver(true)
       }}

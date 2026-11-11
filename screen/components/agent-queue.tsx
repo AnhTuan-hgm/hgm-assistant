@@ -7,12 +7,14 @@ import { cx } from '@/lib/cx'
 import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/frame'
 
 /**
- * His queue under an agent's chat on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"): a message,
- * Loom link or file dropped in while they are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server
- * sends the top one as a turn in this chat once they are free (lib/queue.mjs). `count` is the agent's queue length from
- * the 15 s status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
+ * His queue for an agent on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"; in their page's right
+ * column under the Job description since his screenshot of 2026-11-11): a message, Loom link or file dropped in while they
+ * are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server sends the top one as a turn in the chat
+ * open when it was added (`chat`) once they are free (lib/queue.mjs). `count` is the agent's queue length from the 15 s
+ * status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
  * An item dragged onto the chat's message box, or its arrow (`onSend`), sends it now as his message there (AnhTuan's Loom,
- * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue).
+ * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue). A file dropped
+ * here is the queue's: the drop is cancelled here first, so the Documents zone around it leaves it (agent-page.tsx).
  */
 export function AgentQueue({
   agent,
@@ -21,6 +23,7 @@ export function AgentQueue({
   count,
   why,
   onSend,
+  className,
 }: {
   agent: string
   name: string
@@ -28,6 +31,7 @@ export function AgentQueue({
   count: number
   why: string
   onSend: (q: QueuedRef) => void
+  className?: string
 }) {
   const [items, setItems] = useState<QueueItem[]>([])
   const [text, setText] = useState('')
@@ -106,13 +110,13 @@ export function AgentQueue({
         e.preventDefault()
         upload([...e.dataTransfer.files])
       }}
-      className={cx('shrink-0 border-t border-secondary px-4 py-3 md:px-6', dropping && 'ring-2 ring-brand ring-inset')}
+      className={cx('rounded-xl', className, dropping && 'outline-2 outline-offset-4 outline-brand')}
     >
       <h2 className="text-sm font-semibold text-primary">
         Queue <span className="font-normal text-tertiary">· {items.length}</span>
       </h2>
-      <p className="text-xs text-tertiary">
-        {name} takes the next one when free, one at a time, here in this chat. Drag one onto the message box, or tap its arrow, to send it now.
+      <p className="mt-1 text-xs text-tertiary">
+        {name} takes the next one when free, one at a time, in the open chat. Drag one onto the message box, or tap its arrow, to send it now.
       </p>
       {items.length > 0 && (
         <ol className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto overscroll-contain">
@@ -185,7 +189,7 @@ export function AgentQueue({
                   type="button"
                   onClick={() => onSend({ agent, id: x.id })}
                   aria-label={`Send ${i + 1} now`}
-                  title="Send now, as your message in this chat"
+                  title="Send now, as your message in the open chat"
                   className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-brand-secondary focus-visible:outline-2"
                 >
                   <Send01 aria-hidden="true" className="size-4" />

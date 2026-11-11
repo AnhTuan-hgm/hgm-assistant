@@ -446,7 +446,13 @@ websites each with its open PRs. A tap on a number shows what is behind it (his 
 click on this"), in a dialog with links and Open chat, or scrolls to its part of the page; a tap on a website shows the
 site, its repos and its open PRs. Under the numbers, the jobs they finished each of the last 7 days as columns (the
 whole team's on Sophia's page; a tap on a day lists its jobs; his 8:40 PM Loom: "a bar chart"). Then the "<name>'s work"
-table, Team reports for Sophia, their Schedule, Documents and History. Schedule is a task he gives them for a set time
+table and Team reports for Sophia; their Job description, Queue, Documents and Schedule sit in the right column (at the
+foot of the left one below 1280 px). Their chats, History at the foot of the page until AnhTuan's screenshots of
+2026-11-11 ("I want to see chat history, can we do claude style, the side bar will be a part of second column of the
+screen"), sit in a sidebar on the left of their chat, as Claude lists its own: a mark for where each stands (a yellow dot
+needs him, a blue one works, a check is done, an empty ring otherwise), its title, the time on hover; the header's
+sidebar button hides or shows it (this browser's localStorage `hgm-ai-chats`), and "Chats with" on their page shows it.
+Schedule is a task he gives them for a set time
 (same Loom: "he do a work at 5:30 ... as long as my laptop is open"): it goes into their Queue with that time (`when` in
 `screen/lib/queue.mjs`) and starts then, after hours too, below their week on the calendar with it on its day; × takes
 it off. Documents are his files for that agent to follow
@@ -626,11 +632,14 @@ information"): the brain starts it "> [!warning]", "> [!success]", "> [!info]" o
 `screen/app/page.tsx`), and the mark is not read out (`screen/lib/strip.mjs`). Fix jobs and the team
 report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`).
 
-Under each agent's chat on the AI page sits his Queue (`screen/lib/queue.mjs`,
-`screen/components/agent-queue.tsx`, 2026-10-29): a message, Loom link or file he drops
-there while they are busy, numbered, dragged or Alt+arrowed into order, crossed out, kept
+Each agent's page on the AI page has his Queue for them (`screen/lib/queue.mjs`,
+`screen/components/agent-queue.tsx`, 2026-10-29), in its right column under the Job description
+and above Documents (at the foot of the left column below 1280 px; under their chat until AnhTuan's screenshot of
+2026-11-11, "Bring this queue to the right column, above Documents, under job description"): a
+message, Loom link or file he drops there while they are busy (a file dropped on it is the
+Queue's, not also a Document), numbered, dragged or Alt+arrowed into order, crossed out, kept
 in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
-sends the top item as a turn in the chat it was dropped under, one at a time, ahead of their
+sends the top item as a turn in the chat open when it was added, one at a time, ahead of their
 own work (an item he scheduled for a time on their page waits for it, and the first item that is due goes; 2026-11-09); not while the team is paused or a card of theirs waits for his tap, and its reply
 is unspoken like any turn nobody typed. The agent's dot shows how many wait. A line under
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
@@ -653,7 +662,7 @@ Meeting rooms sit in a column left of the org chart (`screen/lib/rooms.mjs`,
 `screen/components/meeting-rooms.tsx`, AnhTuan's Loom and Figma sketch, 2026-10-30), kept in
 `~/.hgm-screen/rooms.json`: a tile each with its name and faces, + New room (name, chair,
 members; his newest goes first and opens) and a delete with an are-you-sure, after which its
-chat stays in the chair's History; Whole team has no delete and `deleteRoom` refuses it (2026-10-31). A room is a chat of the chair's: the chair answers each of
+chat stays in the chair's chats; Whole team has no delete and `deleteRoom` refuses it (2026-10-31). A room is a chat of the chair's: the chair answers each of
 his messages, told the room with each one, and brings members in by name with the handoff
 (any member); "@Name" has that member answer him straight, and Go
 round has everyone, chair first, give one line, then stops. Every reply there opens with its
