@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { devFor } from './agents.mjs'
+import { HIDDEN_SITES } from './settings.mjs'
 
 /**
  * The website a repo builds, for the Website column of each agent's table on the AI page (AnhTuan's Loom, 2026-10-31):
@@ -34,7 +35,7 @@ export function siteOf(repo, { clients, stack } = (kept ??= { clients: registry(
  * websites is he managing"): each client with a repo of theirs (lib/agents.mjs devFor), then their repos no client names.
  */
 export function sitesOf(dev, { clients, stack } = (kept ??= { clients: registry('clients.json')?.clients ?? [], stack: registry('stack.json')?.repos ?? [] })) {
-  const mine = (repo) => devFor(repo.split('/').pop()) === dev
+  const mine = (repo) => !HIDDEN_SITES.includes(repo.split('/').pop().toLowerCase()) && devFor(repo.split('/').pop()) === dev
   const sites = clients
     .filter((c) => c.repos?.some(mine))
     .map((c) => ({ name: c.name, domain: host(c.netlify?.[0]?.url ?? c.website), status: c.status ?? '', repos: c.repos.filter(mine) }))
