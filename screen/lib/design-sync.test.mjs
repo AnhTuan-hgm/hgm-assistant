@@ -89,6 +89,14 @@ test("Design sync: Cooper reviews and is handed AnhTuan's new design comments, L
   chat(AVA, 'ava', [{ role: 'assistant', text: 'c', at: iso(1), proposal: { id: 'h', kind: 'fix', repo: 'hgm-assistant', ask: 'Tokens.' } }])
   assert.equal(sync.startSync(), "skipped: a card of Cooper's, Lucy's or Noah's waits for his tap")
   fs.rmSync(path.join(process.env.CHATS_DIR, `${AVA}.json`))
+  // so does a card in the room, on Cooper's reply with Lucy and Noah after it, though a × keyed by the room's chat (before
+  // 2026-11-11) put an older card away (2026-11-09: no room card on his to-do, so the 9:23 and 10:25 AM syncs made it again)
+  const { dismiss } = await import('./dismissed.mjs')
+  dismiss(`${ROOM}-card`, 'an older card')
+  const synced = chats.getChat(ROOM)
+  chats.saveChat({ ...synced, turns: synced.turns.map((t, i) => (i === 1 ? { ...t, proposal: { id: 'k', kind: 'fix', repo: 'hgm-assistant', ask: 'Playbook rules.' } } : t)) })
+  assert.equal(sync.startSync(), "skipped: a card of Cooper's, Lucy's or Noah's waits for his tap")
+  chats.saveChat(synced)
   // his own message in the room is something new, and so is one in a designer's own chat
   const room = chats.getChat(ROOM)
   chats.saveChat({ ...room, turns: [...room.turns, { role: 'you', text: 'Make the hero taller.', at: iso(0) }] })
