@@ -124,11 +124,20 @@ function ModelPick({ agent }: { agent: Agent }) {
   )
 }
 
-/** The agent's job description (lib/agents.mjs), folded: the same lines the agent is told. */
-function Job({ agent, className }: { agent: Agent; className?: string }) {
+/**
+ * The agent's job description (lib/agents.mjs): the same lines the agent is told. Folded in the team list; `section`, at
+ * the top of their page's Documents column, open and headed like Documents (AnhTuan's Loom, 2026-11-11: "at top over the
+ * document on the right").
+ */
+function Job({ agent, className, section }: { agent: Agent; className?: string; section?: boolean }) {
   return (
-    <details className={cx('group text-sm text-secondary', className)}>
-      <summary className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
+    <details open={section} className={cx('group text-sm text-secondary', className)}>
+      <summary
+        className={cx(
+          'cursor-pointer rounded font-semibold outline-focus-ring focus-visible:outline-2',
+          section ? 'text-sm text-primary' : 'text-xs text-tertiary hover:text-secondary',
+        )}
+      >
         Job description
       </summary>
       <ModelPick agent={agent} />
@@ -1607,10 +1616,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     )
   }
 
-  // The open agent's Documents, then their Schedule, one drop zone for files (components/agent-page.tsx AgentDocs): the
-  // right column from 1280 px, else under History in the left one.
+  // The open agent's Job description, Documents, then their Schedule, one drop zone for files (components/agent-page.tsx
+  // AgentDocs): the right column from 1280 px, else under History in the left one. A phone has no agent page; its team
+  // list keeps each Job folded.
   const docsColumn = open && (
-    <AgentDocs key={`docs-${open.id}`} agent={open} className={xl ? 'min-h-full' : undefined}>
+    <AgentDocs key={`docs-${open.id}`} agent={open} className={xl ? 'min-h-full' : undefined} head={<Job agent={open} section className="mb-8" />}>
       <div className="mt-8">
         <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
       </div>
@@ -2177,7 +2187,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 New chat
               </button>
             </div>
-            <Job key={open.id} agent={open} className="border-b border-secondary px-4 py-2 md:px-6" />
             <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-h-0 w-full flex-1 bg-primary" />
             {/* its own key: sharing Job's left each agent's Job behind on a switch, a column of them (AnhTuan's Loom, 2026-10-29) */}
             <AgentQueue
@@ -2226,7 +2235,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       )}
       {page === 'agent' && xl && (
         <aside
-          aria-label={`${open?.name}'s documents and schedule`}
+          aria-label={`${open?.name}'s job, documents and schedule`}
           style={docsW ? { width: docsW } : undefined}
           className="min-h-0 w-96 min-w-72 overflow-y-auto overscroll-contain border-l border-secondary px-5 pt-6 pb-10"
         >
