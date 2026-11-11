@@ -19,8 +19,8 @@ test('a push-live block becomes a push card; a link that is not a PR does not', 
 test('runsOnItsOwn: a simple card he asked for, in a repo with no money flow, naming none of the words; anything else waits for Run', () => {
   const card = (over = {}) => ({ kind: 'fix', repo: 'hgm-doc', size: 'simple', ask: 'Footer typo on the portal. Fix "Copyrigth" in the footer.', ...over })
   assert.equal(runsOnItsOwn(card(), true), true)
-  // the repos push.mjs does not check: the hub, the portal, Aranya, Gillian's AI team and hiddengem.media, any case
-  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays', 'Gillian---Ai-Team', 'HiddenGem-Media']) assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
+  // the repos push.mjs does not check: the hub, the portal, Aranya, Gillian's AI team, hiddengem.media and the Cloudbeds template, any case
+  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays', 'Gillian---Ai-Team', 'HiddenGem-Media', 'Template---Cloudbeds'])assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
   // every other repo gets the money check at Push live, so its card waits: client sites, VSL
   for (const repo of ['stay-on-30a', 'flohom', 'VSL-LANDINGPAGE', 'hgm-doc-fork', '']) assert.equal(runsOnItsOwn(card({ repo }), true), false, repo)
   // only simple: medium, complex and a card from before sizes wait
@@ -73,6 +73,9 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   calls.length = 0
   await pushLive('https://github.com/hgmwebteam/Gillian---Ai-Team/pull/2', { run: run('OPEN', diff(['CLAUDE.md'], ['+  booking system, payment and pricing questions'])) })
   assert.deepEqual(calls, ['pr view', 'pr merge'], "Gillian's AI team repo has no money flow, so its diff is not read")
+  calls.length = 0
+  await pushLive('https://github.com/hgmwebteam/Template---Cloudbeds/pull/1', { run: run('OPEN', diff(['src/pages/cabins.tsx'], ['+  <p>Check availability</p>'])) })
+  assert.deepEqual(calls, ['pr view', 'pr merge'], 'the Cloudbeds template is display only until the engine goes in, so its diff is not read')
   await assert.rejects(pushLive(PR, { run: run('OPEN', diff(['a.ts']), true) }), /draft/)
   await assert.rejects(pushLive(PR, { run: run('CLOSED', '') }), /closed/)
   assert.equal((await pushLive(PR, { run: run('MERGED', '') })).said, 'It was merged already.')

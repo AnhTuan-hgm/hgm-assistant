@@ -23,7 +23,8 @@ const HUB = HUB_REPO.toLowerCase()
 // and Gillian's AI team); any other repo gets the check. Aranya-Stays takes no real bookings or payments yet, so its
 // booking and checkout pages are mockups (AnhTuan, 2026-10-30); it comes out of that list once Aranya takes real bookings
 // or gets a Stripe key. Gillian---Ai-Team is Gillian's own AI team setup, text and settings only: "Gillian's AI team repo
-// has no money flow" (AnhTuan, 2026-11-04).
+// has no money flow" (AnhTuan, 2026-11-04). Template---Cloudbeds is display only until Leshan's engine goes into it,
+// when it comes out of the list (AnhTuan, 2026-11-11).
 const NO_MONEY_FLOW = new Set([HUB, ...NO_MONEY_REPOS.map((slug) => slug.toLowerCase())])
 
 // What a code change that starts on its own may not name, beyond a booking or money flow (MONEY_PATH, MONEY_LINE): auth,

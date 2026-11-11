@@ -51,7 +51,11 @@ Read everything. Write only drafts:
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
   rules text only names those words. Aranya-Stays skips it too (AnhTuan,
   2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
-  comes out of `NO_MONEY_FLOW` again. Gillian's AI team repo
+  comes out of `NO_MONEY_FLOW` again. The Cloudbeds template
+  (`hgmwebteam/Template---Cloudbeds`) skips it too while it is display only
+  ("allow to push to github for this project only", AnhTuan in Lucas's chat,
+  2026-11-11), and comes out of `NO_MONEY_FLOW` when Leshan's engine goes
+  into the template. Gillian's AI team repo
   (`hgmwebteam/Gillian---Ai-Team`) skips it as well: "Gillian's AI team repo
   has no money flow" (AnhTuan, Whole team room, 2026-11-04); its text names
   booking and payment only as questions it answers. HiddenGem-Media
@@ -77,7 +81,7 @@ Read everything. Write only drafts:
   availability, checkout, payment, pricing, deposits, refunds, auth, secrets,
   env or SQL, in a repo `screen/lib/push.mjs` names as having no money flow
   (`NO_MONEY_FLOW`: the hub, plus hgm-doc, Aranya-Stays, Gillian---Ai-Team
-  and HiddenGem-Media (2026-11-04) from `screen/settings.json`), starts its /fix job at
+  and HiddenGem-Media (2026-11-04), Template---Cloudbeds (2026-11-11) from `screen/settings.json`), starts its /fix job at
   once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
   still, never a merge. Every other card waits for his Run, and Push live
   stays his tap for every PR.
