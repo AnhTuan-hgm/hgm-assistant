@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<!--
+  Aranya Resorts: day-to-night landing page, a mockup for Lucas's team to build
+  in Aranya-Stays (as /mockup/landing). Asked by AnhTuan in Lucas's chat,
+  Nov 11, 2026: the client now wants one landing page, with nightskycamps.com
+  as the reference, that turns from day to night as you scroll. Section plan
+  and colour stops are Noah's from that chat.
+
+  One self-contained file that opens by double-click: fonts from Google Fonts,
+  photos as absolute URLs from https://aranya-website.netlify.app/images/, the
+  logo and gem from the same site, the hills line art (the mockup's
+  art/hills.svg) inlined. From Nightsky only the structure and mood: a hero
+  with a local line, a short run of sections, a night ending under stars. None
+  of its photos, copy or art.
+
+  Brand: Aranya's palette and roles from the live mockup's mockup.css (Forum
+  display, Montserrat body, a Parisienne kicker over each section title, the
+  copper 8px primary with an obsidian label, copper 300 on dark surfaces).
+
+  Day to night. Each section sits on one solid colour; the colour changes only
+  in the .seam bands between sections, which hold no text. Contrast, measured
+  (WCAG 2.x relative luminance):
+    morning  story     #ECE8DE  charcoal 10.1  forest 6.9  script #795C43 5.0
+    day      cabins    #DDD7C7  charcoal 8.6   forest 5.9  script #795C43 4.3 (24px+ only)
+    golden   amenities #E6C79C  charcoal 7.7   forest 5.3  script/icons #5E4734 5.4
+    dusk     location  #3E5149  sand 5.9  forest 200 6.2  copper 300 4.7
+                       cards #455A51  sand 5.2  copper 200 5.3
+    night    gallery   #16202E  sand 11.4  soft #AEB8C4 8.2  copper 300 9.1
+    deep     ask+footer #0C131D sand 13.0  field edge #6E7D90 4.4
+  Hero and header text sit on an obsidian shade of at least 0.7 where the
+  text is, so sand stays 5.2:1 even over a white pixel.
+
+  Motion: the header's sun-to-moon mark follows the scroll (the one
+  scroll-driven thing); the stars twinkle for 5 s when they come into view,
+  then hold. Under prefers-reduced-motion the mark holds at dusk and the stars
+  are still. ?tour scrolls the page top to bottom by itself for a Loom (60 s;
+  ?tour=40 for 40 s); a wheel, key or touch stops it.
+
+  Nothing here books, prices or takes payment. Cabin prices are made-up
+  figures labelled "Sample price"; the ask form's Send does nothing.
+-->
+<title>Aranya Resorts · Day to night (mockup)</title>
+<link rel="icon" href="https://aranya-website.netlify.app/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Montserrat:wght@300;400;500;600&family=Parisienne&display=swap">
+<style>
+:root {
+  --sand: #DDD7C7; --forest: #3E5149; --charcoal: #2C3638; --copper: #A27B5A;
+  --obsidian: #090D0B; --granite: #606060;
+  /* the five stages */
+  --morning: #ECE8DE; --day: #DDD7C7; --golden: #E6C79C; --dusk: #3E5149;
+  --night: #16202E; --deep: #0C131D;
+  --font-display: "Forum", Georgia, serif;
+  --font-body: "Montserrat", -apple-system, sans-serif;
+  --font-script: "Parisienne", cursive;
+  --radius-md: 8px; --radius-xl: 12px; --radius-2xl: 16px; --radius-full: 9999px;
+  --shadow-lg: 0px 12px 16px -4px rgba(0,0,0,.08), 0px 4px 6px -2px rgba(0,0,0,.03);
+  --display-tracking: -0.02em; --eyebrow-tracking: 0.16em;
+  --max: 1280px; --pad: 16px; --section-y: 56px; --seam: 72px; --hdr: 64px;
+  --p: 0; /* scroll progress, 0 at the top, 1 at the bottom (script) */
+  /* light roles */
+  --ink: var(--charcoal); --ink-soft: var(--forest); --script-ink: #795C43;
+  --accent: var(--copper); --accent-hover: #BC9E86; --accent-ink: var(--obsidian);
+  --line-strong: rgb(44 54 56 / .35);
+}
+@media (min-width: 769px) { :root { --pad: 32px; --section-y: 80px; --seam: 120px; --hdr: 72px; } }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--deep); color: var(--ink); font: 400 16px/24px var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+img, svg { display: block; }
+ul { list-style: none; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[id] { scroll-margin-top: var(--hdr); }
+.icon { width: 24px; height: 24px; flex: none; fill: currentColor; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: var(--max); margin: 0 auto; padding-inline: var(--pad); }
+
+/* ── stages: one solid colour each; dark ones reset the roles ── */
+.stage { padding-block: var(--section-y); }
+.s-morning { background: var(--morning); }
+.s-day { background: var(--day); }
+.s-golden { background: var(--golden); --script-ink: #5E4734; }
+.s-dusk, .s-night, .s-deep, .top.is-solid, .bar {
+  --ink: var(--sand); --script-ink: #D1BEAD;
+  --accent: #D1BEAD; --accent-hover: #E4D8CE; --line-strong: rgb(221 215 199 / .5);
+  color: var(--ink);
+}
+.s-dusk { background: var(--dusk); --ink-soft: #D4DEDA; }
+.s-night { background: var(--night); --ink-soft: #AEB8C4; }
+.s-deep { background: var(--deep); --ink-soft: #AEB8C4; }
+/* the colour moves only here, where there is no text */
+.seam { height: var(--seam); background: linear-gradient(var(--a), var(--b)); }
+
+/* ── type: the Untitled UI scale, px pairs ── */
+.script { display: block; font-family: var(--font-script); font-size: 30px; line-height: 38px; color: var(--script-ink); }
+.script + .h2 { margin-top: 4px; }
+.h1, .h2, .h3 { font-family: var(--font-display); font-weight: 400; }
+.h1 { font-size: 60px; line-height: 72px; letter-spacing: var(--display-tracking); }
+.h2 { font-size: 36px; line-height: 44px; letter-spacing: var(--display-tracking); }
+.h3 { font-size: 24px; line-height: 32px; }
+.lede { font-size: 20px; line-height: 30px; font-weight: 300; }
+.label { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; }
+.soft { color: var(--ink-soft); }
+.head { max-width: 640px; margin-bottom: 48px; }
+.head .lede { margin-top: 20px; }
+.link { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+@media (max-width: 1080px) { .h1 { font-size: 48px; line-height: 60px; } }
+@media (max-width: 768px) {
+  .script { font-size: 24px; line-height: 32px; }
+  .h1 { font-size: 36px; line-height: 44px; }
+  .h2 { font-size: 30px; line-height: 38px; letter-spacing: 0; }
+  .lede { font-size: 18px; line-height: 28px; }
+  .head { margin-bottom: 32px; }
+}
+
+/* ── buttons: one primary, copper with an obsidian label, 8px corners ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px; border-radius: var(--radius-md);
+  background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+  font-size: 16px; line-height: 24px; font-weight: 600; white-space: nowrap;
+  transition: background-color 240ms cubic-bezier(.4,0,.6,1), border-color 240ms cubic-bezier(.4,0,.6,1);
+}
+.btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-sm { min-height: 40px; padding: 0 16px; font-size: 14px; line-height: 20px; }
+.btn-secondary { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+.btn-secondary:hover { background: rgb(44 54 56 / .08); border-color: var(--line-strong); }
+.more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+.more .icon { width: 20px; height: 20px; }
+
+/* ── header: clear over the hero, frosted forest once the page moves ── */
+.top {
+  position: fixed; inset: 0 0 auto; z-index: 10; color: var(--sand);
+  transition: background-color 240ms cubic-bezier(.4,0,.6,1);
+}
+.top.is-solid { background: rgb(62 81 73 / .92); -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2); }
+.top-inner { display: flex; align-items: center; gap: 24px; min-height: var(--hdr); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 136px; height: auto; }
+.mark { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mark .sun { transform: translateY(calc(var(--p) * 20px)); }
+.mark .moon { transform: translateY(calc((1 - var(--p)) * 20px)); }
+.nav { display: flex; gap: 28px; margin-left: auto; font-size: 14px; line-height: 20px; font-weight: 600; }
+.nav a { padding-block: 12px; }
+.nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.top .btn { --accent: var(--copper); }
+.top.is-solid .btn { --accent: #D1BEAD; }
+@media (max-width: 768px) {
+  .nav, .top .btn { display: none; }
+  .brand img { width: 112px; }
+}
+
+/* ── hero: morning, the A-Frame in low sun ── */
+.hero { position: relative; min-height: min(100svh, 920px); display: flex; align-items: flex-end; color: var(--sand); background: var(--obsidian); }
+.hero picture, .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* two shades: the header's strip at the top, the text's at the bottom. Both
+   are at least 0.7 obsidian where text sits. */
+.hero::before, .hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.hero::before { background: linear-gradient(rgb(9 13 11 / .7) 0, rgb(9 13 11 / .7) 80px, rgb(9 13 11 / 0) 220px); }
+.hero::after { background: linear-gradient(0deg, rgb(9 13 11 / .78) 0%, rgb(9 13 11 / .7) 48%, rgb(9 13 11 / 0) 78%); }
+.hero-content { position: relative; z-index: 2; width: 100%; padding-bottom: 80px; }
+.hero-content > * { max-width: 720px; }
+.hero .script { color: #E4D8CE; }
+.hero .h1 { margin-top: 8px; }
+.hero .lede { margin-top: 16px; }
+.hero .btn { margin-top: 32px; }
+.clock { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+.clock .icon { width: 20px; height: 20px; }
+@media (max-width: 768px) { .hero-content { padding-bottom: 48px; } .hero .btn { width: 100%; } }
+
+/* ── story ── */
+.story { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.story .btn { margin-top: 32px; }
+.story-photos { position: relative; aspect-ratio: 5 / 4; }
+.story-photos img { position: absolute; border-radius: var(--radius-2xl); object-fit: cover; box-shadow: var(--shadow-lg); }
+.story-photos img:first-child { left: 0; top: 0; width: 62%; height: 100%; }
+.story-photos img:last-child { right: 0; bottom: -32px; width: 48%; height: 70%; }
+@media (max-width: 900px) {
+  .story { grid-template-columns: 1fr; gap: 40px; }
+  .story-photos { margin-bottom: 32px; }
+}
+
+/* ── cabins ── */
+.cabins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.cabin img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-xl); }
+.cabin .h3 { margin-top: 16px; }
+.price { margin-top: 4px; }
+.price b { font-weight: 600; }
+.price small { display: block; font-size: 12px; line-height: 18px; font-weight: 600; letter-spacing: var(--eyebrow-tracking); text-transform: uppercase; color: var(--ink-soft); }
+.facts { display: flex; gap: 16px; margin-top: 12px; color: var(--ink-soft); font-size: 14px; line-height: 20px; }
+.facts span { display: inline-flex; align-items: center; gap: 4px; }
+.facts .icon { width: 20px; height: 20px; }
+@media (max-width: 1080px) { .cabins { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) {
+  .cabins { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); scroll-padding-inline: var(--pad); padding-bottom: 8px; }
+  .cabin { scroll-snap-align: start; }
+}
+
+/* ── amenities ── */
+.amen-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; align-items: center; }
+.amen-grid > img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 200px 200px var(--radius-2xl) var(--radius-2xl); }
+.amen { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.amen .icon { width: 32px; height: 32px; color: #5E4734; }
+.amen h3 { margin-top: 12px; font-size: 18px; line-height: 28px; font-weight: 600; }
+.amen p { margin-top: 4px; color: var(--ink-soft); }
+@media (max-width: 900px) { .amen-grid { grid-template-columns: 1fr; gap: 40px; } .amen-grid > img { aspect-ratio: 4 / 3; } }
+@media (max-width: 480px) { .amen { grid-template-columns: 1fr; gap: 24px; } }
+
+/* ── location and local favorites: dusk ── */
+.loc { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.loc > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-2xl); }
+.facts-list { display: grid; gap: 20px; margin-top: 32px; }
+.facts-list li { display: flex; gap: 16px; }
+.facts-list b { display: block; font-weight: 600; }
+.facts-list span span { color: var(--ink-soft); }
+.favs-head { margin-top: 96px; }
+.favs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.favs li { display: flex; flex-direction: column; padding: 24px; border-radius: var(--radius-2xl); background: #455A51; }
+.favs .label { color: #E4D8CE; font-size: 12px; line-height: 18px; }
+.favs .h3 { margin-top: 8px; }
+.favs p { margin-top: 8px; flex: 1; }
+.favs .more { margin-top: 16px; }
+@media (max-width: 1080px) { .favs { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .loc { grid-template-columns: 1fr; gap: 40px; } .favs-head { margin-top: 64px; } }
+@media (max-width: 560px) { .favs { grid-template-columns: 1fr; } }
+
+/* ── after dark ── */
+.gallery { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 24px; height: 640px; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-2xl); }
+.gallery li:first-child { grid-row: span 2; }
+@media (max-width: 768px) { .gallery { grid-template-columns: 1fr; grid-template-rows: none; height: auto; gap: 16px; } .gallery li:first-child { grid-row: auto; } .gallery img { aspect-ratio: 4 / 3; height: auto; } }
+
+/* ── stars: only in text-free bands (the last seam, the footer's sky) ── */
+.stars { position: relative; overflow: hidden; }
+.stars::before, .stars::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-repeat: repeat; }
+.stars::before {
+  background-size: 360px 180px;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 22%, #F4EFE2 99%, transparent),
+    radial-gradient(1px 1px at 23% 64%, #F4EFE2 99%, transparent),
+    radial-gradient(1.5px 1.5px at 41% 14%, #F4EFE2 99%, transparent),
+    radial-gradient(1px 1px at 57% 48%, #F4EFE2 99%, transparent),
+    radial-gradient(2px 2px at 72% 30%, #F4EFE2 99%, transparent),
+    radial-gradient(1px 1px at 88% 72%, #F4EFE2 99%, transparent);
+}
+.stars::after {
+  background-size: 280px 220px;
+  background-image:
+    radial-gradient(1px 1px at 14% 80%, #D1BEAD 99%, transparent),
+    radial-gradient(1.5px 1.5px at 33% 38%, #F4EFE2 99%, transparent),
+    radial-gradient(1px 1px at 49% 86%, #F4EFE2 99%, transparent),
+    radial-gradient(1px 1px at 66% 12%, #D1BEAD 99%, transparent),
+    radial-gradient(1.5px 1.5px at 92% 52%, #F4EFE2 99%, transparent);
+}
+/* 4 alternating runs end where they began: lit, then held */
+@keyframes twinkle { to { opacity: .25; } }
+.stars.is-on::before { animation: twinkle 1.25s ease-in-out 4 alternate; }
+.stars.is-on::after { animation: twinkle 1.1s ease-in-out .6s 4 alternate; }
+
+/* ── ask about your dates: the live mockup's form, sends nothing ── */
+.ask { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 14px; line-height: 20px; font-weight: 500; }
+.field input, .field textarea {
+  width: 100%; min-height: 48px; padding: 12px 14px; border-radius: var(--radius-md);
+  background: var(--night); color: var(--sand); border: 1px solid #6E7D90; font: inherit;
+}
+.field textarea { min-height: 120px; resize: vertical; }
+.field ::placeholder { color: #AEB8C4; }
+.field-full, .form-actions { grid-column: 1 / -1; }
+.form-note { margin-top: 16px; font-size: 14px; line-height: 20px; color: var(--ink-soft); }
+@media (max-width: 900px) { .ask { grid-template-columns: 1fr; gap: 32px; } }
+@media (max-width: 560px) { .form { grid-template-columns: 1fr; } .form-actions .btn { width: 100%; } }
+
+/* ── footer: the deepest night, stars over the hills ── */
+.footer { padding-bottom: 40px; }
+.sky { height: 200px; }
+.sky svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 120px; stroke: #AEB8C4; opacity: .7; }
+.footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 48px; padding-top: 48px; border-top: 1px solid rgb(221 215 199 / .18); }
+.footer-top img { width: 220px; height: auto; }
+.footer-top ul { display: grid; gap: 12px; margin-top: 16px; }
+.footer-top li a { display: inline-flex; align-items: center; gap: 8px; }
+.footer-top li a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.footer-base { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 48px; font-size: 14px; line-height: 20px; color: var(--ink-soft); }
+.credit { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 768px) {
+  .sky { height: 140px; } .sky svg { height: 80px; }
+  .footer-top { grid-template-columns: 1fr; gap: 32px; }
+  .footer-base { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── phones: a sticky ask bar, away while the hero's button or the form shows ── */
+.bar { display: none; }
+@media (max-width: 768px) {
+  .bar {
+    display: block; position: fixed; inset: auto 0 0; z-index: 10;
+    padding: 12px var(--pad) calc(12px + env(safe-area-inset-bottom));
+    background: rgb(12 19 29 / .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid rgb(221 215 199 / .18);
+    transition: translate 240ms cubic-bezier(.4,0,.6,1);
+  }
+  .bar .btn { width: 100%; --accent: var(--copper); }
+  .bar.is-hidden { translate: 0 110%; }
+  body { padding-bottom: 80px; }
+}
+
+/* ── reduced motion: the mark holds at dusk, the stars stay lit ── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .mark { --p: .5; }
+  .stars.is-on::before, .stars.is-on::after { animation: none; }
+  .top, .btn, .bar { transition: none; }
+}
+</style>
+</head>
+<body>
+<!-- Phosphor icons, light weight (as the live mockup) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218Zm62-90a6,6,0,0,1-6,6H128a6,6,0,0,1-6-6V72a6,6,0,0,1,12,0v50h50A6,6,0,0,1,190,128Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 256 256"><path d="M112.6,158.43a58,58,0,1,0-57.2,0A93.83,93.83,0,0,0,5.21,196.72a6,6,0,0,0,10.05,6.56,82,82,0,0,1,137.48,0,6,6,0,0,0,10-6.56A93.83,93.83,0,0,0,112.6,158.43ZM38,108a46,46,0,1,1,46,46A46.06,46.06,0,0,1,38,108Zm211,97a6,6,0,0,1-8.3-1.74A81.8,81.8,0,0,0,172,166a6,6,0,0,1,0-12,46,46,0,1,0-17.08-88.73,6,6,0,1,1-4.46-11.14,58,58,0,0,1,50.14,104.3,93.83,93.83,0,0,1,50.19,38.29A6,6,0,0,1,249,205Z"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 256 256"><path d="M216,74H30V48a6,6,0,0,0-12,0V208a6,6,0,0,0,12,0V174H242v34a6,6,0,0,0,12,0V112A38,38,0,0,0,216,74ZM30,86h76v76H30Zm88,76V86h98a26,26,0,0,1,26,26v50Z"/></symbol>
+  <symbol id="i-bath" viewBox="0 0 256 256"><path d="M240,98H206V96a6,6,0,0,0-6-6H136a6,6,0,0,0-6,6v2H62V52A14,14,0,0,1,76,38,14.47,14.47,0,0,1,90.12,49.19a6,6,0,1,0,11.76-2.38A26.32,26.32,0,0,0,76,26,26,26,0,0,0,50,52V98H16a6,6,0,0,0-6,6v40a54.06,54.06,0,0,0,54,54h2v18a6,6,0,0,0,12,0V198H178v18a6,6,0,0,0,12,0V198h2a54.06,54.06,0,0,0,54-54V104A6,6,0,0,0,240,98Zm-98,4h52v36H142Zm92,42a42,42,0,0,1-42,42H64a42,42,0,0,1-42-42V110H130v34a6,6,0,0,0,6,6h64a6,6,0,0,0,6-6V110h28Z"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 256 256"><path d="M181.92,153A55.58,55.58,0,0,1,137,197.92a7,7,0,0,1-1,.08,6,6,0,0,1-1-11.92c17.38-2.92,32.13-17.68,35.08-35.08a6,6,0,1,1,11.84,2ZM214,144a86,86,0,0,1-172,0c0-27.47,10.85-55.61,32.25-83.64a6,6,0,0,1,9-.67l26.34,25.56,23.09-63.31a6,6,0,0,1,9.47-2.56C163.72,37.33,214,85.4,214,144Zm-12,0c0-48.4-38.65-89.84-61.07-109.8L117.64,98.06a6,6,0,0,1-9.82,2.25l-28-27.22C62.67,97.13,54,121,54,144a74,74,0,0,0,148,0Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 256 256"><path d="M122,40V16a6,6,0,0,1,12,0V40a6,6,0,0,1-12,0Zm68,88a62,62,0,1,1-62-62A62.07,62.07,0,0,1,190,128Zm-12,0a50,50,0,1,0-50,50A50.06,50.06,0,0,0,178,128ZM59.76,68.24a6,6,0,1,0,8.48-8.48l-16-16a6,6,0,0,0-8.48,8.48Zm0,119.52-16,16a6,6,0,1,0,8.48,8.48l16-16a6,6,0,1,0-8.48-8.48ZM192,70a6,6,0,0,0,4.24-1.76l16-16a6,6,0,0,0-8.48-8.48l-16,16A6,6,0,0,0,192,70Zm4.24,117.76a6,6,0,0,0-8.48,8.48l16,16a6,6,0,0,0,8.48-8.48ZM46,128a6,6,0,0,0-6-6H16a6,6,0,0,0,0,12H40A6,6,0,0,0,46,128Zm82,82a6,6,0,0,0-6,6v24a6,6,0,0,0,12,0V216A6,6,0,0,0,128,210Zm112-88H216a6,6,0,0,0,0,12h24a6,6,0,0,0,0-12Z"/></symbol>
+  <symbol id="i-sofa" viewBox="0 0 256 256"><path d="M238,107.37V72a14,14,0,0,0-14-14H32A14,14,0,0,0,18,72v35.37A14,14,0,0,0,10,120v48a14,14,0,0,0,14,14H34v18a6,6,0,0,0,12,0V182H210v18a6,6,0,0,0,12,0V182h10a14,14,0,0,0,14-14V120A14,14,0,0,0,238,107.37ZM226,72v34H216a14,14,0,0,0-14,14v18H134V70h90A2,2,0,0,1,226,72ZM32,70h90v68H54V120a14,14,0,0,0-14-14H30V72A2,2,0,0,1,32,70Zm202,98a2,2,0,0,1-2,2H24a2,2,0,0,1-2-2V120a2,2,0,0,1,2-2H40a2,2,0,0,1,2,2v24a6,6,0,0,0,6,6H208a6,6,0,0,0,6-6V120a2,2,0,0,1,2-2h16a2,2,0,0,1,2,2Z"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 256 256"><path d="M164,78a26,26,0,1,0-26-26A26,26,0,0,0,164,78Zm0-40a14,14,0,1,1-14,14A14,14,0,0,1,164,38Zm89.16,158.94L198.6,104.86a13.9,13.9,0,0,0-12-6.86h0a13.88,13.88,0,0,0-12,6.86l-27.88,47.05-46.56-79a14,14,0,0,0-24.13,0L2.83,197A6,6,0,0,0,8,206H248a6,6,0,0,0,5.16-9.06ZM86.27,79a2,2,0,0,1,3.46,0l25.34,43H60.93ZM18.5,194l35.36-60h68.29l19.3,32.77,0,0,16,27.2Zm152.93,0-17.85-30.29L184.83,111a2,2,0,0,1,1.72-1,1.93,1.93,0,0,1,1.72,1l49.2,83Z"/></symbol>
+  <symbol id="i-trees" viewBox="0 0 256 256"><path d="M228.74,188.32,180.27,126H208a6,6,0,0,0,4.76-9.66l-80-104a6,6,0,0,0-9.52,0l-80,104A6,6,0,0,0,48,126H75.73L27.26,188.32A6,6,0,0,0,32,198h90v42a6,6,0,0,0,12,0V198h90a6,6,0,0,0,4.74-9.68ZM44.27,186l48.47-62.32A6,6,0,0,0,88,114H60.19L128,25.84,195.81,114H168a6,6,0,0,0-4.74,9.68L211.73,186Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 256 256"><path d="M128,66a38,38,0,1,0,38,38A38,38,0,0,0,128,66Zm0,64a26,26,0,1,1,26-26A26,26,0,0,1,128,130Zm0-112a86.1,86.1,0,0,0-86,86c0,30.91,14.34,63.74,41.47,94.94a252.32,252.32,0,0,0,41.09,38,6,6,0,0,0,6.88,0,252.32,252.32,0,0,0,41.09-38c27.13-31.2,41.47-64,41.47-94.94A86.1,86.1,0,0,0,128,18Zm0,206.51C113,212.93,54,163.62,54,104a74,74,0,0,1,148,0C202,163.62,143,212.93,128,224.51Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 256 256"><path d="M224,50H32a6,6,0,0,0-6,6V192a14,14,0,0,0,14,14H216a14,14,0,0,0,14-14V56A6,6,0,0,0,224,50ZM208.58,62,128,135.86,47.42,62ZM216,194H40a2,2,0,0,1-2-2V69.64l86,78.78a6,6,0,0,0,8.1,0L218,69.64V192A2,2,0,0,1,216,194Z"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 256 256"><path d="M220.24,132.24l-72,72a6,6,0,0,1-8.48-8.48L201.51,134H40a6,6,0,0,1,0-12H201.51L139.76,60.24a6,6,0,0,1,8.48-8.48l72,72A6,6,0,0,1,220.24,132.24Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#top" aria-label="Aranya Resorts, back to the top">
+      <img src="https://aranya-website.netlify.app/brand/logo-19.png" alt="" width="560" height="143">
+      <!-- the sun sets and the moon rises as the page scrolls (--p) -->
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <defs><clipPath id="above"><rect width="32" height="23"/></clipPath></defs>
+        <g clip-path="url(#above)">
+          <g class="sun"><circle cx="11" cy="14" r="5"/></g>
+          <g class="moon"><path d="M23.5 8a5 5 0 1 0 3.5 8.6A4 4 0 1 1 23.5 8z"/></g>
+        </g>
+        <path d="M3 23.5h26M8 27h16"/>
+      </svg>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#cabins">Cabins</a>
+      <a href="#amenities">Amenities</a>
+      <a href="#location">Location</a>
+      <a href="#after-dark">After dark</a>
+    </nav>
+    <a class="btn btn-sm" href="#inquiry">Ask about your dates</a>
+  </div>
+</header>
+
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <picture>
+    <source media="(max-width: 768px)" srcset="https://aranya-website.netlify.app/images/ext-fr-ang-l-v.webp">
+    <img src="https://aranya-website.netlify.app/images/ext-fr-ang-l-h.webp" alt="" fetchpriority="high">
+  </picture>
+  <div class="wrap hero-content">
+    <p class="clock label"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Marble Falls, Texas<span data-clock></span></span></p>
+    <p class="script" data-greet>Good morning</p>
+    <h1 id="hero-title" class="h1">Retreat. Reconnect. Remember.</h1>
+    <p class="lede">Four design-led cabins in the hills of Marble Falls, Texas.</p>
+    <a class="btn" href="#inquiry">Ask about your dates</a>
+  </div>
+</section>
+
+<main>
+  <section class="stage s-morning" id="story" aria-labelledby="story-title">
+    <div class="wrap story">
+      <div>
+        <p class="script">Our story</p>
+        <h2 id="story-title" class="h2">Welcome to your sanctuary.</h2>
+        <p class="lede" style="margin-top:20px">Aranya Resorts is a collection of design-led cabins, each one built around its deck and turned toward the view. Somewhere to slow down, look out, and stay a while.</p>
+        <a class="btn btn-secondary" href="#cabins">Meet the cabins</a>
+      </div>
+      <div class="story-photos">
+        <img src="https://aranya-website.netlify.app/images/tub-shower-v.webp" alt="A freestanding tub beside a tall, misted window" loading="lazy">
+        <img src="https://aranya-website.netlify.app/images/living-h.webp" alt="The living room: a sofa under the slope of the roof, a ladder up to the loft" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <div class="seam" style="--a:var(--morning);--b:var(--day)" aria-hidden="true"></div>
+
+  <section class="stage s-day" id="cabins" aria-labelledby="cabins-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="script">The cabins</p>
+        <h2 id="cabins-title" class="h2">Four cabins, each its own shape.</h2>
+      </div>
+      <ul class="cabins" tabindex="0" aria-label="The four cabins">
+        <li class="cabin">
+          <img src="https://aranya-website.netlify.app/images/ex-fr-ang-r-card.webp" alt="The A-Frame from the side, on its deck" loading="lazy">
+          <h3 class="h3">A-Frame</h3>
+          <p class="price">From <b>$420</b> a night<small>Sample price</small></p>
+          <p class="facts"><span><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>2<span class="sr"> guests</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg>1<span class="sr"> bedroom</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bath"/></svg>1<span class="sr"> bathroom</span></span></p>
+        </li>
+        <li class="cabin">
+          <img src="https://aranya-website.netlify.app/images/ext-fr-ang-card.webp" alt="The Mirror cabin among the trees" loading="lazy">
+          <h3 class="h3">Mirror</h3>
+          <p class="price">From <b>$380</b> a night<small>Sample price</small></p>
+          <p class="facts"><span><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>2<span class="sr"> guests</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg>1<span class="sr"> bedroom</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bath"/></svg>1<span class="sr"> bathroom</span></span></p>
+        </li>
+        <li class="cabin">
+          <img src="https://aranya-website.netlify.app/images/ext-br-card.webp" alt="The Octagonal cabin, its glass walls lit at sunset" loading="lazy">
+          <h3 class="h3">Octagonal</h3>
+          <p class="price">From <b>$460</b> a night<small>Sample price</small></p>
+          <p class="facts"><span><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>2<span class="sr"> guests</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg>1<span class="sr"> bedroom</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bath"/></svg>1<span class="sr"> bathroom</span></span></p>
+        </li>
+        <li class="cabin">
+          <img src="https://aranya-website.netlify.app/images/deck-02-card.webp" alt="The Angle cabin's deck" loading="lazy">
+          <h3 class="h3">Angle</h3>
+          <p class="price">From <b>$440</b> a night<small>Sample price</small></p>
+          <p class="facts"><span><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>4<span class="sr"> guests</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg>2<span class="sr"> bedrooms</span></span><span><svg class="icon" aria-hidden="true"><use href="#i-bath"/></svg>1<span class="sr"> bathroom</span></span></p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="seam" style="--a:var(--day);--b:var(--golden)" aria-hidden="true"></div>
+
+  <section class="stage s-golden" id="amenities" aria-labelledby="amenities-title">
+    <div class="wrap amen-grid">
+      <img src="https://aranya-website.netlify.app/images/deck-01-v.webp" alt="A cabin deck in late sun: the soaking tub and two chairs facing the hills" loading="lazy">
+      <div>
+        <div class="head">
+          <p class="script">Golden hour</p>
+          <h2 id="amenities-title" class="h2">Designed to be felt.</h2>
+          <p class="lede">Warm wood, soft light, and a soaking tub that faces the window.</p>
+        </div>
+        <ul class="amen">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-flame"/></svg><h3>Sauna</h3><p>Sweat it out, then step into the open air.</p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-bath"/></svg><h3>Soaking tub</h3><p>A freestanding tub beside a tall window.</p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><h3>Private deck</h3><p>Every cabin is built around its deck and turned toward the view.</p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-sofa"/></svg><h3>Living room</h3><p>A deep sofa, a reading chair, and a ladder up to the loft.</p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg><h3>Bedroom</h3><p>An arched headboard wall, with a loft above.</p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-mountain"/></svg><h3>The view</h3><p>Walls of glass that open each cabin to the hills.</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="seam" style="--a:var(--golden);--b:var(--dusk);height:calc(var(--seam) * 1.5)" aria-hidden="true"></div>
+
+  <section class="stage s-dusk" id="location" aria-labelledby="location-title">
+    <div class="wrap">
+      <div class="loc">
+        <div>
+          <p class="script">Location</p>
+          <h2 id="location-title" class="h2">Where the landscape is the view.</h2>
+          <p class="lede" style="margin-top:20px">Cabins set into the hills, with the trees close and the view wide open.</p>
+          <ul class="facts-list">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span><b>Marble Falls, Texas</b><span>In the Texas Hill Country, northwest of Austin</span></span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span><b>Questions</b><a class="link" href="mailto:info@stayaranya.com">info@stayaranya.com</a></span></li>
+          </ul>
+        </div>
+        <img src="https://aranya-website.netlify.app/images/ext-front-h.webp" alt="The A-Frame under a pink evening sky, its windows lit" loading="lazy">
+      </div>
+
+      <div class="head favs-head">
+        <p class="script">Local favorites</p>
+        <h2 id="nearby-title" class="h2">Around Marble Falls.</h2>
+      </div>
+      <ul class="favs" aria-labelledby="nearby-title">
+        <li><p class="label">Lake</p><h3 class="h3">Lake Marble Falls</h3><p>Swim, paddle or fish on the lake in town.</p><a class="more" href="https://www.google.com/maps/dir/?api=1&amp;destination=Lake+Marble+Falls%2C+Marble+Falls%2C+TX" target="_blank" rel="noopener">Directions<span class="sr"> to Lake Marble Falls, in Google Maps</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-r"/></svg></a></li>
+        <li><p class="label">State park</p><h3 class="h3">Inks Lake State Park</h3><p>Granite shores, clear water and trails to walk.</p><a class="more" href="https://www.google.com/maps/dir/?api=1&amp;destination=Inks+Lake+State+Park%2C+Burnet%2C+TX" target="_blank" rel="noopener">Directions<span class="sr"> to Inks Lake State Park, in Google Maps</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-r"/></svg></a></li>
+        <li><p class="label">Cave tour</p><h3 class="h3">Longhorn Cavern</h3><p>A guided walk through a cave under the hills.</p><a class="more" href="https://www.google.com/maps/dir/?api=1&amp;destination=Longhorn+Cavern+State+Park%2C+Burnet%2C+TX" target="_blank" rel="noopener">Directions<span class="sr"> to Longhorn Cavern, in Google Maps</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-r"/></svg></a></li>
+        <li><p class="label">Diner</p><h3 class="h3">Blue Bonnet Cafe</h3><p>A Marble Falls diner known for its pies.</p><a class="more" href="https://www.google.com/maps/dir/?api=1&amp;destination=Blue+Bonnet+Cafe%2C+Marble+Falls%2C+TX" target="_blank" rel="noopener">Directions<span class="sr"> to Blue Bonnet Cafe, in Google Maps</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-r"/></svg></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="seam" style="--a:var(--dusk);--b:var(--night)" aria-hidden="true"></div>
+
+  <section class="stage s-night" id="after-dark" aria-labelledby="dark-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="script">After dark</p>
+        <h2 id="dark-title" class="h2">When the lamps come on.</h2>
+        <p class="lede soft">Glass walls glow against the hills, and the evening slows right down.</p>
+      </div>
+      <ul class="gallery">
+        <li><img src="https://aranya-website.netlify.app/images/br-nite-front-h.webp" alt="The bedroom: an arched headboard wall, the lamps on" loading="lazy"></li>
+        <li><img src="https://aranya-website.netlify.app/images/ext-br-card.webp" alt="The Octagonal cabin, its glass walls lit at sunset" loading="lazy"></li>
+        <li><img src="https://aranya-website.netlify.app/images/ball-h.webp" alt="The kitchen and lounge, lamp-lit" loading="lazy"></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="seam stars" style="--a:var(--night);--b:var(--deep);height:calc(var(--seam) * 1.5)" aria-hidden="true"></div>
+
+  <section class="stage s-deep" id="inquiry" aria-labelledby="ask-title">
+    <div class="wrap ask">
+      <div>
+        <p class="script">Plan your stay</p>
+        <h2 id="ask-title" class="h2">Ask about your dates.</h2>
+        <p class="lede soft" style="margin-top:20px">Tell us when you'd like to come and how many of you there are, and we'll write back from info@stayaranya.com.</p>
+      </div>
+      <div>
+        <form class="form" onsubmit="return false" aria-label="Ask about your dates (mockup, sends nothing)">
+          <div class="field"><label for="c-first">First name</label><input id="c-first" autocomplete="given-name"></div>
+          <div class="field"><label for="c-last">Last name</label><input id="c-last" autocomplete="family-name"></div>
+          <div class="field"><label for="c-email">Email</label><input id="c-email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="c-phone">Phone</label><input id="c-phone" type="tel" autocomplete="tel"></div>
+          <div class="field field-full"><label for="c-dates">Dates and guests</label><textarea id="c-dates" placeholder="For example: three nights in March, two guests"></textarea></div>
+          <div class="form-actions"><button class="btn" type="button">Send</button></div>
+        </form>
+        <p class="form-note">We'll only use this to contact you about Aranya.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="s-deep footer">
+  <div class="sky stars" aria-hidden="true">
+    <!-- Aranya's hills line art (the mockup's art/hills.svg) -->
+    <svg viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 100C80 100 140 78 210 80S340 104 430 96 560 40 650 40 780 82 860 80 1000 50 1070 54 1160 100 1200 100"/>
+      <path d="M0 150C70 150 150 128 230 132S360 152 440 150 560 120 640 122 760 146 830 144 980 112 1060 120 1150 150 1200 150"/>
+      <path d="M0 192C120 192 240 180 360 182S560 194 680 190 900 178 1000 182 1140 192 1200 192"/>
+      <path d="M302 147l-8 18 5-1-8 14h22l-8-14 5 1-8-18M302 178v3"/>
+      <path d="M330 157l-6 13 4-1-6 11h16l-6-11 4 1-6-13M330 180v2"/>
+      <path d="M868 146l-8 18 5-1-8 14h22l-8-14 5 1-8-18M868 177v3"/>
+      <path d="M896 156l-6 13 4-1-6 11h16l-6-11 4 1-6-13M896 179v2"/>
+    </svg>
+  </div>
+  <div class="wrap">
+    <div class="footer-top">
+      <img src="https://aranya-website.netlify.app/brand/logo-19.png" alt="Aranya Resorts" width="560" height="143">
+      <div>
+        <p class="label">Explore</p>
+        <ul>
+          <li><a href="#cabins">Cabins</a></li>
+          <li><a href="#amenities">Amenities</a></li>
+          <li><a href="#location">Location</a></li>
+          <li><a href="#after-dark">After dark</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">Contact</p>
+        <ul>
+          <li><a href="mailto:info@stayaranya.com"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>info@stayaranya.com</a></li>
+          <li><a href="mailto:collab@stayaranya.com"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg>collab@stayaranya.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base">
+      <p>© 2026 Aranya</p>
+      <a class="credit" href="https://hiddengem.media/" target="_blank" rel="noopener">Website by <img src="https://aranya-website.netlify.app/mockup/hgm-gem.webp" alt="" width="24" height="24"> HiddenGem Media</a>
+    </div>
+  </div>
+</footer>
+
+<div class="bar" data-bar><a class="btn" href="#inquiry">Ask about your dates</a></div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+
+  // Marble Falls local time and greeting (America/Chicago)
+  const tz = 'America/Chicago';
+  const clock = document.querySelector('[data-clock]');
+  const greet = document.querySelector('[data-greet]');
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+  const hourOf = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' });
+  const tick = () => {
+    const now = new Date(), h = +hourOf.format(now);
+    clock.textContent = ' · ' + fmt.format(now);
+    greet.textContent = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
+  };
+  tick(); setInterval(tick, 30000);
+
+  // header: solid once the page moves; the mark follows the scroll (--p)
+  const top = document.querySelector('.top');
+  let queued = false;
+  const onScroll = () => {
+    queued = false;
+    const max = root.scrollHeight - innerHeight;
+    root.style.setProperty('--p', max > 0 ? Math.min(1, scrollY / max).toFixed(3) : 0);
+    top.classList.toggle('is-solid', scrollY > 8);
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+
+  // stars twinkle once, when they first come into view
+  const seen = new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('is-on'); seen.unobserve(e.target); }
+  }));
+  document.querySelectorAll('.stars').forEach(el => seen.observe(el));
+
+  // phones: the ask bar steps aside while the hero's button or the form is on screen
+  const bar = document.querySelector('[data-bar]');
+  const showing = new Set();
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) e.isIntersecting ? showing.add(e.target) : showing.delete(e.target);
+    bar.classList.toggle('is-hidden', showing.size > 0);
+  });
+  io.observe(document.querySelector('.hero .btn'));
+  io.observe(document.getElementById('inquiry'));
+
+  // ?tour: scroll top to bottom by itself for a Loom; any input stops it
+  const tour = new URLSearchParams(location.search).get('tour');
+  if (tour !== null) {
+    const ms = (+tour || 60) * 1000;
+    let stopped = false;
+    for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(ev, () => { stopped = true; }, { once: true });
+    root.style.scrollBehavior = 'auto';
+    scrollTo(0, 0);
+    setTimeout(() => {
+      const t0 = performance.now();
+      const step = t => {
+        if (stopped) return;
+        const k = Math.min(1, (t - t0) / ms);
+        scrollTo(0, k * (root.scrollHeight - innerHeight));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, 1500);
+  }
+})();
+</script>
+</body>
+</html>
