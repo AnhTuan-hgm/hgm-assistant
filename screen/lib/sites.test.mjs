@@ -32,6 +32,12 @@ test("a developer's websites: clients with a repo of theirs, then their repos no
   assert.deepEqual(sitesOf('Noah', { clients, stack }), [])
 })
 
+test('a hidden repo (settings.json hiddenSites) is nobody\'s: its client and stack tile drop', () => {
+  const more = [...clients, { name: 'Canopy at Moody Moon Ridge', website: '', netlify: [], repos: ['hgmwebteam/Canopy'] }]
+  const extra = [...stack, { repo: 'hgmwebteam/Canopy', notes: '' }, { repo: 'AnhTuanBui-design/PERONSAL-1-', notes: '' }]
+  assert.deepEqual(sitesOf('Lucas', { clients: more, stack: extra }).map((s) => s.name), ['FLOHOM', 'Treetop Escapes'])
+})
+
 test('the plan is the numbered list a job opens with', () => {
   const text = '**Mike:** Plan:\n1. Read the **header** code\n2. Change `nav.tsx`\n\n3. Check in the browser\nThen I start.\n1. not this one'
   assert.deepEqual(planOf(text), ['Read the header code', 'Change nav.tsx', 'Check in the browser'])

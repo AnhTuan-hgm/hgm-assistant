@@ -12,6 +12,8 @@ export const TZ = S.timeZone
 export const HUB_REPO = S.hubRepo
 /** Repos besides the hub with no booking or money flow: no booking check on Push live, simple cards run on their own. */
 export const NO_MONEY_FLOW = S.noMoneyFlow
+/** Repo names (after the owner) no developer's Websites count on the AI page (AnhTuan in Lucas's chat, 2026-11-11). */
+export const HIDDEN_SITES = (S.hiddenSites ?? []).map((r) => r.toLowerCase())
 /** The team calendars shown beside his on the Calendar page. */
 export const TEAM_CALENDARS = S.teamCalendars
 /**
