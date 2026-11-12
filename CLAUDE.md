@@ -296,8 +296,10 @@ passes `runsOnItsOwn` (Write policy) is marked ran and Auto as it shows and star
 card he tapped already waits; its card reads "Auto" and "Started on its own", and the chat's agent hears it started with no
 tap (`screen/lib/brain.mjs`, `Brain.his`, 2026-11-02). A second job for the same work never starts (`sameWork` in
 `screen/lib/brain.mjs`, 2026-11-06, after stay-on-30a #11 and #12 were one REQ-6018 change run from two chats): a fix
-card on the same repo running or waiting in a live brain that shares a REQ number, an Asana task id or its first sentence,
-or one that ended in the last hour with a PR after its card and the same first sentence, refuses his Run with one line
+card on the same repo running or waiting in a live brain that shares a REQ number, an Asana task id, its first sentence
+or a page route that sentence names (a /path standing alone, never inside a URL or a file path; 2026-11-12, after
+Aranya-Stays #25 and #26 built /landingpage at once and #26 conflicted at Push live), or one that ended in the last hour
+with a PR after its card and the same first sentence (a follow-up on that page still runs), refuses his Run with one line
 naming that job (409: maker, chat, start time, PR), and a simple card waits for his Run instead of starting on its own.
 A visual change is checked
 in the Playwright browser at desktop and phone width on a dev server on a free port, never 2222, and

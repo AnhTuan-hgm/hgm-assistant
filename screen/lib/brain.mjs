@@ -1162,26 +1162,33 @@ const HOUR_MS = 3600_000
 const REQ = /\bREQ-\d+\b/gi
 // an Asana task id as an ask names it ("Asana 1220304875812432") or in a task link; never a project or workspace id
 const ASANA = /\basana(?:\s+task)?[\s:#]+(\d{12,})|asana\.com\/(?:0\/\d+|\S*?\/task)\/(\d{12,})/gi
+// a page route standing alone (/landingpage, /admin, /team/report), never inside a URL or a file path
+// (public/landingpage/index.html, /mockup/page.html, "/Users/anhtuan/..."), nor the home page's bare /
+const ROUTE = /(?<![^\s(\["'`“‘])\/(?!(?:Users|Volumes|private|tmp|var)\/)[\w-]+(?:\/[\w-]+)*\/?(?![\w/-]|\.\w)/g
 
-/** What names the work a fix ask is for: its REQ numbers, its Asana task ids and its first sentence (fixTitle). */
+/** What names the work a fix ask is for: its REQ numbers, its Asana task ids, its first sentence (fixTitle) and the page routes that names. */
 const workOf = (ask) => ({
   req: [...ask.matchAll(REQ)].map((m) => m[0].toUpperCase()),
   asana: [...ask.matchAll(ASANA)].map((m) => m[1] ?? m[2]),
   title: fixTitle(ask),
+  route: [...fixTitle(ask).matchAll(ROUTE)].map((m) => m[0].replace(/\/$/, '').toLowerCase()),
 })
 
-/** What two asks share that names the same work, as his line says it: a REQ number, an Asana task, the first sentence; ''. */
+/** What two asks share that names the same work, as his line says it: a REQ number, an Asana task, the first sentence, a page route; ''. */
 function shared(a, b) {
   const req = a.req.find((r) => b.req.includes(r))
   const asana = a.asana.find((x) => b.asana.includes(x))
-  return req || (asana && `Asana ${asana}`) || (a.title && a.title.toLowerCase() === b.title.toLowerCase() ? `"${a.title}"` : '')
+  const title = a.title && a.title.toLowerCase() === b.title.toLowerCase() && `"${a.title}"`
+  return req || (asana && `Asana ${asana}`) || title || a.route.find((r) => b.route.includes(r)) || ''
 }
 
 /**
  * Another code change job for the same work, so a second one does not start (stay-on-30a #11 and #12, 2026-11-06: one
  * REQ-6018 change run from Lucas's Work chat and his own): a fix card on the same repo running or waiting in a live brain
- * that shares a REQ number, an Asana task id or its first sentence with `p`, or one that ended in the last hour with a PR
- * in the turns after its card and the same first sentence. The line his card shows (app/api/fix-run), else ''.
+ * that shares a REQ number, an Asana task id, its first sentence or a page route that sentence names with `p` (Aranya-Stays
+ * #25 and #26, 2026-11-11: two first sentences, one /landingpage, built at once), or one that ended in the last hour with a
+ * PR in the turns after its card and the same first sentence, so a follow-up on that page still runs. The line his card
+ * shows (app/api/fix-run), else ''.
  */
 export function sameWork(p, now = Date.now()) {
   const mine = workOf(p.ask)
