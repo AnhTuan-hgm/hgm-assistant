@@ -897,6 +897,50 @@ test('a second job for the same work is refused: the Nov 6 stay-on-30a pair (REQ
   assert.equal(mod.sameWork(card('d', 'Holiday Homes hero opens on Guesty photo #3. Same portal ask, REQ-6018.')), '', 'a different first sentence on the same REQ')
 })
 
+test('a second job for the same page is refused while the first runs: the Nov 11 Aranya-Stays pair (#25, #26) at /landingpage', async (t) => {
+  const bin = path.join(dir, 'fake-idle') // as in the test above: the job runs until it is closed
+  fs.writeFileSync(bin, '#!/usr/bin/env node\nprocess.stdin.resume()\nsetInterval(() => {}, 1000)\n', { mode: 0o755 })
+  const mod = await load(bin)
+  const { saveChat } = await import('./chats.mjs')
+  const { TZ } = await import('./settings.mjs')
+  const time = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+  // #25 from Lucy's chat (Run 11:57 AM) and #26 from Lucas's (Run 12:09 PM, while #25 still ran), cut short
+  const lucy = "Aranya day-to-night landing page at /landingpage. Copy the hub's designs/aranya/landing.html to public/landingpage/index.html."
+  const lucas = 'Pre-launch landing page at /landingpage. Build it as plain HTML, CSS and JS in public/landingpage/, the sign-up posting to /api/leads.'
+  const card = (id, ask, by, repo = 'Aranya-Stays') => ({ id, kind: 'fix', repo, ask, by })
+
+  // while #25's job runs, #26 is refused with the line its card shows, keyed by the page, and keeps its Run
+  const { session } = mod.createBrain(freshChat({ agent: 'ava', title: 'Aranya landing' }))
+  t.after(() => mod.closeBrain(session))
+  const first = card('a', lucy, 'Lucy')
+  mod.getBrain(session).runFix(first)
+  const other = new mod.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'lucas' }) })
+  t.after(() => other.close())
+  const second = card('b', lucas, 'Lucas')
+  assert.throws(() => other.runFix(second), (e) => e.status === 409 && e.message === `Not started: Lucy's job in Aranya landing already has this (/landingpage), started ${time(first.ran)}`)
+  assert.equal(second.ran, undefined)
+  assert.equal(mod.sameWork(card('c', lucas, 'Lucas', 'paradise-pointe')), '', 'another repo')
+  // only a route standing alone in the first sentence: not inside a URL or a file path, nor in a later sentence
+  for (const ask of ['Fix the hero of https://aranya-website.netlify.app/landingpage.', 'Compress the photos in public/landingpage/index.html.', 'New hero photo. On /landingpage only.'])
+    assert.equal(mod.sameWork(card('d', ask, 'Lucas')), '', ask)
+  // a folder on this Mac is a file path too: two hub jobs copying into the same one both run
+  const { session: hub } = mod.createBrain(freshChat())
+  t.after(() => mod.closeBrain(hub))
+  const into = '"/Users/anhtuan/Documents/Client Websites/Aranya"'
+  mod.getBrain(hub).runFix(card('h', `Copy landing.html into ${into}.`, 'Olivia', 'hgm-assistant'))
+  assert.equal(mod.sameWork(card('i', `Copy footer.svg into ${into}.`, 'Olivia', 'hgm-assistant')), '')
+  mod.closeBrain(session)
+  mod.closeBrain(hub)
+
+  // once #25 ended, even with its PR minutes ago, #26 runs: after a job ends only its own first sentence counts
+  const done = new Date(Date.now() - 5 * 60_000).toISOString()
+  const p = { ...card('e', lucy, 'Lucy'), ran: new Date(Date.parse(done) - 13 * 60_000).toISOString(), done }
+  const reply = 'Done\n**Aranya day-to-night landing page at /landingpage**\nhttps://github.com/hgmwebteam/Aranya-Stays/pull/25'
+  saveChat(freshChat({ agent: 'ava', title: 'Aranya landing', updatedAt: done, turns: [{ role: 'assistant', text: 'Here is the card.', proposal: p }, { role: 'assistant', text: reply, job: 'done' }] }))
+  assert.equal(mod.sameWork(second), '', '#26 once #25 ended')
+  assert.equal(mod.sameWork(card('f', lucy, 'Lucy')), `Not started: Lucy's job in Aranya landing already has this ("Aranya day-to-night landing page at /landingpage"), started ${time(p.ran)}, PR #25`)
+})
+
 // Fake claude for an AI team chain. As Sophia's chat it hands the first message to Lucas and echoes every later one; as a
 // handoff job it reads its role from the system prompt: Lucas passes the work to Leo, Leo to Luke, and Luke tries to
 // hand it back up to Sophia, which no one may do. Lucas opens with blank lines, as claude often does: his name goes on
