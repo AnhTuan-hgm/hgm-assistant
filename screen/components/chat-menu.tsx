@@ -10,6 +10,28 @@ import { cx } from '@/lib/cx'
 import { announce, send, type ChatItem, type Group } from '@/lib/use-library'
 
 /**
+ * Rename a chat, then tell every list and tab (announce), so each shows the new name. The ⋯ menu's Rename… and a
+ * double-click on a chat in an agent's chats (agent-orbit.tsx; AnhTuan in Olivia's chat, 2026-11-13).
+ */
+export function RenameChat({ chat, onClose }: { chat: ChatItem; onClose: () => void }) {
+  return (
+    <RenameDialog
+      title="Rename chat"
+      initial={chat.title}
+      maxLength={60}
+      onClose={onClose}
+      onSave={async (name) => {
+        const r = await send('/api/chats', 'PATCH', { id: chat.id, title: name }).catch(() => null)
+        if (!r?.ok) return 'Could not rename it. Try again.'
+        onClose()
+        announce()
+        return null
+      }}
+    />
+  )
+}
+
+/**
  * A chat's ⋯ menu: Rename…, Move to group, Delete, with its own dialogs. Used by the main-area lists and the sidebar
  * tree. Deleting the chat that is open starts a new one with a full load (the conversation page starts on load).
  */
@@ -96,21 +118,7 @@ export function ChatMenu({
         </Popover>
       </MenuTrigger>
 
-      {dialog === 'rename' && (
-        <RenameDialog
-          title="Rename chat"
-          initial={chat.title}
-          maxLength={60}
-          onClose={() => setDialog(null)}
-          onSave={async (name) => {
-            const r = await send('/api/chats', 'PATCH', { id: chat.id, title: name }).catch(() => null)
-            if (!r?.ok) return 'Could not rename it. Try again.'
-            setDialog(null)
-            announce()
-            return null
-          }}
-        />
-      )}
+      {dialog === 'rename' && <RenameChat chat={chat} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
           title="Delete chat?"
