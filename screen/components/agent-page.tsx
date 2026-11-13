@@ -137,6 +137,146 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
   )
 }
 
+/** A text field and a solid button on an agent's page. */
+const field = 'h-10 rounded-lg bg-primary px-3 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
+const solid = 'h-10 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50'
+
+type MeetLine = { t: string; speaker: string; text: string }
+type Bot = { agent: string; url: string; name: string; status: string; why: string; at: string; lines: MeetLine[] }
+const LIVE = ['joining', 'waiting', 'in call']
+const MEET_SAYS: Record<string, string> = { joining: 'Joining the call', waiting: 'Waiting to be let in', 'in call': 'In the call' }
+
+/**
+ * An agent joins a Google Meet and listens (lib/meet-bot.mjs; AnhTuan in Olivia's chat, 2026-11-13: "Have Lucas or any
+ * agent can join the google meeting"): a Meet link and Join, then where the call stands, the newest lines of Meet's
+ * captions and Leave. One agent at a time, read again every 3 seconds while a call is live. The agent never speaks or
+ * writes in the call.
+ */
+function AgentMeet({ agent }: { agent: Agent }) {
+  const [bot, setBot] = useState<Bot | null>(null)
+  const [link, setLink] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [left, setLeft] = useState('') // the call he pressed Leave on, by its start
+  const live = !!bot && LIVE.includes(bot.status)
+  useEffect(() => {
+    let gone = false
+    const read = () =>
+      fetch('/api/meet/bot')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => !gone && j && setBot(j.bot))
+        .catch(() => {})
+    read()
+    const timer = live ? setInterval(read, 3000) : undefined
+    return () => {
+      gone = true
+      clearInterval(timer)
+    }
+  }, [live])
+  const send = async (method: 'POST' | 'DELETE', body: object = {}) => {
+    setBusy(true)
+    setError('')
+    try {
+      const r = await fetch('/api/meet/bot', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error ?? 'Not done. Try again.')
+      setBot(j.bot)
+      if (method === 'POST') setLink('')
+    } catch (err) {
+      setError((err as Error).message)
+    }
+    setBusy(false)
+  }
+  const mine = bot?.agent === agent.id
+  const elsewhere = live && !mine ? (byId[bot.agent]?.name ?? bot.agent) : ''
+  const alert = error && (
+    <p role="alert" className="mt-2 text-sm text-error-primary">
+      {error}
+    </p>
+  )
+  if (bot && mine && live)
+    return (
+      <section aria-label={`${agent.name} in a Google Meet`} className="rounded-xl px-4 py-3 ring-1 ring-secondary ring-inset">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span aria-hidden="true" className={cx('size-2 shrink-0 rounded-full motion-safe:animate-pulse', bot.status === 'in call' ? 'bg-utility-green-500' : 'bg-utility-yellow-500')} />
+          <p className="min-w-0 flex-1 text-sm break-words text-primary">
+            <span className="font-semibold">{MEET_SAYS[bot.status]}</span>
+            <span className="text-tertiary"> as {bot.name} · </span>
+            <a href={bot.url} target="_blank" rel="noreferrer" className="rounded text-tertiary outline-focus-ring hover:text-primary hover:underline focus-visible:outline-2">
+              {bot.url.replace(/^https:\/\//, '')}
+            </a>
+          </p>
+          <button
+            type="button"
+            disabled={busy || left === bot.at}
+            onClick={() => {
+              setLeft(bot.at)
+              void send('DELETE')
+            }}
+            className="h-8 shrink-0 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+          >
+            {left === bot.at ? 'Leaving…' : 'Leave'}
+          </button>
+        </div>
+        {bot.why && <p className="mt-1 text-xs text-tertiary">{bot.why}</p>}
+        {bot.status === 'in call' &&
+          (bot.lines.length ? (
+            <ul aria-label="Newest lines from Meet's captions" className="mt-3 space-y-1.5 border-t border-secondary pt-3">
+              {bot.lines.map((l, i) => (
+                <li key={`${l.t}-${i}`} className="text-sm break-words text-secondary">
+                  <span className="text-xs text-tertiary tabular-nums">{new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{' '}
+                  <span className="font-semibold text-primary">{l.speaker}:</span> {l.text}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-tertiary">Nothing said yet. Lines show here as Meet&apos;s captions finish them.</p>
+          ))}
+        {alert}
+      </section>
+    )
+  return (
+    <section aria-label="Google Meet" className="rounded-xl px-4 py-3 ring-1 ring-secondary ring-inset">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (link.trim() && !busy && !elsewhere) void send('POST', { agent: agent.id, url: link.trim() })
+        }}
+        className="flex flex-wrap items-center gap-x-3 gap-y-2"
+      >
+        <label htmlFor={`meet-${agent.id}`} className="text-sm font-semibold text-primary">
+          Join a Google Meet
+        </label>
+        <input
+          id={`meet-${agent.id}`}
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="meet.google.com/abc-defg-hij"
+          className={cx(field, 'min-w-56 flex-1')}
+        />
+        <button type="submit" disabled={!link.trim() || busy || !!elsewhere} className={solid}>
+          {busy ? 'Joining…' : 'Join'}
+        </button>
+      </form>
+      <p className="mt-1.5 text-xs text-tertiary">
+        {elsewhere
+          ? `${elsewhere} is in a Google Meet now. One agent at a time.`
+          : `Joins as the guest “${agent.name} (HGM AI)”, camera and mic off, and listens through Meet’s captions once someone in the call lets ${agent.name} in. Never speaks or writes there.`}
+      </p>
+      {bot && mine && bot.status === 'error' && (
+        <p role="alert" className="mt-2 text-sm text-error-primary">
+          Could not join. {bot.why}
+        </p>
+      )}
+      {bot && mine && bot.status === 'ended' && <p className="mt-2 text-sm text-tertiary">Left the call{bot.why ? `: ${bot.why}` : ''}.</p>}
+      {alert}
+    </section>
+  )
+}
+
 /**
  * The top of an agent's own page on the AI page (AnhTuan's Loom "Agent features, calendar and designer overview",
  * 2026-11-09: "each one has their own overview ... be creative, like Lucas, how many websites he is managing"): who they
@@ -262,6 +402,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
           )}
         </div>
       )}
+      <AgentMeet agent={agent} />
       <ul aria-label={`${agent.name} in numbers`} className="grid grid-cols-2 gap-3 @min-[52rem]:grid-cols-4">
         {cards.map((c) => (
           <li key={c.label} className="flex">
@@ -376,7 +517,6 @@ export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat:
     }
     setBusy(false)
   }
-  const field = 'h-10 rounded-lg bg-primary px-3 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
   return (
     <section id="agent-schedule" aria-label={`${agent.name}'s schedule`} className="scroll-mt-4">
       <h2 className="text-sm font-semibold text-primary">Schedule</h2>
@@ -393,11 +533,7 @@ export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat:
           When
         </label>
         <input id={`when-${agent.id}`} type="datetime-local" value={when} min={nextHalfHour().slice(0, 10) + 'T00:00'} onChange={(e) => setWhen(e.target.value)} className={field} />
-        <button
-          type="submit"
-          disabled={!text.trim() || !when || busy}
-          className="h-10 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50"
-        >
+        <button type="submit" disabled={!text.trim() || !when || busy} className={solid}>
           {busy ? 'Scheduling…' : 'Schedule'}
         </button>
       </form>

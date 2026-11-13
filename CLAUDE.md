@@ -281,7 +281,21 @@ saves or comments; unchecked from the screen 2026-11-02) for Lucy's references. 
 any other answers "access" (his first link did, though `guide` worked), and he pastes or drops its text instead. His
 meetings come from Wispr Flow's Meeting Recorder, `search_meetings` then `get_meeting` with its transcript
 (`view_transcript`), already in `ALLOWED_TOOLS`. claude.ai Meetings came out the same day: its `list_meetings` answered
-that this sign-in lacks project access (`user:projects:read`). Nothing in the screen follows a call live. It reads Netlify sites and deploys, Supabase
+that this sign-in lacks project access (`user:projects:read`). An agent can sit in a Google Meet and listen (AnhTuan in
+Olivia's chat, 2026-11-13: "Have Lucas or any agent can join the google meeting"; step 1 of 3, writing in the Meet chat
+and speaking come next, each only on his tap): "Join a Google Meet" on each agent's page takes a meet.google.com link
+(`app/api/meet/bot`, `rejectForeign`), and `screen/scripts/meet-bot.mjs` opens his installed Chrome (playwright-core,
+channel `chrome`) on a fresh profile never signed in to Google, never `browser-state.json`, so it never acts as him;
+headless and muted, or with `meetBot.headed` in settings.json a window placed off-screen. It joins as the guest
+"<Agent> (HGM AI)" with no camera or microphone at all, asks to join, waits up to 10 minutes to be let in, turns on
+Meet's captions and prints each finished line as JSON `{t, speaker, text}`; it leaves when the call ends, it is removed,
+everyone else has gone for 2 minutes, the screen stops, or on Leave (SIGTERM), and when Meet refuses it, it says why in
+Meet's own words. `screen/lib/meet-bot.mjs` runs one bot at a time, keeps its status (joining, waiting, in call, ended
+or error, each with why) and appends its lines to `~/.hgm-screen/meet/<agent>-<Toronto date>.jsonl`; while that agent's
+call is live each of their turns gets its last 15 minutes (`meetNote`, beside `docsNote` in `screen/lib/brain.mjs`), and
+their page shows the status, the newest lines and Leave. It never speaks or writes in the call. A made-up link gets Meet's
+"You can't join this video call" before any name screen, headless or headed (checked 2026-11-13), so a real call is his
+test. The brain reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
 every call goes past `screen/scripts/tool-guard.mjs`, a PreToolUse hook passed with `--settings`
 (`readOnlySql` in `screen/lib/steps.mjs`, 2026-10-30). A live step it cannot take shows as a Run
