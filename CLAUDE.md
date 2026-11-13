@@ -714,19 +714,18 @@ Pause under a reply holds it (`hold` on the `hgm-voice` channel, which every cha
 `/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
 so a restart keeps it; Resume ends it early.
 
-The working day runs a quiet cycle (`screen/lib/quiet.mjs`, 2026-10-28): weekdays
-09:00 to 17:00, :00-:25 and :30-:55 focus, :25-:30 and :55-:00 break. Nothing is said
-unasked in either: Sophia's "just finished" card shows without her voice, and a turn
-the loop or the team starts on its own shows its reply unspoken. Sophia says "Break."
-at :25 and :55, and "Back to work" at :00 and :30 with at most the three oldest cards
-waiting for his Run or Send; the rest stay on his to-do. A developer or Emma takes no
-new item while a card of theirs waits for his tap. After hours (outside weekdays
-09:00 to 17:00) it is as quiet, without Sophia's two lines, so her "just finished"
-card and the replies to turns the team or the loop starts on its own are never spoken.
-Its Hear from button shows the report that job saved (`reports.mjs`: a fix job's Done
-line and PR, a turn's reply), or "Nothing new to report", and says it at once in the
-agent's voice; it starts no turn, handoff or browser (AnhTuan's Loom, 2026-11-02, after
-"Tell me yourself" sent Lucas to Leo re-reading Sanity).
+The team says nothing unasked, day and night (`screen/lib/quiet.mjs`, 2026-10-28):
+Sophia's "just finished" card shows without her voice, and a turn the loop or the team
+starts on its own shows its reply unspoken. The 25-minute focus and 5-minute break
+cycle is gone, with Sophia's "Break." at :25 and :55 and "Back to work" at :00 and :30
+(AnhTuan to Olivia, 2026-11-13: "remove 25' work then 5' break"); `quietPhase` there
+only tells the working day, weekdays 09:00 to 17:00, for the team's 5-minute work
+slots, Lucas's research and the Design sync. A developer or Emma takes no new item
+while a card of theirs waits for his tap. Her card's Hear from button shows the report
+that job saved (`reports.mjs`: a fix job's Done line and PR, a turn's reply), or
+"Nothing new to report", and says it at once in the agent's voice; it starts no turn,
+handoff or browser (AnhTuan's Loom, 2026-11-02, after "Tell me yourself" sent Lucas to
+Leo re-reading Sanity).
 A reply that asks him for a short answer ends with a ```replies block (up to three answers, as he would type them;
 `REPLIES_MARK` in `screen/lib/proposal.mjs`, the rule in `TEAM`): each is a button under that reply while nothing came
 after it, and on the Hear from card above Close, kept on the turn and its report; a tap sends its words as his message in

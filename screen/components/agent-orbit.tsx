@@ -22,7 +22,6 @@ import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrde
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
-import { cueAt, cueText } from '@/lib/quiet.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
 import { oneLine } from '@/lib/team-calendar.mjs'
 import { ago, send, type ChatItem, type Group } from '@/lib/use-library'
@@ -797,8 +796,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     } catch {}
     setSeen(next)
   }
-  // Pause team (lib/pause.mjs; his tap in the tab row since 2026-11-05): when the pause ends, '' while the team is at work.
-  const [until, setUntil] = useState('')
   // Stop on an agent's chat (lib/stop.mjs): the stopped agents, id to when; read every 15 s with the rest.
   const [stoppedAgents, setStoppedAgents] = useState<Record<string, string>>({})
   /** His Stop on an agent (its turn ends, its loop work waits), or Start. */
@@ -807,8 +804,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j && setStoppedAgents(j.stopped))
       .catch(() => {})
-  // The dots, the team's latest reports and the pause, read again every 15 s while the page is open; `clock` moves the
-  // quiet cycle's lines on (lib/quiet.mjs).
+  // The dots and the team's latest reports, read again every 15 s while the page is open; `clock` moves the Working now
+  // minutes on (doingLine).
   const [reports, setReports] = useState<Report[]>([])
   const [clock, setClock] = useState(Date.now)
   useEffect(() => {
@@ -826,10 +823,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => setLines(j?.lines ?? []))
         .catch(() => setLines([]))
-      fetch('/api/agents/pause')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => j && setUntil(j.until))
-        .catch(() => {})
       fetch('/api/agents/stop')
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => j && setStoppedAgents(j.stopped))
@@ -1349,13 +1342,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       }),
     [],
   )
-  // Her own lines below are said once, when this tab is the one in front (the tab row's hgm-active).
-  const [front, setFront] = useState(() => !inTab())
-  useEffect(() => fromRow((m) => m.type === 'hgm-active' && setFront(m.active)), [])
-  const spoken = useRef(new Set<string>())
-  // One voice at a time (AnhTuan's Loom, 2026-10-28: "Lucas speaking and Sophia speaking at the same time"): her line
-  // waits while the open chat speaks or listens, and stops when that chat or any screen page takes the voice (app/page.tsx,
-  // the hgm-voice channel). She never takes it herself: a reply he is listening to matters more than her line.
+  // One voice at a time (AnhTuan's Loom, 2026-10-28: "Lucas speaking and Sophia speaking at the same time"): a report
+  // said here stops when the open chat speaks or listens, or any screen page takes the voice (app/page.tsx, the hgm-voice
+  // channel).
   const announce = useRef<HTMLAudioElement | null>(null)
   const quiet = !(voice.status === 'speaking' && !voice.paused) && voice.status !== 'listening'
   useEffect(() => {
@@ -1388,21 +1377,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       })
       .catch(() => {})
   }
-  // Her "just finished" card waits on the page unsaid, day (lib/quiet.mjs) and night (AnhTuan, 2026-10-28).
-  // The quiet cycle's own lines, the only ones she says unasked (lib/quiet.mjs): "Break." as a break
-  // starts, and "Back to work" as focus starts with the three oldest cards waiting for his Run or Send (lib/todo.mjs);
-  // the rest stay on his to-do. Once each, on the same terms as her card, and not while the team is paused.
-  const paused = Boolean(until) && Date.parse(until) > clock
-  useEffect(() => {
-    const cue = cueAt(new Date(clock))
-    if (!cue || !front || !quiet || paused || spoken.current.has(cue.key)) return
-    spoken.current.add(cue.key)
-    if (cue.kind === 'break') return void say(cueText('break'))
-    fetch('/api/todo')
-      .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((j: { items: { card?: boolean; name: string; text: string; at: string }[] }) => say(cueText('back', j.items.filter((i) => i.card))))
-      .catch(() => {})
-  }, [clock, front, quiet, paused])
+  // Her "just finished" card waits on the page unsaid, day and night (lib/quiet.mjs; AnhTuan, 2026-10-28), and she says
+  // nothing else unasked: her half-hour "Break." and "Back to work" went on 2026-11-13.
 
   // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known, unless a
   // reload finds the room or agent he had open in this tab still there (OPEN_KEY); pressing his own photo still shows the

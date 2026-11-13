@@ -58,7 +58,7 @@ export function myTodo(now = Date.now()) {
   }
   // `focus` is the part of `text` he acts on, which the page highlights (AnhTuan's Loom, 2026-10-28: "highlight the
   // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her; `card` marks a card
-  // waiting for his tap, which holds its agent's own work (lib/work.mjs) and is what Sophia's "Back to work" reads out.
+  // waiting for his tap, which holds its agent's own work (lib/work.mjs).
   // `proposal` is that card itself, so My to-do shows it with its Run or Send (AnhTuan's Loom, 2026-10-28: "if the card
   // keeps missing in the chat ... should we have a card right under my to-do list").
   const inbox = emmaInbox()
