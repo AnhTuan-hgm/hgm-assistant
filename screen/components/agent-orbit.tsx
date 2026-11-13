@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, 
 import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
 import { AgentDocs, AgentOverview, AgentSchedule } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
+import { RenameChat } from '@/components/chat-menu'
 import { store, useStored } from '@/components/chat-sidebar'
 import { Frame, button, quiet } from '@/components/dialogs'
 import { Progress, useMinutes, type Usual } from '@/components/fix-card'
@@ -848,6 +849,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
   const history = open ? chatsOf(open, chats) : []
+  const [renaming, setRenaming] = useState<ChatItem | null>(null) // the chat of theirs he double-clicked to rename
   const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
 
   // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down. The same read
@@ -2202,7 +2204,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <div className="flex min-h-0 flex-1">
               {/* Their chats (CHATS_KEY), History at the foot of their page until then: a mark for where each stands (Pill's
                   dot while it needs him or works, a check once done, an empty ring otherwise), the title, the time on hover.
-                  Hidden, not gone, so its folded done ones stay as he left them. */}
+                  Hidden, not gone, so its folded done ones stay as he left them. A click opens a chat; a double-click opens
+                  it and renames it, as its ⋯ menu's Rename… does elsewhere (AnhTuan in Olivia's chat, 2026-11-13, with
+                  four chats all "Daily review"); the double-click's second click does not load it again. */}
               <nav
                 id="agent-chats"
                 hidden={!chatsShown}
@@ -2223,9 +2227,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                       <li key={c.id} className={cx(state === 'done' && 'opacity-60')}>
                         <button
                           type="button"
-                          onClick={() => show(`/?chat=${c.id}`, c.id, open.id)}
+                          onClick={(e) => e.detail < 2 && show(`/?chat=${c.id}`, c.id, open.id)}
+                          onDoubleClick={() => setRenaming(c)}
                           aria-current={here ? 'true' : undefined}
-                          title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}`}
+                          title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}, double-click to rename`}
                           className={cx(
                             'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
                             here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
@@ -2246,6 +2251,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   }}
                 />
               </nav>
+              {renaming && <RenameChat chat={renaming} onClose={() => setRenaming(null)} />}
               <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-w-0 flex-1 bg-primary" />
             </div>
           </>

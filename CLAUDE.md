@@ -461,8 +461,10 @@ table and Team reports for Sophia; their Job description, Queue, Documents and S
 foot of the left one below 1280 px). Their chats, History at the foot of the page until AnhTuan's screenshots of
 2026-11-11 ("I want to see chat history, can we do claude style, the side bar will be a part of second column of the
 screen"), sit in a sidebar on the left of their chat, as Claude lists its own: a mark for where each stands (a yellow dot
-needs him, a blue one works, a check is done, an empty ring otherwise), its title, the time on hover; the header's
-sidebar button hides or shows it (this browser's localStorage `hgm-ai-chats`), and "Chats with" on their page shows it.
+needs him, a blue one works, a check is done, an empty ring otherwise), its title, the time on hover; a double-click on
+one opens it and the same Rename box as a chat's ⋯ menu (`RenameChat` in `screen/components/chat-menu.tsx`; AnhTuan in
+Olivia's chat, 2026-11-13, with four chats all "Daily review"); the header's sidebar button hides or shows it (this
+browser's localStorage `hgm-ai-chats`), and "Chats with" on their page shows it.
 Schedule is a task he gives them for a set time
 (same Loom: "he do a work at 5:30 ... as long as my laptop is open"): it goes into their Queue with that time (`when` in
 `screen/lib/queue.mjs`) and starts then, after hours too, below their week on the calendar with it on its day; × takes
