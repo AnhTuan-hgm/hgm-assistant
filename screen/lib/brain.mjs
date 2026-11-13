@@ -88,17 +88,12 @@ export const ALLOWED_TOOLS = [
   'mcp__claude_ai_Wispr_Flow__search_calendar_events',
   'mcp__claude_ai_Wispr_Flow__search_meetings',
   'mcp__claude_ai_Wispr_Flow__search_scratchpad_notes',
-  // Open a claude.ai doc he links (claude.ai/artifact) and read his claude.ai meetings, one still going too, so Lucas can
-  // follow his meetings with the HGM team live (AnhTuan in Olivia's chat, 2026-11-13). Read only: never the docs' batch,
-  // create, update, delete or export.
+  // Open a claude.ai doc he links (claude.ai/artifact) that is shared with this sign-in; any other answers "access"
+  // (AnhTuan in Olivia's chat, 2026-11-13). Read only: never the docs' batch, create, update, delete or export. No
+  // claude.ai Meetings: this sign-in lacks user:projects:read, so his meetings come from Wispr Flow above.
   'mcp__claude_ai_Claude_Docs__guide',
   'mcp__claude_ai_Claude_Docs__read',
   'mcp__claude_ai_Claude_Docs__query', // lists a doc's comments; writes nothing
-  'mcp__claude_ai_Meetings__list_meetings',
-  'mcp__claude_ai_Meetings__get_meeting',
-  'mcp__claude_ai_Meetings__get_meeting_action_items',
-  'mcp__claude_ai_Meetings__get_meeting_transcript',
-  'mcp__claude_ai_Meetings__follow_meeting_transcript',
   'mcp__google-chat__list_spaces', // local user-scope MCP (registry/connectors.md); read only, never send_message or create_reaction
   'mcp__google-chat__get_messages',
   'mcp__google-chat__search_messages',

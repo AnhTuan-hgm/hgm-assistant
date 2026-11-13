@@ -276,10 +276,12 @@ command, since his user settings allow some git and launchctl ones (`PR_VIEW` in
 what a PR is or sending him to it they read its title, body, state, mergedAt and files, and say "do not merge yet" first. It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
 saves or comments; unchecked from the screen 2026-11-02) for Lucy's references. It opens a claude.ai doc he links
-(claude.ai/artifact) with Claude Docs `guide`, `read` and `query`, never `batch`, `create`, `update`, `delete` or `export`,
-and reads his claude.ai meetings with Meetings `list_meetings`, `get_meeting`, `get_meeting_action_items`,
-`get_meeting_transcript` and `follow_meeting_transcript`, so Lucas can follow his meetings with the HGM team live (AnhTuan
-in Olivia's chat, 2026-11-13, after she could not open his doc). It reads Netlify sites and deploys, Supabase
+(claude.ai/artifact) with Claude Docs `guide`, `read` and `query`, never `batch`, `create`, `update`, `delete` or `export`
+(AnhTuan in Olivia's chat, 2026-11-13, after she could not open his doc), but only a doc shared with the screen's sign-in:
+any other answers "access" (his first link did, though `guide` worked), and he pastes or drops its text instead. His
+meetings come from Wispr Flow's Meeting Recorder, `search_meetings` then `get_meeting` with its transcript
+(`view_transcript`), already in `ALLOWED_TOOLS`. claude.ai Meetings came out the same day: its `list_meetings` answered
+that this sign-in lacks project access (`user:projects:read`). Nothing in the screen follows a call live. It reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
 every call goes past `screen/scripts/tool-guard.mjs`, a PreToolUse hook passed with `--settings`
 (`readOnlySql` in `screen/lib/steps.mjs`, 2026-10-30). A live step it cannot take shows as a Run

@@ -398,6 +398,10 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   const { ALLOWED_TOOLS } = await load(ok)
   const tools = ALLOWED_TOOLS.split(',')
   assert.ok(tools.length > 5 && tools.includes('Skill') && tools.includes('ToolSearch'), 'the list is not empty')
+  // claude.ai Meetings answered "lacks project access (user:projects:read)" for this sign-in (2026-11-13): his meetings
+  // come from Wispr Flow's Meeting Recorder, search_meetings then get_meeting with its transcript
+  assert.ok(!tools.some((t) => t.startsWith('mcp__claude_ai_Meetings__')), 'no claude.ai Meetings tool')
+  for (const t of ['search_meetings', 'get_meeting']) assert.ok(tools.includes(`mcp__claude_ai_Wispr_Flow__${t}`), t)
   for (const tool of tools) {
     assert.doesNotMatch(tool, /^(Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task)$/i, tool)
     assert.doesNotMatch(tool, /^(Read|Grep|Glob)$/i, `${tool}: a bare file tool pre-approves every path`)
