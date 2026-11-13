@@ -291,8 +291,10 @@ headless and muted, or with `meetBot.headed` in settings.json a window placed of
 Meet's captions and prints each finished line as JSON `{t, speaker, text}`; it leaves when the call ends, it is removed,
 everyone else has gone for 2 minutes, the screen stops, or on Leave (SIGTERM), and when Meet refuses it, it says why in
 Meet's own words. `screen/lib/meet-bot.mjs` runs one bot at a time, keeps its status (joining, waiting, in call, ended
-or error, each with why) and appends its lines to `~/.hgm-screen/meet/<agent>-<Toronto date>.jsonl`; while that agent's
-call is live each of their turns gets its last 15 minutes (`meetNote`, beside `docsNote` in `screen/lib/brain.mjs`), and
+or error, each with why; a bot that crashes gives the line naming its error, never the "Node.js v<version>" Node prints
+last, and a missing playwright-core says to run npm install in screen/ and restart the screen, `crashWhy`, after
+AnhTuan's screenshot of 2026-11-13 read "Could not join. Node.js v22.15.0") and appends its lines to
+`~/.hgm-screen/meet/<agent>-<Toronto date>.jsonl`; while that agent's call is live each of their turns gets its last 15 minutes (`meetNote`, beside `docsNote` in `screen/lib/brain.mjs`), and
 their page shows the status, the newest lines and Leave. It never speaks or writes in the call. A made-up link gets Meet's
 "You can't join this video call" before any name screen, headless or headed (checked 2026-11-13), so a real call is his
 test. The brain reads Netlify sites and deploys, Supabase
