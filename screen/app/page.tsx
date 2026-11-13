@@ -10,6 +10,7 @@ import { StepCard, type StepProposal } from '@/components/step-card'
 import { CommandCard, type CommandProposal } from '@/components/command-card'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
+import { retryFace } from '@/lib/face.mjs'
 import { inlineParts } from '@/lib/inline.mjs'
 import { AGENTS, REFRESH_ASK, faceOf, speakerOf, workLine } from '@/lib/agents.mjs'
 import { newestLine, planOf } from '@/lib/proposal.mjs'
@@ -74,7 +75,7 @@ function WithFace({ who, children }: { who: (typeof AGENTS)[number] | null; chil
   if (!who) return <>{children}</>
   return (
     <div className="flex items-end gap-2">
-      <img src={`/agents/${who.id}.webp`} alt="" className="mb-0.5 size-7 shrink-0 rounded-full object-cover" />
+      <img src={`/agents/${who.id}.webp`} alt="" onError={retryFace} className="mb-0.5 size-7 shrink-0 rounded-full object-cover" />
       {children}
     </div>
   )
@@ -941,7 +942,7 @@ export default function Page() {
           )}
         >
           {face ? (
-            <Image src={`/agents/${face}.webp`} alt="" fill sizes="112px" loading="eager" className="object-cover" />
+            <Image src={`/agents/${face}.webp`} alt="" fill sizes="112px" loading="eager" onError={retryFace} className="object-cover" />
           ) : (
             face === '' && (
               <>

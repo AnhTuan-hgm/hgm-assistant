@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { GitPullRequest, XClose } from '@untitledui/icons'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import { retryFace } from '@/lib/face.mjs'
 import { ago } from '@/lib/use-library'
 
 type Shot = { href: string; src: string; alt: string }
@@ -91,7 +92,7 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
   const at = pushed && new Date(pushed.mergedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   return (
     <li className={cx('flex gap-3 rounded-xl p-3 ring-1 ring-secondary ring-inset', pushed && 'opacity-60')}>
-      <img src={`/agents/${pr.dev}.webp`} alt="" className="size-8 shrink-0 rounded-full bg-secondary" />
+      <img src={`/agents/${pr.dev}.webp`} alt="" onError={retryFace} className="size-8 shrink-0 rounded-full bg-secondary" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <a href={pr.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-sm font-semibold break-words text-primary underline-offset-2 hover:underline">

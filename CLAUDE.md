@@ -520,7 +520,10 @@ Tessa, Noah Rishi, Cooper Ralph, the system voice when that one is not installed
 voice only when `say` fails.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it
-in `~/.hgm-screen` to `mike` when the server starts.
+in `~/.hgm-screen` to `mike` when the server starts. A face that fails to load is asked for
+once more a second later with a cache-busting query, and failing again shows the agent's first
+letter on their colour (`retryFace` in `screen/lib/face.mjs`, every agent face's onError; AnhTuan's
+screenshot, 2026-11-13, three faces in the top strip bare circles though the files were fine).
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, keys in
 `screen/lib/shortcut-keys.mjs`, 2026-10-28): ⌃⌥1 AI team (Shift+R too, as the tab row's Home icon,
 except while typing in an input, textarea, select or contenteditable, so a capital R still types and
