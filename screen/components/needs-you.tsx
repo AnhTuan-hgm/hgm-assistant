@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import { retryFace } from '@/lib/face.mjs'
 import { needsYou } from '@/lib/needs-you.mjs'
 import type { Item } from '@/components/todo-column'
 import { ago } from '@/lib/use-library'
@@ -42,7 +43,7 @@ function Who({ id, name }: { id: string; name: string }) {
   const role = AGENTS.find((a) => a.id === id)?.role
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <img src={`/agents/${id}.webp`} alt="" className="size-9 shrink-0 rounded-full bg-secondary object-cover ring-1 ring-secondary" />
+      <img src={`/agents/${id}.webp`} alt="" onError={retryFace} className="size-9 shrink-0 rounded-full bg-secondary object-cover ring-1 ring-secondary" />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold text-primary">{name}</span>
         {role && <span className="block truncate text-xs text-tertiary">{role}</span>}

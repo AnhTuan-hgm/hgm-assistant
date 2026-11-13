@@ -22,6 +22,7 @@ import {
 import { Dialog, Menu, MenuItem, Popover, Separator } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
+import { retryFace } from '@/lib/face.mjs'
 import { SEEN_KEY, THEME_KEY, TOLD_KEY, type ToRow, type ToTab } from '@/lib/frame'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
@@ -125,7 +126,7 @@ function Bell({ onHear }: { onHear: (r: Report) => void }) {
               <ul className="max-h-[60vh] overflow-y-auto">
                 {news.map((r) => (
                   <li key={r.id} className="flex items-start gap-3 border-t border-secondary px-3 py-2.5">
-                    <img src={`/agents/${r.agent}.webp`} alt="" className="mt-0.5 size-8 shrink-0 rounded-full object-cover" />
+                    <img src={`/agents/${r.agent}.webp`} alt="" onError={retryFace} className="mt-0.5 size-8 shrink-0 rounded-full object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-secondary">
                         <span className="font-semibold text-primary">{agentName(r.agent)}</span> just finished “{shortAsk(r.asked)}”
