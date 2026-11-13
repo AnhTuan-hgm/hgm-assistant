@@ -401,7 +401,7 @@ test('ALLOWED_TOOLS pre-approves no code, write or network tool, no bare file to
   for (const tool of tools) {
     assert.doesNotMatch(tool, /^(Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task)$/i, tool)
     assert.doesNotMatch(tool, /^(Read|Grep|Glob)$/i, `${tool}: a bare file tool pre-approves every path`)
-    if (!BRAIN_WRITES.includes(tool)) assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest|generate/i, tool)
+    if (!BRAIN_WRITES.includes(tool)) assert.doesNotMatch(tool, /create|update|delete|send|reply|forward|trash|apply|execute|respond|suggest|generate|batch|export/i, tool)
     if (tool.startsWith('mcp__')) assert.equal(tool.split('__').filter(Boolean).length, 3, `${tool} must name one tool, not a whole server`)
   }
 })
