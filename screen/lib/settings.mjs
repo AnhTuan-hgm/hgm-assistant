@@ -23,6 +23,8 @@ export const TEAM_CALENDARS = S.teamCalendars
 export const JARVIS = S.jarvisSpace
 /** The Asana project the client portal's requests land in. */
 export const PORTAL_PROJECT = S.portalAsanaProject
+/** The Google Meet bot's Chrome shows a window, placed off-screen, instead of none (scripts/meet-bot.mjs). */
+export const MEET_HEADED = Boolean(S.meetBot?.headed)
 
 /**
  * His AI team (job 2 after #205, AnhTuan 2026-11-04), as settings.json `agents` has them, with the field names of

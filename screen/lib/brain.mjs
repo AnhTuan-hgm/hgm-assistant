@@ -11,6 +11,7 @@ import { docsNote } from './docs.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
+import { meetNote } from './meet-bot.mjs'
 import { parseLine } from './parse.mjs'
 import { PR_LINK, extractProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
@@ -734,8 +735,9 @@ export class Brain {
 
   /** The Team channel for this chat's turn: every AI team agent's, a room's chair too; none for a plain chat. */
   #channel() {
-    // and the documents he gave them to follow (lib/docs.mjs), so a file added mid-chat counts from the next turn
-    return this.chat?.agent ? [channelNote(), docsNote(this.chat.agent)].filter(Boolean).join('\n\n') : ''
+    // and the documents he gave them to follow (lib/docs.mjs), so a file added mid-chat counts from the next turn, and
+    // while they are in a Google Meet, its last 15 minutes (lib/meet-bot.mjs)
+    return this.chat?.agent ? [channelNote(), docsNote(this.chat.agent), meetNote(this.chat.agent)].filter(Boolean).join('\n\n') : ''
   }
 
   /**
