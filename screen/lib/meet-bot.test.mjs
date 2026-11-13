@@ -5,13 +5,15 @@ import os from 'node:os'
 import path from 'node:path'
 
 // A fake bot in place of scripts/meet-bot.mjs: it says what it was started with, joins, prints one caption line and
-// leaves on SIGTERM; FAKE_BOT=refused or crash ends it at once.
+// leaves on SIGTERM; FAKE_BOT=refused or crash ends it at once. FAKE_IMPORT=<package> crashes it as Node really does on
+// a missing package (nothing resolves from this temp folder): the stack, then "Node.js v<version>" last.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-meet-'))
 process.env.MEET_DIR = path.join(dir, 'meet')
 process.env.MEET_BOT_SCRIPT = path.join(dir, 'fake-bot.mjs')
 fs.writeFileSync(
   process.env.MEET_BOT_SCRIPT,
-  `const [link, name] = process.argv.slice(2)
+  `if (process.env.FAKE_IMPORT) await import(process.env.FAKE_IMPORT)
+const [link, name] = process.argv.slice(2)
 const say = (o) => console.log(JSON.stringify(o))
 if (process.env.FAKE_BOT === 'refused') {
   say({ status: 'error', why: "Meet says: You can't join this video call" })
@@ -101,4 +103,16 @@ test('a refusal or a crash ends it with why, and the next Join may start', async
   await until(() => botStatus().bot.status === 'error', 'crashed')
   assert.equal(botStatus().bot.why, 'browserType.launch: Chromium distribution chrome is not found')
   delete process.env.FAKE_BOT
+})
+
+test("a Node crash says the line naming its error, never Node's version footer; no playwright-core says what to do", async () => {
+  process.env.FAKE_IMPORT = 'hgm-no-such-package'
+  startBot('emma', LINK)
+  await until(() => botStatus().bot.status === 'error', 'crashed')
+  assert.match(botStatus().bot.why, /^Error \[ERR_MODULE_NOT_FOUND\]: Cannot find package 'hgm-no-such-package' imported from /)
+  process.env.FAKE_IMPORT = 'playwright-core'
+  startBot('emma', LINK)
+  await until(() => botStatus().bot.status === 'error', 'crashed without playwright-core')
+  assert.equal(botStatus().bot.why, "playwright-core isn't installed: run npm install in screen/, then restart the screen")
+  delete process.env.FAKE_IMPORT
 })

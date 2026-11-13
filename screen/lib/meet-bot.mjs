@@ -71,6 +71,19 @@ function linesOf(bot, since = bot.at) {
   })
 }
 
+/**
+ * Why a crashed bot stopped, from the end of its stderr. Node prints a crash as where it was thrown, that source line,
+ * the line naming the error ("Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright-core' imported from ..."),
+ * its stack, and "Node.js v<version>" last, which was all his page said (AnhTuan's screenshot, 2026-11-13). So: the first
+ * line starting with an error's name, else one holding ERR_ or "Cannot find", else the last line but Node's footer; a
+ * missing playwright-core says what to do instead. '' when it wrote nothing.
+ */
+function crashWhy(err) {
+  const lines = err.split('\n').map((l) => l.trim()).filter((l) => l && !/^Node\.js v\d/.test(l))
+  const why = lines.find((l) => /^\w*Error\b/.test(l)) ?? lines.find((l) => /ERR_|Cannot find/.test(l)) ?? lines.at(-1) ?? ''
+  return /Cannot find.*playwright-core/.test(why) ? "playwright-core isn't installed: run npm install in screen/, then restart the screen" : why
+}
+
 /** The bot as his page shows it: `{ bot: null }`, or who, which link, its status and why, since when, the newest lines. */
 export function botStatus() {
   const bot = kept.bot
@@ -107,12 +120,13 @@ export function startBot(agent, url) {
     if (typeof said.status === 'string') Object.assign(bot, { status: said.status, why: String(said.why ?? '') })
     else if (typeof said.text === 'string') fs.appendFileSync(bot.file, `${JSON.stringify({ t: said.t, speaker: said.speaker, text: said.text })}\n`, { mode: 0o600 })
   })
-  child.stderr.on('data', (d) => (bot.err = (bot.err + d).slice(-500)))
+  // the end of what it wrote: a Node crash's error line sits above its stack (10 frames), ~1 KB from the end
+  child.stderr.on('data', (d) => (bot.err = (bot.err + d).slice(-8000)))
   child.on('error', (err) => Object.assign(bot, { status: 'error', why: err.message }))
   // 'close', not 'exit': its last status line is read by then
   child.on('close', (code) => {
     bot.child = null
-    if (LIVE.has(bot.status)) Object.assign(bot, code ? { status: 'error', why: bot.err.trim().split('\n').at(-1) || `the bot stopped (exit ${code})` } : { status: 'ended', why: '' })
+    if (LIVE.has(bot.status)) Object.assign(bot, code ? { status: 'error', why: crashWhy(bot.err) || `the bot stopped (exit ${code})` } : { status: 'ended', why: '' })
   })
   return botStatus()
 }
