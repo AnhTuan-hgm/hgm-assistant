@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { agentOf, macVoiceFor, voiceFor, voiceboxFor } from '@/lib/agents.mjs'
 import { pausedUntil } from '@/lib/pause.mjs'
-import { macSpeech, streamSpeech, voiceboxSpeech } from '@/lib/tts'
+import { isVietnamese, macSpeech, streamSpeech, voiceboxSpeech } from '@/lib/tts'
 
 export const runtime = 'nodejs'
 
@@ -29,8 +29,11 @@ export async function POST(req: Request) {
   // voiceFor, voiceboxFor, macVoiceFor).
   const id = who?.id ?? 'sophia'
   const t = text.trim()
-  const eleven = () => streamSpeech(t, voiceFor(who?.id) ?? undefined)
+  // A Vietnamese sentence (AnhTuan, 2026-11-16, "mọi AI agent nói tiếng Việt với mình", English too): ElevenLabs is told
+  // the language, Voicebox has none and passes, and the Mac says it in Linh, its Vietnamese voice.
+  const vi = isVietnamese(t)
+  const eleven = () => streamSpeech(t, voiceFor(who?.id) ?? undefined, vi ? 'vi' : undefined)
   const local = () => voiceboxSpeech(t, voiceboxFor(id)!)
   const [first, second] = who ? [eleven, local] : [local, eleven]
-  return (await first()) ?? (await second()) ?? macSpeech(t, macVoiceFor(id))
+  return (await first()) ?? (await second()) ?? macSpeech(t, vi ? 'Linh' : macVoiceFor(id))
 }

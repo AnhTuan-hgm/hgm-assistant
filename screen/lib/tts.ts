@@ -20,6 +20,13 @@ export function elevenKey(): string | null {
 
 export const VOICE_ID = process.env.ELEVEN_VOICE_ID ?? 'EXAVITQu4vr4xnSDxMaL' // Sarah
 export const MODEL_ID = process.env.ELEVEN_MODEL ?? 'eleven_flash_v2_5'
+
+// Letters only Vietnamese writes (ă â đ ê ô ơ ư and the tone marks on them), and the plain-vowel tones (à á ... ý), which
+// French or Spanish loan words in English also carry, so one of those alone is not enough.
+const VI_ONLY = /[ăâđêôơưảãạẻẽẹỉĩịỏõọủũụỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/i
+const VI_TONE = /[àáèéìíòóùúý]/gi
+/** Whether a sentence is Vietnamese (AnhTuan, 2026-11-16: every agent speaks Vietnamese and English with him). */
+export const isVietnamese = (text: string) => VI_ONLY.test(text) || (text.match(VI_TONE)?.length ?? 0) >= 2
 let elevenError = ''
 
 /**
@@ -27,14 +34,14 @@ let elevenError = ''
  * or the call fails (credits, network, an unknown voice id), so the caller falls back to the next voice. Each new
  * failure is logged once.
  */
-export async function streamSpeech(text: string, voice: string = VOICE_ID): Promise<Response | null> {
+export async function streamSpeech(text: string, voice: string = VOICE_ID, language?: string): Promise<Response | null> {
   const key = elevenKey()
   if (!key) return null
   try {
     const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': key, 'content-type': 'application/json' },
-      body: JSON.stringify({ text, model_id: MODEL_ID }),
+      body: JSON.stringify({ text, model_id: MODEL_ID, ...(language && { language_code: language }) }),
       signal: AbortSignal.timeout(20_000),
     })
     if (!upstream.ok || !upstream.body) throw new Error(`${upstream.status} ${(await upstream.text()).slice(0, 200)}`)
@@ -63,6 +70,9 @@ type Profile = { id: string; name: string; language?: string | null; preset_engi
  * cutting the speaker off.
  */
 export async function voiceboxSpeech(text: string, profile: string): Promise<Response | null> {
+  // Voicebox 0.5.0 has no Vietnamese (its language pattern: zh, en, ja, ko, de, fr, ru, pt, es, it, he, ar, da, el, fi,
+  // hi, ms, nl, no, pl, sv, sw, tr; its /openapi.json, 2026-11-16), so a Vietnamese sentence goes to the next voice.
+  if (isVietnamese(text)) return null
   try {
     const signal = AbortSignal.timeout(20_000)
     const profiles: Profile[] = await (await fetch(`${VOICEBOX}/profiles`, { signal })).json()
