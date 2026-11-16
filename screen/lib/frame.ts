@@ -53,7 +53,10 @@ export const ORBIT_FRAME = 'orbit-claude'
 export const SEEN_KEY = 'hgm-agent-seen'
 export const TOLD_KEY = 'hgm-report-told'
 
-/** Light or dark (localStorage, 'light' or unset): his switch in the tab row, read before each page paints (app/layout.tsx). */
+/**
+ * Light or dark (localStorage 'light' or 'dark'; unset follows the Mac): his switch in the tab row, read before each page
+ * paints (app/layout.tsx).
+ */
 export const THEME_KEY = 'hgm-theme'
 
 /** True inside a tab of the tab row. */

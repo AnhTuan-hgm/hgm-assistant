@@ -138,7 +138,7 @@ function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatIt
           {line?.id === c.id && (
             <span
               aria-hidden="true"
-              className={cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand-solid', line.after ? '-bottom-px' : '-top-px')}
+              className={cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-fg-brand-primary', line.after ? '-bottom-px' : '-top-px')}
             />
           )}
         </li>
@@ -321,7 +321,7 @@ export function ChatSidebar() {
           {dropAt?.id === g.id && (
             <span
               aria-hidden="true"
-              className={cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand-solid', dropAt.after ? '-bottom-px' : '-top-px')}
+              className={cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-fg-brand-primary', dropAt.after ? '-bottom-px' : '-top-px')}
             />
           )}
         </div>
@@ -352,7 +352,7 @@ export function ChatSidebar() {
   const teamGroup = groups.find((g) => isTeam(groupLabel(g.name)))
 
   const content = (
-    <aside className="flex h-full w-full max-w-full flex-col overflow-auto border-secondary bg-primary pt-4 md:border-r lg:w-(--sidebar-w) lg:pt-5">
+    <aside className="flex h-full w-full max-w-full flex-col overflow-auto border-secondary bg-sidebar pt-4 md:border-r lg:w-(--sidebar-w) lg:pt-5">
       <div className="px-4 lg:px-5">
         <Wordmark />
       </div>
@@ -437,7 +437,7 @@ export function ChatSidebar() {
             onKeyDown={resizeKey}
             onDoubleClick={() => writeWidth(DEFAULT_W)}
             title="Drag to resize, double-click to reset"
-            className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
+            className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-fg-brand-primary/20 focus-visible:bg-fg-brand-primary/30 active:bg-fg-brand-primary/30"
           />
         </div>
       </div>

@@ -139,7 +139,7 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
 
 /** A text field and a solid button on an agent's page. */
 const field = 'h-10 rounded-lg bg-primary px-3 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
-const solid = 'h-10 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50'
+const solid = 'h-10 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50'
 
 type MeetLine = { t: string; speaker: string; text: string }
 type Bot = { agent: string; url: string; name: string; status: string; why: string; at: string; lines: MeetLine[] }

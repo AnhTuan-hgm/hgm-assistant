@@ -16,6 +16,7 @@ import {
   PlayCircle,
   Plus,
   Stars02,
+  Sun,
   Users01,
   XClose,
 } from '@untitledui/icons'
@@ -52,6 +53,12 @@ const shortAsk = (raw: string) => {
   return (s.length > 80 ? `${s.slice(0, 80).trimEnd()}…` : s) || 'a job'
 }
 const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id
+
+// The row as the Sorbet spec draws it (AnhTuan, 2026-11-16): 34px pill tabs on a 52px surface row, muted until hovered,
+// the open one inverted; on the right 34px round bordered icon buttons. A count is an 18px brand pill.
+const iconButton =
+  'flex size-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-secondary text-secondary outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2'
+const countPill = 'flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-count px-1.5 text-[11px] font-semibold text-count-ink tabular-nums'
 
 /**
  * The bell in the tab row (AnhTuan's Loom of 2026-11-10, 9:34 AM: "anyone want to talk to me here, want me to hear
@@ -98,14 +105,11 @@ function Bell({ onHear }: { onHear: (r: Report) => void }) {
         onClick={() => setOpen((o) => !o)}
         aria-label={news.length ? `${news.length} finished, waiting for you to hear` : 'Nothing new from the team'}
         title={news.length ? `${news.length} finished` : 'Nothing new from the team'}
-        className="relative flex h-full shrink-0 cursor-pointer items-center rounded-t-lg px-2.5 text-tertiary outline-focus-ring hover:bg-white/5 hover:text-secondary focus-visible:outline-2"
+        className={cx(iconButton, 'relative')}
       >
         <Bell01 aria-hidden="true" className="size-4" />
-        {news.length > 0 && (
-          <span className="absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error-solid px-1 text-[10px] font-semibold text-white">
-            {news.length}
-          </span>
-        )}
+        {/* a 2px surface ring cuts it out of the button's border */}
+        {news.length > 0 && <span className={cx(countPill, 'absolute -top-1.5 -right-1.5 px-1 ring-2 ring-[color:var(--color-bg-primary)]')}>{news.length}</span>}
       </button>
       <Popover triggerRef={at} isOpen={open} onOpenChange={setOpen} placement="bottom end" className={cx(popover, 'w-96 max-w-[calc(100vw-2rem)]')}>
         <Dialog aria-label="From the team" className="outline-hidden">
@@ -139,7 +143,7 @@ function Bell({ onHear }: { onHear: (r: Report) => void }) {
                             close()
                             onHear(r)
                           }}
-                          className="h-7 cursor-pointer rounded-md bg-brand-solid px-2.5 text-xs font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                          className="h-7 cursor-pointer rounded-md bg-brand-solid px-2.5 text-xs font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
                         >
                           Hear from {agentName(r.agent)}
                         </button>
@@ -229,7 +233,8 @@ function opened(s: Saved, url: string): Saved {
   const id = crypto.randomUUID()
   return { ...s, tabs: [...s.tabs, { id, url }], active: id }
 }
-const bar = 'env(titlebar-area-height, 40px)'
+// 52px (the Sorbet spec), or the installed app's title bar when that is taller
+const bar = 'max(52px, env(titlebar-area-height, 0px))'
 /** `v` without `id`, the same set when it was not there. */
 const without = (v: Set<string>, id: string) => {
   if (!v.has(id)) return v
@@ -299,15 +304,14 @@ export function TabsShell() {
   }, [])
   const left = pause.until ? Date.parse(pause.until) - pause.at : 0
   const paused = left > 0
-  // Light or dark (AnhTuan's Looms, 2026-11-09): the class app/layout.tsx set before the first paint, flipped here and
-  // kept in THEME_KEY, whose storage event flips every tab's page too.
+  // Light or dark (AnhTuan's Looms, 2026-11-09): the class app/layout.tsx set before the first paint (his pick, else the
+  // Mac's), flipped here and kept in THEME_KEY as 'light' or 'dark', whose storage event flips every tab's page too.
   const light = useSyncExternalStore(watchTheme, () => !document.documentElement.classList.contains('dark-mode'), () => false)
   const flipTheme = () => {
     const next = !light
     document.documentElement.classList.toggle('dark-mode', !next)
     try {
-      if (next) localStorage.setItem(THEME_KEY, 'light')
-      else localStorage.removeItem(THEME_KEY)
+      localStorage.setItem(THEME_KEY, next ? 'light' : 'dark')
     } catch {}
   }
   /**
@@ -472,23 +476,25 @@ export function TabsShell() {
   const menuTab = saved.tabs.find((t) => t.id === menu)
 
   const tabBase =
-    'flex h-full shrink-0 cursor-pointer items-center gap-2 rounded-t-md px-3 text-xs font-medium outline-focus-ring [-webkit-app-region:no-drag] focus-visible:outline-2 focus-visible:-outline-offset-2'
-  const look = (id: string) => (saved.active === id ? 'bg-primary text-primary' : 'text-tertiary hover:bg-white/5 hover:text-secondary')
-  // Green: this tab finished while he was elsewhere, go read it. It wins over a turn still at work.
+    'flex h-8.5 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[13px] font-medium outline-focus-ring [-webkit-app-region:no-drag] focus-visible:outline-2'
+  // The open tab inverted: the text colour behind it, the surface colour on it.
+  const look = (id: string) =>
+    saved.active === id ? 'bg-fg-primary text-[color:var(--color-bg-primary)]' : 'text-tertiary hover:bg-primary_hover hover:text-secondary'
+  // Green: this tab finished while he was elsewhere, go read it. It wins over a turn still at work (amber, pulsing).
   const dot = (id: string) =>
     unread.has(id) ? (
       <span aria-label="Finished, reply ready" className="size-2 shrink-0 rounded-full bg-success-solid" />
     ) : busy.has(id) ? (
-      <span aria-label="Working" className="size-1.5 shrink-0 rounded-full bg-fg-tertiary motion-safe:animate-pulse" />
+      <span aria-label="Working" className="size-1.5 shrink-0 rounded-full bg-busy motion-safe:animate-pulse" />
     ) : null
 
   return (
-    <div className="fixed inset-0 bg-primary">
+    <div className="fixed inset-0 bg-page">
       {/* The row's strip runs under the window buttons too; the row itself fills the title bar's free area. */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 border-b border-secondary bg-black/25" style={{ height: bar }} />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 border-b border-secondary bg-primary" style={{ height: bar }} />
       <nav
         aria-label="Tabs"
-        className="absolute top-0 flex items-end gap-0.5 overflow-x-auto pt-1.5 [-webkit-app-region:drag]"
+        className="absolute top-0 flex items-center gap-1 overflow-x-auto pl-2 [-webkit-app-region:drag]"
         style={{ left: 'env(titlebar-area-x, 0px)', width: 'env(titlebar-area-width, 100%)', height: bar }}
       >
         <button
@@ -496,7 +502,7 @@ export function TabsShell() {
           aria-label="Home"
           aria-current={saved.active === HOME ? 'page' : undefined}
           onClick={() => show(HOME)}
-          className={cx(tabBase, look(HOME), 'ml-2')}
+          className={cx(tabBase, look(HOME), 'w-8.5 justify-center px-0')}
         >
           <Gem />
         </button>
@@ -511,11 +517,11 @@ export function TabsShell() {
           >
             <f.Icon aria-hidden="true" className="size-4" />
             {f.name}
-            {badges[f.id] > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{badges[f.id]}</span>}
+            {badges[f.id] > 0 && <span className={countPill}>{badges[f.id]}</span>}
             {dot(f.id)}
           </button>
         ))}
-        <span aria-hidden="true" className="mx-1 mb-2 h-4 w-px shrink-0 self-end bg-border-secondary" />
+        <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border-secondary" />
         {ordered.map((t) =>
           t.pinned ? (
             <button
@@ -527,7 +533,7 @@ export function TabsShell() {
               onClick={() => show(t.id)}
               onContextMenu={rightClick(t.id)}
               onKeyDown={tabKeys(t.id)}
-              className={cx(tabBase, look(t.id))}
+              className={cx(tabBase, look(t.id), 'min-w-8.5 justify-center px-[9px]')}
             >
               {t.url.startsWith('/calendar') ? (
                 <Calendar aria-hidden="true" className="size-4" />
@@ -558,29 +564,28 @@ export function TabsShell() {
                 type="button"
                 aria-label={`Close ${label(t)}`}
                 onClick={() => close(t.id)}
-                className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-quaternary outline-focus-ring hover:bg-white/10 hover:text-primary focus-visible:outline-2"
+                className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-60 outline-focus-ring hover:bg-primary_hover hover:opacity-100 focus-visible:outline-2"
               >
                 <XClose aria-hidden="true" className="size-3.5" />
               </button>
             </div>
           ),
         )}
-        <button type="button" aria-label="New chat" onClick={() => open('/')} className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}>
+        <button
+          type="button"
+          aria-label="New chat"
+          onClick={() => open('/')}
+          className="flex size-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-primary text-tertiary outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-secondary focus-visible:outline-2"
+        >
           <Plus aria-hidden="true" className="size-4" />
         </button>
         {/* Calendar, Google Chat and Asana stay at the right end, over tabs that scroll under them (AnhTuan's Loom,
             2026-10-28: "all 3 icons right up here, sticky over there to the right"); the sidebar no longer lists them. */}
-        {/* its own background, the strip's colour (bg-primary under black/25), so tabs scrolling under it do not show */}
-        <div className="hgm-strip sticky right-0 ml-auto flex h-full shrink-0 items-end gap-0.5 border-b border-secondary bg-[color-mix(in_srgb,var(--color-bg-primary),black_25%)] pr-2 pl-1">
+        {/* its own background, the row's surface (and its bottom border), so tabs scrolling under it do not show */}
+        <div className="sticky right-0 ml-auto flex h-full shrink-0 items-center gap-1.5 border-b border-secondary bg-primary px-2">
           {/* Home first on the right (AnhTuan's screenshot, 2026-11-10: "need home icon on this row to see my team"): the AI
               team page, where the team is. */}
-          <button
-            type="button"
-            aria-label="Home: your team"
-            title="Your team"
-            onClick={() => show(`${FIXED}ai`)}
-            className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}
-          >
+          <button type="button" aria-label="Home: your team" title="Your team" onClick={() => show(`${FIXED}ai`)} className={iconButton}>
             <HomeLine aria-hidden="true" className="size-4" />
           </button>
           {/* Pause team before Calendar (AnhTuan's Loom, 2026-11-05): an hour with no turns of their own and no voices;
@@ -589,7 +594,10 @@ export function TabsShell() {
             type="button"
             onClick={() => pauseTeam(!paused)}
             title={paused ? 'Resume ends the pause now' : 'An hour with no turns of their own and no voices'}
-            className={cx(tabBase, paused ? 'text-secondary' : 'text-tertiary', 'hover:bg-white/5 hover:text-secondary')}
+            className={cx(
+              'flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary px-3 text-[13px] font-medium outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2',
+              paused ? 'text-primary' : 'text-secondary',
+            )}
           >
             {paused ? <PlayCircle aria-hidden="true" className="size-4" /> : <PauseCircle aria-hidden="true" className="size-4" />}
             {paused ? (
@@ -608,19 +616,20 @@ export function TabsShell() {
               ['/asana', 'Asana', CheckCircle],
             ] as const
           ).map(([url, name, Icon]) => (
-            <button key={url} type="button" aria-label={name} title={name} onClick={() => open(url)} className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}>
+            <button key={url} type="button" aria-label={name} title={name} onClick={() => open(url)} className={iconButton}>
               <Icon aria-hidden="true" className="size-4" />
             </button>
           ))}
+          {/* the moon in light, the sun in dark: what a tap turns it to */}
           <button
             type="button"
             aria-label="Dark mode"
             aria-pressed={!light}
             title={light ? 'Switch to dark mode' : 'Switch to light mode'}
             onClick={flipTheme}
-            className={cx(tabBase, 'text-tertiary hover:bg-white/5 hover:text-secondary')}
+            className={iconButton}
           >
-            <Moon01 aria-hidden="true" className="size-4" />
+            {light ? <Moon01 aria-hidden="true" className="size-4" /> : <Sun aria-hidden="true" className="size-4" />}
           </button>
         </div>
       </nav>

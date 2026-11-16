@@ -399,7 +399,7 @@ function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: Sta
             {phase === 'starting' ? 'Starting…' : 'Run'}
           </button>
         )}
-        <button type="button" onClick={onAsk} className={cx(button, 'bg-brand-solid text-white hover:bg-brand-solid_hover')}>
+        <button type="button" onClick={onAsk} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
           {t.open ? 'Open its chat' : `Ask ${name}`}
         </button>
       </div>
@@ -623,8 +623,8 @@ const DOTS = [
   { key: 'review', color: 'bg-error-solid', label: 'Waiting for your review' },
   { key: 'waiting', color: 'bg-warning-solid', label: 'Messages waiting on you' },
   { key: 'new', color: 'bg-success-solid', label: 'New reply' },
-  { key: 'busy', color: 'bg-brand-solid', label: 'Working' },
-  { key: 'queued', color: 'bg-brand-solid', label: 'In their queue' },
+  { key: 'busy', color: 'bg-fg-brand-primary', label: 'Working' },
+  { key: 'queued', color: 'bg-fg-brand-primary', label: 'In their queue' },
 ] as const
 
 // When he last opened each agent here, this browser's own: a reply after it is new. The first visit starts from now, so
@@ -763,7 +763,7 @@ function Edge({ label, size, width, onDrag, keep = CHART_MIN, give }: {
       onKeyDown={key}
       onDoubleClick={() => store(size.key, '')}
       title="Drag to resize, double-click to reset"
-      className="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-hidden hover:bg-brand-solid/20 focus-visible:bg-brand-solid/30 active:bg-brand-solid/30"
+      className="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-hidden hover:bg-fg-brand-primary/20 focus-visible:bg-fg-brand-primary/30 active:bg-fg-brand-primary/30"
     />
   )
 }
@@ -1229,7 +1229,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-primary">
               {n > 0 && <span className="shrink-0 text-xs text-tertiary tabular-nums">{n}</span>}
               {t.at && t.at > (since[open.id] ?? '') && (
-                <span className="shrink-0 rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-white uppercase">New</span>
+                <span className="shrink-0 rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-primary_on-brand uppercase">New</span>
               )}
               <span className="min-w-0 truncate">{t.title}</span>
             </span>
@@ -1587,7 +1587,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           {(hearing || talking) && (
             <span
               aria-hidden="true"
-              className={cx('absolute inset-0 rounded-full motion-safe:animate-ping', hearing ? 'bg-error-solid/60' : 'bg-claude/60')}
+              className={cx('absolute inset-0 rounded-full motion-safe:animate-ping', hearing ? 'bg-error-solid/60' : 'bg-fg-brand-primary/60')}
             />
           )}
           <Mark
@@ -1670,7 +1670,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                       key={r}
                       type="button"
                       onClick={() => answer(r)}
-                      className="h-8 cursor-pointer rounded-lg bg-brand-solid px-3 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="h-8 cursor-pointer rounded-lg bg-brand-solid px-3 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                       {r}
                     </button>
@@ -1698,7 +1698,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 <button
                   type="button"
                   onClick={() => hear(head)}
-                  className="flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-brand-solid px-3 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-brand-solid px-3 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   {byId[head.agent] && <Mark agent={byId[head.agent]} className="size-5" />}
                   Hear from {nameOf(head.agent)}
@@ -2200,7 +2200,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               </div>
               {busy && (
                 <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
-                  <span aria-hidden="true" className="size-2 rounded-full bg-claude motion-safe:animate-pulse" />
+                  <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
                   Thinking…
                 </span>
               )}

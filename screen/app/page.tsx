@@ -909,8 +909,9 @@ export default function Page() {
 
   return (
     // Files dropped anywhere on the page join the tray. Sidebar drags carry no files, so they pass through untouched.
+    // A surface, as the Sorbet chat column is: the replies sit on it in the page grey (2026-11-16).
     <main
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-primary"
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -981,7 +982,8 @@ export default function Page() {
         }}
         // break-words: a long URL, path or id in a reply or card wraps, so a narrow chat never scrolls sideways (AnhTuan's
         // Loom, 2026-11-02: dragged narrower on the AI page, the list scrolled off its messages)
-        className="mx-auto flex w-full max-w-180 flex-1 flex-col overflow-y-auto px-4 break-words md:px-8"
+        // pb-6: room for the last card's soft shadow, which the scroll edge would cut into a band (2026-11-16)
+        className="mx-auto flex w-full max-w-180 flex-1 flex-col overflow-y-auto px-4 pb-6 break-words md:px-8"
       >
         {/* Few messages sit at the bottom, by the reply box, like a chat; more than fit scroll as usual. */}
         <div aria-hidden="true" className="grow" />
@@ -997,8 +999,9 @@ export default function Page() {
               </p>
             )
           return (
-            // The conversation reads like a chat: his lines on the right in Claude's colour, replies on the left, each reply with
-            // its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat", then on the main page too).
+            // The conversation reads like a chat: his lines on the right in his own soft orange, replies on the left in the page
+            // grey, each reply with its own Play (AnhTuan's Looms, 2026-10-23: "improve the interface like chat"; colours from
+            // his Sorbet spec, 2026-11-16).
             // relative: the sr-only label is absolute, and without a positioned row it escaped the list and made the whole page
             // scroll past the last message (AnhTuan's Loom, 2026-10-23).
             <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
@@ -1008,7 +1011,7 @@ export default function Page() {
                   <div
                     className={cx(
                       'w-fit max-w-[85%] rounded-2xl px-3.5 py-2 text-md orbit:text-sm',
-                      t.role === 'you' ? 'rounded-br-md bg-claude whitespace-pre-wrap text-white' : 'rounded-bl-md bg-primary_hover text-primary',
+                      t.role === 'you' ? 'rounded-br-md bg-mine whitespace-pre-wrap text-mine-ink' : 'rounded-bl-md bg-page text-primary',
                     )}
                   >
                     {t.role === 'you' ? (
@@ -1101,17 +1104,18 @@ export default function Page() {
           <p role="status" className="orbit-only py-3 text-md text-tertiary">
             <span
               aria-hidden="true"
-              className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-claude')}
+              className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-busy')}
             />
             {ORBIT_LABEL[status]}
           </p>
         )}
       </div>
 
-      {/* Figma's search field: one filled box, no border, the mic inside on the left. Lifted off the bottom edge.
-          A queue item dragged here from the AI page's Queue box is sent at once (sendQueued). */}
+      {/* One box with the mic inside on the left, lifted off the bottom edge: the Sorbet composer, bordered, 20px corners and
+          a soft shadow (2026-11-16; Figma's filled search field before). A queue item dragged here from the AI page's Queue
+          box is sent at once (sendQueued). */}
       <form
-        className="mx-auto w-full max-w-180 px-4 pt-4 pb-6 md:px-8 md:pb-24"
+        className="mx-auto w-full max-w-180 px-4 pb-6 md:px-8 md:pb-24"
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes(QUEUE_DRAG)) return
           e.preventDefault()
@@ -1144,7 +1148,7 @@ export default function Page() {
         <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
         <div
           className={cx(
-            'flex min-h-14 items-end gap-1 rounded-xl bg-primary_hover px-2 py-2 focus-within:ring-2 focus-within:ring-brand',
+            'flex min-h-14 items-end gap-1 rounded-2xl bg-primary px-2 py-2 shadow-xs ring-1 ring-secondary focus-within:ring-2 focus-within:ring-brand',
             dropping && 'ring-2 ring-brand',
           )}
         >

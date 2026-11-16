@@ -406,7 +406,7 @@ function TaskPanel({
                 <button
                   type="submit"
                   disabled={!comment.trim() || busy}
-                  className="h-10 shrink-0 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="h-10 shrink-0 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Comment
                 </button>
