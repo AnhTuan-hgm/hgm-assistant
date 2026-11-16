@@ -154,7 +154,7 @@ function NewRoom({ onCreate, onClose }: { onCreate: (body: { name: string; chair
                   type="checkbox"
                   checked={members.includes(a.id)}
                   onChange={(e) => setMembers((m) => (e.target.checked ? [...m, a.id] : m.filter((x) => x !== a.id)))}
-                  className="size-4 accent-[var(--color-bg-brand-solid)]"
+                  className="size-4 accent-[var(--color-fg-brand-primary)]"
                 />
                 <Mark agent={a} className="size-6" />
                 {a.name}
@@ -171,7 +171,7 @@ function NewRoom({ onCreate, onClose }: { onCreate: (body: { name: string; chair
           <button type="button" onClick={onClose} className={quiet}>
             Cancel
           </button>
-          <button type="submit" disabled={!name.trim() || busy} className={cx(button, 'bg-brand-solid text-white hover:bg-brand-solid_hover')}>
+          <button type="submit" disabled={!name.trim() || busy} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
             Create room
           </button>
         </div>
@@ -249,7 +249,7 @@ export function RoomHeader({ room, busy, onChange, onGoRound, onDeleted }: { roo
         </h2>
         {busy && (
           <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
-            <span aria-hidden="true" className="size-2 rounded-full bg-claude motion-safe:animate-pulse" />
+            <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
             Thinking…
           </span>
         )}

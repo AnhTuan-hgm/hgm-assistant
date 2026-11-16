@@ -345,7 +345,7 @@ export default function TodoPage() {
                         aria-hidden="true"
                         className={cx(
                           'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
-                          n < 3 ? 'bg-brand-solid text-white' : 'bg-secondary text-secondary',
+                          n < 3 ? 'bg-brand-solid text-primary_on-brand' : 'bg-secondary text-secondary',
                         )}
                       >
                         {n + 1}
@@ -410,7 +410,7 @@ export default function TodoPage() {
                 </p>
                 {busy && (
                   <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
-                    <span aria-hidden="true" className="size-2 rounded-full bg-claude motion-safe:animate-pulse" />
+                    <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
                     Thinking…
                   </span>
                 )}

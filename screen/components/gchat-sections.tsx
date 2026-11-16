@@ -23,7 +23,7 @@ const below = (e: DragEvent) => {
   const box = e.currentTarget.getBoundingClientRect()
   return e.clientY > box.top + box.height / 2
 }
-const dropLine = (after: boolean) => cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-brand-solid', after ? '-bottom-px' : '-top-px')
+const dropLine = (after: boolean) => cx('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-fg-brand-primary', after ? '-bottom-px' : '-top-px')
 
 /** Every change answers with all the sections; the list shows what came back. Resolves to an error, or null when saved. */
 export const changeSections = (method: string, body: unknown, done: (s: Section[]) => void) =>

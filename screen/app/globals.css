@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* Untitled UI theme with HiddenGem brand blue, copied from the HGM portal (hgm-doc src/styles/theme.css). */
+/* Untitled UI theme, copied from the HGM portal (hgm-doc src/styles/theme.css), recoloured below to the Sorbet look. */
 @import "./theme.css";
 
 @plugin "tailwindcss-react-aria-components";
@@ -9,11 +9,253 @@
 /* Inside the TEAM orbit's Claude frame (app/layout.tsx adds .in-orbit): the chat looks like a chat. */
 @custom-variant orbit (&:where(.in-orbit, .in-orbit *));
 
-/* Claude's colour for the Claude chat (AnhTuan, 2026-10-23: "Claude chat, can you use Claude color"), so it never reads
-   as Google Chat's blue. He wants white text on it ("so it's easy for me to read"): Claude's #d97757 gives white only
-   3.1:1, so this is the lightest deeper shade of it where white passes AA, 4.65:1. */
+/* The Sorbet look (AnhTuan's "Sorbet" UI spec in Olivia's chat, 2026-11-16, part 1 of 4: colours, type, corners and the
+   tab row; the chat, the AI page, then calendar, documents and dialogs come next). Warm orange and pink on zinc greys,
+   in light and dark. His colours sit on Untitled UI's own variables (theme.css), so every page changes at once; the
+   HiddenGem blue is gone. Where one of his text colours missed WCAG AA (4.5:1) on a background it lands on, the text was
+   darkened just enough to pass and the brand left alone (light only; dark passes as he gave it):
+   muted #71717a -> #62626a, brand-ink #c2410c -> #b13b0b, ok #15803d -> #137236, amber #a16207 -> #8e5606. */
 @theme {
-  --color-claude: #b9583a;
+  /* Inter for the body, Mona Sans then SF Pro Display for headings and big numbers (both loaded in app/layout.tsx). */
+  --font-body: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-mona, "Mona Sans"), "SF Pro Display", -apple-system, BlinkMacSystemFont, var(--font-inter, "Inter"), sans-serif;
+
+  /* Corners: 4 to 8px small (xs, sm, md), 10px inputs and rows (lg), 18px cards and popovers (xl), 20px composer and
+     dialogs (2xl), pills full. */
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 1.75rem;
+
+  /* Depth: cards (shadow-xs), popovers and dialogs (shadow-lg, shadow-xl); dark ones below. */
+  --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.04), 0 6px 20px rgba(24, 24, 27, 0.05);
+  --shadow-lg: 0 16px 40px rgba(24, 24, 27, 0.18);
+  --shadow-xl: 0 16px 40px rgba(24, 24, 27, 0.18);
+
+  /* Brand: Sorbet orange. 300 is the primary button, 500 and 600 the brand itself, 950 the ink on 300. */
+  --color-brand-25: #fff8f4;
+  --color-brand-50: #fdeee6;
+  --color-brand-100: #fcdccb;
+  --color-brand-200: #f9c3a5;
+  --color-brand-300: #f6a77c;
+  --color-brand-400: #f07f48;
+  --color-brand-500: #ea591a;
+  --color-brand-600: #ea591a;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
+  --color-brand-950: #431407;
+
+  /* Roles his spec names that Untitled UI has no token for (dark values in .dark-mode below). */
+  --color-page: #f4f4f5; /* behind everything; surfaces (bg-primary) sit on it */
+  --color-sidebar: #fafafa;
+  --color-mine: #fdeee6; /* his own message */
+  --color-mine-ink: #3b1406;
+  --color-pink: #e46fae;
+  --color-pink-soft: #fbe3ef;
+  --color-busy: #f59e0b; /* a dot that pulses while a turn or job works */
+  --color-count: #ea591a; /* the count pill on the bell and the tabs */
+  --color-count-ink: #2a1004; /* 5.06:1 on the brand; white would be 3.53:1 */
+}
+
+/* Light. Hover, active and code are see-through, worked out so that on a surface they are exactly his #f1f1f3, #e9e9ec
+   and #f4f4f5 (dark: #222226, #2c2c31, #0f0f11), and on the page or the sidebar they still show. */
+:root {
+  color-scheme: light;
+
+  --color-bg-primary: #ffffff; /* surface: cards, panels, popovers, inputs */
+  --color-bg-primary_alt: #ffffff;
+  --color-bg-secondary_alt: #fafafa;
+  --color-bg-primary_hover: rgb(22 22 55 / 0.06);
+  --color-bg-secondary: rgb(35 35 65 / 0.1); /* active: a selected item */
+  --color-bg-active: rgb(35 35 65 / 0.1);
+  --color-bg-secondary_hover: rgb(35 35 65 / 0.14);
+  --color-bg-tertiary: rgb(24 24 27 / 0.045); /* code */
+  --color-bg-quaternary: #ececef; /* a progress track */
+  --color-bg-primary-solid: #18181b; /* a tooltip */
+  --color-bg-overlay: #09090b;
+  --color-bg-brand-primary: #fdeee6; /* brand-soft */
+  --color-bg-brand-primary_alt: #fdeee6;
+  --color-bg-brand-secondary: #fcdccb;
+  --color-bg-brand-solid: #f6a77c; /* a primary button: brand-300 with #431407 on it, 8.0:1 */
+  --color-bg-brand-solid_hover: #eca077;
+  --color-bg-error-primary: #fee2e2;
+  --color-bg-error-secondary: #fee2e2;
+  --color-bg-error-solid: #b91c1c;
+  --color-bg-error-solid_hover: #991b1b;
+  --color-bg-success-primary: #dcfce7;
+  --color-bg-success-secondary: #dcfce7;
+  --color-bg-success-solid: #15803d;
+
+  --color-border-primary: #d4d4d8;
+  --color-border-secondary: #e4e4e7;
+  --color-border-secondary_alt: #e4e4e7;
+  --color-border-tertiary: #f4f4f5;
+  --color-border-brand: #ea591a;
+  --color-border-brand_alt: #ea591a;
+  --color-border-error: #b91c1c;
+  --color-border-error_subtle: #fca5a5;
+  --color-focus-ring: #ea591a;
+
+  --color-text-primary: #18181b;
+  --color-text-secondary: #3f3f46;
+  --color-text-secondary_hover: #27272a;
+  --color-text-tertiary: #62626a; /* muted */
+  --color-text-tertiary_hover: #3f3f46;
+  --color-text-quaternary: #62626a;
+  --color-text-placeholder: #62626a;
+  --color-text-brand-primary: #b13b0b; /* brand-ink */
+  --color-text-brand-secondary: #b13b0b;
+  --color-text-brand-secondary_hover: #9a3412;
+  --color-text-brand-tertiary: #b13b0b;
+  --color-text-brand-tertiary_alt: #b13b0b;
+  --color-text-primary_on-brand: #431407;
+  --color-text-secondary_on-brand: #431407;
+  --color-text-tertiary_on-brand: #431407;
+  --color-text-quaternary_on-brand: #431407;
+  --color-text-error-primary: #b91c1c;
+  --color-text-error-primary_hover: #991b1b;
+  --color-text-success-primary: #137236;
+  --color-text-warning-primary: #8e5606;
+
+  --color-fg-primary: #18181b;
+  --color-fg-secondary: #3f3f46;
+  --color-fg-secondary_hover: #27272a;
+  --color-fg-tertiary: #62626a;
+  --color-fg-tertiary_hover: #3f3f46;
+  --color-fg-quaternary: #8a8a93; /* icons: 3:1 on the page */
+  --color-fg-quaternary_hover: #62626a;
+  --color-fg-brand-primary: #ea591a; /* the brand as a fill: progress, drop lines, the send button */
+  --color-fg-brand-primary_alt: #ea591a;
+  --color-fg-brand-secondary: #f07f48;
+  --color-fg-brand-secondary_alt: #f07f48;
+  --color-fg-brand-secondary_hover: #ea591a;
+  --color-fg-success-primary: #137236;
+  --color-fg-success-secondary: #16a34a;
+  --color-fg-error-primary: #b91c1c;
+  --color-fg-error-secondary: #dc2626;
+  --color-fg-warning-primary: #8e5606;
+  --color-fg-warning-secondary: #f59e0b;
+}
+
+/* Dark: the html element carries .dark-mode (app/layout.tsx: his saved pick, else the Mac's). */
+.dark-mode {
+  color-scheme: dark;
+
+  --color-page: #09090b;
+  --color-sidebar: #111113;
+  --color-mine: #3a1c0e;
+  --color-mine-ink: #fde4d6;
+  --color-pink-soft: #3a1529;
+
+  --color-bg-primary: #18181b;
+  --color-bg-primary_alt: #18181b;
+  --color-bg-secondary_alt: #111113;
+  --color-bg-primary_hover: rgb(224 224 247 / 0.05);
+  --color-bg-secondary: rgb(224 224 247 / 0.1);
+  --color-bg-active: rgb(224 224 247 / 0.1);
+  --color-bg-secondary_hover: rgb(224 224 247 / 0.14);
+  --color-bg-tertiary: rgb(0 0 0 / 0.38);
+  --color-bg-quaternary: #2c2c31;
+  --color-bg-primary-solid: #27272a;
+  --color-bg-overlay: #09090b;
+  --color-bg-brand-primary: #3a1c0e;
+  --color-bg-brand-primary_alt: #3a1c0e;
+  --color-bg-brand-secondary: #4a2412;
+  --color-bg-brand-solid: #f6a77c;
+  --color-bg-brand-solid_hover: #eca077;
+  --color-bg-error-primary: rgb(239 68 68 / 0.16);
+  --color-bg-error-secondary: rgb(239 68 68 / 0.16);
+  --color-bg-error-solid: #dc2626;
+  --color-bg-error-solid_hover: #b91c1c;
+  --color-bg-success-primary: rgb(34 197 94 / 0.16);
+  --color-bg-success-secondary: rgb(34 197 94 / 0.16);
+  --color-bg-success-solid: #22c55e;
+
+  --color-border-primary: #3f3f46;
+  --color-border-secondary: #27272a;
+  --color-border-secondary_alt: #27272a;
+  --color-border-tertiary: #1f1f23;
+  --color-border-brand: #ea591a;
+  --color-border-brand_alt: #ea591a;
+  --color-border-error: #f87171;
+  --color-border-error_subtle: #7f1d1d;
+  --color-focus-ring: #ea591a;
+
+  --color-text-primary: #fafafa;
+  --color-text-secondary: #d4d4d8;
+  --color-text-secondary_hover: #e4e4e7;
+  --color-text-tertiary: #a1a1aa;
+  --color-text-tertiary_hover: #d4d4d8;
+  --color-text-quaternary: #a1a1aa;
+  --color-text-placeholder: #a1a1aa;
+  --color-text-brand-primary: #f6a77c;
+  --color-text-brand-secondary: #f6a77c;
+  --color-text-brand-secondary_hover: #fbc4a4;
+  --color-text-brand-tertiary: #f6a77c;
+  --color-text-brand-tertiary_alt: #f6a77c;
+  --color-text-primary_on-brand: #431407;
+  --color-text-secondary_on-brand: #431407;
+  --color-text-tertiary_on-brand: #431407;
+  --color-text-quaternary_on-brand: #431407;
+  --color-text-error-primary: #f87171;
+  --color-text-error-primary_hover: #fca5a5;
+  --color-text-success-primary: #4ade80;
+  --color-text-warning-primary: #fcd34d;
+
+  --color-fg-primary: #fafafa;
+  --color-fg-secondary: #d4d4d8;
+  --color-fg-secondary_hover: #e4e4e7;
+  --color-fg-tertiary: #a1a1aa;
+  --color-fg-tertiary_hover: #d4d4d8;
+  --color-fg-quaternary: #7a7a83;
+  --color-fg-quaternary_hover: #a1a1aa;
+  --color-fg-brand-primary: #ea591a;
+  --color-fg-brand-primary_alt: #ea591a;
+  --color-fg-brand-secondary: #f07f48;
+  --color-fg-brand-secondary_alt: #f07f48;
+  --color-fg-brand-secondary_hover: #ea591a;
+  --color-fg-success-primary: #4ade80;
+  --color-fg-success-secondary: #22c55e;
+  --color-fg-error-primary: #f87171;
+  --color-fg-error-secondary: #ef4444;
+  --color-fg-warning-primary: #fcd34d;
+  --color-fg-warning-secondary: #f59e0b;
+}
+
+/* Tailwind writes each shadow's colour into the utility, so dark gets its own: a hairline for cards, a deep one for
+   popovers and dialogs. Only --tw-shadow changes, so a ring on the same element stays. */
+.dark-mode .shadow-xs {
+  --tw-shadow: 0 1px 0 var(--tw-shadow-color, rgb(255 255 255 / 0.02));
+}
+.dark-mode :is(.shadow-lg, .shadow-xl) {
+  --tw-shadow: 0 16px 40px var(--tw-shadow-color, rgb(0 0 0 / 0.6));
+}
+
+/* The dark theme's white veils (hover:bg-white/8 and kin) take the hover colour in both themes; disabled stays put. */
+@media (hover: hover) {
+  .hover\:bg-white\/5:hover:not(:disabled),
+  .hover\:bg-white\/8:hover:not(:disabled),
+  .hover\:bg-white\/10:hover:not(:disabled) {
+    background-color: var(--color-bg-primary_hover);
+  }
+}
+/* In light the white veils the dark theme draws its stripes and chart lines with turn grey. */
+:root:not(.dark-mode) {
+  .bg-white\/20 { background-color: rgb(0 0 0 / 0.15); }
+  .bg-white\/5, .bg-white\/\[0\.03\] { background-color: rgb(0 0 0 / 0.03); }
+}
+
+@layer base {
+  /* Focus: a 2px brand outline 2px out; a utility that sets its own offset (or outline-hidden) still wins. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background-color: var(--color-brand-300);
+    color: var(--color-brand-950);
+  }
 }
 
 @utility transition-inherit-all {
@@ -22,38 +264,29 @@
   transition-timing-function: inherit;
 }
 
-/* Dark by default, Figma's file-browser gray, by AnhTuan's choice (2026-10-14). Untitled UI's dark tokens (the html
-   element carries .dark-mode) with the colours measured from his Loom of Figma laid on top: one gray for page and
-   sidebar, #383838 hover, a blue-gray selected item, quiet dividers. Unlayered, so it beats the theme's base layer.
-   His switch in the tab row takes .dark-mode off for Untitled UI's light tokens (AnhTuan's Looms, 2026-11-09). */
-:root {
-  color-scheme: light;
-}
-.dark-mode {
-  color-scheme: dark;
-  --color-bg-primary: #2c2c2c;
-  --color-bg-primary_hover: #383838;
-  --color-bg-secondary: #394360;
-  --color-bg-secondary_hover: #415073;
-  --color-border-primary: #4a4a4a;
-  --color-border-secondary: #3a3a3a;
-}
-
-/* In light mode the white veils the dark theme draws its hovers, stripes, chart lines and tab strip with turn gray. */
-:root:not(.dark-mode) {
-  .bg-white\/20 { background-color: rgb(0 0 0 / 0.15); }
-  .bg-white\/5, .bg-white\/\[0\.03\] { background-color: rgb(0 0 0 / 0.03); }
-  .hover\:bg-white\/5:hover, .hover\:bg-white\/8:hover, .hover\:bg-white\/10:hover { background-color: rgb(0 0 0 / 0.05); }
-  .bg-black\/25 { background-color: var(--color-bg-secondary); }
-  .hgm-strip { background-color: var(--color-bg-secondary); }
-}
-
 html,
 body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-kerning: normal;
+}
+/* Body 14px/1.5. On body, not html: Tailwind's spacing and text sizes are rem, so html stays 16px. */
+body {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Headings of 16px and up and the big numbers: the display face at 650, drawn in a little. Card titles (14px and
+   under) stay Inter. Unlayered, so it beats a font-semibold beside it. */
+:is(h1, h2, h3):is(.text-md, .text-lg, .text-xl),
+[class*="text-display-"] {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+[class*="text-display-"] {
+  letter-spacing: -0.02em;
 }
 
 /* A side panel slides in from the right (his to-do, app/todo: "open the slider, slide in"). */

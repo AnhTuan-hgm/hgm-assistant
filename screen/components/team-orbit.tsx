@@ -50,7 +50,7 @@ function askUrl(p: Person, group: Group, chat: ChatItem | null) {
 }
 
 const askButton =
-  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-claude px-3 py-1.5 text-sm font-semibold text-white outline-focus-ring hover:bg-claude/90 focus-visible:outline-2'
+  'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-solid px-3 py-1.5 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2'
 
 // Tailwind's lg: a wide screen has room for the Claude chat under the orbit; a phone opens it as its own page.
 const WIDE = '(min-width: 64rem)'
@@ -276,7 +276,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
               </div>
               {wide && busy && (
                 <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
-                  <span aria-hidden="true" className="size-2 rounded-full bg-claude motion-safe:animate-pulse" />
+                  <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
                   Thinking…
                 </span>
               )}

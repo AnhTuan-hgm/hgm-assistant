@@ -124,7 +124,7 @@ export function RenameDialog({
           <AriaButton onPress={onClose} className={quiet}>
             Cancel
           </AriaButton>
-          <AriaButton type="submit" isDisabled={!clean || busy} className={cx(button, 'bg-brand-solid text-white hover:bg-brand-solid_hover')}>
+          <AriaButton type="submit" isDisabled={!clean || busy} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
             Save
           </AriaButton>
         </div>

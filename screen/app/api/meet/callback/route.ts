@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 const page = (text: string, status = 200) =>
   new NextResponse(
-    `<!doctype html><meta charset="utf-8"><title>Google Meet</title><body style="font:16px system-ui;background:#2c2c2c;color:#eee;padding:48px">${text}</body>`,
+    `<!doctype html><meta charset="utf-8"><title>Google Meet</title><body style="font:16px system-ui;background:#18181b;color:#fafafa;padding:48px">${text}</body>`,
     {
       status,
       headers: { 'content-type': 'text/html; charset=utf-8' },

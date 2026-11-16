@@ -27,13 +27,17 @@ slot is due, remembered in `~/.hgm-screen/chats/daily`, reused after that.
 Deleting it makes a fresh one at the next slot. Chats you open yourself are
 never used. `LOOP=off npm run dev` turns it off.
 
-Dark only, Figma's file-browser gray (AnhTuan's choice, 2026-10-14): Untitled UI's
-dark tokens (`app/theme.css`, the HGM portal theme; `<html class="dark-mode">`)
-with the colours measured from his Loom laid on top in `app/globals.css`: page
-and sidebar #2c2c2c, hover #383838, selected #394360. The wordmark uses the
-brand's on-dark colourway. The avatar is `public/avatar.jpg`, AnhTuan's photo,
+The Sorbet look (AnhTuan's Sorbet UI spec, 2026-11-16): warm orange and pink on
+zinc greys, light and dark. His colours sit on Untitled UI's variables
+(`app/theme.css`, the HGM portal theme) in `app/globals.css`, so every page
+changes at once: page #f4f4f5 / #09090b, surfaces #fff / #18181b, brand
+#ea591a, primary buttons brand-300 #f6a77c with #431407 on them, his own
+message #fdeee6. Inter 14px/1.5 for the body, Mona Sans for headings and big
+numbers. `<html class="dark-mode">` comes from his saved pick (`hgm-theme`),
+else the Mac's light or dark. The wordmark's gem stays the brand yellow and its
+word takes the text colour. The avatar is `public/avatar.jpg`, AnhTuan's photo,
 kept out of git; without it the avatar shows "AT". Its ring shows the state:
-red listening, gray thinking, blue speaking.
+red listening, gray thinking, orange speaking.
 
 Figma-style places: the sidebar (in `app/layout.tsx`, on every page) holds New
 chat, Recents, Starred groups and the other Groups; chats are listed in the main

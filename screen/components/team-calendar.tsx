@@ -143,7 +143,7 @@ export function TeamCalendar({ onOpenChat, className, agent, version = 0 }: { on
             onClick={() => setOnly(a.id)}
             className={cx(
               'flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-sm font-medium outline-focus-ring ring-inset focus-visible:outline-2',
-              only === a.id ? 'bg-brand-solid text-white' : 'text-secondary ring-1 ring-primary hover:bg-primary_hover',
+              only === a.id ? 'bg-brand-solid text-primary_on-brand' : 'text-secondary ring-1 ring-primary hover:bg-primary_hover',
             )}
           >
             {a.id && <Mark agent={byId[a.id]} className="size-5" />}
@@ -164,7 +164,7 @@ export function TeamCalendar({ onOpenChat, className, agent, version = 0 }: { on
               <li key={day} aria-label={label(day, { weekday: 'long', month: 'long', day: 'numeric' })} className={cx('flex min-w-0 flex-col @min-[46rem]:min-h-64', day === today && 'bg-primary_hover')}>
                 <p className="flex items-center justify-between border-b border-secondary px-2 py-2 text-xs font-medium text-tertiary">
                   {label(day, { weekday: 'short' })}
-                  <span className={cx('flex size-7 items-center justify-center rounded-full text-sm font-semibold', day === today ? 'bg-brand-solid text-white' : 'text-primary')}>
+                  <span className={cx('flex size-7 items-center justify-center rounded-full text-sm font-semibold', day === today ? 'bg-brand-solid text-primary_on-brand' : 'text-primary')}>
                     {Number(day.slice(8))}
                   </span>
                 </p>

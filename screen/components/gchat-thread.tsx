@@ -260,7 +260,7 @@ export function Thread({
                       ))}
                     </div>
                   )}
-                  <div className="pointer-events-none absolute -top-4 right-0 z-10 flex gap-0.5 rounded-lg bg-secondary p-0.5 opacity-0 shadow-lg ring-1 ring-secondary transition-opacity duration-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+                  <div className="pointer-events-none absolute -top-4 right-0 z-10 flex gap-0.5 rounded-lg bg-primary p-0.5 opacity-0 shadow-lg ring-1 ring-secondary transition-opacity duration-100 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
                     {EMOJI.map((e) => (
                       <button
                         key={e}
@@ -280,7 +280,7 @@ export function Thread({
               return m.sender.me ? (
                 <li key={m.name} className={cx('group/msg relative flex flex-col items-end', first ? 'mt-4' : 'mt-1')}>
                   {first && <p className="mb-1 text-xs text-quaternary">{time(m.time)}</p>}
-                  {m.text && <p className={cx(bubble, 'rounded-br-md bg-brand-solid text-white')}>{m.text}</p>}
+                  {m.text && <p className={cx(bubble, 'rounded-br-md bg-mine text-mine-ink')}>{m.text}</p>}
                   {files}
                   {reactions}
                 </li>
@@ -332,7 +332,7 @@ export function Thread({
           <Tray tray={tray} uploading={uploading} onRemove={(id) => setTray((t) => t.filter((m) => m.id !== id))} />
           <div
             className={cx(
-              'flex items-end gap-1 rounded-xl bg-primary_hover p-2 focus-within:ring-2 focus-within:ring-brand',
+              'flex items-end gap-1 rounded-2xl bg-primary_hover p-2 focus-within:ring-2 focus-within:ring-brand',
               dropping && 'ring-2 ring-brand',
             )}
           >
@@ -397,7 +397,7 @@ export function Thread({
               type="submit"
               disabled={(!draft.trim() && !tray.length) || sending || uploading > 0}
               aria-label="Send"
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand-solid text-white outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-fg-brand-primary text-white outline-focus-ring hover:bg-brand-700 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send01 aria-hidden="true" className="size-4" />
             </button>

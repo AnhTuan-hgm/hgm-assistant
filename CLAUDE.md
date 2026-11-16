@@ -443,15 +443,35 @@ a job in their own chat since he last heard one, oldest first with the count (`B
 the latest reports every 30 s and this browser's `hgm-report-told` and `hgm-agent-seen` marks, shared with the AI page through
 `screen/lib/frame.ts`); Hear brings the AI team tab forward and plays that report there in the agent's voice (`hgm-hear`), its
 card at the top of the page, and Later or All heard moves the mark on. Inside the app the AI page no longer shows that offer
-card; on its own (a phone) it still does. Then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon; AnhTuan's
-Looms, 2026-11-09: dark stays the default, light is Untitled UI's light tokens, kept in this browser's localStorage
-`hgm-theme` and read by every page before it paints, `app/layout.tsx`). A page inside the app has no sidebar (in-tab,
+card; on its own (a phone) it still does. Then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon
+in light, a sun in dark; AnhTuan's Looms, 2026-11-09), his pick kept in this browser's localStorage `hgm-theme` ('light' or
+'dark') and read by every page before it paints (`app/layout.tsx`); with no pick a page follows the Mac's light or dark, as it
+changes (his Sorbet spec, 2026-11-16; dark always before; `lib/theme.test.mjs`). The screen wears the Sorbet look (AnhTuan's
+"Sorbet" UI spec, `~/.hgm-screen/uploads/553fc5dd-ff19-4c27-b062-3c2b830067a8.md`, "redesign UI" in Olivia's chat,
+2026-11-16; part 1 of 4, then the chat, the AI page, then calendar, documents and dialogs): warm orange and pink on zinc
+greys, his colours on Untitled UI's own variables in `screen/app/globals.css`, so every page changes at once and the
+HiddenGem blue is gone. Page #f4f4f5 (dark #09090b) behind surfaces #ffffff (#18181b; cards, panels, popovers, inputs,
+the tab row, the chat column), sidebar #fafafa (#111113), border #e4e4e7 (#27272a), text #18181b (#fafafa), brand #ea591a
+in both, brand-soft #fdeee6 (#3a1c0e), his own message #fdeee6 with #3b1406 (#3a1c0e with #fde4d6), replies on the page
+grey, ok #15803d on #dcfce7, bad #b91c1c on #fee2e2. Hover #f1f1f3 and active #e9e9ec (#222226, #2c2c31) are see-through,
+exactly those on a surface and still visible on the page. A primary button is brand-300 #f6a77c with #431407 on it
+(8.0:1), never white on the brand (3.53:1); a solid brand fill (progress, drop lines, the send button) is
+`bg-fg-brand-primary`; a count is an 18px brand pill with #2a1004 (`bg-count`); a working dot is amber #f59e0b
+(`bg-busy`). Every text pair passes WCAG AA in both themes: where his light text missed on a background it lands on, the
+text was darkened just enough and the brand left alone (muted #71717a to #62626a, brand-ink #c2410c to #b13b0b, ok
+#15803d to #137236, amber #a16207 to #8e5606; dark passes as given). Inter 14px/1.5 for the body; Mona Sans (then SF Pro
+Display) at 650, drawn in -.01em to -.02em, for headings of 16px and up and the big numbers; tabular figures on counts.
+Corners: 4 to 8px small, 10px inputs and rows, 18px cards and popovers (`rounded-xl`), 20px composer and dialogs
+(`rounded-2xl`), pills full. Focus is a 2px brand outline 2px out; selected text is brand-300 with #431407. The tab row
+is 52px of surface: 34px pill tabs, muted until hovered, the open one inverted (the text colour behind, the surface
+colour on it), an icon-only 34px Home, a dashed + pill, and 34px round bordered icon buttons on the right, the bell's
+count an 18px brand pill with a 2px surface ring. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia,
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, blue at work. A working face in the top strip says on hover what they are at work on, why and for how
+has not opened, orange at work (blue until the Sorbet look, 2026-11-16). A working face in the top strip says on hover what they are at work on, why and for how
 long, "<what> · <why> · N min", and their page shows the same as a Working now line with Open chat (AnhTuan's Loom,
 2026-11-11: "I don't know what and why they are working"): each brain keeps it while busy (`doing` and, for a teammate
 answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#deliver`, cleared when the turn ends;
