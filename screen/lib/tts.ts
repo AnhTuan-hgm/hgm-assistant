@@ -22,11 +22,11 @@ export const VOICE_ID = process.env.ELEVEN_VOICE_ID ?? 'EXAVITQu4vr4xnSDxMaL' //
 export const MODEL_ID = process.env.ELEVEN_MODEL ?? 'eleven_flash_v2_5'
 
 // Letters only Vietnamese writes (ă â đ ê ô ơ ư and the tone marks on them), and the plain-vowel tones (à á ... ý), which
-// French or Spanish loan words in English also carry, so one of those alone is not enough.
+// French or Spanish loan words in English also carry ("résumé"), so it takes two different ones of those.
 const VI_ONLY = /[ăâđêôơưảãạẻẽẹỉĩịỏõọủũụỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]/i
 const VI_TONE = /[àáèéìíòóùúý]/gi
 /** Whether a sentence is Vietnamese (AnhTuan, 2026-11-16: every agent speaks Vietnamese and English with him). */
-export const isVietnamese = (text: string) => VI_ONLY.test(text) || (text.match(VI_TONE)?.length ?? 0) >= 2
+export const isVietnamese = (text: string) => VI_ONLY.test(text) || new Set(text.toLowerCase().match(VI_TONE) ?? []).size >= 2
 let elevenError = ''
 
 /**

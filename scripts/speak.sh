@@ -88,8 +88,8 @@ speak_eleven() {  # writes the reply as MP3 to $1; non-zero with one line in the
 
 # A Vietnamese reply (AnhTuan, 2026-11-16, every agent speaks Vietnamese and English with him): ElevenLabs is told the
 # language, Voicebox 0.5.0 has no Vietnamese and is skipped, and `say` uses Linh (the same test as screen/lib/tts.ts
-# isVietnamese: a letter only Vietnamese writes, or two plain-vowel tone marks).
-vi="$(python3 -I -c 'import re,sys; t=sys.argv[1]; print(1 if re.search("[ăâđêôơưảãạẻẽẹỉĩịỏõọủũụỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]", t, re.I) or len(re.findall("[àáèéìíòóùúý]", t, re.I)) >= 2 else "")' "$text")"
+# isVietnamese: a letter only Vietnamese writes, or two different plain-vowel tone marks, so "résumé" is not one).
+vi="$(python3 -I -c 'import re,sys; t=sys.argv[1]; print(1 if re.search("[ăâđêôơưảãạẻẽẹỉĩịỏõọủũụỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]", t, re.I) or len(set(re.findall("[àáèéìíòóùúý]", t.lower()))) >= 2 else "")' "$text")"
 if [ "${VOICE_ENGINE:-}" = say ]; then speak_local; exit 0; fi
 if [ -z "$vi" ] && err="$(speak_voicebox "$new.wav" 2>&1)" && [ -s "$new.wav" ]; then play "$new.wav"; exit 0; fi
 [ -n "${err:-}" ] && printf '%s %s\n' "$(date '+%F %T')" "$err" >> "$log"
