@@ -74,8 +74,6 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   await pushLive('https://github.com/hgmwebteam/Gillian---Ai-Team/pull/2', { run: run('OPEN', diff(['CLAUDE.md'], ['+  booking system, payment and pricing questions'])) })
   assert.deepEqual(calls, ['pr view', 'pr merge'], "Gillian's AI team repo has no money flow, so its diff is not read")
   calls.length = 0
-  await pushLive('https://github.com/hgmwebteam/Template---Cloudbeds/pull/1', { run: run('OPEN', diff(['src/pages/cabins.tsx'], ['+  <p>Check availability</p>'])) })
-  assert.deepEqual(calls, ['pr view', 'pr merge'], 'the Cloudbeds template is display only until the engine goes in, so its diff is not read')
   await assert.rejects(pushLive(PR, { run: run('OPEN', diff(['a.ts']), true) }), /draft/)
   await assert.rejects(pushLive(PR, { run: run('CLOSED', '') }), /closed/)
   assert.equal((await pushLive(PR, { run: run('MERGED', '') })).said, 'It was merged already.')
@@ -84,6 +82,27 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', rules), pull: async () => 'pulled' })
   assert.equal(hub.said, 'pulled')
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'the hub has no booking or money flow, only rules that name it')
+})
+
+test('pushLive: a Cloudbeds template PR that touches booking or payment needs a "## Tested in test mode" section listing what ran', async () => {
+  const TPL = 'https://github.com/hgmwebteam/Template---Cloudbeds/pull/3'
+  const calls = []
+  const run = (d, body) => async (args) => {
+    calls.push(args.slice(0, 2).join(' '))
+    if (args[1] === 'view') return JSON.stringify(args.at(-1) === 'body' ? { body } : { title: 't', state: 'OPEN', mergedAt: '', isDraft: false })
+    if (args[1] === 'diff') return d
+    return ''
+  }
+  const pay = diff(['src/lib/stripe.ts'], ['+  const intent = await stripe.paymentIntents.create({ amount })'])
+  const tested = '## What changed\nCheckout.\n\n## Tested in test mode\n- Stripe test card 4242 paid a quote\n- mock Cloudbeds adapter took the reservation\n'
+  await assert.rejects(pushLive(TPL, { run: run(pay, '## What changed\nCheckout.') }), /no "## Tested in test mode" section/)
+  await assert.rejects(pushLive(TPL, { run: run(pay, '## Tested in test mode\n\n## Screens\n') }), /Tested in test mode/, 'an empty section lists nothing that ran')
+  calls.length = 0
+  assert.match((await pushLive(TPL, { run: run(pay, tested) })).said, /Netlify builds main/)
+  assert.deepEqual(calls, ['pr view', 'pr diff', 'pr view', 'pr merge'])
+  calls.length = 0
+  await pushLive(TPL, { run: run(diff(['src/pages/about.tsx'], ['+  <p>Our cabins</p>']), '') })
+  assert.deepEqual(calls, ['pr view', 'pr diff', 'pr merge'], 'a display change needs no section')
 })
 
 test('settleCard: merged outside the card is pushed, closed without merging is cancelled; an open PR and his own stamp stay', () => {

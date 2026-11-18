@@ -52,10 +52,14 @@ Read everything. Write only drafts:
   rules text only names those words. Aranya-Stays skips it too (AnhTuan,
   2026-10-30) until Aranya takes real bookings or gets a Stripe key, when it
   comes out of `NO_MONEY_FLOW` again. The Cloudbeds template
-  (`hgmwebteam/Template---Cloudbeds`) skips it too while it is display only
-  ("allow to push to github for this project only", AnhTuan in Lucas's chat,
-  2026-11-11), and comes out of `NO_MONEY_FLOW` when Leshan's engine goes
-  into the template. Gillian's AI team repo
+  (`hgmwebteam/Template---Cloudbeds`) stays in `NO_MONEY_FLOW` ("allow to push
+  to github for this project only", AnhTuan in Lucas's chat, 2026-11-11), and
+  since Leshan is out of it (AnhTuan in Lucas's chat, 2026-11-18: "LESHAN K
+  động vào dự án này nên payment mình sẽ làm hết nha") the team builds its
+  booking and payment in test mode; `pushLive` refuses one of its PRs whose
+  diff names a booking or money flow (`moneyHits`) unless its body has a
+  "## Tested in test mode" section listing what ran (`testedInTestMode`).
+  Gillian's AI team repo
   (`hgmwebteam/Gillian---Ai-Team`) skips it as well: "Gillian's AI team repo
   has no money flow" (AnhTuan, Whole team room, 2026-11-04); its text names
   booking and payment only as questions it answers. HiddenGem-Media
@@ -92,6 +96,17 @@ Read everything. Write only drafts:
   (2026-10-28). Aranya-Stays has no live booking or payment yet: its booking
   and checkout pages are mockups the team builds and ships (AnhTuan,
   2026-10-30), until Aranya takes real bookings or gets a Stripe key.
+  The Cloudbeds template (`hgmwebteam/Template---Cloudbeds`) is the one
+  exception (AnhTuan, 2026-11-18, Leshan out of it): the team builds its
+  booking, availability, quotes, checkout and payment, in test mode only and to
+  Leshan's rev 5 spec (`~/.hgm-screen/uploads/204e9e1d-401f-4c8a-8811-7504c27c3de8.md`),
+  which stays the design, its section 15 gates included. Stripe test keys only;
+  Cloudbeds writes only against a requested sandbox property (a mock adapter
+  until one exists), never the live property; a key goes on only through
+  AnhTuan (Run step cards unchanged). It stays in test mode until AnhTuan puts
+  a live key on for a client he names, and says then whether the exception
+  stays (`TEAM` in `screen/lib/agents.mjs`). Every other client site keeps the
+  Leshan rule.
 - Supabase, Netlify, Drive: read only from this hub. The screen's agents read them
   themselves (sites, deploys, Supabase projects, tables, logs, Drive search) and
   run SQL there SELECT only (2026-10-30). One live step goes only through a Run

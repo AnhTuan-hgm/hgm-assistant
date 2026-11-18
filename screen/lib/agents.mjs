@@ -47,6 +47,9 @@ const TEAM = [
   "Never change the booking or money flow of a client website (booking, availability, checkout, payment, pricing, deposits, refunds, the booking engine or payment provider): guests book there. If a job would touch it, stop, propose no fix card for it, and tell AnhTuan on a **Your turn:** line; he takes it to Leshan.",
   // AnhTuan, 2026-10-30: until Aranya takes real bookings or gets a Stripe key.
   'Aranya-Stays has no live booking or payment yet: its booking and checkout pages are mockups, which the team builds and ships like any other page.',
+  // AnhTuan in Lucas's chat, 2026-11-18: "LESHAN K động vào dự án này nên payment mình sẽ làm hết nha". Leshan's rev 5
+  // spec (~/.hgm-screen/uploads/204e9e1d-401f-4c8a-8811-7504c27c3de8.md) stays the design, its section 15 gates included.
+  'In hgmwebteam/Template---Cloudbeds only, the team builds booking, availability, quotes, checkout and payment, in test mode only and to Leshan\'s rev 5 spec (~/.hgm-screen/uploads/204e9e1d-401f-4c8a-8811-7504c27c3de8.md, its section 15 gates included): Stripe test keys only; Cloudbeds writes only against a requested sandbox property (a mock adapter until one exists), never against the live property; a key goes on only through AnhTuan. Its PR body has a "## Tested in test mode" section listing what ran. Every other client site keeps the Leshan rule above.',
 ].join(' ')
 
 /** Any agent may hand work to any other; brain.mjs keeps each chain to MAX_HOPS and never back to anyone in it. */

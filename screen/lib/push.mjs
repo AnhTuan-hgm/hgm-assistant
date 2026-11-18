@@ -23,9 +23,15 @@ const HUB = HUB_REPO.toLowerCase()
 // and Gillian's AI team); any other repo gets the check. Aranya-Stays takes no real bookings or payments yet, so its
 // booking and checkout pages are mockups (AnhTuan, 2026-10-30); it comes out of that list once Aranya takes real bookings
 // or gets a Stripe key. Gillian---Ai-Team is Gillian's own AI team setup, text and settings only: "Gillian's AI team repo
-// has no money flow" (AnhTuan, 2026-11-04). Template---Cloudbeds is display only until Leshan's engine goes into it,
-// when it comes out of the list (AnhTuan, 2026-11-11).
+// has no money flow" (AnhTuan, 2026-11-04). Template---Cloudbeds stays in the list though the team now builds its booking
+// and payment, in test mode only (Stripe test keys, Cloudbeds sandbox or a mock; AnhTuan, 2026-11-18, Leshan out of it):
+// pushLive gates it on TESTED instead, until AnhTuan puts a live key on for a client he names.
 const NO_MONEY_FLOW = new Set([HUB, ...NO_MONEY_REPOS.map((slug) => slug.toLowerCase())])
+const TEST_MODE_REPO = 'hgmwebteam/template---cloudbeds'
+
+/** Whether a PR body has a "## Tested in test mode" section with something in it (what ran). */
+export const testedInTestMode = (body = '') =>
+  Boolean(/^##[ \t]+Tested in test mode[ \t]*$([\s\S]*?)(?=^#{1,2}[ \t]|(?![\s\S]))/im.exec(body)?.[1].trim())
 
 // What a code change that starts on its own may not name, beyond a booking or money flow (MONEY_PATH, MONEY_LINE): auth,
 // secrets, env values and SQL (AnhTuan's Loom, 2026-11-02).
@@ -131,8 +137,14 @@ export async function pushLive(url, { run = gh, pull = pullHub } = {}) {
   if (info.state !== 'OPEN') throw new Error(`This PR is ${info.state.toLowerCase()}, so there is nothing to push live.`)
   if (info.draft) throw new Error('This PR is still a draft.')
   if (info.money.length) throw new Error(`This PR touches a booking or money flow (${info.money.join(', ')}), so it goes to Leshan, not live from here.`)
-  await run(['pr', 'merge', url, '--squash'])
   const [, owner, repo] = PR_URL.exec(url)
+  if (`${owner}/${repo}`.toLowerCase() === TEST_MODE_REPO) {
+    const hits = moneyHits(await run(['pr', 'diff', url]))
+    if (hits.length && !testedInTestMode(JSON.parse(await run(['pr', 'view', url, '--json', 'body'])).body)) {
+      throw new Error(`This PR touches booking or payment (${hits.join(', ')}) and its body has no "## Tested in test mode" section listing what ran, so it is not pushed live.`)
+    }
+  }
+  await run(['pr', 'merge', url, '--squash'])
   const said = `${owner}/${repo}`.toLowerCase() === HUB ? await pull() : 'Netlify builds main; it is live once that deploy finishes.'
   return { mergedAt: new Date().toISOString(), said }
 }
