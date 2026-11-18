@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] }];
   },
+  // Tell coding agents when the installed Next.js has a security advisory (`next upgrade --agent=security`, 2026-11-18).
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {

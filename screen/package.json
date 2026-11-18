@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@untitledui/icons": "^0.0.22",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "playwright-core": "^1.65.0",
     "react": "19.3.0",
     "react-aria-components": "^1.22.1",
@@ -28,7 +28,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
