@@ -40,7 +40,9 @@ play() {  # plays audio file $1, kept as the last reply; waits for it to finish
 }
 
 speak_local() {
-  local voice="${VOICE_NAME:-Zoe (Premium)}"   # falls back to the System Voice if not installed
+  local voice="${VOICE_NAME:-}"
+  [ -n "$voice" ] || voice="${vi:+Linh}"           # a Vietnamese reply: the Mac's Vietnamese voice
+  [ -n "$voice" ] || voice="Zoe (Premium)"          # falls back to the System Voice if not installed
   say -v '?' 2>/dev/null | grep -q "^$voice " || voice=""
   printf '%s' "$text" | say ${voice:+-v "$voice"} -o "$new.aiff" -f -
   [ -s "$new.aiff" ] && play "$new.aiff"
@@ -75,7 +77,7 @@ speak_eleven() {  # writes the reply as MP3 to $1; non-zero with one line in the
   local key body code
   key="$(security find-generic-password -s elevenlabs-api-key -w 2>/dev/null || true)"
   [ -n "$key" ] || { printf '%s elevenlabs: no key in Keychain\n' "$(date '+%F %T')" >> "$log"; return 1; }
-  body="$(python3 -I -c 'import sys,json; print(json.dumps({"text": sys.argv[1], "model_id": sys.argv[2]}))' "$text" "${ELEVEN_MODEL:-eleven_flash_v2_5}")"
+  body="$(python3 -I -c 'import sys,json; print(json.dumps({"text": sys.argv[1], "model_id": sys.argv[2], **({"language_code": "vi"} if sys.argv[3] else {})}))' "$text" "${ELEVEN_MODEL:-eleven_flash_v2_5}" "$vi")"
   code="$(curl -s -m 60 -o "$1" -w '%{http_code}' \
     -X POST "https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_VOICE_ID:-EXAVITQu4vr4xnSDxMaL}?output_format=mp3_44100_128" \
     -H "xi-api-key: $key" -H "Content-Type: application/json" --data-binary "$body" || echo 000)"
@@ -84,8 +86,12 @@ speak_eleven() {  # writes the reply as MP3 to $1; non-zero with one line in the
   return 1
 }
 
+# A Vietnamese reply (AnhTuan, 2026-11-16, every agent speaks Vietnamese and English with him): ElevenLabs is told the
+# language, Voicebox 0.5.0 has no Vietnamese and is skipped, and `say` uses Linh (the same test as screen/lib/tts.ts
+# isVietnamese: a letter only Vietnamese writes, or two different plain-vowel tone marks, so "résumé" is not one).
+vi="$(python3 -I -c 'import re,sys; t=sys.argv[1]; print(1 if re.search("[ăâđêôơưảãạẻẽẹỉĩịỏõọủũụỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]", t, re.I) or len(set(re.findall("[àáèéìíòóùúý]", t.lower()))) >= 2 else "")' "$text")"
 if [ "${VOICE_ENGINE:-}" = say ]; then speak_local; exit 0; fi
-if err="$(speak_voicebox "$new.wav" 2>&1)" && [ -s "$new.wav" ]; then play "$new.wav"; exit 0; fi
+if [ -z "$vi" ] && err="$(speak_voicebox "$new.wav" 2>&1)" && [ -s "$new.wav" ]; then play "$new.wav"; exit 0; fi
 [ -n "${err:-}" ] && printf '%s %s\n' "$(date '+%F %T')" "$err" >> "$log"
 rm -f "$new.wav"
 if speak_eleven "$new.mp3"; then play "$new.mp3"; exit 0; fi

@@ -237,6 +237,11 @@ either word is not spoken (`scripts/on-prompt.sh`, the UserPromptSubmit hook).
 voice and model, `VOICE_NAME` the Mac voice. Never write the key into a file. Keep spoken
 replies short: answer first, lists of at most five items, no tables unless asked.
 AnhTuan talks in through Wispr Flow dictation.
+A Vietnamese sentence is spoken as Vietnamese, here and by every agent in the screen (AnhTuan, 2026-11-16: "mọi AI agent
+nói tiếng Việt với mình", English too): `isVietnamese` in `screen/lib/tts.ts` (a letter only Vietnamese writes, or two
+different plain-vowel tone marks) has ElevenLabs told `language_code: vi`, skips Voicebox 0.5.0, which has no Vietnamese (its
+language list ends at tr), and has `say` use Linh, the Mac's Vietnamese voice; `scripts/speak.sh` does the same. Agents
+answer in the language he writes in (the first `TEAM` rule in `screen/lib/agents.mjs`).
 
 ## Screen
 
