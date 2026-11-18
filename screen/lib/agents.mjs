@@ -49,7 +49,7 @@ const TEAM = [
   'Aranya-Stays has no live booking or payment yet: its booking and checkout pages are mockups, which the team builds and ships like any other page.',
   // AnhTuan in Lucas's chat, 2026-11-18: "LESHAN K động vào dự án này nên payment mình sẽ làm hết nha". Leshan's rev 5
   // spec (~/.hgm-screen/uploads/204e9e1d-401f-4c8a-8811-7504c27c3de8.md) stays the design, its section 15 gates included.
-  'In hgmwebteam/Template---Cloudbeds only, the team builds booking, availability, quotes, checkout and payment, in test mode only and to Leshan\'s rev 5 spec (~/.hgm-screen/uploads/204e9e1d-401f-4c8a-8811-7504c27c3de8.md, its section 15 gates included): Stripe test keys only; Cloudbeds writes only against a requested sandbox property (a mock adapter until one exists), never against the live property; a key goes on only through AnhTuan. Its PR body has a "## Tested in test mode" section listing what ran. Every other client site keeps the Leshan rule above.',
+  'In hgmwebteam/Template---Cloudbeds only, the team builds booking, availability, quotes, checkout and payment, in test mode only and to Leshan\'s rev 5 spec (~/.hgm-screen/uploads/204e9e1d-401f-4c8a-8811-7504c27c3de8.md, its section 15 gates included): Stripe test keys only; Cloudbeds writes only against a requested sandbox property (a mock adapter until one exists), never against the live property; a key goes on only through AnhTuan. Its PR body has a "## Tested in test mode" section listing what ran. Its PROGRESS.md on main is the build\'s to-do, which the Cloudbeds Template tab shows (a "## " heading per milestone, one starting "Booking flow", "- [ ]" and "- [x]" lines, "#n" for a PR): every PR there ticks its lines in PROGRESS.md in the same PR. Every other client site keeps the Leshan rule above.',
 ].join(' ')
 
 /** Any agent may hand work to any other; brain.mjs keeps each chain to MAX_HOPS and never back to anyone in it. */
@@ -303,6 +303,8 @@ export const REFRESH_ASK =
 // ponytail: word lists on the line and its repo, like taskOwner; a line they miss lands under Other.
 export const PROJECTS = [
   ['HGM portal', /\b(hgm-doc|portal|hgmportal|crm|onboarding|tickets?|help cent(er|re)|launch email|marketing launch)\b/i],
+  // the Cloudbeds Template tab's Waiting on you (lib/cloudbeds.mjs, AnhTuan in Olivia's chat, 2026-11-18)
+  ['Cloudbeds template', /\b(cloudbeds|glasscombe|template---cloudbeds)\b/i],
   ['hiddengem.media', /\b(hiddengem-media|hiddengem\.media|design system|privacy)\b/i],
   ['Hub screen', /\b(hgm-assistant|screen|hub)\b/i],
   ['VSL', /\b(vsl|vsl-landingpage|go\.hiddengem)\b/i],

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
 import {
   Bell01,
+  Building07,
   Calendar,
   CheckCircle,
   CheckDone01,
@@ -189,7 +190,7 @@ const HOME = 'home'
 const KEY = 'hgm-tabs-2'
 // The tabs always there, first after Home, never closed: AI team, My to-do, Summary (the same Loom: "we actually
 // just need AI team tab, My to-do tab and Summary tab ... always stick"; Web team tab removed, AnhTuan's Loom), and Review after Summary (AnhTuan's
-// Loom "UI Update Request for Summary and Review", 2026-11-05). Their ids start with this.
+// Loom "UI Update Request for Summary and Review", 2026-11-05), then Cloudbeds Template (2026-11-18). Their ids start with this.
 const FIXED = 'fixed:'
 // The Web team strip's height above the tabs' pages (components/web-team-strip.tsx, h-14).
 const TEAM_STRIP = 56
@@ -260,6 +261,8 @@ export function TabsShell() {
     { id: `${FIXED}todo`, url: '/todo', name: 'My to-do', Icon: CheckDone01 },
     { id: `${FIXED}summary`, url: '/summary', name: 'Summary', Icon: ClipboardCheck },
     { id: `${FIXED}review`, url: '/review', name: 'Review', Icon: GitPullRequest },
+    // the template's build on one page (app/cloudbeds; AnhTuan in Olivia's chat, 2026-11-18: "add 1 tab call: Cloudbed Template")
+    { id: `${FIXED}cloudbeds`, url: '/cloudbeds', name: 'Cloudbeds Template', Icon: Building07 },
   ]
   /** The fixed tab for a page, when it is one of them. */
   const fixedFor = (url: string) => fixed.find((f) => f.url === new URL(url, 'http://screen').pathname)

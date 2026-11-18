@@ -594,6 +594,23 @@ except while typing in an input, textarea, select or contenteditable, so a capit
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
+After Review sits a sixth fixed tab, Cloudbeds Template (AnhTuan in Olivia's chat, 2026-11-18: "add 1 tab call:
+Cloudbed Template ... Need a todo list, progress, what done and what not. Booking flow"): `/cloudbeds`
+(`screen/app/cloudbeds/page.tsx`), the build of `hgmwebteam/Template---Cloudbeds` on one page, read from
+`/api/cloudbeds` when it opens and every 5 minutes. `screen/lib/cloudbeds.mjs` reads GitHub with the server's gh as the
+Review list does, kept a minute, one read at a time: PROGRESS.md on the repo's main (`gh api` raw) and its last 30 PRs.
+Under the title, the repo link and its rule, test mode only (Stripe test keys, a Cloudbeds sandbox or mock, never the
+live property). Then, top to bottom: Waiting on you, his My to-do lines and cards whose project is `Cloudbeds template`
+(a `PROJECTS` entry in `screen/lib/agents.mjs`, right after HGM portal, so My to-do groups them too) or whose card is
+for that repo or one of its PRs, each with its agent's face and Open chat (Ask Emma for her lines); Progress, each
+`## ` heading of PROGRESS.md a milestone with a done/total bar over its `- [x]` and `- [ ]` lines, `#n` linked to that
+PR, an overall bar on top; Booking flow, the milestone whose heading starts "Booking flow", as numbered steps with the
+done ones ticked; Pull requests, open first, each with its state, date, a line of its body and a Tested in test mode chip
+when its body has that section (`testedInTestMode` in `screen/lib/push.mjs`); Team activity, the Team channel's lines of
+the last 14 days whose text or link names Cloudbeds or Glasscombe, the newest 15. No PROGRESS.md on main (GitHub's 404)
+has Progress and Booking flow say so in one line with the repo link, never sample rows, and any other GitHub error shows
+with its text. The team keeps the file: every PR in that repo ticks its lines in PROGRESS.md in the same PR (`TEAM`).
+
 The screen server also runs the daily loop by itself (`screen/lib/loop.mjs`,
 started from `screen/instrumentation.ts`): weekdays America/Toronto, `/morning`
 at 09:00, `/midday` every 30 minutes from 09:30 to 16:30, `/eod` at 17:00. On
