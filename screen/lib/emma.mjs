@@ -8,6 +8,7 @@ import { dismiss, dismissedKeys, handled } from './dismissed.mjs'
 import { pausedUntil } from './pause.mjs'
 import { report } from './reports.mjs'
 import { dataPath } from './settings.mjs'
+import { noRepoClients } from './sites.mjs'
 import { isStopped } from './stop.mjs'
 import { spendTurn } from './turn-budget.mjs'
 
@@ -27,7 +28,7 @@ const RECENT_MS = 3 * 24 * 3600_000
 const OWNERS = ['AnhTuan', ...DEVELOPERS.map((id) => agentOf(id).name), 'team']
 
 /** What she is asked to read, the client spaces apart from the team ones. */
-export function watchPrompt(spaces, done = []) {
+export function watchPrompt(spaces, done = [], noRepo = noRepoClients()) {
   const list = (kind) => spaces.filter((s) => s.kind === kind).map((s) => (s.label ? `${s.name} (${s.label})` : s.name)).join(', ') || 'none'
   return [
     'Check these Google Chat spaces for anything from the last 3 days that still needs AnhTuan or the HiddenGem team:',
@@ -45,6 +46,9 @@ export function watchPrompt(spaces, done = []) {
     'List each ask once, even when it took several messages; its "when" is the time of the first of them.',
     // Olivia, 2026-11-09: Stay Saluda's 422 price quote went to Lucas; booking and money go to Leshan through him (CLAUDE.md).
     '"owner" is who does the next step: website work the developer who builds it (Lucas client websites, Luke the portal, Mike hiddengem.media and the VSL page, Olivia this hub), but a client site\'s booking, quote, pricing or payment item is AnhTuan\'s, who takes it to Leshan, never a developer\'s; something small, or only for the team, team; the rest AnhTuan.',
+    // Olivia's daily review, 2026-11-19: Starlight Haven's REQ-6012 and Stay With Branch's REQ-6031, WordPress sites with no
+    // repo, were listed for Lucas, who has nothing to open a PR on there (lib/sites.mjs noRepoClients).
+    ...(noRepo.length ? [`Website work for a client whose site has no repo (WordPress or another site builder, so nothing for Lucas to change) is AnhTuan's, who hands it to the web team, never Lucas's: ${noRepo.join(', ')}.`] : []),
     'Answer with only a JSON array, the most important first, not the newest: a client waiting, or something broken or due, before the rest. [] when nothing waits:',
     '[{"space": "spaces/...", "where": "the client or space name", "from": "who wrote", "when": "the ISO time of the first message of the ask", "what": "what they need, one sentence", "next": "the next step, one short sentence", "owner": "AnhTuan, Lucas, Luke, Mike, Olivia or team"}]',
   ].join(' ')
