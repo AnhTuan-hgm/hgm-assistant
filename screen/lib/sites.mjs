@@ -23,7 +23,8 @@ function registry(file) {
 
 // ponytail: read once per server; the registry changes monthly and the screen restarts on every merge.
 let kept = null
-export function siteOf(repo, { clients, stack } = (kept ??= { clients: registry('clients.json')?.clients ?? [], stack: registry('stack.json')?.repos ?? [] })) {
+const data = () => (kept ??= { clients: registry('clients.json')?.clients ?? [], stack: registry('stack.json')?.repos ?? [] })
+export function siteOf(repo, { clients, stack } = data()) {
   const c = clients.find((x) => x.repos?.some((r) => same(r, repo)))
   if (c) return { name: c.name, domain: host(c.netlify?.[0]?.url ?? c.website) }
   const s = stack.find((x) => same(x.repo, repo))
@@ -34,7 +35,7 @@ export function siteOf(repo, { clients, stack } = (kept ??= { clients: registry(
  * The websites a developer looks after, for their page on the AI page (AnhTuan's Loom, 2026-11-09: "Lucas, how many
  * websites is he managing"): each client with a repo of theirs (lib/agents.mjs devFor), then their repos no client names.
  */
-export function sitesOf(dev, { clients, stack } = (kept ??= { clients: registry('clients.json')?.clients ?? [], stack: registry('stack.json')?.repos ?? [] })) {
+export function sitesOf(dev, { clients, stack } = data()) {
   const mine = (repo) => !HIDDEN_SITES.includes(repo.split('/').pop().toLowerCase()) && devFor(repo.split('/').pop()) === dev
   const sites = clients
     .filter((c) => c.repos?.some(mine))
@@ -48,6 +49,15 @@ export function sitesOf(dev, { clients, stack } = (kept ??= { clients: registry(
   }
   return [...sites, ...[...rest.values()].filter(Boolean)]
 }
+
+/**
+ * The clients whose site the team has no repo for (WordPress or another site builder), offboarded ones aside, for Emma
+ * (lib/emma.mjs watchPrompt): Lucas has no code to change there, so their website work is AnhTuan's, for the web team
+ * (Olivia's daily review, 2026-11-19: Starlight Haven's REQ-6012 and Stay With Branch's REQ-6031 were listed for Lucas).
+ * A client clients.json does not name is not on it, so its work stays Lucas's (Aranya-Stays is missing there, 2026-11-19).
+ */
+export const noRepoClients = ({ clients } = data()) =>
+  clients.filter((c) => !c.repos?.length && c.status !== 'offboarded').map((c) => c.name)
 
 // A job's plan lives in lib/proposal.mjs, which has no Node import, so the chat page reads it too (app/page.tsx Job).
 export { planOf } from './proposal.mjs'

@@ -446,7 +446,10 @@ the loop timer asks Chat every 5 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
 list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it; most important
 first, one item per ask timed at its first message, website work owned by the
-developer who builds it, small or team-only items by `team`, and every item not
+developer who builds it (a client with no repo in `registry/data/clients.json`, a
+WordPress site, is his for the web team, never Lucas's: `noRepoClients` in
+`screen/lib/sites.mjs`, Olivia's daily review 2026-11-19; a client the registry does
+not name stays Lucas's), small or team-only items by `team`, and every item not
 the team's on his My to-do, 2026-10-30) plus the
 TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in

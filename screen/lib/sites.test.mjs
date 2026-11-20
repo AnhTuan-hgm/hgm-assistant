@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { planOf, siteOf, sitesOf } from './sites.mjs'
+import { noRepoClients, planOf, siteOf, sitesOf } from './sites.mjs'
 
 const clients = [
   { name: 'FLOHOM', website: 'flohom.com', netlify: [{ url: 'https://flohom.com' }], repos: ['hgmwebteam/flohom'] },
@@ -36,6 +36,16 @@ test('a hidden repo (settings.json hiddenSites) is nobody\'s: its client and sta
   const more = [...clients, { name: 'Canopy at Moody Moon Ridge', website: '', netlify: [], repos: ['hgmwebteam/Canopy'] }]
   const extra = [...stack, { repo: 'hgmwebteam/Canopy', notes: '' }, { repo: 'AnhTuanBui-design/PERONSAL-1-', notes: '' }]
   assert.deepEqual(sitesOf('Lucas', { clients: more, stack: extra }).map((s) => s.name), ['FLOHOM', 'Treetop Escapes'])
+})
+
+test('the clients with no repo, offboarded ones aside, are the sites Lucas has no code for', () => {
+  const more = [
+    ...clients,
+    { name: 'Starlight Haven', status: 'current', repos: [] },
+    { name: 'Big Moon Ranch', status: 'offboarded', repos: [] },
+    { name: 'Raven Rock Mountain', status: 'current' },
+  ]
+  assert.deepEqual(noRepoClients({ clients: more }), ['Starlight Haven', 'Raven Rock Mountain'])
 })
 
 test('the plan is the numbered list a job opens with', () => {

@@ -44,6 +44,14 @@ test("watchPrompt: a client site's booking, quote, pricing or payment item is An
   assert.match(watchPrompt([]), /a client site's booking, quote, pricing or payment item is AnhTuan's, who takes it to Leshan, never a developer's;/)
 })
 
+test("watchPrompt: website work for a client with no repo (WordPress) is AnhTuan's for the web team, never Lucas's", () => {
+  assert.match(
+    watchPrompt([], [], ['Stay With Branch', 'Starlight Haven']),
+    /Website work for a client whose site has no repo .* is AnhTuan's, who hands it to the web team, never Lucas's: Stay With Branch, Starlight Haven\./,
+  )
+  assert.doesNotMatch(watchPrompt([], [], []), /has no repo/)
+})
+
 test('listKey: the same items in a new order are the same list; a new, gone or retimed item is not', () => {
   const a = { space: 'spaces/A', when: '2026-11-09T20:10:00Z', what: 'Green Springs REQ-6020' }
   const b = { space: 'spaces/B', when: '2026-11-09T20:20:00Z', what: 'Stay Saluda 422' }
