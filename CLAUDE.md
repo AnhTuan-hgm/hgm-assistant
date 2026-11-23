@@ -442,9 +442,13 @@ shows their to-do and past chats in the column left of the chart: Sophia his lat
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
 Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
-the loop timer asks Chat every 5 minutes whether a watched space moved and, if
+the loop timer asks Chat every 15 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
-list in `~/.hgm-screen/emma.json`; every day, `LOOP=off` stops it; most important
+list in `~/.hgm-screen/emma.json`; every day, all day, as these checks never spend
+her 20 daily turns (`screen/lib/turn-budget.mjs`; her work turns still do), and his
+Check now reads at once (Olivia's daily review, 2026-11-23: 17 checks from 9:27 AM
+to 1:57 PM, then none while Denver's 3:24 PM Tàberg Falls message waited);
+`LOOP=off` stops it; most important
 first, one item per ask timed at its first message, website work owned by the
 developer who builds it (a client with no repo in `registry/data/clients.json`, a
 WordPress site, is his for the web team, never Lucas's: `noRepoClients` in

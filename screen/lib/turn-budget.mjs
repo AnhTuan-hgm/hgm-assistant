@@ -4,7 +4,9 @@ import { TZ, dataPath } from './settings.mjs'
 
 /**
  * Daily turn budget per agent (AnhTuan's ask, 2026-11-04): each agent's unasked turns count per Toronto day, default cap 20.
- * Unasked means the loop, Work turns, queue items, the Design sync, Olivia's daily review and Emma's Chat checks (lib/emma.mjs).
+ * Unasked means the loop, Work turns, queue items, the Design sync and Olivia's daily review. Emma's own Chat checks
+ * (lib/emma.mjs) are not counted, so her watch lasts the whole day (Olivia's daily review, 2026-11-23: 17 checks from
+ * 9:27 AM to 1:57 PM, then none while Denver's 3:24 PM Tàberg Falls message waited); her work turns still are.
  * At the cap those wait until tomorrow, or until he raises the cap for today (setCap, app/api/turn-budget). His own turns
  * in his chats are never capped or counted (lib/brain.mjs ask). Kept in ~/.hgm-screen/turn-budget.json: the day, each
  * agent's count and any raised cap; a new Toronto day starts every count and cap again.

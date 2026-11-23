@@ -1,6 +1,22 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { listKey, parseInbox, watchPrompt } from './emma.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+// emma.mjs pulls in brain.mjs, which reads CLAUDE_BIN once at import: temp files, Chat sign-in and a fake claude first,
+// then the module (dynamic, so all of it is set before the import runs). Never the real ~/.hgm-screen files.
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-emma-'))
+for (const name of ['EMMA', 'TURN_BUDGET', 'PAUSE', 'STOP', 'DISMISSED', 'REPORTS', 'CHANNEL', 'SECTIONS']) process.env[`${name}_FILE`] = path.join(dir, `${name}.json`)
+fs.writeFileSync(process.env.SECTIONS_FILE, JSON.stringify([{ id: 'c', name: 'Clients', spaceIds: ['spaces/C1'] }]))
+process.env.GCHAT_CREDENTIALS = path.join(dir, 'cred.json')
+fs.writeFileSync(process.env.GCHAT_CREDENTIALS, JSON.stringify({ token_uri: 'https://oauth.test/token', refresh_token: 'r', client_id: 'c', client_secret: 's' }))
+// Her one-shot read answers one item, the way `claude -p --output-format json` does.
+const denver = { space: 'spaces/C1', where: 'Tàberg Falls', from: 'Denver Brenizer', when: '2026-11-23T20:24:00Z', what: 'A Black Friday coupon problem.', next: 'Look at it.', owner: 'AnhTuan' }
+process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
+fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node\nconsole.log(JSON.stringify({ result: ${JSON.stringify(JSON.stringify([denver]))} }))\n`, { mode: 0o755 })
+const { emmaInbox, listKey, parseInbox, watchEmma, watchPrompt } = await import('./emma.mjs')
+const { budgetOf, setCap, spendTurn } = await import('./turn-budget.mjs')
 
 test('parseInbox keeps what needs someone, cleaned, and drops what is not an item', () => {
   const answer = `Read 4 spaces.\n[{"space": "spaces/AAA", "where": "FLOHOM", "from": "Pray Nadal", "when": "2026-10-27T15:02:00Z", "what": " Asked for the FAQ wording to change. ", "next": "Hand it to Lucas.", "owner": "Lucas"},
@@ -58,4 +74,27 @@ test('listKey: the same items in a new order are the same list; a new, gone or r
   assert.equal(listKey([a, b]), listKey([b, { ...a, what: 'Same ask, new wording' }]))
   assert.notEqual(listKey([a, b]), listKey([a]))
   assert.notEqual(listKey([a, b]), listKey([a, { ...b, when: '2026-11-09T21:00:00Z' }]))
+})
+
+// Olivia's daily review, 2026-11-23: 17 checks from 9:27 AM to 1:57 PM, then none while Denver's 3:24 PM message waited.
+test("Emma's watch lasts the day: her own looks wait 15 minutes, his Check now reads at once, no look spends her turns", async (t) => {
+  const t0 = Date.now()
+  const min = 60_000
+  const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } })
+  t.mock.method(globalThis, 'fetch', async (url) =>
+    new URL(url).hostname === 'oauth.test'
+      ? json({ access_token: 't', expires_in: 3600 })
+      : json({ spaces: [{ name: 'spaces/C1', displayName: 'Tàberg Falls', lastActiveTime: new Date(t0).toISOString() }] }),
+  )
+  fs.writeFileSync(process.env.EMMA_FILE, JSON.stringify({ checked: new Date(t0).toISOString(), seen: '', items: [] }))
+  assert.equal(await watchEmma({ now: t0 + 14 * min }), 'too soon', 'her last read was 14 minutes ago')
+  assert.equal(await watchEmma({ now: t0 + 28 * min }), 'not yet', 'her last look was 14 minutes ago')
+
+  setCap('emma', 1)
+  assert.equal(spendTurn('emma'), true) // a work turn of hers: today's turns are used up
+  assert.equal(await watchEmma({ force: true, now: t0 + 28 * min }), 'reading', 'his Check now reads at once')
+  await globalThis.__hgmEmma.running
+  assert.deepEqual(emmaInbox().items, [denver], 'she read with her turns used up')
+  assert.equal(emmaInbox().error, '')
+  assert.equal(budgetOf('emma').used, 1, 'and the read spent none')
 })

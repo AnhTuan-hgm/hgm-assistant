@@ -10,19 +10,19 @@ import { report } from './reports.mjs'
 import { dataPath } from './settings.mjs'
 import { noRepoClients } from './sites.mjs'
 import { isStopped } from './stop.mjs'
-import { spendTurn } from './turn-budget.mjs'
 
 /**
  * Emma at work all the time (AnhTuan, 2026-10-27: "Ema should work all the time", after a FLOHOM message sat in a client
- * space and her to-do stayed empty). Every 5 minutes the screen server asks Chat, in one call, whether any client or team
+ * space and her to-do stayed empty). Every 15 minutes the screen server asks Chat, in one call, whether any client or team
  * space moved; when one did, a one-shot Emma reads the spaces active in the last 3 days and lists what still needs
  * someone. That list is her to-do on the AI page. She only reads and lists: a reply is a draft in her chat, sent by his tap.
  */
 const file = () => process.env.EMMA_FILE ?? dataPath('emma.json')
-const CHECK_MS = 5 * 60_000
-// ponytail: one Emma run per 5 minutes at most, however busy Chat is; a run is a whole brain turn of reading (AnhTuan's
-// Loom, 2026-10-28: "Emma, you should refresh every 5 minutes"; it was 15).
-const GAP_MS = 5 * 60_000
+const CHECK_MS = 15 * 60_000
+// ponytail: one Emma run per 15 minutes at most, however busy Chat is; a run is a whole brain turn of reading. It was 15,
+// then 5 (AnhTuan's Loom, 2026-10-28: "Emma, you should refresh every 5 minutes"), and 15 again once her checks stopped
+// spending her daily turns (read, below; Olivia's daily review, 2026-11-23).
+const GAP_MS = 15 * 60_000
 const RECENT_MS = 3 * 24 * 3600_000
 // any developer by name (Leo too, though most of his goes to Luke and Mike), so an item for one is never lost to `team`
 const OWNERS = ['AnhTuan', ...DEVELOPERS.map((id) => agentOf(id).name), 'team']
@@ -108,11 +108,9 @@ const g = globalThis
 g.__hgmEmma ??= { running: null, lastCheck: 0, error: '' }
 
 function read(spaces, seen) {
-  // Her check is one of her turns (lib/turn-budget.mjs): at the day's cap it does not read, and her list keeps as it was.
-  if (!spendTurn('emma')) {
-    g.__hgmEmma.error = 'Emma is done for today; she checks again tomorrow.'
-    return Promise.resolve()
-  }
+  // Her checks never spend her daily turns (lib/turn-budget.mjs; her work turns still do), so the watch lasts the whole day
+  // (Olivia's daily review, 2026-11-23: 17 checks from 9:27 AM to 1:57 PM, then none while Denver's 3:24 PM Tàberg Falls
+  // message waited).
   return new Promise((resolve) => {
     const job = spawn(CLAUDE_BIN, askOnceArgs('emma', watchPrompt(spaces, handled('emma:'))), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
@@ -149,9 +147,9 @@ function read(spaces, seen) {
 }
 
 /**
- * One look, called every loop tick (lib/loop.mjs) and by Check now (`force`). Throttled to every 5 minutes; reads only
- * when a client or team space moved since her last read, and not within 5 minutes of it, and not on her own while the
- * team is paused (lib/pause.mjs): his Check now still reads. Returns what it did.
+ * One look, called every loop tick (lib/loop.mjs) and by Check now (`force`). Throttled to every 15 minutes; reads only
+ * when a client or team space moved since her last read, and not within 15 minutes of it, and not on her own while the
+ * team is paused (lib/pause.mjs): his Check now still reads, at once. Returns what it did.
  */
 export async function watchEmma({ force = false, now = Date.now() } = {}) {
   const state = g.__hgmEmma
