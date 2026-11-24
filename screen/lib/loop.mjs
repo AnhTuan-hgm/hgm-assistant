@@ -219,7 +219,7 @@ export function startLoop() {
         .then((lines) => lines.length && console.log(`[work] ${torontoMinute(now)} ${lines.join('; ')}`))
         .catch((err) => console.error('[work]', err.message))
     }
-    // Emma watches Chat every day, all day (lib/emma.mjs); she throttles herself to one look every 5 minutes.
+    // Emma watches Chat every day, all day (lib/emma.mjs); she throttles herself to one look every 15 minutes.
     watchEmma()
       .then((did) => did === 'reading' && console.log(`[emma] ${torontoMinute(new Date())} reading new messages`))
       .catch((err) => console.error('[emma]', err.message))
@@ -245,6 +245,6 @@ export function startLoop() {
   }, TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, the Design sync every 15 min 09:00 to 17:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 5 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, the Design sync every 15 min 09:00 to 17:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 15 min`,
   )
 }
