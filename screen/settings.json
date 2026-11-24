@@ -18,6 +18,10 @@
   "jarvisSpace": "spaces/jNn2FKAAAAE",
   "portalAsanaProject": "1211787699775340",
   "meetBot": { "headed": false },
+  "claudeAccounts": [
+    { "id": "anhtuan", "name": "AnhTuan" },
+    { "id": "lily", "name": "Lily", "keychain": "hgm-claude-lily" }
+  ],
   "agents": [
     {
       "id": "sophia",

@@ -202,6 +202,7 @@ before(() => {
   process.env.CHANNEL_FILE = path.join(dir, 'channel.json') // channel.mjs too (every agent's turn reads it); never the real file
   process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // turn-budget.mjs too (brain.ask reads the cap); never the real file
   process.env.MODELS_FILE = path.join(dir, 'models.json') // agents.mjs modelFor too (his picks); never the real file
+  process.env.ACCOUNT_FILE = path.join(dir, 'account.json') // account.mjs too (his Claude account pick); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -1469,6 +1470,52 @@ test('browserMcp(): every claude gets a browser of its own, signed in once he ha
   assert.equal(env.VOICE, 'off')
   assert.equal(env.ECC_GATEGUARD, 'off')
   assert.ok(!('CLAUDECODE' in env))
+})
+
+test('his Claude account pick reaches a live chat at its next turn, same conversation; a /fix job stays on his own login', async (t) => {
+  const { tokens } = await import('./account.mjs')
+  tokens.set('hgm-claude-lily', 'lily-token') // never the real Keychain
+  t.after(() => fs.rmSync(process.env.ACCOUNT_FILE, { force: true }))
+  // Fake claude that says which login it runs on (never printing a token), whether claude.ai connectors load, and what it resumed.
+  const bin = path.join(dir, 'fake-login')
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const r = process.argv.indexOf('--resume')
+const sid = r > 0 ? process.argv[r + 1] : 'login-session'
+let buf = '', started = false
+const out = (o) => console.log(JSON.stringify(o))
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    if (!started) out({ type: 'system', subtype: 'init', session_id: sid })
+    started = true
+    const text = [process.env.CLAUDE_CODE_OAUTH_TOKEN === 'lily-token' ? 'lily' : 'own', process.env.ENABLE_CLAUDEAI_MCP_SERVERS === 'false' ? 'no-connectors' : 'connectors', r > 0 ? 'resumed ' + sid : 'new'].join(' ')
+    out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
+    out({ type: 'result', subtype: 'success', result: text, session_id: sid })
+  }
+})
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const brain = new mod.Brain({ onIdle: () => {}, chat: freshChat() })
+  t.after(() => brain.close())
+  const turn = (text) => {
+    const done = until(brain, 'turn_end')
+    brain.ask(text)
+    return done
+  }
+  assert.equal((await turn('one')).result, 'own connectors new')
+  const first = brain.proc
+  fs.writeFileSync(process.env.ACCOUNT_FILE, JSON.stringify({ id: 'lily' }))
+  assert.equal((await turn('two')).result, 'lily no-connectors resumed login-session', 'a child on her token, resuming the chat')
+  assert.ok(first.killed && brain.proc !== first, 'the child on his login is gone')
+  assert.equal((await turn('three')).result, 'lily no-connectors resumed login-session', 'and stays until he picks again')
+  const flag = (args, f) => args[args.indexOf(f) + 1]
+  assert.ok(!flag(mod.brainArgs('', 'sophia'), '--allowedTools').includes('mcp__claude_ai_'), 'no claude.ai connector tool is allowed')
+  assert.ok(flag(mod.brainArgs('', 'sophia'), '--allowedTools').includes('mcp__google-chat__get_messages'), 'his own Chat server stays')
+  assert.equal(flag(mod.fixArgs(), '--allowedTools'), mod.FIX_TOOLS, 'a /fix job keeps its tools')
+  const fixEnv = mod.claudeEnv({}, false)
+  assert.notEqual(fixEnv.CLAUDE_CODE_OAUTH_TOKEN, 'lily-token', 'and never gets her token')
+  assert.equal(fixEnv.ENABLE_CLAUDEAI_MCP_SERVERS, process.env.ENABLE_CLAUDEAI_MCP_SERVERS)
 })
 
 test('an attached image reaches claude as a path to open, and the turn keeps its id', async (t) => {

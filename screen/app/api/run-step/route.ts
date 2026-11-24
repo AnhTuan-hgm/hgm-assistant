@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
+import { account, onOwnAccount } from '@/lib/account.mjs'
 import { cardChat } from '@/lib/cards'
 import { firstUrl, post } from '@/lib/channel.mjs'
 import { saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal, stepTitle } from '@/lib/proposal.mjs'
 import { report } from '@/lib/reports.mjs'
-import { TZ } from '@/lib/settings.mjs'
+import { CLAUDE_ACCOUNTS, TZ } from '@/lib/settings.mjs'
 import { runStep, stepRefusal } from '@/lib/steps.mjs'
 
 export const runtime = 'nodejs'
@@ -29,6 +30,10 @@ export async function POST(req: Request) {
   if (p.cancelled) return NextResponse.json({ error: 'This step was cancelled.' }, { status: 409 })
   const why = stepRefusal(p)
   if (why) return NextResponse.json({ error: why }, { status: 409 })
+  // An env value or SQL goes through a claude.ai connector, which only his own Claude account has (lib/account.mjs); the
+  // card stays unrun, so he can switch back and tap Run again.
+  if (['netlify-env', 'supabase-sql'].includes(p.step) && !onOwnAccount())
+    return NextResponse.json({ error: `The team runs on ${account()?.name}'s Claude account, which has no Netlify or Supabase: pick ${CLAUDE_ACCOUNTS[0]?.name} beside Pause team, then Run again.` }, { status: 409 })
   p.ran = new Date().toISOString()
   saveChat(chat)
   let result: { ok: boolean; said: string }

@@ -805,6 +805,18 @@ Pause under a reply holds it (`hold` on the `hgm-voice` channel, which every cha
 `/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
 so a restart keeps it; Resume ends it early.
 
+Beside it, the Claude account menu (AnhTuan in Olivia's chat, 2026-11-24) picks the Claude account the team runs on, from
+`claudeAccounts` in `screen/settings.json`: AnhTuan first, this Mac's own login; Lily second, a `claude setup-token` token
+in Keychain service `hgm-claude-lily`. The pick is kept in `~/.hgm-screen/account.json` (`screen/lib/account.mjs`,
+`app/api/agents/account`). `claudeEnv` in `screen/lib/brain.mjs` reads the token as `elevenKey` does and passes it as
+`CLAUDE_CODE_OAUTH_TOKEN` to every claude the screen starts from its next turn (a chat's live claude is replaced at its
+next turn and resumes the same conversation), except /fix jobs, which run node and could print their environment, so
+they stay on this Mac's own login. On any account but the first, every `mcp__claude_ai_*` tool leaves the allowed lists
+and `ENABLE_CLAUDEAI_MCP_SERVERS=false` keeps the claude.ai connectors from loading at all (his user settings pre-approve
+some Asana writes), so no agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as that person, and
+the menu says so. A Netlify env or Supabase SQL Run step is refused there, unrun, until he picks his own account again.
+An account whose token is not in the Keychain shows "Not set up" and cannot be picked.
+
 The team says nothing unasked, day and night (`screen/lib/quiet.mjs`, 2026-10-28):
 Sophia's "just finished" card shows without her voice, and a turn the loop or the team
 starts on its own shows its reply unspoken. The 25-minute focus and 5-minute break
