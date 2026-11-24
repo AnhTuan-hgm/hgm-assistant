@@ -26,6 +26,19 @@
   while the visual beside it changes; then By the numbers. Everything below
   that is as #278 left it.
 
+  v3, the homepage only, from Dustin's review Loom of Nov 24 (ca014c8a): the
+  wall's columns run a third slower and the dark shade sits only behind the
+  copy, so the right of the wall shows; the headline breaks after "Direct".
+  Step 01's reel row can be dragged or swiped. "Our average client every
+  month gets" is gone (its figures sit on steps 02 to 04). The cinematic ads
+  became a content library of the eleven cine-new reels with a full-screen
+  viewer. The case studies come in two versions, 3.1 (the ledger, with a
+  preview on hover) and 3.2 (a sticky card stack), switched in the top bar.
+  Tyler Coon's video joined the testimonial grid (twelve, four rows of three)
+  and the feature slot holds Dustin's montage, a still until his cut is in.
+  The OTA calculator became an opportunity calculator. The spine still runs
+  01 to 09 of 09: the library took the cinematic ads' 03.
+
   One self-contained file that opens by double-click. Two pages stacked, with
   the switcher in the top bar: #home is the live homepage's sections in their
   live order (src/app/(site)/redesign/home-v2.tsx in HiddenGem-Media) after
@@ -42,12 +55,20 @@
   testimonial posters and review captures, and the YouTube thumbnails the
   homepage's testimonials show. All are real client work; the site's
   generated "redesign plates" are not used.
+  The case studies use only what each client's own case-study page on
+  hiddengem.media shows (read Nov 24): its site-desktop.jpg capture, in a
+  browser window or the site's MacBook Air bezel, and its reel. Only Asheville
+  River Cabins' page carries a reel, as stills in its Reach stage
+  (funnel-reach-film.jpg is on its phone); the other four pages have no reel
+  and no other video but the owner's YouTube testimonial, so their cards have
+  no phone.
   The reels are HiddenGem's own MP4s on its Supabase storage: the eleven
   cine-new cuts the live homepage's carousel plays (#output, eleven on Nov 24)
   and four more reels. The cine-new files are HEVC at 12 to 25 MB, so the wall
   plays only the tiles on screen; a build would serve small loops and posters.
   The four other reels carry no sound track, so only the cine-new cuts are in
-  the tap-to-hear row. Elsewhere, videos are framed posters with a play button.
+  the tap-to-hear row, the content library and its viewer. Elsewhere, videos
+  are framed posters with a play button.
   Instagram's own dark palette and points draw the two phones, as on
   hiddengem.media/Mockup-IG; nothing in them is operable.
 
@@ -69,21 +90,32 @@
   lowest (#278). On a phone the funnel's hero photo is a 440 px band that
   fades to black before the copy starts, so the subject shows above the
   headline. The home hero's text over the reel wall, measured the same way
-  over each line's glyphs in six frames as the reels play and drift (Nov 24):
-  8.65 at the lowest at 1440 (champagne eyebrow; headline 8.80, nav 10.91)
-  and 6.44 at 390 (the Menu button under the top fade). On ivory: the step
-  numbers and "Our average client" in bronze 5.45, body 7.87, headings and
-  figures 15.1; the email card's monogram, champagne on charcoal, 9.36.
+  over each line's glyphs in eight frames as the reels play and drift, with
+  the v3 shade (90% to 40% of the width, 10% at the right edge): 8.65 at the
+  lowest at 1440 (champagne eyebrow; headline 10.77, line 10.55, nav 10.43)
+  and 6.32 at 390 (the Menu button under the top fade). The case studies'
+  3.1 text over each client's lit picture: 5.1 at the lowest at 1440 (the
+  preview's address bar; muted lines 5.11) and 4.96 at 390; 3.2's cards on
+  charcoal 6.79; the montage note 12.59. On ivory: the step numbers and "Our
+  average client" in bronze 5.45, body 7.87, headings and figures 15.1; the
+  email card's monogram, champagne on charcoal, 9.36.
 
-  Motion: the wall's columns drift up and down in turn at about 36 px a second
-  at 1440, the client strip at 40 and the reel row at 28, each a doubled track
-  moved by half its length. With reduced motion nothing drifts or plays: each
-  tile on screen shows one still (its poster, or the frame at 1 s), the strip
-  and the row stand still and scroll, and the steps switch without a fade.
+  Motion: the wall's columns drift up and down in turn at about 24 px a second
+  at 1440 (70 s a loop, a third slower since v3) and the client strip at 40,
+  each a doubled track moved by half its length. Step 01's row drifts at 28 px
+  a second by script, so a drag or swipe can take it over, a throw slows with
+  friction and the drift eases back. The case studies' sites pan slowly
+  corner to corner (28 s), and Asheville's reel still on its phone slowly
+  breathes. With reduced motion nothing drifts or plays: each tile on screen
+  shows one still (its poster, or the frame at 1 s), the strip and the row
+  stand still and scroll, the steps switch without a fade, the sites hold
+  still, and the library's hover previews are off; the viewer plays a reel
+  only when it is opened.
 
   Not built here: the nav dropdowns and phone menu sheet, the apply modal,
-  video playback outside the homepage's reels, the funnel's docked CTA. The
-  OTA calculator works, with the live page's ranges and maths.
+  video playback outside the homepage's reels, the funnel's docked CTA, the
+  montage itself. The opportunity calculator works: the OTA fees keep the live
+  page's maths, the nightly rate goes to $5,000.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -127,14 +159,15 @@ button { font: inherit; color: inherit; }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- the mockup's own bar: page switcher ---------- */
-.mock { position: sticky; top: 0; z-index: 50; height: var(--bar); display: flex; align-items: center; justify-content: center; background: rgba(11, 11, 12, 0.94); border-bottom: 1px solid var(--hair); backdrop-filter: blur(8px); }
+.mock { position: sticky; top: 0; z-index: 50; height: var(--bar); display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(11, 11, 12, 0.94); border-bottom: 1px solid var(--hair); backdrop-filter: blur(8px); }
 .mock__label { position: absolute; left: 20px; margin: 0; font: 500 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); display: none; }
 .switch { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--hair); border-radius: 999px; }
-.switch a { height: 28px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; text-decoration: none; color: var(--soft); }
+.switch a, .switch button { height: 28px; padding: 0 12px; display: flex; align-items: center; border: 0; border-radius: 999px; background: none; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; text-decoration: none; color: var(--soft); cursor: pointer; }
 .switch a span { display: none; }
-.switch a[aria-current="true"] { background: var(--gold); color: var(--gold-ink); }
-@media (min-width: 768px) { .switch a span { display: inline; margin-left: 6px; opacity: 0.72; } }
-@media (min-width: 1024px) { .mock__label { display: block; } }
+.switch a[aria-current="true"], .switch button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
+.switch__k { display: none; align-items: center; padding: 0 4px 0 10px; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; color: var(--muted); }
+@media (min-width: 768px) { .switch a span { display: inline; margin-left: 6px; opacity: 0.72; } .switch__k { display: flex; } }
+@media (min-width: 1440px) { .mock__label { display: block; } }
 .page { position: relative; overflow-x: clip; scroll-margin-top: var(--bar); }
 .divider { padding: 24px 20px; text-align: center; background: var(--ink); border-block: 1px solid var(--hair); font: 500 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 
@@ -211,7 +244,8 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- home hero: a wall of vertical reels, edge to edge (Dustin's Loom, Nov 23). Columns drift
-   up and down in turn; ink at 90% behind the copy fades to 30% on the right. Header, hero and the
+   up and down in turn, a third slower since his Nov 24 Loom; ink at 90% sits only behind the copy, to 40%
+   of the width, and fades to 10% at the right edge so the reels show there. Header, hero and the
    client strip fill the first screen. ---------- */
 .first { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); }
 .hero.hero--wall { flex: 1 0 auto; min-height: 600px; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -227,6 +261,8 @@ button { font: inherit; color: inherit; }
   linear-gradient(0deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 62%, rgba(11, 11, 12, 0.3) 100%); }
 .hero__body { position: relative; padding: 128px 0 40px; }
 .hero__copy .display { margin-top: 20px; }
+.hero__h span { display: block; }
+.hero__h em { display: inline; }
 .hero__line { margin: 20px 0 0; font-size: 18px; line-height: 28px; color: var(--soft); }
 .hero__copy .btn { margin-top: 32px; width: 100%; }
 @media (min-width: 640px) { .hero__copy .btn { width: auto; } }
@@ -241,9 +277,9 @@ button { font: inherit; color: inherit; }
   .wall__set { gap: 12px; padding-bottom: 12px; }
   .tile { border-radius: 12px; }
   .hero--wall .hero__shade { background:
-    linear-gradient(180deg, rgba(11, 11, 12, 0.72) 0, rgba(11, 11, 12, 0) 160px),
+    linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0.6) 72px, rgba(11, 11, 12, 0) 180px),
     linear-gradient(0deg, var(--ink) 0, rgba(11, 11, 12, 0) 72px),
-    linear-gradient(90deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 50%, rgba(11, 11, 12, 0.3) 100%); }
+    linear-gradient(90deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 40%, rgba(11, 11, 12, 0.1) 100%); }
   .hero__body { padding: 96px 0 40px; }
   .hero__line { font-size: 20px; line-height: 30px; }
 }
@@ -357,12 +393,17 @@ button { font: inherit; color: inherit; }
 }
 
 /* 01: a drifting row of the reels that blurs and fades out before it reaches the text. A tap plays one
-   with sound, one at a time; the row holds still while it plays, on hover and with keyboard focus. */
+   with sound, one at a time; the row holds still while it plays, on hover and with keyboard focus. Since
+   Dustin's Nov 24 Loom it can be dragged or swiped at any time, hover or not: a grab cursor, a throw that
+   carries on and slows, and the drift coming back once it settles. A tap that does not drag still plays. */
 .scene--reels { display: flex; flex-direction: column; justify-content: center; }
 .reelrow { position: relative; margin: 0 -20px; padding: 4px 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--hair-ivory) transparent; -webkit-mask-image: linear-gradient(90deg, transparent, #000 72px); mask-image: linear-gradient(90deg, transparent, #000 72px); }
 .reelrow__track { display: flex; width: max-content; }
 .reelrow__list { display: flex; gap: 12px; margin: 0; padding: 0 20px 0 72px; list-style: none; }
-.reelrow[data-run] { overflow: hidden; }
+.reelrow[data-run] { overflow: hidden; cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.reelrow[data-run] .reelrow__track { will-change: transform; }
+.reelrow[data-run] .clip { cursor: inherit; }
+.reelrow[data-grab] { cursor: grabbing; }
 .reelrow[data-run] .reelrow__list { padding: 0 12px 0 0; }
 .reelrow__blur { position: absolute; inset: 4px auto 4px 0; z-index: 1; width: 96px; pointer-events: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
 .reelrow__list > li { flex: none; width: 152px; }
@@ -501,6 +542,59 @@ button { font: inherit; color: inherit; }
   .reel .poster { flex-basis: 228px; }
 }
 
+/* ---------- home: the content library (Dustin's Loom, Nov 24), in place of the cinematic ads. The eleven
+   cine-new reels as 9:16 cards in a staggered row, every other card set lower; dragged with the mouse,
+   swiped, scrolled with a trackpad or moved with the arrows. A card previews muted on hover and opens the
+   full-screen viewer with sound on a click. ---------- */
+.lib__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 40px; }
+.lib__nav { display: flex; gap: 8px; }
+.lib__arrow { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--gold-hair); border-radius: 999px; background: transparent; color: var(--gold); cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+.lib__arrow:hover:not([aria-disabled="true"]) { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.lib__arrow[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.lib__arrow .ico { width: 18px; height: 18px; }
+.flip { transform: scaleX(-1); }
+.lib__rail { margin: 40px calc(50% - 50vw) 0; padding: 4px max(20px, calc(50vw - 600px)) 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: max(20px, calc(50vw - 600px)); scrollbar-width: none; cursor: grab; }
+.lib__rail::-webkit-scrollbar { display: none; }
+.lib__rail[data-grab] { cursor: grabbing; scroll-snap-type: none; -webkit-user-select: none; user-select: none; }
+.lib__list { display: flex; align-items: flex-start; gap: 16px; width: max-content; margin: 0; padding: 0; list-style: none; }
+.lib__item { flex: none; width: 168px; scroll-snap-align: start; }
+.lib__item:nth-child(even) { margin-top: 48px; }
+.lib__card { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; padding: 0; border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; background: var(--charcoal); cursor: inherit; }
+.lib__card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lib__card:hover video { transform: scale(1.03); }
+.lib__open { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: rgba(11, 11, 12, 0.6); color: var(--white); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.lib__open .ico { width: 16px; height: 16px; }
+.lib__cap { margin: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--soft); text-wrap: pretty; }
+@media (min-width: 1024px) {
+  .lib__rail { margin-top: 56px; }
+  .lib__list { gap: 24px; }
+  .lib__item { width: 232px; }
+  .lib__item:nth-child(even) { margin-top: 80px; }
+}
+
+/* ---------- the content library's viewer: the whole screen, with sound. Esc, the arrow keys, a swipe and
+   the buttons move through the eleven; a tap on the reel pauses it. ---------- */
+.viewer { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--ink); color: var(--white); overflow: hidden; }
+.viewer::backdrop { background: rgba(11, 11, 12, 0.6); }
+html:has(.viewer[open]) { overflow: hidden; }
+.viewer__in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; height: 100%; padding: 72px 20px 24px; }
+.viewer__stage { flex: none; height: min(calc(100dvh - 216px), calc((100vw - 40px) * 16 / 9)); aspect-ratio: 9 / 16; touch-action: none; cursor: pointer; }
+.viewer__video { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; background: #000; }
+.viewer__bar { display: flex; align-items: center; gap: 16px; width: min(100%, 520px); }
+.viewer__meta { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.viewer__count { font: 600 12px/18px var(--sans); letter-spacing: 0.2em; color: var(--gold); font-variant-numeric: tabular-nums; }
+.viewer__cap { font-size: 14px; line-height: 20px; color: var(--soft); }
+.viewer__btn { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid rgba(246, 243, 238, 0.32); border-radius: 999px; background: rgba(11, 11, 12, 0.6); color: var(--white); cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+.viewer__btn:hover { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.viewer__btn .ico { width: 20px; height: 20px; }
+.viewer__close { position: absolute; top: 12px; right: 12px; }
+@media (min-width: 1024px) {
+  .viewer__bar .viewer__btn { position: absolute; top: 50%; width: 56px; height: 56px; translate: 0 -50%; }
+  .viewer__bar .viewer__btn:first-child { left: 40px; }
+  .viewer__bar .viewer__btn:last-child { right: 40px; }
+  .viewer__close { top: 20px; right: 40px; }
+}
+
 /* ---------- results ledger ---------- */
 .ledger { list-style: none; margin: 40px 0 0; padding: 0; border-top: 1px solid var(--hair); }
 .row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 16px; padding: 32px 0; border-bottom: 1px solid var(--hair); }
@@ -523,6 +617,87 @@ button { font: inherit; color: inherit; }
   .fig b { font-size: 36px; line-height: 44px; }
 }
 
+/* ---------- case studies in two versions, picked in the mockup bar (Dustin's Loom, Nov 24). Each uses only
+   that client's own media from its hiddengem.media case-study page: its site capture, and its reel where
+   the page has one. ---------- */
+.cases { position: relative; isolation: isolate; border-top: 1px solid var(--hair); scroll-margin-top: var(--bar); }
+.cases[data-v="1"] .stack, .cases[data-v="2"] .ledger, .cases[data-v="2"] .cases__bg { display: none; }
+.pan { transform-origin: 0 0; transform: scale(1.14); }
+@keyframes pan { from { transform: scale(1.14) translate(0, 0); } to { transform: scale(1.14) translate(-12.28%, -12.28%); } }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.08); } }
+.phone__screen > img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 3.1: the ledger. A row lights up on hover or keyboard focus, the band crossfades to that client's site,
+   and a card beside the row shows the site in a browser window, panning slowly, with the client's reel on a
+   phone where its page has one. The row's figures move left to give the card a lane. On a phone a tap on
+   a row (or its Preview button) opens the same card inline under it. */
+.cases__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.cases__bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(16px); transform: scale(1.12); transition: opacity 700ms var(--ease); }
+.cases__bg img[data-on] { opacity: 1; }
+.cases__bg::after { content: ""; position: absolute; inset: 0; background: rgba(11, 11, 12, 0.88); }
+.ledger .row { position: relative; }
+.ledger .row::before { content: ""; position: absolute; inset: 0 -16px; z-index: -1; border-radius: 0 12px 12px 0; background: linear-gradient(90deg, rgba(216, 189, 138, 0.1), rgba(216, 189, 138, 0) 72%); box-shadow: inset 2px 0 0 var(--gold); opacity: 0; transition: opacity 300ms var(--ease); }
+.ledger .row[data-on]::before { opacity: 1; }
+.ledger .row__name { transition: color 300ms var(--ease); }
+.ledger .row[data-on] .row__name { color: var(--gold); }
+.row__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; }
+.row__acts .row__link { margin-top: 0; }
+.row__peek { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--gold-hair); border-radius: 999px; background: transparent; font: 600 12px/18px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--white); cursor: pointer; }
+.row__peek .ico { width: 16px; height: 16px; color: var(--gold); }
+.row__peek[aria-expanded="true"] { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.row__peek[aria-expanded="true"] .ico { color: currentColor; }
+.peek { grid-column: 1 / -1; display: none; margin: 16px 0 24px; }
+.ledger .row[data-on] .peek { display: block; }
+.peek__card { position: relative; padding: 8px; border: 1px solid var(--hair); border-radius: 16px; background: var(--charcoal); box-shadow: 0 32px 64px -24px rgba(0, 0, 0, 0.8); }
+.site { margin: 0; overflow: hidden; border-radius: 8px; background: var(--ink); }
+.site__bar { display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 10px; background: var(--charcoal-2); }
+.site__dots { display: flex; gap: 5px; }
+.site__dots i { width: 8px; height: 8px; border-radius: 999px; background: rgba(246, 243, 238, 0.24); }
+.site__url { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 20px; margin-right: 34px; border-radius: 999px; background: rgba(246, 243, 238, 0.06); font-size: 12px; line-height: 18px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.site__url .ico { width: 12px; height: 12px; }
+.shot { position: relative; overflow: hidden; aspect-ratio: 16 / 10; }
+.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.peek .phone { --pw: 96; position: absolute; right: -8px; bottom: -24px; }
+@media (min-width: 1024px) {
+  /* The text sits in the left two thirds; the picture shows more in the preview's lane. */
+  .cases__bg::after { background: linear-gradient(90deg, rgba(11, 11, 12, 0.88) 0%, rgba(11, 11, 12, 0.88) 70%, rgba(11, 11, 12, 0.6) 100%); }
+  .ledger .row { grid-template-columns: 56px minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr); }
+  .ledger .figs { grid-column: 3; }
+  .row__peek { display: none; }
+  .peek, .ledger .row[data-on] .peek { display: block; position: absolute; z-index: 2; right: 0; top: 50%; width: calc((100% - 152px) / 3); margin: 0; pointer-events: none; }
+  .peek { opacity: 0; visibility: hidden; translate: 16px -50%; transition: opacity 300ms var(--ease), translate 400ms var(--ease), visibility 0s 300ms; }
+  .ledger .row[data-on] .peek { opacity: 1; visibility: visible; translate: 0 -50%; transition: opacity 300ms var(--ease), translate 400ms var(--ease), visibility 0s; }
+  .peek .phone { --pw: 104; right: -24px; bottom: -36px; }
+}
+
+/* 3.2: a sticky card stack. Each client's card slides up over the last: name, figures in gold and the case
+   study link on the left; on the right their site in a laptop, panning slowly, the laptop fading into the
+   card's dark side, with their reel on a phone over it where their page has one. */
+.stack { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 24px; }
+.card { position: sticky; top: calc(var(--bar) + 12px + var(--i) * 8px); display: grid; overflow: hidden; border: 1px solid var(--hair); border-radius: 16px; background: var(--charcoal); box-shadow: 0 -20px 48px -20px rgba(0, 0, 0, 0.75); }
+.card__txt { position: relative; z-index: 1; padding: 28px 24px 4px; }
+.card__name { margin: 12px 0 0; font: 500 30px/38px var(--serif); text-wrap: balance; }
+.card .figs { grid-column: auto; margin-top: 20px; }
+.card .fig b { color: var(--gold); }
+.card .row__link { margin-top: 16px; }
+.card__vis { position: relative; height: 232px; }
+.laptop { position: absolute; left: 6%; top: 50%; width: 112%; aspect-ratio: 1723 / 1005; margin: 0; translate: 0 -50%; -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 38%); mask-image: linear-gradient(90deg, transparent 4%, #000 38%); }
+.laptop__screen { position: absolute; left: 11.203%; top: 6.347%; width: 77.544%; height: 83.089%; overflow: hidden; background: #000; }
+.laptop__screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.laptop__bezel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .phone { --pw: 88; position: absolute; right: 7%; bottom: 8px; z-index: 1; }
+@media (min-width: 1024px) {
+  .stack { gap: 40px; margin-top: 56px; }
+  .card { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 560px; top: calc(var(--bar) + 32px + var(--i) * 16px); }
+  .card__txt { display: flex; flex-direction: column; justify-content: center; padding: 56px 0 56px 56px; }
+  .card__name { font-size: 48px; line-height: 60px; }
+  .card .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; margin-top: 32px; }
+  .card .row__link { margin-top: 28px; align-self: flex-start; }
+  .card__vis { height: auto; }
+  .laptop { left: 0; width: 124%; }
+  .card .phone { --pw: 156; right: 6%; bottom: 44px; }
+}
+
 /* ---------- testimonials: large italic pull quotes ---------- */
 .feature { display: grid; gap: 32px; margin: 40px 0 0; }
 .pull { margin: 0; font: italic 400 30px/38px var(--serif); color: var(--white); text-wrap: pretty; }
@@ -533,6 +708,12 @@ button { font: inherit; color: inherit; }
 .q .poster { aspect-ratio: 16 / 9; border-radius: 8px; border: 1px solid var(--hair); }
 .q blockquote { margin: 20px 0 0; font: italic 400 20px/30px var(--serif); color: var(--soft); }
 .q figcaption { margin-top: 12px; font: 500 12px/18px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+/* Home: the feature slot holds Dustin's montage of the owners' best clips (Nov 24 Loom). Until his cut is in,
+   a still of four of them and a note saying what plays there. */
+.montage__grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--gold-hair); }
+.montage__grid img { width: 100%; height: 100%; object-fit: cover; }
+.montage__note { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(11, 11, 12, 0.84); font-size: 12px; line-height: 18px; color: var(--white); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.montage__note .ico { width: 14px; height: 14px; color: var(--gold); }
 @media (min-width: 1024px) {
   .feature { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 72px; align-items: center; margin-top: 56px; }
   .pull { font-size: 48px; line-height: 60px; }
@@ -540,7 +721,8 @@ button { font: inherit; color: inherit; }
   .q blockquote { font-size: 24px; line-height: 32px; }
 }
 
-/* ---------- OTA calculator: paper and ink ---------- */
+/* ---------- opportunity calculator: paper and ink (Dustin's Nov 24 Loom: not only what the OTAs cost, but
+   what more occupancy or a higher rate could add, whichever of fees and occupancy is larger leading) ---------- */
 .calc { display: grid; gap: 24px; margin-top: 40px; }
 .panel { padding: 28px 24px; border-radius: 16px; }
 .panel--paper { background: var(--paper); border: 1px solid var(--hair-ivory); box-shadow: 0 16px 40px -24px rgba(29, 26, 22, 0.28); }
@@ -559,16 +741,19 @@ button { font: inherit; color: inherit; }
 .result__lead { margin: 0; color: var(--soft); }
 .result__fee { margin: 12px 0 0; font: 500 48px/60px var(--serif); color: var(--gold); font-variant-numeric: lining-nums tabular-nums; }
 .result__yr { margin: 4px 0 0; font-size: 18px; line-height: 28px; color: var(--soft); }
-.twist { margin-top: 28px; padding: 20px; border-radius: 12px; background: rgba(246, 243, 238, 0.05); border: 1px solid var(--hair); color: var(--soft); }
-.twist p { margin: 0; }
-.twist strong { color: var(--white); font-weight: 600; }
+.opps { margin: 28px 0 0; border-top: 1px solid var(--hair); }
+.opp { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.opp[hidden] { display: none; }
+.opp dt { color: var(--soft); }
+.opp dd { margin: 0; flex: none; font: 500 24px/32px var(--serif); color: var(--white); font-variant-numeric: lining-nums tabular-nums; }
+.opp-note { margin: 16px 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 .panel--ink .btn { margin-top: 28px; align-self: flex-start; }
 @media (min-width: 1024px) {
   .calc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 56px; }
   .panel { padding: 40px; }
   .result__fee { font-size: 72px; line-height: 90px; }
   .panel--ink .btn { margin-top: auto; }
-  .twist { margin-bottom: 32px; }
+  .opp-note { margin-bottom: 32px; }
 }
 
 /* ---------- founder ---------- */
@@ -659,10 +844,14 @@ button { font: inherit; color: inherit; }
 /* ---------- loops: each track holds its content twice and moves by half its length, so the seam never
    shows. They run only once the script has doubled them (data-run), never with reduced motion. ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .wall[data-run] .wall__col { transform: none; animation: rise 46s linear var(--lag, 0s) infinite; }
+  .wall[data-run] .wall__col { transform: none; animation: rise 70s linear var(--lag, 0s) infinite; }
   .wall[data-run] .wall__col:nth-child(even) { animation-direction: reverse; }
-  .strip[data-run] .strip__track, .reelrow[data-run] .reelrow__track { animation: slide var(--dur, 80s) linear infinite; }
-  .reelrow[data-run]:is(:hover, :focus-within, [data-hold]) .reelrow__track { animation-play-state: paused; }
+  .strip[data-run] .strip__track { animation: slide var(--dur, 80s) linear infinite; }
+  /* The case studies' sites pan slowly, corner to corner and back; a preview card's only while it shows. */
+  .pan { animation: pan 28s ease-in-out infinite alternate; }
+  .peek .pan { animation-play-state: paused; }
+  .ledger .row[data-on] .peek .pan { animation-play-state: running; }
+  .phone__screen > img { animation: breathe 14s ease-in-out infinite alternate; }
 }
 @keyframes rise { to { transform: translateY(-50%); } }
 @keyframes slide { to { transform: translateX(-50%); } }
@@ -670,8 +859,8 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .triptych img { animation: none; }
-  .poster img, .pm, .scene, .clip__snd { transition: none; }
-  .poster:hover img { transform: none; }
+  .poster img, .pm, .scene, .clip__snd, .cases__bg img, .ledger .row::before, .ledger .row__name, .peek, .lib__card video, .lib__arrow, .viewer__btn { transition: none !important; }
+  .poster:hover img, .lib__card:hover video { transform: none; }
 }
 </style>
 </head>
@@ -689,6 +878,8 @@ button { font: inherit; color: inherit; }
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
   <!-- Instagram's glyphs, drawn on its geometry, for the two phones -->
   <symbol id="g-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="g-dots" viewBox="0 0 24 24"><g fill="#fff" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
@@ -717,6 +908,11 @@ button { font: inherit; color: inherit; }
     <a href="#home" aria-current="true">Homepage<span>hiddengem.media</span></a>
     <a href="#funnel" aria-current="false">Offer funnel<span>go.hiddengem.media</span></a>
   </nav>
+  <div class="switch" role="group" aria-label="Case studies version">
+    <span class="switch__k" aria-hidden="true">Case studies</span>
+    <button type="button" aria-pressed="true" data-cs="1" aria-label="Case studies 3.1, the ledger">3.1</button>
+    <button type="button" aria-pressed="false" data-cs="2" aria-label="Case studies 3.2, the card stack">3.2</button>
+  </div>
 </div>
 
 <!-- =====================================================================
@@ -735,31 +931,31 @@ button { font: inherit; color: inherit; }
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-9a786784-e492-4b00-8822-9936c59dee77.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/content-engine/01-reel.mp4#t=1"></video></div>
       </div></div>
-      <div class="wall__col" style="--lag:-17s"><div class="wall__set">
+      <div class="wall__col" style="--lag:-26s"><div class="wall__set">
         <div class="tile"><video muted loop playsinline preload="none" poster="https://hiddengem.media/test/reel-barrel-sauna-riverside.jpg" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/reels/reel-barrel-sauna-riverside-v1.mp4"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-fcaeacb7-14ab-498f-a26d-f86213bf3712.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-9d6201a8-2a7f-4728-95a3-242765a0535a.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-d5c30ff8-6351-4b4e-9b48-82f11a6bbe0c.mp4#t=1"></video></div>
       </div></div>
-      <div class="wall__col" style="--lag:-6s"><div class="wall__set">
+      <div class="wall__col" style="--lag:-9s"><div class="wall__set">
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-f41b87cb-768f-4701-af91-67210a4f1963.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" poster="https://hiddengem.media/test/reel-river-deer-autumn.jpg" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/reels/reel-river-deer-autumn-v1.mp4"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-315d2959-3416-42d4-a673-4e4b0e94d863.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-5bf12ee0-6b1f-4a43-adb2-4785cb3c8c54.mp4#t=1"></video></div>
       </div></div>
-      <div class="wall__col" style="--lag:-29s"><div class="wall__set">
+      <div class="wall__col" style="--lag:-44s"><div class="wall__set">
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-8e4958df-fde4-4940-b6f2-6d9419728ee1.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-092532b0-6357-448e-ae5e-d532d924151b.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" poster="https://hiddengem.media/test/reel-cabin-rose-turndown.jpg" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/reels/reel-cabin-rose-turndown-v1.mp4"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-627810f1-f7c6-4d8c-8e23-07ad3b8f8c76.mp4#t=1"></video></div>
       </div></div>
-      <div class="wall__col" style="--lag:-12s"><div class="wall__set">
+      <div class="wall__col" style="--lag:-18s"><div class="wall__set">
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-315d2959-3416-42d4-a673-4e4b0e94d863.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" poster="https://hiddengem.media/test/reel-barrel-sauna-riverside.jpg" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/reels/reel-barrel-sauna-riverside-v1.mp4"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-d5c30ff8-6351-4b4e-9b48-82f11a6bbe0c.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-f41b87cb-768f-4701-af91-67210a4f1963.mp4#t=1"></video></div>
       </div></div>
-      <div class="wall__col" style="--lag:-38s"><div class="wall__set">
+      <div class="wall__col" style="--lag:-58s"><div class="wall__set">
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-9a786784-e492-4b00-8822-9936c59dee77.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-5bf12ee0-6b1f-4a43-adb2-4785cb3c8c54.mp4#t=1"></video></div>
         <div class="tile"><video muted loop playsinline preload="none" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/content-engine/01-reel.mp4#t=1"></video></div>
@@ -789,7 +985,7 @@ button { font: inherit; color: inherit; }
     <div class="wrap hero__body">
       <div class="hero__copy">
         <p class="eyebrow">Performance marketing for resorts &amp; hotels</p>
-        <h1 class="display h1">Drive More Direct Revenue <em>From Social.</em></h1>
+        <h1 class="display h1 hero__h">Drive More Direct <span>Revenue <em>From Social.</em></span></h1>
         <p class="hero__line">Fully tracked, guaranteed results.</p>
         <a class="btn btn--gold" href="#home-apply">Get Started <svg class="ico"><use href="#i-arrow"/></svg></a>
       </div>
@@ -872,7 +1068,7 @@ button { font: inherit; color: inherit; }
               </div>
               <span class="reelrow__blur" aria-hidden="true"></span>
             </div>
-            <p class="reelrow__note"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>Tap a reel to hear it, one at a time.<button class="mute" type="button" data-mute hidden><svg class="ico" aria-hidden="true"><use href="#i-mute"/></svg>Mute</button></p>
+            <p class="reelrow__note"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>Drag to browse. Tap a reel to hear it, one at a time.<button class="mute" type="button" data-mute hidden><svg class="ico" aria-hidden="true"><use href="#i-mute"/></svg>Mute</button></p>
           </div>
 
           <!-- 02: The Cohost Company's profile as hiddengem.media/Mockup-IG has it (instagram-data.ts), its grid
@@ -974,68 +1170,158 @@ button { font: inherit; color: inherit; }
     </div>
   </section>
 
-  <section class="band band--ink" aria-labelledby="home-output-h">
+  <!-- The content library (Dustin's Nov 24 Loom): the eleven cine-new cuts, captioned with the scene words of
+       their step 01 labels. Each card's video shows its frame at 1 s and plays muted only while hovered. -->
+  <section class="band band--ink" id="home-library" aria-labelledby="home-library-h">
     <div class="wrap">
-      <div class="head-block">
-        <p class="eyebrow"><span class="idx">03 / 09</span><span class="rule"></span>The Output</p>
-        <h2 class="display h2" id="home-output-h">Top-performing <em>cinematic ads</em></h2>
-        <p class="lede">Finished cuts, playing the way a guest scrolling past would see them.</p>
+      <div class="lib__head">
+        <div class="head-block">
+          <p class="eyebrow"><span class="idx">03 / 09</span><span class="rule"></span>Content library</p>
+          <h2 class="display h2" id="home-library-h">Made for the scroll. <em>Built to book.</em></h2>
+        </div>
+        <div class="lib__nav">
+          <button class="lib__arrow" type="button" data-dir="-1" aria-controls="lib-list" aria-label="Previous reels"><svg class="ico flip" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button class="lib__arrow" type="button" data-dir="1" aria-controls="lib-list" aria-label="Next reels"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </div>
       </div>
-      <div class="rail reel">
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/01.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 1 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/09.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 2 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/05.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 3 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/06.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 4 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/04.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 5 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/14.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 6 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/15.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 7 of 7"><svg class="ico"><use href="#i-play"/></svg></button></div>
+      <div class="lib__rail" data-lib>
+        <ul class="lib__list" id="lib-list" aria-label="Content library, 11 reels">
+          <li class="lib__item"><button class="lib__card" type="button" data-n="0" aria-label="Play reel 1 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-f581efc6-d9bc-4543-a53e-d10900235ec6.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A resort suite with a sea view</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="1" aria-label="Play reel 2 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-fcaeacb7-14ab-498f-a26d-f86213bf3712.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A wedding on the lawn at Lundy Farm, NY</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="2" aria-label="Play reel 3 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-f41b87cb-768f-4701-af91-67210a4f1963.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A seaside resort terrace</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="3" aria-label="Play reel 4 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-8e4958df-fde4-4940-b6f2-6d9419728ee1.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A black cabin in the woods</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="4" aria-label="Play reel 5 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-5bf12ee0-6b1f-4a43-adb2-4785cb3c8c54.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A waterfront terrace at dusk</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="5" aria-label="Play reel 6 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-627810f1-f7c6-4d8c-8e23-07ad3b8f8c76.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">Sunrise over a forest glamping site</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="6" aria-label="Play reel 7 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-9a786784-e492-4b00-8822-9936c59dee77.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A fire pit by the mirror cabin</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="7" aria-label="Play reel 8 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-9d6201a8-2a7f-4728-95a3-242765a0535a.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A cabin for two in Texas Hill Country</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="8" aria-label="Play reel 9 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-315d2959-3416-42d4-a673-4e4b0e94d863.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A beachfront house with a pool on 30A, Florida</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="9" aria-label="Play reel 10 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-092532b0-6357-448e-ae5e-d532d924151b.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A cabin on stilts in the trees</p></li>
+          <li class="lib__item"><button class="lib__card" type="button" data-n="10" aria-label="Play reel 11 of 11 full screen, with sound"><video muted loop playsinline preload="none" data-still src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/deck-reels/cine-new-d5c30ff8-6351-4b4e-9b48-82f11a6bbe0c.mp4#t=1"></video><span class="lib__open" aria-hidden="true"><svg class="ico"><use href="#i-expand"/></svg></span></button><p class="lib__cap">A family-friendly micro-resort above a lake in Bryant, AL</p></li>
+        </ul>
       </div>
     </div>
   </section>
 
-  <section class="band band--char" aria-labelledby="home-avg-h">
-    <div class="wrap">
-      <h2 class="display h2" id="home-avg-h">Our average client <em>every month gets</em></h2>
-      <dl class="stats">
-        <div class="stat"><dt>Views a month on Facebook &amp; Instagram</dt><dd><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>1.1M</dd></div>
-        <div class="stat"><dt>New social media followers a month</dt><dd><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>4,400</dd></div>
-        <div class="stat"><dt>New email subscribers a month</dt><dd><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg>1,400</dd></div>
-        <div class="stat"><dt>Cost per direct booking from Meta ads</dt><dd><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>9%</dd></div>
-      </dl>
+  <!-- Case studies, 3.1 (the ledger) or 3.2 (the card stack), switched in the mockup bar. Every picture here is
+       the client's own, from its case-study page on hiddengem.media (read Nov 24): its site-desktop.jpg capture,
+       and its reel where the page has one. Only Asheville River Cabins' page shows a reel (its Reach stage, as
+       stills); the other four pages carry none, so their cards have no phone. -->
+  <section class="band band--ink cases" id="home-results" data-v="1" aria-labelledby="home-results-h">
+    <div class="cases__bg" aria-hidden="true">
+      <img data-for="paradise-pointe" src="https://hiddengem.media/case-studies/paradise-pointe/site-desktop.jpg" alt="" width="1440" height="900" loading="lazy">
+      <img data-for="flohom" src="https://hiddengem.media/case-studies/flohom/site-desktop.jpg" alt="" width="1440" height="900" loading="lazy">
+      <img data-for="starlight-haven" src="https://hiddengem.media/case-studies/starlight-haven/site-desktop.jpg" alt="" width="1440" height="900" loading="lazy">
+      <img data-for="asheville-river-cabins" src="https://hiddengem.media/case-studies/asheville-river-cabins/site-desktop.jpg" alt="" width="1440" height="900" loading="lazy">
+      <img data-for="evergreen-cabins" src="https://hiddengem.media/case-studies/evergreen-cabins/site-desktop.jpg" alt="" width="1440" height="900" loading="lazy">
     </div>
-  </section>
-
-  <section class="band band--ink" id="home-results" aria-labelledby="home-results-h">
     <div class="wrap">
       <div class="head-block">
         <p class="eyebrow"><span class="idx">04 / 09</span><span class="rule"></span>Tracked Results</p>
         <h2 class="display h2" id="home-results-h">Real resorts. Real numbers. <em>Every booking attributed.</em></h2>
       </div>
-      <ol class="ledger">
-        <li class="row">
+
+      <!-- 3.1 -->
+      <ol class="ledger" data-ledger>
+        <li class="row" data-client="paradise-pointe">
           <span class="row__idx">01</span>
-          <div><h3 class="row__name">Paradise Pointe</h3><span class="row__dom">stayparadisepointe.com</span><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Paradise Pointe</span><svg class="ico"><use href="#i-arrow"/></svg></a></div>
+          <div><h3 class="row__name">Paradise Pointe</h3><span class="row__dom">stayparadisepointe.com</span><div class="row__acts"><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Paradise Pointe</span><svg class="ico"><use href="#i-arrow"/></svg></a><button class="row__peek" type="button" aria-expanded="false" aria-controls="peek-1"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Preview<span class="sr"> Paradise Pointe’s website</span></button></div></div>
           <div class="figs"><p class="fig"><b>$2.25M</b><span>in direct bookings</span></p><p class="fig"><b>87%</b><span>direct split</span></p><p class="fig"><b>33.1M</b><span>travelers reached</span></p></div>
+          <div class="peek" id="peek-1"><div class="peek__card">
+            <figure class="site"><div class="site__bar" aria-hidden="true"><span class="site__dots"><i></i><i></i><i></i></span><span class="site__url"><svg class="ico"><use href="#i-lock"/></svg>stayparadisepointe.com</span></div><div class="shot"><img class="pan" src="https://hiddengem.media/case-studies/paradise-pointe/site-desktop.jpg" alt="Paradise Pointe’s website" width="1440" height="900" loading="lazy"></div></figure>
+          </div></div>
         </li>
-        <li class="row">
+        <li class="row" data-client="flohom">
           <span class="row__idx">02</span>
-          <div><h3 class="row__name">FLOHOM</h3><span class="row__dom">flohom.com</span><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about FLOHOM</span><svg class="ico"><use href="#i-arrow"/></svg></a></div>
+          <div><h3 class="row__name">FLOHOM</h3><span class="row__dom">flohom.com</span><div class="row__acts"><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about FLOHOM</span><svg class="ico"><use href="#i-arrow"/></svg></a><button class="row__peek" type="button" aria-expanded="false" aria-controls="peek-2"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Preview<span class="sr"> FLOHOM’s website</span></button></div></div>
           <div class="figs"><p class="fig"><b>$2.1M</b><span>in direct bookings</span></p><p class="fig"><b>87%</b><span>direct</span></p><p class="fig"><b>430K</b><span>followers built</span></p></div>
+          <div class="peek" id="peek-2"><div class="peek__card">
+            <figure class="site"><div class="site__bar" aria-hidden="true"><span class="site__dots"><i></i><i></i><i></i></span><span class="site__url"><svg class="ico"><use href="#i-lock"/></svg>flohom.com</span></div><div class="shot"><img class="pan" src="https://hiddengem.media/case-studies/flohom/site-desktop.jpg" alt="FLOHOM’s website" width="1440" height="900" loading="lazy"></div></figure>
+          </div></div>
         </li>
-        <li class="row">
+        <li class="row" data-client="starlight-haven">
           <span class="row__idx">03</span>
-          <div><h3 class="row__name">Starlight Haven</h3><span class="row__dom">visitstarlight.com</span><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Starlight Haven</span><svg class="ico"><use href="#i-arrow"/></svg></a></div>
+          <div><h3 class="row__name">Starlight Haven</h3><span class="row__dom">visitstarlight.com</span><div class="row__acts"><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Starlight Haven</span><svg class="ico"><use href="#i-arrow"/></svg></a><button class="row__peek" type="button" aria-expanded="false" aria-controls="peek-3"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Preview<span class="sr"> Starlight Haven’s website</span></button></div></div>
           <div class="figs"><p class="fig"><b>$1.54M</b><span>in 12 months</span></p><p class="fig"><b>80,000</b><span>-subscriber email list</span></p></div>
+          <div class="peek" id="peek-3"><div class="peek__card">
+            <figure class="site"><div class="site__bar" aria-hidden="true"><span class="site__dots"><i></i><i></i><i></i></span><span class="site__url"><svg class="ico"><use href="#i-lock"/></svg>visitstarlight.com</span></div><div class="shot"><img class="pan" src="https://hiddengem.media/case-studies/starlight-haven/site-desktop.jpg" alt="Starlight Haven’s website" width="1440" height="900" loading="lazy"></div></figure>
+          </div></div>
         </li>
-        <li class="row">
+        <li class="row" data-client="asheville-river-cabins">
           <span class="row__idx">04</span>
-          <div><h3 class="row__name">Asheville River Cabins</h3><span class="row__dom">ashevillerivercabins.com</span><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Asheville River Cabins</span><svg class="ico"><use href="#i-arrow"/></svg></a></div>
+          <div><h3 class="row__name">Asheville River Cabins</h3><span class="row__dom">ashevillerivercabins.com</span><div class="row__acts"><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Asheville River Cabins</span><svg class="ico"><use href="#i-arrow"/></svg></a><button class="row__peek" type="button" aria-expanded="false" aria-controls="peek-4"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Preview<span class="sr"> Asheville River Cabins’ website</span></button></div></div>
           <div class="figs"><p class="fig"><b>$1.22M</b><span>in direct bookings</span></p><p class="fig fig--wide"><b>OTA-dependent → 86%</b><span>direct</span></p></div>
+          <div class="peek" id="peek-4"><div class="peek__card">
+            <figure class="site"><div class="site__bar" aria-hidden="true"><span class="site__dots"><i></i><i></i><i></i></span><span class="site__url"><svg class="ico"><use href="#i-lock"/></svg>ashevillerivercabins.com</span></div><div class="shot"><img class="pan" src="https://hiddengem.media/case-studies/asheville-river-cabins/site-desktop.jpg" alt="Asheville River Cabins’ website" width="1440" height="900" loading="lazy"></div></figure>
+            <figure class="phone"><div class="phone__screen"><img src="https://hiddengem.media/case-studies/asheville-river-cabins/funnel-reach-film.jpg" alt="An Asheville River Cabins reel: the cabins in the trees, from a drone" width="310" height="675" loading="lazy"></div><img class="phone__bezel" src="https://hiddengem.media/device-bezels/iphone-17-black-no-island.png" alt="" width="524" height="1082" loading="lazy"></figure>
+          </div></div>
         </li>
-        <li class="row">
+        <li class="row" data-client="evergreen-cabins">
           <span class="row__idx">05</span>
-          <div><h3 class="row__name">Evergreen Cabins</h3><span class="row__dom">evergreencabins.co</span><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Evergreen Cabins</span><svg class="ico"><use href="#i-arrow"/></svg></a></div>
+          <div><h3 class="row__name">Evergreen Cabins</h3><span class="row__dom">evergreencabins.co</span><div class="row__acts"><a class="row__link" href="#home-results">Read the Full Case Study<span class="sr"> about Evergreen Cabins</span><svg class="ico"><use href="#i-arrow"/></svg></a><button class="row__peek" type="button" aria-expanded="false" aria-controls="peek-5"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Preview<span class="sr"> Evergreen Cabins’ website</span></button></div></div>
           <div class="figs"><p class="fig"><b>0% → 88%</b><span>direct</span></p><p class="fig"><b>$400K+</b><span>/year</span></p></div>
+          <div class="peek" id="peek-5"><div class="peek__card">
+            <figure class="site"><div class="site__bar" aria-hidden="true"><span class="site__dots"><i></i><i></i><i></i></span><span class="site__url"><svg class="ico"><use href="#i-lock"/></svg>evergreencabins.co</span></div><div class="shot"><img class="pan" src="https://hiddengem.media/case-studies/evergreen-cabins/site-desktop.jpg" alt="Evergreen Cabins’ website" width="1440" height="900" loading="lazy"></div></figure>
+          </div></div>
+        </li>
+      </ol>
+
+      <!-- 3.2 -->
+      <ol class="stack" aria-label="Case studies">
+        <li class="card" style="--i:0">
+          <div class="card__txt">
+            <span class="row__idx">01</span>
+            <h3 class="card__name">Paradise Pointe</h3><span class="row__dom">stayparadisepointe.com</span>
+            <div class="figs"><p class="fig"><b>$2.25M</b><span>in direct bookings</span></p><p class="fig"><b>87%</b><span>direct split</span></p><p class="fig"><b>33.1M</b><span>travelers reached</span></p></div>
+            <a class="row__link" href="#home-results">Read the case study<span class="sr"> about Paradise Pointe</span><svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="card__vis">
+            <figure class="laptop"><div class="laptop__screen"><img class="pan" src="https://hiddengem.media/case-studies/paradise-pointe/site-desktop.jpg" alt="Paradise Pointe’s website on a laptop" width="1440" height="900" loading="lazy"></div><img class="laptop__bezel" src="https://hiddengem.media/device-bezels/macbook-air-13.png" alt="" width="1723" height="1005" loading="lazy"></figure>
+          </div>
+        </li>
+        <li class="card" style="--i:1">
+          <div class="card__txt">
+            <span class="row__idx">02</span>
+            <h3 class="card__name">FLOHOM</h3><span class="row__dom">flohom.com</span>
+            <div class="figs"><p class="fig"><b>$2.1M</b><span>in direct bookings</span></p><p class="fig"><b>87%</b><span>direct</span></p><p class="fig"><b>430K</b><span>followers built</span></p></div>
+            <a class="row__link" href="#home-results">Read the case study<span class="sr"> about FLOHOM</span><svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="card__vis">
+            <figure class="laptop"><div class="laptop__screen"><img class="pan" src="https://hiddengem.media/case-studies/flohom/site-desktop.jpg" alt="FLOHOM’s website on a laptop" width="1440" height="900" loading="lazy"></div><img class="laptop__bezel" src="https://hiddengem.media/device-bezels/macbook-air-13.png" alt="" width="1723" height="1005" loading="lazy"></figure>
+          </div>
+        </li>
+        <li class="card" style="--i:2">
+          <div class="card__txt">
+            <span class="row__idx">03</span>
+            <h3 class="card__name">Starlight Haven</h3><span class="row__dom">visitstarlight.com</span>
+            <div class="figs"><p class="fig"><b>$1.54M</b><span>in 12 months</span></p><p class="fig"><b>80,000</b><span>-subscriber email list</span></p></div>
+            <a class="row__link" href="#home-results">Read the case study<span class="sr"> about Starlight Haven</span><svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="card__vis">
+            <figure class="laptop"><div class="laptop__screen"><img class="pan" src="https://hiddengem.media/case-studies/starlight-haven/site-desktop.jpg" alt="Starlight Haven’s website on a laptop" width="1440" height="900" loading="lazy"></div><img class="laptop__bezel" src="https://hiddengem.media/device-bezels/macbook-air-13.png" alt="" width="1723" height="1005" loading="lazy"></figure>
+          </div>
+        </li>
+        <li class="card" style="--i:3">
+          <div class="card__txt">
+            <span class="row__idx">04</span>
+            <h3 class="card__name">Asheville River Cabins</h3><span class="row__dom">ashevillerivercabins.com</span>
+            <div class="figs"><p class="fig"><b>$1.22M</b><span>in direct bookings</span></p><p class="fig fig--wide"><b>OTA-dependent → 86%</b><span>direct</span></p></div>
+            <a class="row__link" href="#home-results">Read the case study<span class="sr"> about Asheville River Cabins</span><svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="card__vis">
+            <figure class="laptop"><div class="laptop__screen"><img class="pan" src="https://hiddengem.media/case-studies/asheville-river-cabins/site-desktop.jpg" alt="Asheville River Cabins’ website on a laptop" width="1440" height="900" loading="lazy"></div><img class="laptop__bezel" src="https://hiddengem.media/device-bezels/macbook-air-13.png" alt="" width="1723" height="1005" loading="lazy"></figure>
+            <figure class="phone"><div class="phone__screen"><img src="https://hiddengem.media/case-studies/asheville-river-cabins/funnel-reach-film.jpg" alt="An Asheville River Cabins reel: the cabins in the trees, from a drone" width="310" height="675" loading="lazy"></div><img class="phone__bezel" src="https://hiddengem.media/device-bezels/iphone-17-black-no-island.png" alt="" width="524" height="1082" loading="lazy"></figure>
+          </div>
+        </li>
+        <li class="card" style="--i:4">
+          <div class="card__txt">
+            <span class="row__idx">05</span>
+            <h3 class="card__name">Evergreen Cabins</h3><span class="row__dom">evergreencabins.co</span>
+            <div class="figs"><p class="fig"><b>0% → 88%</b><span>direct</span></p><p class="fig"><b>$400K+</b><span>/year</span></p></div>
+            <a class="row__link" href="#home-results">Read the case study<span class="sr"> about Evergreen Cabins</span><svg class="ico"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="card__vis">
+            <figure class="laptop"><div class="laptop__screen"><img class="pan" src="https://hiddengem.media/case-studies/evergreen-cabins/site-desktop.jpg" alt="Evergreen Cabins’ website on a laptop" width="1440" height="900" loading="lazy"></div><img class="laptop__bezel" src="https://hiddengem.media/device-bezels/macbook-air-13.png" alt="" width="1723" height="1005" loading="lazy"></figure>
+          </div>
         </li>
       </ol>
       <p class="ledger-note">Direct-booking revenue, attributed and tracked per client, not estimated.</p>
@@ -1050,7 +1336,15 @@ button { font: inherit; color: inherit; }
       </div>
       <figure class="feature">
         <div class="frame">
-          <div class="poster poster--wide"><img src="https://i.ytimg.com/vi/7zQQci5CvLA/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy"><button class="play play--gold" type="button" aria-label="Play Tyler Coon, Owner, Reflections Resorts, on working with HiddenGem Media"><svg class="ico"><use href="#i-play"/></svg></button></div>
+          <div class="poster poster--wide" role="img" aria-label="Montage: Dustin’s best-clips cut of the owners plays here, autoplay muted. Its still: the owners of FLOHOM, Paradise Pointe, Evergreen Cabins and Starlight Haven on camera">
+            <div class="montage__grid">
+              <img src="https://i.ytimg.com/vi/u9Yui2SMfGQ/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">
+              <img src="https://i.ytimg.com/vi/tgjOSSBzGTQ/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">
+              <img src="https://i.ytimg.com/vi/9dy7H6CoYD0/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">
+              <img src="https://i.ytimg.com/vi/GQ0xDtBPatE/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">
+            </div>
+            <p class="montage__note"><svg class="ico" aria-hidden="true"><use href="#i-mute"/></svg>Montage: Dustin’s best-clips cut plays here, autoplay muted</p>
+          </div>
         </div>
         <div>
           <blockquote class="pull">“This is probably one of the best experiences I’ve had working with any company, in any vertical, ever, anywhere”</blockquote>
@@ -1058,6 +1352,7 @@ button { font: inherit; color: inherit; }
         </div>
       </figure>
       <div class="rail quotes">
+        <figure class="q"><div class="poster"><img src="https://i.ytimg.com/vi/7zQQci5CvLA/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><button class="play" type="button" aria-label="Play Tyler Coon, Owner, Reflections Resorts, on working with HiddenGem Media"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“This is probably one of the best experiences I’ve had working with any company, in any vertical, ever, anywhere”</blockquote><figcaption>Tyler Coon · Owner, Reflections Resorts</figcaption></figure>
         <figure class="q"><div class="poster"><img src="https://i.ytimg.com/vi/u9Yui2SMfGQ/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><button class="play" type="button" aria-label="Play Brian Meyer, Owner, FLOHOM, on working with HiddenGem Media"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“You really have to use a company like HiddenGem and in my opinion they are the very best… Not just organic content but having the full funnel”</blockquote><figcaption>Brian Meyer · Owner, FLOHOM</figcaption></figure>
         <figure class="q"><div class="poster"><img src="https://i.ytimg.com/vi/tgjOSSBzGTQ/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><button class="play" type="button" aria-label="Play Fred Boothby, Owner, Stay Paradise Pointe, on working with HiddenGem Media"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“To do $300,000 in Direct Bookings on 1 brand, 1 property, even if it has multiple cabins. To do that much revenue in 1 month… feels really good”</blockquote><figcaption>Fred Boothby · Owner, Stay Paradise Pointe</figcaption></figure>
         <figure class="q"><div class="poster"><img src="https://i.ytimg.com/vi/n8edmS6bR04/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><button class="play" type="button" aria-label="Play Patryk Swietek, Owner, The Cohost Company, on working with HiddenGem Media"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“And just like Isaac French recommended me HiddenGem Media, I’d do the same in a heartbeat to anyone out there listening to this”</blockquote><figcaption>Patryk Swietek · Owner, The Cohost Company</figcaption></figure>
@@ -1077,8 +1372,8 @@ button { font: inherit; color: inherit; }
     <div class="wrap">
       <div class="head-block head-block--c">
         <p class="eyebrow"><span class="idx">06 / 09</span><span class="rule"></span>Do the Math</p>
-        <h2 class="display h2" id="home-math-h">What’s your OTA reliance <em>actually costing you?</em></h2>
-        <p class="lede">Adjust the sliders to your property. This is the budget you could redirect from platform fees into demand you own.</p>
+        <h2 class="display h2" id="home-math-h">What’s your <em>revenue opportunity?</em></h2>
+        <p class="lede">Adjust the sliders to your property: what the OTAs take each year, and what more booked nights or a higher rate could add.</p>
       </div>
       <div class="calc" data-calc>
         <div class="panel panel--paper">
@@ -1087,8 +1382,8 @@ button { font: inherit; color: inherit; }
             <input id="c-units" name="units" type="range" min="5" max="100" step="1" value="20">
           </div>
           <div class="field">
-            <div class="field__top"><label for="c-adr">Average daily rate</label><output for="c-adr">$350</output></div>
-            <input id="c-adr" name="adr" type="range" min="100" max="1200" step="25" value="350" data-fmt="usd">
+            <div class="field__top"><label for="c-adr">Average nightly rate</label><output for="c-adr">$350</output></div>
+            <input id="c-adr" name="adr" type="range" min="100" max="5000" step="25" value="350" data-fmt="usd">
           </div>
           <div class="field">
             <div class="field__top"><label for="c-occ">Occupancy rate</label><output for="c-occ">60%</output></div>
@@ -1098,13 +1393,20 @@ button { font: inherit; color: inherit; }
             <div class="field__top"><label for="c-ota">OTA bookings %</label><output for="c-ota">70%</output></div>
             <input id="c-ota" name="ota" type="range" min="0" max="100" step="5" value="70" data-fmt="pct">
           </div>
-          <p class="assume">Assumes a 15% average OTA commission.</p>
+          <p class="assume">Assumes a 15% average OTA commission and 365 nights a year.</p>
         </div>
         <div class="panel panel--ink">
-          <p class="result__lead">Your OTA reliance costs you</p>
-          <p class="result__fee" aria-live="polite" data-fees>$160,965</p>
-          <p class="result__yr">in fees every year.</p>
-          <div class="twist"><p>And because resorts are valued at roughly <strong>10x annual net operating income</strong>, that’s ~<strong data-value>$1,609,650</strong> of your <strong>property’s value</strong>. Gone. Marketing is the only line on your P&amp;L with a valuation multiplier.</p></div>
+          <div aria-live="polite">
+            <p class="result__lead" data-lead-k>Filling 20 more points of occupancy could add</p>
+            <p class="result__fee" data-lead-v>$511,000</p>
+            <p class="result__yr" data-lead-u>in revenue every year.</p>
+          </div>
+          <dl class="opps">
+            <div class="opp" data-opp="fees" hidden><dt>OTA fees you pay a year</dt><dd>$160,965</dd></div>
+            <div class="opp" data-opp="occ"><dt>20 more points of occupancy</dt><dd>+$511,000</dd></div>
+            <div class="opp" data-opp="rate"><dt>A 30% higher nightly rate</dt><dd>+$459,900</dd></div>
+          </dl>
+          <p class="opp-note">Estimates, not a forecast.</p>
           <a class="btn btn--gold" href="#home-apply">Get Started <svg class="ico"><use href="#i-arrow"/></svg></a>
         </div>
       </div>
@@ -1376,6 +1678,19 @@ button { font: inherit; color: inherit; }
   </footer>
 </div>
 
+<!-- The content library's viewer: one reel at a time, full screen, with sound -->
+<dialog class="viewer" id="viewer" aria-label="Content library viewer">
+  <div class="viewer__in">
+    <div class="viewer__stage" data-stage><video class="viewer__video" playsinline loop preload="none"></video></div>
+    <div class="viewer__bar">
+      <button class="viewer__btn" type="button" data-go="-1" aria-label="Previous reel"><svg class="ico flip" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <p class="viewer__meta" aria-live="polite"><span class="viewer__count" data-count>1 / 11</span><span class="viewer__cap" data-cap></span></p>
+      <button class="viewer__btn" type="button" data-go="1" aria-label="Next reel"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </div>
+  </div>
+  <button class="viewer__btn viewer__close" type="button" data-close aria-label="Close the viewer" autofocus><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+</dialog>
+
 <script>
 // The switcher marks the page in view.
 const tabs = document.querySelectorAll(".switch a");
@@ -1384,9 +1699,19 @@ const spy = new IntersectionObserver((entries) => {
 }, { rootMargin: "-50% 0px -50% 0px" });
 document.querySelectorAll(".page").forEach((p) => spy.observe(p));
 
-// OTA calculator, the live page's maths: units x ADR x 365 x occupancy x OTA share x 15% commission; value = 10x.
+// Opportunity calculator, all yearly (Dustin's Nov 24 Loom). OTA fees keep the live page's maths: units x rate
+// x 365 x occupancy x OTA share x 15%. Occupancy: the revenue of 20 more points, capped at 95%. Rate: the
+// revenue of the same booked nights at 30% more. Whichever of fees and occupancy is larger leads.
 const calc = document.querySelector("[data-calc]");
 const usd = (n) => "$" + Math.round(n).toLocaleString("en-US");
+const opportunity = ({ units, adr, occ, ota }) => {
+  const nights = units * 365;
+  const booked = nights * (occ / 100);
+  const pts = Math.max(0, Math.min(20, 95 - occ));
+  const fees = booked * adr * (ota / 100) * 0.15;
+  const gain = nights * (pts / 100) * adr;
+  return { fees, gain, rate: booked * adr * 0.3, pts, lead: gain > fees ? "occ" : "fees" };
+};
 const paint = () => {
   const v = {};
   for (const input of calc.querySelectorAll("input")) {
@@ -1395,23 +1720,41 @@ const paint = () => {
     const f = input.dataset.fmt;
     calc.querySelector(`output[for="${input.id}"]`).textContent = f === "usd" ? usd(input.value) : f === "pct" ? input.value + "%" : input.value;
   }
-  const fees = v.units * v.adr * 365 * (v.occ / 100) * (v.ota / 100) * 0.15;
-  calc.querySelector("[data-fees]").textContent = usd(fees);
-  calc.querySelector("[data-value]").textContent = usd(fees * 10);
+  const o = opportunity(v);
+  const more = o.pts === 20 ? "20 more points of occupancy" : o.pts > 0 ? `${o.pts} more points of occupancy, to 95%` : "More occupancy: already at 95%";
+  const [k, val, unit] = o.lead === "fees"
+    ? ["Your OTA reliance costs you", usd(o.fees), "in fees every year."]
+    : [o.pts === 20 ? "Filling 20 more points of occupancy could add" : "Filling occupancy to 95% could add", usd(o.gain), "in revenue every year."];
+  calc.querySelector("[data-lead-k]").textContent = k;
+  calc.querySelector("[data-lead-v]").textContent = val;
+  calc.querySelector("[data-lead-u]").textContent = unit;
+  const line = (name, label, value) => {
+    const el = calc.querySelector(`[data-opp="${name}"]`);
+    el.hidden = name === o.lead;
+    if (label) el.querySelector("dt").textContent = label;
+    el.querySelector("dd").textContent = value;
+  };
+  line("fees", "", usd(o.fees));
+  line("occ", more, "+" + usd(o.gain));
+  line("rate", "", "+" + usd(o.rate));
 };
 calc.addEventListener("input", paint);
 paint();
 
-// ---------- homepage: the reel wall, the client strip, the reel row and the four steps ----------
+// ---------- homepage: the reel wall, the client strip, the reel row, the four steps, the content library and
+// the case studies ----------
 // No video carries autoplay. One check plays what is on screen (and in the step on show) and pauses the
-// rest; with reduced motion it only loads a still frame (#t=1). A reel plays with sound only on a tap.
+// rest; with reduced motion it only loads a still frame (#t=1). A reel plays with sound only on a tap, and a
+// library card plays, muted, only while the mouse is on it.
 const home = document.getElementById("home");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const desk = matchMedia("(min-width: 1024px)");
 const wall = home.querySelector("[data-wall]");
 const strip = home.querySelector("[data-strip]");
 const row = home.querySelector("[data-row]");
+const rowTrack = row.querySelector(".reelrow__track");
 const muteBtn = home.querySelector("[data-mute]");
+const viewer = document.getElementById("viewer");
 let videos = [];
 let loud = null;
 
@@ -1427,13 +1770,83 @@ const twice = (box, parts) => {
   }
   box.setAttribute("data-twice", "");
 };
+// Step 1's row moves by script, not CSS, so a drag or a swipe can take it over at any time (Dustin's Nov 24
+// Loom: hovering stopped it and it could not be dragged). It drifts at 28 px a second; a throw carries on and
+// slows; the drift eases back once the throw settles. Hover, a reel playing with sound and keyboard focus
+// ease it to a stop; a drag clears the hover hold, so the drift returns after letting go even with the mouse
+// still on the row.
+const DRIFT = 0.028; // px a millisecond
+let span = 0; // one list's width: the loop's length
+let rx = 0; // the track's offset, kept in (-span, 0]
+let rv = 0; // its speed, px a millisecond
+let grab = null;
+let threw = false;
+let hovering = false;
+let lastT = 0;
+const wrapX = (x) => (span ? ((x % span) - span) % span : 0);
+const place = () => { rowTrack.style.transform = `translate3d(${rx}px, 0, 0)`; };
+const rowFrame = (t) => {
+  const dt = Math.min(200, t - (lastT || t));
+  lastT = t;
+  if (row.hasAttribute("data-run") && !grab) {
+    if (row.scrollLeft) { rx -= row.scrollLeft; row.scrollLeft = 0; } // the browser brought a focused reel into view
+    if (Math.abs(rv) > DRIFT * 1.5) rv *= Math.pow(0.95, dt / 16.7);
+    else rv += ((hovering || loud || row.querySelector(":focus-visible") ? 0 : -DRIFT) - rv) * Math.min(1, dt / 500);
+    rx = wrapX(rx + rv * dt);
+    place();
+  }
+  requestAnimationFrame(rowFrame);
+};
+row.addEventListener("pointerdown", (e) => {
+  threw = false;
+  if (!row.hasAttribute("data-run") || e.button !== 0) return;
+  grab = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, rx0: rx, v: 0, moved: false };
+  rv = 0;
+});
+// Capture waits for a real drag, so a tap still clicks the reel under it.
+row.addEventListener("pointermove", (e) => {
+  if (!grab || e.pointerId !== grab.id) return;
+  const dx = e.clientX - grab.x0;
+  if (!grab.moved) {
+    if (Math.abs(dx) < 6) return;
+    grab.moved = true;
+    row.setPointerCapture(e.pointerId);
+    row.setAttribute("data-grab", "");
+  }
+  const dt = Math.max(1, e.timeStamp - grab.t);
+  grab.v = 0.75 * ((e.clientX - grab.x) / dt) + 0.25 * grab.v;
+  grab.x = e.clientX;
+  grab.t = e.timeStamp;
+  rx = wrapX(grab.rx0 + dx);
+  place();
+});
+const letGo = (e) => {
+  if (!grab || e.pointerId !== grab.id) return;
+  if (grab.moved) {
+    threw = true;
+    hovering = false;
+    rv = e.timeStamp - grab.t > 90 ? 0 : Math.max(-3, Math.min(3, grab.v)); // held still before letting go: no throw
+    row.removeAttribute("data-grab");
+  }
+  grab = null;
+};
+row.addEventListener("pointerup", letGo);
+row.addEventListener("pointercancel", letGo);
+row.addEventListener("click", (e) => { if (threw) { threw = false; e.stopPropagation(); e.preventDefault(); } }, true);
+row.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovering = true; });
+row.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hovering = false; });
+
 const motion = () => {
   if (!still.matches) {
     twice(wall, ".wall__set");
     twice(strip, ".logos");
     twice(row, ".reelrow__list");
     strip.style.setProperty("--dur", strip.querySelector(".logos").offsetWidth / 40 + "s"); // 40 px a second
-    row.style.setProperty("--dur", row.querySelector(".reelrow__list").offsetWidth / 28 + "s");
+    span = row.querySelector(".reelrow__list").offsetWidth;
+    rx = wrapX(rx);
+  } else {
+    rx = rv = 0;
+    rowTrack.style.transform = "";
   }
   for (const box of [wall, strip, row]) box.toggleAttribute("data-run", !still.matches);
   videos = [...home.querySelectorAll("video")];
@@ -1444,7 +1857,6 @@ const quiet = () => {
   loud.muted = true;
   loud.closest(".clip").setAttribute("aria-pressed", "false");
   loud = null;
-  row.removeAttribute("data-hold");
   muteBtn.hidden = true;
 };
 row.addEventListener("click", (e) => {
@@ -1459,7 +1871,6 @@ row.addEventListener("click", (e) => {
   v.currentTime = 0;
   v.play().catch(() => {});
   reel.setAttribute("aria-pressed", "true");
-  row.setAttribute("data-hold", "");
   muteBtn.hidden = false;
 });
 muteBtn.addEventListener("click", () => {
@@ -1486,15 +1897,15 @@ desk.addEventListener("change", () => show(shown));
 // the box that clips it, since the wall's columns run far past the hero and the row past its own edge.
 const onScreen = (el) => {
   const r = el.getBoundingClientRect();
-  const c = el.closest(".hero, .reelrow, .phone__screen");
+  const c = el.closest(".hero, .reelrow, .phone__screen, .lib__rail");
   const k = c ? c.getBoundingClientRect() : r;
   return r.width > 0 && Math.min(r.bottom, k.bottom, innerHeight) > Math.max(r.top, k.top, 0) && Math.min(r.right, k.right, innerWidth) > Math.max(r.left, k.left, 0);
 };
 function tick() {
   for (const v of videos) {
     const panel = v.closest("[data-panel]");
-    const seen = !document.hidden && (!panel || panel.hasAttribute("data-on")) && onScreen(v);
-    if (seen && (v === loud || !(still.matches || v.hasAttribute("data-still")))) {
+    const seen = !document.hidden && !viewer.open && (!panel || panel.hasAttribute("data-on")) && onScreen(v);
+    if (seen && (v === loud || v.hasAttribute("data-peek") || !(still.matches || v.hasAttribute("data-still")))) {
       if (v.paused) v.play().catch(() => {});
       continue;
     }
@@ -1504,8 +1915,165 @@ function tick() {
   }
 }
 
+// The content library. The mouse drags it (touch and trackpads scroll it natively), the arrows step through
+// it, a card previews muted while hovered, and a click opens the viewer.
+const lib = home.querySelector("[data-lib]");
+const arrows = [...home.querySelectorAll("[data-dir]")];
+let lg = null;
+let libThrew = false;
+let peeking = null;
+lib.addEventListener("pointerdown", (e) => {
+  libThrew = false;
+  if (e.pointerType !== "mouse" || e.button !== 0) return;
+  lg = { id: e.pointerId, x0: e.clientX, s0: lib.scrollLeft, moved: false };
+});
+lib.addEventListener("pointermove", (e) => {
+  if (!lg || e.pointerId !== lg.id) return;
+  const dx = e.clientX - lg.x0;
+  if (!lg.moved) {
+    if (Math.abs(dx) < 6) return;
+    lg.moved = true;
+    lib.setPointerCapture(e.pointerId);
+    lib.setAttribute("data-grab", "");
+  }
+  lib.scrollLeft = lg.s0 - dx;
+});
+const libUp = (e) => {
+  if (!lg || e.pointerId !== lg.id) return;
+  if (lg.moved) { libThrew = true; lib.removeAttribute("data-grab"); }
+  lg = null;
+};
+lib.addEventListener("pointerup", libUp);
+lib.addEventListener("pointercancel", libUp);
+lib.addEventListener("click", (e) => { if (libThrew) { libThrew = false; e.stopPropagation(); e.preventDefault(); } }, true);
+const ends = () => {
+  arrows[0].setAttribute("aria-disabled", String(lib.scrollLeft < 4));
+  arrows[1].setAttribute("aria-disabled", String(lib.scrollLeft > lib.scrollWidth - lib.clientWidth - 4));
+};
+for (const b of arrows) b.addEventListener("click", () => {
+  if (b.getAttribute("aria-disabled") === "true") return;
+  lib.scrollBy({ left: +b.dataset.dir * Math.max(240, lib.clientWidth * 0.7), behavior: still.matches ? "auto" : "smooth" });
+});
+lib.addEventListener("scroll", () => { ends(); tick(); }, { passive: true });
+const stopPeek = () => {
+  if (!peeking) return;
+  const v = peeking.querySelector("video");
+  v.removeAttribute("data-peek");
+  v.pause();
+  peeking = null;
+};
+lib.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse" || still.matches || lg?.moved) return;
+  const card = e.target.closest(".lib__card");
+  if (card === peeking) return;
+  stopPeek();
+  if (!card) return;
+  peeking = card;
+  const v = card.querySelector("video");
+  v.muted = true;
+  v.setAttribute("data-peek", "");
+  v.play().catch(() => {});
+});
+lib.addEventListener("pointerout", (e) => { if (peeking && !peeking.contains(e.relatedTarget)) stopPeek(); });
+
+// The viewer: one reel full screen with sound, "3 / 11", prev and next (wrapping round), Esc (the dialog's
+// own), the arrow keys and a swipe; a tap on the reel, or K, pauses it.
+const reels = [...home.querySelectorAll(".lib__card")].map((c) => ({ src: c.querySelector("video").getAttribute("src").split("#")[0], cap: c.parentElement.querySelector(".lib__cap").textContent }));
+const vVid = viewer.querySelector("video");
+const stage = viewer.querySelector("[data-stage]");
+let at = 0;
+let opener = null;
+let swipe = null;
+const showReel = (n) => {
+  at = (n + reels.length) % reels.length;
+  viewer.querySelector("[data-count]").textContent = `${at + 1} / ${reels.length}`;
+  viewer.querySelector("[data-cap]").textContent = reels[at].cap;
+  vVid.src = reels[at].src;
+  vVid.muted = false;
+  vVid.play().catch(() => {});
+};
+const pausePlay = () => (vVid.paused ? vVid.play().catch(() => {}) : vVid.pause());
+lib.addEventListener("click", (e) => {
+  const card = e.target.closest(".lib__card");
+  if (!card) return;
+  opener = card;
+  stopPeek();
+  quiet();
+  viewer.showModal();
+  showReel(+card.dataset.n);
+  tick();
+});
+viewer.addEventListener("close", () => {
+  vVid.pause();
+  vVid.removeAttribute("src");
+  vVid.load();
+  if (opener) opener.focus();
+  tick();
+});
+viewer.addEventListener("click", (e) => {
+  const go = e.target.closest("[data-go]");
+  if (go) showReel(at + +go.dataset.go);
+  else if (e.target.closest("[data-close]")) viewer.close();
+});
+viewer.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") showReel(at + (e.key === "ArrowRight" ? 1 : -1));
+  else if (e.key === "k" || (e.key === " " && !e.target.closest("button"))) pausePlay();
+  else return;
+  e.preventDefault();
+});
+stage.addEventListener("pointerdown", (e) => { swipe = { x: e.clientX, y: e.clientY }; });
+stage.addEventListener("pointercancel", () => { swipe = null; });
+stage.addEventListener("pointerup", (e) => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x;
+  const dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) showReel(at + (dx < 0 ? 1 : -1));
+  else if (Math.hypot(dx, dy) < 10) pausePlay();
+});
+
+// Case studies. The mockup bar picks 3.1 or 3.2. In 3.1 a row lights up on hover or keyboard focus, and the
+// band crossfades to that client's site; on a phone a tap on a row opens its preview inline, and a second
+// tap closes it.
+const cases = document.getElementById("home-results");
+const ledger = cases.querySelector("[data-ledger]");
+const bgs = [...cases.querySelectorAll(".cases__bg img")];
+const versions = [...document.querySelectorAll("[data-cs]")];
+let lit = null;
+const light = (r) => {
+  if (r === lit) return;
+  for (const el of [lit, r]) if (el) {
+    el.toggleAttribute("data-on", el === r);
+    el.querySelector(".row__peek").setAttribute("aria-expanded", String(el === r));
+  }
+  lit = r;
+  for (const img of bgs) img.toggleAttribute("data-on", !!r && img.dataset.for === r.dataset.client);
+};
+ledger.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse" || !desk.matches) return;
+  const r = e.target.closest(".row");
+  if (r) light(r);
+});
+ledger.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && desk.matches) light(null); });
+ledger.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) light(e.target.closest(".row")); });
+ledger.addEventListener("focusout", (e) => { if (desk.matches && !ledger.contains(e.relatedTarget)) light(null); });
+ledger.addEventListener("click", (e) => {
+  if (desk.matches || e.target.closest("a")) return;
+  const r = e.target.closest(".row");
+  if (r) light(r === lit ? null : r);
+});
+desk.addEventListener("change", () => light(null));
+for (const b of versions) b.addEventListener("click", () => {
+  cases.dataset.v = b.dataset.cs;
+  for (const o of versions) o.setAttribute("aria-pressed", String(o === b));
+  light(null);
+  cases.scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+});
+
 motion();
 show(shown);
+ends();
+requestAnimationFrame(rowFrame);
 setInterval(tick, 300);
 let queued = false;
 addEventListener("scroll", () => {
