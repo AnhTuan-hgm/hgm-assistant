@@ -350,7 +350,7 @@ the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself tha
 `~/.hgm-screen`. A screen page's desktop shot goes to its address with `?in-tab` added, since a tab of the app
 shows the page without the side menu; the 390 px phone shot keeps the plain address (`FIX_CHECK`, 2026-11-04,
 AnhTuan's Whole team room). `?in-tab` on any address adds the same `in-tab` class as a frame does
-(`app/layout.tsx`; `lib/in-tab.test.mjs`). Each agent runs on its own model (AnhTuan, Whole team room, 2026-11-04; `model` on each entry of `AGENTS` in `screen/lib/agents.mjs`, `modelFor`, `modelArgs` in `screen/lib/brain.mjs`): Sophia, Olivia and Mike `claude-opus-5-5` (Mike since 2026-11-05), Emma and Lucy `claude-haiku-5-5`, Lucas, Leo, Luke, Cooper and Noah `claude-sonnet-5-5`. Their chats, handoffs, room turns, Emma's Chat checks, Olivia's ideas and review, and a /fix job (its maker's model) pass it as `--model`; a chat with no agent keeps the default. He picks another in each agent's Job description on the AI page (Opus 5.5, Sonnet 5.5 or Haiku 5.5; AnhTuan's Loom, 2026-11-05; open at the top of their page's Documents column since his Loom of 2026-11-11, above Documents under History below 1280 px, and folded in the team list): `app/api/agents/model` takes only a known agent id and those three (`MODELS`, `pickModel`) and keeps the pick in `~/.hgm-screen/models.json`, which `modelFor` reads first at each call, so it counts from their next turn with no restart; settings.json is never written, and its model stands for an agent with no pick. Beside it a Thinking menu (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05) picks Default or one of `claude --effort`'s levels for the 5.5 models, Low, Medium, High, Extra high or Max (`EFFORTS`, `pickEffort`; docs read 2026-11-05; not `ultracode`); the pick sits in the same models.json under `effort`, `effortFor` reads it at each call and `modelArgs` passes it as `--effort` wherever `--model` goes; Default passes nothing, so his own Claude Code settings decide (his user `modelSettings` has Opus 5.5 at xhigh) or the model's default (medium).
+(`app/layout.tsx`; `lib/in-tab.test.mjs`). Each agent runs on its own model (AnhTuan, Whole team room, 2026-11-04; `model` on each entry of `AGENTS` in `screen/lib/agents.mjs`, `modelFor`, `modelArgs` in `screen/lib/brain.mjs`): Sophia, Olivia and Mike `claude-opus-5-5` (Mike since 2026-11-05), Emma and Lucy `claude-haiku-5-5`, Lucas, Leo, Luke, Cooper, Noah and Ivy `claude-sonnet-5-5`. Their chats, handoffs, room turns, Emma's Chat checks, Olivia's ideas and review, and a /fix job (its maker's model) pass it as `--model`; a chat with no agent keeps the default. He picks another in each agent's Job description on the AI page (Opus 5.5, Sonnet 5.5 or Haiku 5.5; AnhTuan's Loom, 2026-11-05; open at the top of their page's Documents column since his Loom of 2026-11-11, above Documents under History below 1280 px, and folded in the team list): `app/api/agents/model` takes only a known agent id and those three (`MODELS`, `pickModel`) and keeps the pick in `~/.hgm-screen/models.json`, which `modelFor` reads first at each call, so it counts from their next turn with no restart; settings.json is never written, and its model stands for an agent with no pick. Beside it a Thinking menu (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05) picks Default or one of `claude --effort`'s levels for the 5.5 models, Low, Medium, High, Extra high or Max (`EFFORTS`, `pickEffort`; docs read 2026-11-05; not `ultracode`); the pick sits in the same models.json under `effort`, `effortFor` reads it at each call and `modelArgs` passes it as `--effort` wherever `--model` goes; Default passes nothing, so his own Claude Code settings decide (his user `modelSettings` has Opus 5.5 at xhigh) or the model's default (medium).
 Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
 Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
 2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
@@ -377,7 +377,7 @@ leads the developers (client websites) with Leo on his team; Leo leads Luke
 VSL-LANDINGPAGE), 2026-10-29, hands them most of the work and keeps triage and
 review (2026-10-30), and takes hub work only when handed it; each repo
 is one developer's (`DEV_REPOS`, `devFor`), and hgm-assistant is Olivia's
-(2026-10-30); a fix card runs as the agent whose chat proposed it (face, name,
+(2026-10-30) and content-studio Ivy's (2026-11-24); a fix card runs as the agent whose chat proposed it (face, name,
 voice, Handed to list), and by repo (`devFor`) only from Sophia's chat, Olivia's
 or a meeting room (`makerFor`, kept on the card as `by`, 2026-10-30), so a hub
 card from Sophia's chat runs as Olivia; Emma (communications: client Chat spaces
@@ -457,8 +457,14 @@ not name stays Lucas's), small or team-only items by `team`, and every item not
 the team's on his My to-do, 2026-10-30) plus the
 TEAM people waiting on him, Olivia her hub tasks and then her ideas to improve the portal
 (`screen/lib/ideas.mjs`: a one-shot Olivia, kept a day in
-`~/.hgm-screen/ideas.json`, New ideas writes them again); Cooper, Lucy and Noah have
-no list of their own yet.
+`~/.hgm-screen/ideas.json`, New ideas writes them again); Cooper, Lucy, Noah and Ivy have
+no list of their own yet. Ivy (Content Studio, AnhTuan in Olivia's chat, 2026-11-24) reports to Sophia and runs
+`hgmwebteam/content-studio`, its clone `Content Studio LIVE` in the AI sites folder: she explains its commands and where
+each batch stands, plans a batch from a client's Drive (read only) as the exact command and its echoed count for Kyle or
+Aidan to run on their own machine, and reviews covers and clips against Makenna's guidelines (its `GUIDELINES.md`);
+she never spends money from the screen, runs /empty, deletes, moves or renames, reads a .env, posts to its Chat webhook
+or overrides Kyle's picks, and changes its code only through fix cards. She is not in `WORKERS` (`screen/lib/work.mjs`),
+so she takes no turn unasked; no face yet, so her letter shows on sage.
 
 In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close:
 AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
@@ -495,7 +501,7 @@ colour on it), an icon-only 34px Home, a dashed + pill, and 34px round bordered 
 count an 18px brand pill with a 2px surface ring. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
-that line from his Figma sketch, 2026-10-30), Sophia,
+that line from his Figma sketch, 2026-10-30), Sophia with Ivy on her right on a line through both faces (2026-11-24),
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, orange at work (blue until the Sorbet look, 2026-11-16). A working face in the top strip says on hover what they are at work on, why and for how
@@ -576,7 +582,7 @@ back; `voiceFor` in `screen/lib/agents.mjs`, `streamSpeech` in `screen/lib/tts.t
 Keychain `elevenlabs-api-key`, model `eleven_flash_v2_5`): Sophia `gYGXjks6FzTWwNQ6X7hC` (AnhTuan,
 2026-11-06; Sarah before), Lucas Chris, Leo Brian, Luke Will,
 Mike Charlie, Emma Jessica, Olivia Sarah, Lucy Matilda, Noah Liam, Cooper Daniel (the Voice Library's
-"Daniel - Professional Representative", AnhTuan, 2026-11-06). Every agent, Sophia too since
+"Daniel - Professional Representative", AnhTuan, 2026-11-06), Ivy Alice (2026-11-24). Every agent, Sophia too since
 2026-11-06, speaks in ElevenLabs first, then AnhTuan's own Voicebox profile "Alex"; a chat with no
 agent speaks in "Alex" first, then ElevenLabs Sarah (`voiceboxFor`; the order in
 `screen/app/api/tts/route.ts`). For "Alex", `/api/tts` asks the app's local server
@@ -585,7 +591,7 @@ agent speaks in "Alex" first, then ElevenLabs Sarah (`voiceboxFor`; the order in
 Voicebox's default; no model size forced; `voiceboxSpeech`). When both fail, each agent
 speaks in a different macOS voice, `say` written to a WAV (`macVoiceFor`, `macSpeech`):
 Sophia Samantha, Lucas Reed, Leo Daniel, Luke Eddy, Mike Rocko, Emma Karen, Olivia Moira, Lucy
-Tessa, Noah Rishi, Cooper Ralph, the system voice when that one is not installed; the browser
+Tessa, Noah Rishi, Cooper Ralph, Ivy Flo, the system voice when that one is not installed; the browser
 voice only when `say` fails.
 Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 `ethan` until 2026-10-29; `screen/lib/rename-agent.mjs` moves anything saved under it

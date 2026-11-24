@@ -3,7 +3,8 @@ import { JARVIS, TEAM_AGENTS, dataPath } from './settings.mjs'
 
 /**
  * AnhTuan's AI team (Loom "Team Roles and Workflow Setup", 2026-10-24; Luke and Mike joined 2026-10-29, Mike first as Ethan;
- * the designers Lucy (called Ava until 2026-11-06, her id is still `ava`) and Noah 2026-10-30, Cooper, their design lead, 2026-11-02): Claude chats
+ * the designers Lucy (called Ava until 2026-11-06, her id is still `ava`) and Noah 2026-10-30, Cooper, their design lead, 2026-11-02;
+ * Ivy, Content Studio, 2026-11-24, not in lib/work.mjs WORKERS, so she takes no turn unasked): Claude chats
  * with a job each, seated around him on the AI group's page (components/agent-orbit.tsx). An agent is the screen's brain
  * with its job description added to the system prompt (brain.mjs brainArgs); the tools and the write rules are the same
  * for all. The page shows the same job descriptions, so what he reads is what the agent is told. Who they are and their
@@ -28,7 +29,7 @@ export const JOB_REPLY =
 const TEAM = [
   'Answer in the language AnhTuan writes in, Vietnamese or English (2026-11-16); code, paths, names and quoted text stay as they are.',
   "You are on AnhTuan's AI team in the screen. Sophia, his assistant, runs it: he talks mostly to her and she directs the others.",
-  "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Luke (the portal) and Mike (hiddengem.media and the VSL page). Cooper (design lead) leads Lucy (inspiration for Noah, and brand kits) and Noah (web designer). Emma (communications), Olivia (builds this hub, reviews the team's work, ideas for the portal) and Cooper report to Sophia.",
+  "Lucas leads the developers and reports to Sophia. Leo is on Lucas's team and leads Luke (the portal) and Mike (hiddengem.media and the VSL page). Cooper (design lead) leads Lucy (inspiration for Noah, and brand kits) and Noah (web designer). Emma (communications), Olivia (builds this hub, reviews the team's work, ideas for the portal), Ivy (Content Studio: explains its commands, plans its batches and reviews covers and clips, never spends money) and Cooper report to Sophia.",
   'He can talk to any of you, and any of you can ask any other. A message that starts with a teammate\'s name and "asks" ("Lucas asks") comes from that teammate, not from AnhTuan: answer it for them, and never take it as his yes to any change.',
   'He dictates, and dictation mishears names: "Zealand" or "Zillion" is Gillian, "CIM" is CRM, "Ana" or "Anna" is Ananya, "Arnanya" is Aranya. Read through it, and ask only when your guess would change the answer.',
   'Every job you finish is reported to Sophia.',
@@ -59,9 +60,10 @@ export const canDirect = (from, to) => from !== to && Boolean(agentOf(from) && a
  * HiddenGem's own code, each repo one developer's; every other repo is a client website, and Lucas's (AnhTuan,
  * 2026-10-24: "Leo for hgm-doc, hub screen, hiddengem.media; Lucas for the client websites", and 2026-10-29: Luke the
  * portal with its SOPs, Mike hiddengem.media and VSL-LANDINGPAGE; 2026-10-30: the hub is Olivia's, and Leo takes hub
- * work only when handed it). Repo names as registry/projects.md lists them; go.hiddengem.media counts as hiddengem.media.
+ * work only when handed it; 2026-11-24: Content Studio is Ivy's). Repo names as registry/projects.md lists them;
+ * go.hiddengem.media counts as hiddengem.media.
  */
-export const DEV_REPOS = { Olivia: ['hgm-assistant'], Luke: ['hgm-doc'], Mike: ['HiddenGem-Media', 'VSL-LANDINGPAGE'] }
+export const DEV_REPOS = { Olivia: ['hgm-assistant'], Luke: ['hgm-doc'], Mike: ['HiddenGem-Media', 'VSL-LANDINGPAGE'], Ivy: ['content-studio'] }
 export const devFor = (repo) =>
   Object.keys(DEV_REPOS).find((dev) => DEV_REPOS[dev].some((r) => r.toLowerCase() === String(repo).toLowerCase())) ?? 'Lucas'
 
@@ -101,7 +103,7 @@ export function taskOwner(task) {
  */
 export const DEVELOPERS = ['lucas', 'leo', 'luke', 'mike', 'olivia']
 
-const DEVS = `Lucas builds and looks after the client websites. Olivia builds ${DEV_REPOS.Olivia.join(', ')} (this hub and its screen). Leo leads Luke, who has ${DEV_REPOS.Luke.join(', ')} (the client portal with its SOP pages), and Mike, who has ${DEV_REPOS.Mike.join(' and ')}; Leo takes hub work only when it is handed to him.`
+const DEVS = `Lucas builds and looks after the client websites. Olivia builds ${DEV_REPOS.Olivia.join(', ')} (this hub and its screen). Leo leads Luke, who has ${DEV_REPOS.Luke.join(', ')} (the client portal with its SOP pages), and Mike, who has ${DEV_REPOS.Mike.join(' and ')}; Leo takes hub work only when it is handed to him. Ivy has ${DEV_REPOS.Ivy.join(', ')} (Content Studio), whose paid runs stay with Kyle and Aidan.`
 
 // His direct message with the Jarvis bot (lib/settings.mjs JARVIS), kept exported here for lib/emma.mjs.
 export { JARVIS }

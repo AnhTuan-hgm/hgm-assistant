@@ -89,9 +89,11 @@ test("faceOf: a reply in an agent's chat shows that agent's face, a named line t
   assert.equal(faceOf('Here is your brief.', null), null, 'before the session says whose chat it is')
 })
 
-test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, any other repo Lucas's", () => {
+test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, Content Studio Ivy's, any other repo Lucas's", () => {
   assert.equal(devFor('hgm-assistant'), 'Olivia')
   assert.equal(devFor('hgm-doc'), 'Luke')
+  assert.equal(devFor('content-studio'), 'Ivy')
+  assert.equal(makerFor('sophia', 'content-studio'), 'Ivy', "a Content Studio card from Sophia's chat")
   for (const repo of ['HiddenGem-Media', 'hiddengem-media', 'VSL-LANDINGPAGE']) assert.equal(devFor(repo), 'Mike', repo)
   for (const repo of ['stay-on-30a', 'awayframes', 'Little-River-Landing']) assert.equal(devFor(repo), 'Lucas', repo)
 })
@@ -111,11 +113,11 @@ test("makerFor: a card runs as its chat's agent; by repo only from Sophia's, Oli
 test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
   assert.deepEqual(
     AGENTS.map((a) => a.name),
-    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Lucy', 'Noah'],
+    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Lucy', 'Noah', 'Ivy'],
   )
   for (const id of ['luke', 'mike']) assert.equal(agentOf(id).reportsTo, 'Leo', id)
   for (const id of ['ava', 'noah']) assert.equal(agentOf(id).reportsTo, 'Cooper', id)
-  for (const id of ['emma', 'olivia', 'jack']) assert.equal(agentOf(id).reportsTo, 'Sophia', id)
+  for (const id of ['emma', 'olivia', 'jack', 'ivy']) assert.equal(agentOf(id).reportsTo, 'Sophia', id)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
   for (const a of AGENTS) {
     // The job description he reads on the page is what the agent is told.
@@ -132,8 +134,8 @@ test('the agents AnhTuan named, each with a role prompt; no Clients section make
 test('canDirect: any agent hands work to any other (Lucas could not ask Olivia about a hub bug, 2026-10-30), never to themselves', () => {
   for (const a of AGENTS) for (const b of AGENTS) assert.equal(canDirect(a.id, b.id), a.id !== b.id, `${a.id} to ${b.id}`)
   for (const [from, to] of [[undefined, 'emma'], ['', 'leo'], ['lucas', 'nobody']]) assert.ok(!canDirect(from, to), `${from} to ${to}`)
-  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, luke, mike, emma, olivia, jack, ava, noah>/)
-  assert.match(agentPrompt('lucas'), /```handoff\n<one of: sophia, leo, luke, mike, emma, olivia, jack, ava, noah>/)
+  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, luke, mike, emma, olivia, jack, ava, noah, ivy>/)
+  assert.match(agentPrompt('lucas'), /```handoff\n<one of: sophia, leo, luke, mike, emma, olivia, jack, ava, noah, ivy>/)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), /At most three teammates answer after one message of his, each once: never hand back to whoever asked you/, a.id)
   assert.match(agentPrompt('lucas'), /a hub bug he finds he hands straight to her/)
 })
@@ -173,6 +175,19 @@ test("Cooper leads Lucy and Noah: playbook rules from every note of AnhTuan's, b
   assert.match(agentPrompt('ava'), /when Cooper, Sophia or AnhTuan asked, she ends with a handoff to Noah/)
   assert.match(agentPrompt('sophia'), /a design job [^\n]*to Cooper, who briefs Lucy and Noah/)
   assert.match(agentPrompt('olivia'), /Cooper a design/)
+})
+
+test('Ivy runs Content Studio: explains, plans and reviews, and never spends (AnhTuan in Olivia\'s chat, 2026-11-24)', () => {
+  const ivy = agentPrompt('ivy')
+  assert.match(ivy, /You are Ivy, Content Studio\. You report to Sophia\./)
+  assert.match(ivy, /reads its CLAUDE\.md, COMMANDS\.md, GUIDELINES\.md and plans\/HANDOFF\.md before any job/)
+  assert.match(ivy, /Plans a batch from a client's Google Drive folder, read only[^\n]*for Kyle or Aidan to run on their own machine/)
+  assert.match(ivy, /Reviews covers and clips side by side with their originals against Makenna's HiddenGem Content Guidelines/)
+  assert.match(ivy, /Changes the studio's code only through a fix card/)
+  for (const never of [/Spends money from the screen: no generation, vision grading or Kling clip/, /Runs \/empty, or deletes, moves or renames anything/, /never-touch list/, /Reads a \.env file, or posts to the studio's Google Chat webhook/, /Overrides Kyle's picks/])
+    assert.match(ivy, new RegExp(`Never:[^]*${never.source}`), never.source)
+  assert.match(agentPrompt('sophia'), /Content Studio \(its commands, batch plans and cover and clip reviews\) to Ivy/)
+  assert.match(agentPrompt('lucas'), /Ivy has content-studio \(Content Studio\)/)
 })
 
 test("Lucy's main job is inspiration for Noah, and Noah asks her before a new design (AnhTuan, 2026-11-02)", () => {

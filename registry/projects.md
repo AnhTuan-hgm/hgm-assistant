@@ -24,7 +24,7 @@ rerun the script. Canonical path = clone with the newest commit. Worktrees
 | hgmwebteam/Canopy | `/Users/anhtuan/Documents/Client Websites 🚀/🧠 Ai Websites 💎/Canopy/Canopy` | 2026-07-21 | yes |  |
 | hgmwebteam/cohost | `/Users/anhtuan/Documents/Me/Personal 1/cohost` | 2026-10-02 | no |  |
 | hgmwebteam/Component-Library | | | | not cloned (pushed 2026-08-24) |
-| hgmwebteam/content-studio | | | | not cloned (pushed 2026-10-05) |
+| hgmwebteam/content-studio | `/Users/anhtuan/Documents/Client Websites 🚀/🧠 Ai Websites 💎/Content Studio LIVE` | 2026-11-20 | yes | row added by hand 2026-11-24 (Ivy's) |
 | hgmwebteam/flohom | `/Users/anhtuan/Documents/Client Websites 🚀/🧠 Ai Websites 💎/Flohom LIVE` | 2026-09-22 | no | duplicate clones: `/Users/anhtuan/Documents/Me/CLAUDE ME 🏠/business_website/Flohom LIVE` |
 | hgmwebteam/flohom-landing-page | | | | not cloned (pushed 2026-09-30) |
 | hgmwebteam/glasscombelandingpage | | | | not cloned (pushed 2026-10-06) |
@@ -60,4 +60,4 @@ rerun the script. Canonical path = clone with the newest commit. Worktrees
 | AnhTuanBui-design/PERONSAL-1- | `/Users/anhtuan/Documents/Me/Personal 1/PERONSAL 1 ` | 2026-06-14 | no |  |
 | hiddengem-webteam/Clone-Website | `/Users/anhtuan/Documents/GitHub/Clone-Website` | no commits | no |  |
 
-Rows: 53. Local clones: 32. Remote repos: 48.
+Rows: 53. Local clones: 33. Remote repos: 48.
