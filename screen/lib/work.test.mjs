@@ -13,7 +13,7 @@ process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
 process.env.ORDER_FILE = path.join(dir, 'order.json')
 process.env.QUEUE_FILE = path.join(dir, 'queue.json')
 process.env.PAUSE_FILE = path.join(dir, 'pause.json') // not his live pause: these ticks run at made-up times of today
-const { pickWork, startWork } = await import('./work.mjs')
+const { WORKERS, pickWork, startWork } = await import('./work.mjs')
 const { workSlotAt } = await import('./loop.mjs')
 
 const tasks = [
@@ -43,6 +43,7 @@ test('each agent picks the next item of their own, skips what was tried this wee
   assert.equal(emma.key, 'emma:spaces/B:Cannot sign in.', 'not the team-only item')
   assert.match(emma.ask, /do the next step: Reply\./)
   assert.equal(pickWork('olivia', { tasks: tasks.slice(0, 5), inbox, now }), null, 'no hub task: nothing of hers')
+  assert.ok(!WORKERS.includes('ivy'), 'Ivy takes no turn unasked (AnhTuan in Olivia\'s chat, 2026-11-24)')
 })
 
 test('a work slot starts one turn per idle agent, skips a busy one, and the next slot moves on', async () => {

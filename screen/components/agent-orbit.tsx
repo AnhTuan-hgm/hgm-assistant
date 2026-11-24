@@ -42,6 +42,8 @@ const LOOK: Record<string, string> = {
   jack: FOLDER_HEX.peach,
   ava: FOLDER_HEX.violet,
   noah: FOLDER_HEX.slate,
+  // all eight folder colours were taken; sage, as ivy is green. It shows on her until she has a face, and Leo's face covers his
+  ivy: FOLDER_HEX.sage,
 }
 
 /**
@@ -2021,7 +2023,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               the team; Emma, Leo and Lucas under her, Lucas a little lower, as he drew it; Luke and Mike under Leo, who
               leads them (AnhTuan, 2026-10-29); Cooper, the design lead, beside him on a line through his face, with Lucy and
               Noah under Cooper, who leads them (AnhTuan, 2026-11-02; the designers sat on that line from his Figma sketch of
-              2026-10-30). */}
+              2026-10-30); Ivy, Content Studio, on Sophia's row at her right (AnhTuan in Olivia's chat, 2026-11-24). */}
           {/* the rooms run across the top of Home on every width, as a phone has them (AnhTuan's Loom, 2026-11-10) */}
           <div className="flex shrink-0 flex-col">
             {rooms && (
@@ -2080,7 +2082,15 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 </div>
               </div>
               <Link className={side ? 'h-4' : 'h-6'} />
-              {seat(byId.sophia)}
+              {/* Sophia in the middle column and Ivy in the right one, a line through both faces as through his and Cooper's */}
+              <div className="relative grid w-full shrink-0 grid-cols-3 items-start justify-items-center">
+                <span
+                  aria-hidden="true"
+                  className={cx('absolute right-[calc(100%/6)] left-1/2 h-px bg-white/20', side ? 'top-6' : 'top-8 sm:top-9')}
+                />
+                <div className="col-start-2 flex min-w-0 flex-col items-center">{seat(byId.sophia)}</div>
+                <div className="flex min-w-0 flex-col items-center">{seat(byId.ivy)}</div>
+              </div>
               <Link className={side ? 'h-4' : 'h-6'} />
               <div className="relative grid w-full grid-cols-3">
                 {/* the bar from the first one's centre to the last one's */}
