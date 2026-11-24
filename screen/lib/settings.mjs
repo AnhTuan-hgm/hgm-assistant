@@ -25,6 +25,11 @@ export const JARVIS = S.jarvisSpace
 export const PORTAL_PROJECT = S.portalAsanaProject
 /** The Google Meet bot's Chrome shows a window, placed off-screen, instead of none (scripts/meet-bot.mjs). */
 export const MEET_HEADED = Boolean(S.meetBot?.headed)
+/**
+ * The Claude accounts the team can run on, picked beside Pause team (lib/account.mjs; AnhTuan in Olivia's chat,
+ * 2026-11-24): the first is this Mac's own login, each other one names the Keychain service that holds its token.
+ */
+export const CLAUDE_ACCOUNTS = S.claudeAccounts ?? []
 
 /**
  * His AI team (job 2 after #205, AnhTuan 2026-11-04), as settings.json `agents` has them, with the field names of

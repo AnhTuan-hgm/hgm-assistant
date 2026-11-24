@@ -5,8 +5,10 @@ import {
   Bell01,
   Building07,
   Calendar,
+  Check,
   CheckCircle,
   CheckDone01,
+  ChevronDown,
   ClipboardCheck,
   GitPullRequest,
   HomeLine,
@@ -18,10 +20,11 @@ import {
   Plus,
   Stars02,
   Sun,
+  User01,
   Users01,
   XClose,
 } from '@untitledui/icons'
-import { Dialog, Menu, MenuItem, Popover, Separator } from 'react-aria-components'
+import { Button as AriaButton, Dialog, Menu, MenuItem, MenuTrigger, Popover, Separator, Text } from 'react-aria-components'
 import { item, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
@@ -60,6 +63,78 @@ const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id
 const iconButton =
   'flex size-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-secondary text-secondary outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2'
 const countPill = 'flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-count px-1.5 text-[11px] font-semibold text-count-ink tabular-nums'
+// Pause team and the Claude account menu: a 34px bordered pill with an icon and a label
+const pill =
+  'flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary px-3 text-[13px] font-medium outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2'
+
+type ClaudeAccount = { id: string; name: string; keychain: string; ready: boolean }
+type Accounts = { current: string; accounts: ClaudeAccount[] }
+// Read the accounts, or with `init` post his pick; either way the answer is the list as it is now (app/api/agents/account)
+const accountCall = (init?: RequestInit): Promise<Accounts | null> =>
+  fetch('/api/agents/account', init)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+/**
+ * The Claude account the team runs on (AnhTuan in Olivia's chat, 2026-11-24), beside Pause team: every claude the screen
+ * starts runs on his pick from its next turn (lib/account.mjs), a code change job still on this Mac's own login. On any
+ * account but the first the claude.ai connectors are off, and its line here says so. Read again each time it opens.
+ */
+function AccountMenu() {
+  const [list, setList] = useState<Accounts>({ current: '', accounts: [] })
+  const load = (init?: RequestInit) => accountCall(init).then((j) => j && setList(j))
+  useEffect(() => {
+    accountCall().then((j) => j && setList(j))
+  }, [])
+  const [own] = list.accounts
+  if (!own || list.accounts.length < 2) return null
+  const now = list.accounts.find((a) => a.id === list.current) ?? own
+  const pick = (id: string) => load({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })
+  const about = (a: ClaudeAccount) =>
+    a === own
+      ? "This Mac's own login, with every connector."
+      : !a.ready
+        ? `Not set up: no token in Keychain service ${a.keychain}.`
+        : `No agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as ${a.name}. Code change jobs stay on ${own.name}'s login.`
+  return (
+    <MenuTrigger onOpenChange={(open) => open && load()}>
+      <AriaButton className={cx(pill, now === own ? 'text-secondary' : 'text-primary')}>
+        <User01 aria-hidden="true" className="size-4" />
+        Claude: {now.name}
+        <ChevronDown aria-hidden="true" className="size-3.5" />
+      </AriaButton>
+      <Popover placement="bottom end" className={cx(popover, 'w-80 max-w-[calc(100vw-2rem)]')}>
+        <Menu
+          aria-label="Claude account the team runs on"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={[now.id]}
+          disabledKeys={list.accounts.filter((a) => !a.ready).map((a) => a.id)}
+          onSelectionChange={(keys) => {
+            const id = keys === 'all' ? '' : String([...keys][0] ?? '')
+            if (id && id !== now.id) pick(id)
+          }}
+          className="outline-hidden"
+        >
+          {list.accounts.map((a) => (
+            <MenuItem key={a.id} id={a.id} textValue={a.name} className={cx(item, 'items-start data-[disabled]:cursor-default data-[disabled]:opacity-60')}>
+              {({ isSelected }) => (
+                <>
+                  <Check aria-hidden="true" className={cx('mt-0.5 size-4 shrink-0 text-brand-secondary', !isSelected && 'invisible')} />
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <Text slot="label">{a.name}</Text>
+                    <Text slot="description" className="text-xs font-normal text-tertiary">
+                      {about(a)}
+                    </Text>
+                  </span>
+                </>
+              )}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  )
+}
 
 /**
  * The bell in the tab row (AnhTuan's Loom of 2026-11-10, 9:34 AM: "anyone want to talk to me here, want me to hear
@@ -597,10 +672,7 @@ export function TabsShell() {
             type="button"
             onClick={() => pauseTeam(!paused)}
             title={paused ? 'Resume ends the pause now' : 'An hour with no turns of their own and no voices'}
-            className={cx(
-              'flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary px-3 text-[13px] font-medium outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2',
-              paused ? 'text-primary' : 'text-secondary',
-            )}
+            className={cx(pill, paused ? 'text-primary' : 'text-secondary')}
           >
             {paused ? <PlayCircle aria-hidden="true" className="size-4" /> : <PauseCircle aria-hidden="true" className="size-4" />}
             {paused ? (
@@ -611,6 +683,7 @@ export function TabsShell() {
               'Pause team 1 hr'
             )}
           </button>
+          <AccountMenu />
           <Bell onHear={hearReport} />
           {(
             [

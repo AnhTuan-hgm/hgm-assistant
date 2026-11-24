@@ -24,6 +24,7 @@ import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
 import { spendTurn } from './turn-budget.mjs'
+import { account, accountEnv, accountTools } from './account.mjs'
 
 /** Hub root: the folder that holds CLAUDE.md and .claude/skills. Next runs with cwd = screen/. */
 export const HUB_ROOT = process.env.HUB_ROOT ?? path.resolve(process.cwd(), '..')
@@ -187,11 +188,20 @@ export function browserMcp() {
   return JSON.stringify({ mcpServers: { playwright: { type: 'stdio', command: 'npx', args } } })
 }
 
-/** The environment of every claude this server starts. */
-export function claudeEnv(extra = {}) {
-  const env = { ...process.env, VOICE: 'off', ...extra }
+/**
+ * The environment of every claude this server starts, on the Claude account he picked beside Pause team (lib/account.mjs
+ * accountEnv). `onAccount` false keeps this Mac's own login: a /fix job runs node and could print its env, token and all.
+ */
+export function claudeEnv(extra = {}, onAccount = true) {
+  const login = onAccount ? accountEnv() : {}
+  const env = { ...process.env, VOICE: 'off', ...extra, ...login }
   delete env.CLAUDECODE
   delete env.CLAUDE_CODE_ENTRYPOINT
+  if (login.CLAUDE_CODE_OAUTH_TOKEN) {
+    // an API key or auth token in the server's own env would outrank the account's token
+    delete env.ANTHROPIC_API_KEY
+    delete env.ANTHROPIC_AUTH_TOKEN
+  }
   return env
 }
 
@@ -414,7 +424,8 @@ function brainRules(agent, own = false, extra = '') {
     '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
     '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
-    '--allowedTools', `${ALLOWED_TOOLS},${PR_READ}${edits ? `,${FIGMA_EDIT}` : ''}`,
+    // on any Claude account but his own, no claude.ai connector tool (lib/account.mjs)
+    '--allowedTools', accountTools(`${ALLOWED_TOOLS},${PR_READ}${edits ? `,${FIGMA_EDIT}` : ''}`),
     '--disallowedTools', SECRET_READS,
     // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, or in Noah's or Lucy's own chat runs the
     // Figma import (lib/steps.mjs toolRefusal)
@@ -516,6 +527,7 @@ export class Brain {
   start() {
     fs.mkdirSync(uploadDir(), { recursive: true, mode: 0o700 }) // --add-dir needs it to exist
     const quick = roomOf(this.chat?.id)?.name === QUICK_ROOM
+    this.accountId = account()?.id // the Claude account this child runs on (ask)
     const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent, quick), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
@@ -824,6 +836,12 @@ export class Brain {
    * scheduled turn's caller names its why (lib/queue.mjs, lib/work.mjs, ...).
    */
   ask(text, { media = [], scheduled = false, waited = false, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked' } = {}) {
+    // His Claude account pick (lib/account.mjs) counts from this chat's next turn: a child started on another account makes
+    // way for one on the pick, which resumes the same conversation (start passes chat.claudeSessionId).
+    if (this.proc && !this.busy && this.accountId !== account()?.id) {
+      this.#end()
+      this.start()
+    }
     if (!this.proc) {
       // A resume that never reached ready (claude could not reopen that session) is not tried again: the next turn
       // starts a fresh session in the same chat, so the Daily chat (lib/loop.mjs) cannot fail every slot for good.
@@ -985,7 +1003,8 @@ export class Brain {
    * turn ends with nothing more to take in (handle), so it exits.
    */
   #runJob(args, tag, first = null) {
-    const env = claudeEnv({ ECC_GATEGUARD: 'off' }) // the hub's first-command gate would stop a non-interactive job
+    // the hub's first-command gate would stop a non-interactive job; a /fix job stays on this Mac's own login (claudeEnv)
+    const env = claudeEnv({ ECC_GATEGUARD: 'off' }, tag !== 'fix')
     const job = spawn(CLAUDE_BIN, args, { cwd: HUB_ROOT, env, stdio: [first === null ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
     this.job = job
     if (first !== null) {
@@ -1078,16 +1097,20 @@ export class Brain {
       this.job = null
       job.kill()
     }
+    this.#end()
+  }
+
+  /** Stop this chat's claude child, if any (close, and ask on an account change). */
+  #end() {
     const proc = this.proc
-    if (proc) {
-      this.proc = null // first: from here on this child's events are ignored
-      proc.stdin.end()
-      proc.kill()
-      // A child that ignores SIGTERM must not outlive its session: SIGKILL after 5 s unless it has exited by then.
-      const t = setTimeout(() => proc.kill('SIGKILL'), 5000)
-      t.unref()
-      proc.once('exit', () => clearTimeout(t))
-    }
+    if (!proc) return
+    this.proc = null // first: from here on this child's events are ignored
+    proc.stdin.end()
+    proc.kill()
+    // A child that ignores SIGTERM must not outlive its session: SIGKILL after 5 s unless it has exited by then.
+    const t = setTimeout(() => proc.kill('SIGKILL'), 5000)
+    t.unref()
+    proc.once('exit', () => clearTimeout(t))
   }
 }
 
