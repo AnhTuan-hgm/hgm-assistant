@@ -9,7 +9,7 @@ import { fixTitle } from './proposal.mjs'
 import { report } from './reports.mjs'
 import { roomNamed, roomSoFar } from './rooms.mjs'
 import { dataPath } from './settings.mjs'
-import { myTodo } from './todo.mjs'
+import { holds, myTodo } from './todo.mjs'
 
 /**
  * Design sync (AnhTuan, 2026-11-02): every 15 minutes of the working day (lib/loop.mjs syncTick), when the design work
@@ -19,9 +19,10 @@ import { myTodo } from './todo.mjs'
  * AnhTuan's into a playbook rule. Lucy compares with her references and gives at most three improvements; Noah says which
  * fixes he applies and puts the agreed change as one fix card. Lucy and Noah follow as a room member asked straight does
  * (lib/brain.mjs ask `then`), each handed the room as it is by then. Skipped while the team is paused, Cooper, Lucy or Noah
- * is at work, or a card of theirs waits for his tap. Unspoken like any loop turn; a room reports nothing on its own, so
- * the sync reports Cooper's review with Noah's answer to Sophia, which puts it on the Team channel (lib/channel.mjs). The
- * last sync's mark is kept in ~/.hgm-screen/design-sync.json, so a restart does not sync again.
+ * is at work, or a card of theirs from the last 12 hours waits for his tap (lib/todo.mjs holds). Unspoken like any loop
+ * turn; a room reports nothing on its own, so the sync reports Cooper's review with Noah's answer to Sophia, which puts
+ * it on the Team channel (lib/channel.mjs). The last sync's mark is kept in ~/.hgm-screen/design-sync.json, so a restart
+ * does not sync again.
  */
 const file = () => process.env.DESIGN_SYNC_FILE ?? dataPath('design-sync.json')
 export const ROOM = 'Design'
@@ -119,7 +120,7 @@ export function startSync(now = Date.now(), brainFor = roomBrain) {
   const busy = busyAgents()
   const at = DESIGN_TEAM.find((a) => busy.has(a))
   if (at) return `skipped: ${agentOf(at).name} is at work`
-  if (myTodo(now).some((i) => i.card && DESIGN_TEAM.includes(i.agent))) return "skipped: a card of Cooper's, Lucy's or Noah's waits for his tap"
+  if (myTodo(now).some((i) => holds(i, now) && DESIGN_TEAM.includes(i.agent))) return "skipped: a card of Cooper's, Lucy's or Noah's waits for his tap"
   const last = read()
   const { key, lines, comments } = designWork(room, last.at ?? '', now)
   if (key === last.key) return 'skipped: nothing new since the last sync'

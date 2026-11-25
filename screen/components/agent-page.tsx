@@ -479,7 +479,7 @@ function nextHalfHour(now = new Date()) {
  * His tasks for an agent at a set time (AnhTuan's Loom of 2026-11-09, 8:40 PM: "add the task to this agent ... he do a
  * work at 5:30 ... as long as my laptop is open he will be able to do at that time"): what, and when; each goes into their
  * queue with that time (lib/queue.mjs `when`) and starts then as a turn in their latest chat, once they are free, unless
- * the team is paused or a card of theirs waits for his tap. Their week follows, with these on it.
+ * the team is paused or a card of theirs from the last 12 hours waits for his tap. Their week follows, with these on it.
  */
 export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat: (agent: string, chat: string) => void }) {
   const [items, setItems] = useState<{ id: string; text: string; when?: string }[] | null>(null)

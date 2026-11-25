@@ -19,6 +19,16 @@ const TAP_NEED = /^Tap (Run|Send|Push live|Agree)\b/
 const settled = (p) => Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled || p.refused || p.replaced))
 
 /**
+ * Whether a line of his to-do holds its agent: a card waiting for his tap that showed less than 12 hours ago. While one
+ * does, they take nothing of their own (lib/work.mjs) or from his Queue (lib/queue.mjs), and for Cooper, Lucy or Noah the
+ * Design sync waits (lib/design-sync.mjs), so their cards do not pile up on him (his ask to Olivia, 2026-10-28). Past
+ * that they work again, and the card stays here for its 3 days (Olivia's daily review, 2026-11-24: three cards from
+ * Sunday and Monday kept Lucas, Emma and the Design sync idle all of Tuesday).
+ */
+export const HOLD_MS = 12 * 3600_000
+export const holds = (item, now = Date.now()) => Boolean(item.card) && now - Date.parse(item.at) < HOLD_MS
+
+/**
  * The line of a card waiting for his tap, keyed by the card itself, so his × puts away that card and never a later one in
  * the same chat (keyed by the chat until 2026-11-11, one × on the Design room hid its cards for 14 days). `project`: from
  * the card's repo (a client site's repo is its own project).
@@ -58,7 +68,7 @@ export function myTodo(now = Date.now()) {
   }
   // `focus` is the part of `text` he acts on, which the page highlights (AnhTuan's Loom, 2026-10-28: "highlight the
   // text whatever you want me to read and focus"); `ask` is what tapping one of Emma's asks her; `card` marks a card
-  // waiting for his tap, which holds its agent's own work (lib/work.mjs).
+  // waiting for his tap, which holds its agent's own work for 12 hours (holds, above).
   // `proposal` is that card itself, so My to-do shows it with its Run or Send (AnhTuan's Loom, 2026-10-28: "if the card
   // keeps missing in the chat ... should we have a card right under my to-do list").
   const inbox = emmaInbox()
