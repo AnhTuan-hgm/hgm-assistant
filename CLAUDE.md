@@ -667,7 +667,7 @@ which he applies and puts the agreed change as one fix card, with a decisions
 block. Lucy and Noah answer as a room member asked straight does, each handed the
 room as it is by then (`then` on `Brain.ask`). Nothing new since the last sync,
 the team paused, Cooper, Lucy or Noah at work, or a card of theirs waiting for his
-tap: skipped, not run later. A room's newest fix card that waits is on My to-do from
+tap for less than 12 hours (`holds` in `screen/lib/todo.mjs`): skipped, not run later. A room's newest fix card that waits is on My to-do from
 whichever turn it is on, not only the last reply, and his × there puts away that card
 only, keyed `<chat>-card-<card id>` (`lib/todo.mjs`, 2026-11-11: one × keyed by the room
 hid every Design room card from Nov 4, so the syncs made the same fixes again). It is unspoken like any loop turn, and though a room
@@ -755,10 +755,10 @@ message, Loom link or file he drops there while they are busy (a file dropped on
 Queue's, not also a Document), numbered, dragged or Alt+arrowed into order, crossed out, kept
 in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
 sends the top item as a turn in the chat open when it was added, one at a time, ahead of their
-own work (an item he scheduled for a time on their page waits for it, and the first item that is due goes; 2026-11-09); not while the team is paused or a card of theirs waits for his tap, and its reply
+own work (an item he scheduled for a time on their page waits for it, and the first item that is due goes; 2026-11-09); not while the team is paused or a card of theirs has waited for his tap less than 12 hours, and its reply
 is unspoken like any turn nobody typed. The agent's dot shows how many wait. A line under
 the top item says why it waits, from the same checks (`queueHolds`, 2026-10-30): the team
-paused, the agent busy in which chat, a card of theirs waiting for his Run, Send or Push
+paused, the agent busy in which chat, a card of theirs from the last 12 hours waiting for his Run, Send or Push
 live, or the loop not run since the server started; the server log gets each reason once.
 He sends an item now by dragging it onto the chat's message box or tapping its arrow
 (`sendQueued` in `screen/app/page.tsx`, 2026-10-30): it goes as his message in that chat
@@ -830,7 +830,11 @@ cycle is gone, with Sophia's "Break." at :25 and :55 and "Back to work" at :00 a
 (AnhTuan to Olivia, 2026-11-13: "remove 25' work then 5' break"); `quietPhase` there
 only tells the working day, weekdays 09:00 to 17:00, for the team's 5-minute work
 slots, Lucas's research and the Design sync. A developer or Emma takes no new item
-while a card of theirs waits for his tap. Her card's Hear from button shows the report
+while a card of theirs has waited for his tap less than 12 hours (`HOLD_MS` and `holds` in `screen/lib/todo.mjs`,
+which the Queue and the Design sync use too; Olivia's daily review, 2026-11-24, after three cards from Sunday and
+Monday kept Lucas, Emma and the Design sync idle all of Tuesday). Past that they work again, and the card stays on
+My to-do and the dots with its Run, Send or Push live for its 3 days: when it ends their Work chat, their next turn
+starts a new Work chat (`startWork`), since a card counts only on its chat's last reply. Her card's Hear from button shows the report
 that job saved (`reports.mjs`: a fix job's Done line and PR, a turn's reply), or
 "Nothing new to report", and says it at once in the agent's voice; it starts no turn,
 handoff or browser (AnhTuan's Loom, 2026-11-02, after "Tell me yourself" sent Lucas to

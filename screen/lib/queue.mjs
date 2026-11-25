@@ -10,16 +10,17 @@ import { pausedUntil } from './pause.mjs'
 import { roomOf } from './rooms.mjs'
 import { TZ, dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
-import { myTodo } from './todo.mjs'
+import { holds, myTodo } from './todo.mjs'
 
 /**
  * His queue for each agent (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat ... take one at a time"): messages,
  * Loom links and files he drops under an agent's chat on the AI page while they are busy, numbered, in the order he drags
  * them into. Once the agent is idle the loop (lib/loop.mjs, every tick) sends the top item as a turn in the chat it was
  * dropped under, one at a time, on the same terms as their own work (lib/work.mjs): not while the team is paused
- * (lib/pause.mjs) or a card of theirs waits for his tap (lib/todo.mjs), and its reply unspoken, as for any turn nobody
- * typed (lib/quiet.mjs). Kept on disk, so a restart keeps it. An item can carry a time he set (`when`, his Schedule on
- * the agent's page, 2026-11-09): it waits for it, and the first item that is due goes first.
+ * (lib/pause.mjs) or a card of theirs from the last 12 hours waits for his tap (lib/todo.mjs holds), and its reply
+ * unspoken, as for any turn nobody typed (lib/quiet.mjs). Kept on disk, so a restart keeps it. An item can carry a time
+ * he set (`when`, his Schedule on the agent's page, 2026-11-09): it waits for it, and the first item that is due goes
+ * first.
  */
 const file = () => process.env.QUEUE_FILE ?? dataPath('queue.json')
 const MAX_ITEMS = 50
@@ -136,7 +137,7 @@ export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.
   const agents = Object.keys(all).filter((a) => agentOf(a) && Array.isArray(all[a]) && all[a].length)
   if (!agents.length) return {}
   const paused = pausedUntil(now)
-  const cards = myTodo(now).filter((i) => i.card)
+  const cards = myTodo(now).filter((i) => holds(i, now))
   return Object.fromEntries(
     agents.map((agent) => {
       const name = agentOf(agent).name
@@ -156,8 +157,9 @@ export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.
 
 /**
  * One look at the queues: each agent with something queued who is not at work anywhere (lib/brain.mjs busyAgents) starts
- * their top item. Nothing while the team is paused or a card of theirs waits for his Run or Send (queueHolds). Lines for
- * the log: what started or failed, and why one waits each time that reason changes, as this runs every tick.
+ * their top item. Nothing while the team is paused or a card of theirs from the last 12 hours waits for his Run or Send
+ * (queueHolds). Lines for the log: what started or failed, and why one waits each time that reason changes, as this runs
+ * every tick.
  */
 export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Date.now() } = {}) {
   q.looked = now

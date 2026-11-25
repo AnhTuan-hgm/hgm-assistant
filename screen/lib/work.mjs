@@ -17,7 +17,7 @@ import { quietPhase } from './quiet.mjs'
 import { dataPath } from './settings.mjs'
 import { planOf, siteOf } from './sites.mjs'
 import { stoppedAgents } from './stop.mjs'
-import { myTodo } from './todo.mjs'
+import { holds, myTodo } from './todo.mjs'
 
 /**
  * The team works its own to-do without being asked (AnhTuan's Loom, 2026-10-28: "Leo has a to-do list, but he didn't
@@ -206,9 +206,9 @@ export function workBrain(agent, state) {
 
 /**
  * One work slot: each agent with something to do and an idle Work chat starts one turn on it, unless the team is paused
- * (lib/pause.mjs) or a card of theirs still waits for his Run or Send (lib/todo.mjs), so their cards do not pile up on
- * him (his ask to Olivia, 2026-10-28), or they are at work in another chat or have his queue to work (lib/queue.mjs).
- * Lines for the log.
+ * (lib/pause.mjs) or a card of theirs from the last 12 hours still waits for his Run or Send (lib/todo.mjs holds), so
+ * their cards do not pile up on him (his ask to Olivia, 2026-10-28), or they are at work in another chat or have his
+ * queue to work (lib/queue.mjs). Lines for the log.
  */
 export async function startWork({ brainFor = workBrain, tasks = null, inbox = null, now = Date.now() } = {}) {
   if (pausedUntil(now)) return ['paused']
@@ -226,7 +226,8 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
   }
   inbox ??= emmaInbox().items
   const gone = dismissedKeys()
-  const waiting = new Set(myTodo(now).filter((i) => i.card).map((i) => i.agent))
+  const cards = myTodo(now).filter((i) => i.card)
+  const waiting = new Set(cards.filter((i) => holds(i, now)).map((i) => i.agent))
   const busy = busyAgents()
   state.turns ??= {}
   const stopped = stoppedAgents() // his Stop on an agent (lib/stop.mjs): no work of theirs until Start
@@ -243,6 +244,9 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
       lines.push(`${agent}: ${busy.has(agent) ? 'busy' : 'his queue first'}, skipped`)
       continue
     }
+    // a card stays on his to-do only while it is its chat's last reply (lib/todo.mjs): one too old to hold them that ends
+    // their Work chat is left there for its 3 days, and this turn starts a new Work chat (workBrain)
+    if (cards.some((i) => i.chat === state.chats?.[agent])) delete state.chats[agent]
     const brain = brainFor(agent, state)
     if (brain.busy) {
       lines.push(`${agent}: busy, skipped`)
