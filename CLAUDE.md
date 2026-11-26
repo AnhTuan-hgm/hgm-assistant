@@ -474,7 +474,8 @@ each batch stands, plans a batch from a client's Drive (read only) as the exact 
 Aidan to run on their own machine, and reviews covers and clips against Makenna's guidelines (its `GUIDELINES.md`);
 she never spends money from the screen, runs /empty, deletes, moves or renames, reads a .env, posts to its Chat webhook
 or overrides Kyle's picks, and changes its code only through fix cards. She is not in `WORKERS` (`screen/lib/work.mjs`),
-so she takes no turn unasked; no face yet, so her letter shows on sage.
+so she takes no turn unasked. Her face is his Gemini portrait of her (`screen/public/agents/ivy.webp`; AnhTuan in
+Olivia's chat, 2026-11-26).
 
 In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close:
 AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
