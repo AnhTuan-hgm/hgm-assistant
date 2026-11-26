@@ -68,6 +68,16 @@ Read everything. Write only drafts:
   checkout when that is on main; a pull that stops on a conflict is backed out
   (`git merge --abort`) and the card names the files, and a merge left
   unfinished there is named instead of pulled over (`pullHub`, 2026-11-02).
+  Its line says what the pull needs (`screen/lib/restart.mjs`, 2026-11-26,
+  after Olivia's daily review found #284 merged but not running): app pages,
+  components, public files and Markdown show on reload; any other file under
+  screen/ is server code, so a restart is owed in memory and the loop's tick
+  restarts the screen once nothing runs (no chat mid-turn, code change job or
+  handoff, message held for a reply, Run step or command card, one-shot
+  claude or Meet bot; `restartHolds`), with a Team channel line naming the
+  PR. It uses next dev's own worker restart (exit 77), else exits for
+  launchd's com.hgm.screen. A pull that changes screen/package.json or its
+  lock restarts nothing: npm install and a restart are his.
   A Push live card whose PR GitHub shows merged outside it is stamped pushed,
   and one closed without merging cancelled, when the card reads the PR; each
   Review list read does the same for the last 3 days' cards nobody opens, so

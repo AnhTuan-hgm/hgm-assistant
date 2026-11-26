@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { HUB_ROOT } from './brain.mjs'
+import { pulled } from './restart.mjs'
 import { HUB_REPO, NO_MONEY_FLOW as NO_MONEY_REPOS } from './settings.mjs'
 
 /**
@@ -108,9 +109,10 @@ export function settleCard(card, info) {
  * The hub's live checkout pulled, when it is on main with nothing uncommitted; else why not (another session's branch, a
  * merge left unfinished). A pull that stops on a conflict is backed out with `git merge --abort`, safe as the pull only
  * runs on a clean tree, so the live screen is never left half-merged (Olivia's daily review, 2026-11-02: the pull after
- * #174 stopped on CLAUDE.md, so #173, #175 and #176 were never pulled).
+ * #174 stopped on CLAUDE.md, so #173, #175 and #176 were never pulled). Its line says what the pull needs (lib/restart.mjs):
+ * a reload, a restart the screen makes itself once nothing runs, or npm install and a restart of his. `pr`: the PR pulled.
  */
-export async function pullHub(run = git) {
+export async function pullHub(pr = '', run = git) {
   const branch = await run(['branch', '--show-current'])
   if (branch !== 'main') return `The live screen is on ${branch || 'no branch'} now, so it was not pulled.`
   const conflicts = async () => (await run(['diff', '--name-only', '--diff-filter=U'])).split('\n').filter(Boolean).join(', ')
@@ -119,6 +121,7 @@ export async function pullHub(run = git) {
     return `A merge into the live screen is unfinished${files ? ` (conflict in ${files})` : ''}, so it was not pulled.`
   }
   if (await run(['status', '--porcelain', '--untracked-files=no'])) return 'The live screen has changes not committed, so it was not pulled.'
+  const before = await run(['rev-parse', 'HEAD'])
   try {
     await run(['pull', '--no-rebase', '--no-edit', 'origin', 'main'])
   } catch (err) {
@@ -127,7 +130,7 @@ export async function pullHub(run = git) {
     await run(['merge', '--abort'])
     return `The pull into the live screen stopped on a conflict in ${files}, so nothing changed.`
   }
-  return 'Pulled into the live screen: page changes show on reload, server changes wait for a restart.'
+  return pulled((await run(['diff', '--name-only', before, 'HEAD'])).split('\n').filter(Boolean), pr)
 }
 
 /** Merge exactly this PR (squash) if it is open, not a draft and clear of booking and money; then what happened. */
@@ -145,6 +148,6 @@ export async function pushLive(url, { run = gh, pull = pullHub } = {}) {
     }
   }
   await run(['pr', 'merge', url, '--squash'])
-  const said = `${owner}/${repo}`.toLowerCase() === HUB ? await pull() : 'Netlify builds main; it is live once that deploy finishes.'
+  const said = `${owner}/${repo}`.toLowerCase() === HUB ? await pull(url) : 'Netlify builds main; it is live once that deploy finishes.'
   return { mergedAt: new Date().toISOString(), said }
 }

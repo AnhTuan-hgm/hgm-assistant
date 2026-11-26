@@ -6,6 +6,7 @@ import { saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal, stepTitle } from '@/lib/proposal.mjs'
 import { report } from '@/lib/reports.mjs'
+import { inFlight } from '@/lib/restart.mjs'
 import { CLAUDE_ACCOUNTS, TZ } from '@/lib/settings.mjs'
 import { runStep, stepRefusal } from '@/lib/steps.mjs'
 
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   saveChat(chat)
   let result: { ok: boolean; said: string }
   try {
-    result = await runStep(p)
+    result = await inFlight(() => runStep(p)) // no self-restart cuts it short (lib/restart.mjs)
   } catch (e) {
     result = { ok: false, said: (e as Error).message }
   }
