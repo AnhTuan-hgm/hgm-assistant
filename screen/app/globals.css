@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* Untitled UI theme, copied from the HGM portal (hgm-doc src/styles/theme.css), recoloured below to the Sorbet look. */
+/* Untitled UI theme, copied from the HGM portal (hgm-doc src/styles/theme.css), recoloured below to the AI Team app's look. */
 @import "./theme.css";
 
 @plugin "tailwindcss-react-aria-components";
@@ -9,16 +9,23 @@
 /* Inside the TEAM orbit's Claude frame (app/layout.tsx adds .in-orbit): the chat looks like a chat. */
 @custom-variant orbit (&:where(.in-orbit, .in-orbit *));
 
-/* The Sorbet look (AnhTuan's "Sorbet" UI spec in Olivia's chat, 2026-11-16, part 1 of 4: colours, type, corners and the
-   tab row; the chat, the AI page, then calendar, documents and dialogs come next). Warm orange and pink on zinc greys,
-   in light and dark. His colours sit on Untitled UI's own variables (theme.css), so every page changes at once; the
-   HiddenGem blue is gone. Where one of his text colours missed WCAG AA (4.5:1) on a background it lands on, the text was
-   darkened just enough to pass and the brand left alone (light only; dark passes as he gave it):
-   muted #71717a -> #62626a, brand-ink #c2410c -> #b13b0b, ok #15803d -> #137236, amber #a16207 -> #8e5606. */
+/* The AI Team look (AnhTuan in Olivia's chat, 2026-11-25): the colours and fonts of his AI Team app
+   (~/Documents/HiddenGem 💎/AnhTuan Ai Team LIVE, its src/index.css and components), every function kept. It replaces
+   the Sorbet orange of 2026-11-16; corners, sizes and layout stay. The values are the app's own, Tailwind v4 zinc and
+   violet (Sophia's accent), on Untitled UI's own variables (theme.css), so every page changes at once: page zinc-50
+   #fafafa (dark zinc-950 #09090b) behind white surfaces (zinc-900 #18181b), zinc greys, violet as the brand, the black
+   zinc-900 button with white on it (dark zinc-100 with zinc-900), focus violet-600 (dark violet-300), brand text
+   violet-800 (dark violet-300), his own message violet-100 with violet-900 (dark violet-500 at 15% with violet-200),
+   counts cyan-700 with white, Plus Jakarta Sans throughout. Where the app has no value, the estimate from his
+   screenshot: brand-25 #fbfaff, selection violet-200 with violet-950. Every text pair passes WCAG AA (4.5:1) in both
+   themes (My to-do's Done lines aside, dimmed to 60% on purpose); two values left the app's for it: the placeholder
+   token is the muted zinc-600 (the app's zinc-500 is 4.28:1 on the hover grey), and the solid brand fill stays
+   violet-600 in dark (white counts on it 5.89:1; violet-500 4.40:1, the app's dark violet-400 2.85:1). In light,
+   utility yellow-700 is darkened just enough for the grey table rows. */
 @theme {
-  /* Inter for the body, Mona Sans then SF Pro Display for headings and big numbers (both loaded in app/layout.tsx). */
-  --font-body: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: var(--font-mona, "Mona Sans"), "SF Pro Display", -apple-system, BlinkMacSystemFont, var(--font-inter, "Inter"), sans-serif;
+  /* Plus Jakarta Sans throughout, as the AI Team app (loaded in app/layout.tsx); headings and big numbers at 600. */
+  --font-body: var(--font-jakarta, "Plus Jakarta Sans"), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta, "Plus Jakarta Sans"), ui-sans-serif, system-ui, sans-serif;
 
   /* Corners: 4 to 8px small (xs, sm, md), 10px inputs and rows (lg), 18px cards and popovers (xl), 20px composer and
      dialogs (2xl), pills full. */
@@ -32,30 +39,32 @@
   --shadow-lg: 0 16px 40px rgba(24, 24, 27, 0.18);
   --shadow-xl: 0 16px 40px rgba(24, 24, 27, 0.18);
 
-  /* Brand: Sorbet orange. 300 is the primary button, 500 and 600 the brand itself, 950 the ink on 300. */
-  --color-brand-25: #fff8f4;
-  --color-brand-50: #fdeee6;
-  --color-brand-100: #fcdccb;
-  --color-brand-200: #f9c3a5;
-  --color-brand-300: #f6a77c;
-  --color-brand-400: #f07f48;
-  --color-brand-500: #ea591a;
-  --color-brand-600: #ea591a;
-  --color-brand-700: #c2410c;
-  --color-brand-800: #9a3412;
-  --color-brand-900: #7c2d12;
-  --color-brand-950: #431407;
+  /* Brand: the app's accent, Tailwind v4 violet (its theme.css values; sRGB 50 #f5f3ff, 100 #ede9fe, 200 #ddd6ff,
+     300 #c4b4ff, 400 #a684ff, 500 #8e51ff, 600 #7f22fe, 700 #7008e7, 800 #5d0ec0, 900 #4d179a, 950 #2f0d68). Tailwind
+     has no 25: #fbfaff is the estimate. */
+  --color-brand-25: #fbfaff;
+  --color-brand-50: oklch(96.9% 0.016 293.756);
+  --color-brand-100: oklch(94.3% 0.029 294.588);
+  --color-brand-200: oklch(89.4% 0.057 293.283);
+  --color-brand-300: oklch(81.1% 0.111 293.571);
+  --color-brand-400: oklch(70.2% 0.183 293.541);
+  --color-brand-500: oklch(60.6% 0.25 292.717);
+  --color-brand-600: oklch(54.1% 0.281 293.009);
+  --color-brand-700: oklch(49.1% 0.27 292.581);
+  --color-brand-800: oklch(43.2% 0.232 292.759);
+  --color-brand-900: oklch(38% 0.189 293.745);
+  --color-brand-950: oklch(28.3% 0.141 291.089);
 
-  /* Roles his spec names that Untitled UI has no token for (dark values in .dark-mode below). */
-  --color-page: #f4f4f5; /* behind everything; surfaces (bg-primary) sit on it */
-  --color-sidebar: #fafafa;
-  --color-mine: #fdeee6; /* his own message */
-  --color-mine-ink: #3b1406;
+  /* Roles Untitled UI has no token for (dark values in .dark-mode below). */
+  --color-page: #fafafa; /* behind everything, the app's zinc-50; surfaces (bg-primary) sit on it */
+  --color-sidebar: #ffffff; /* the app's team list is a white surface */
+  --color-mine: var(--color-brand-100); /* his own message, the app's accent-100 with accent-900 */
+  --color-mine-ink: var(--color-brand-900);
   --color-pink: #e46fae;
   --color-pink-soft: #fbe3ef;
   --color-busy: #f59e0b; /* a dot that pulses while a turn or job works */
-  --color-count: #ea591a; /* the count pill on the bell and the tabs */
-  --color-count-ink: #2a1004; /* 5.06:1 on the brand; white would be 3.53:1 */
+  --color-count: oklch(52% 0.105 223.128); /* the count pill on the bell and the tabs: the app's cyan-700 (#007595) */
+  --color-count-ink: #ffffff; /* 5.28:1 */
 }
 
 /* Light. Hover, active and code are see-through, worked out so that on a surface they are exactly his #f1f1f3, #e9e9ec
@@ -74,11 +83,11 @@
   --color-bg-quaternary: #ececef; /* a progress track */
   --color-bg-primary-solid: #18181b; /* a tooltip */
   --color-bg-overlay: #09090b;
-  --color-bg-brand-primary: #fdeee6; /* brand-soft */
-  --color-bg-brand-primary_alt: #fdeee6;
-  --color-bg-brand-secondary: #fcdccb;
-  --color-bg-brand-solid: #f6a77c; /* a primary button: brand-300 with #431407 on it, 8.0:1 */
-  --color-bg-brand-solid_hover: #eca077;
+  --color-bg-brand-primary: var(--color-brand-50); /* brand-soft, the app's selected row */
+  --color-bg-brand-primary_alt: var(--color-brand-50);
+  --color-bg-brand-secondary: var(--color-brand-100);
+  --color-bg-brand-solid: #18181b; /* a primary button: the app's zinc-900 button with white on it, 17.7:1 */
+  --color-bg-brand-solid_hover: #3f3f46;
   --color-bg-error-primary: #fee2e2;
   --color-bg-error-secondary: #fee2e2;
   --color-bg-error-solid: #b91c1c;
@@ -91,45 +100,48 @@
   --color-border-secondary: #e4e4e7;
   --color-border-secondary_alt: #e4e4e7;
   --color-border-tertiary: #f4f4f5;
-  --color-border-brand: #ea591a;
-  --color-border-brand_alt: #ea591a;
+  --color-border-brand: var(--color-brand-600); /* the app's focus colour */
+  --color-border-brand_alt: var(--color-brand-600);
   --color-border-error: #b91c1c;
   --color-border-error_subtle: #fca5a5;
-  --color-focus-ring: #ea591a;
+  --color-focus-ring: var(--color-brand-600);
 
   --color-text-primary: #18181b;
   --color-text-secondary: #3f3f46;
   --color-text-secondary_hover: #27272a;
-  --color-text-tertiary: #62626a; /* muted */
+  --color-text-tertiary: #52525c; /* muted, the app's zinc-600 */
   --color-text-tertiary_hover: #3f3f46;
-  --color-text-quaternary: #62626a;
-  --color-text-placeholder: #62626a;
-  --color-text-brand-primary: #b13b0b; /* brand-ink */
-  --color-text-brand-secondary: #b13b0b;
-  --color-text-brand-secondary_hover: #9a3412;
-  --color-text-brand-tertiary: #b13b0b;
-  --color-text-brand-tertiary_alt: #b13b0b;
-  --color-text-primary_on-brand: #431407;
-  --color-text-secondary_on-brand: #431407;
-  --color-text-tertiary_on-brand: #431407;
-  --color-text-quaternary_on-brand: #431407;
+  --color-text-quaternary: #52525c;
+  --color-text-placeholder: #52525c; /* the app's zinc-500 #71717b is 4.28:1 on the hover grey */
+  --color-text-brand-primary: var(--color-brand-800); /* brand-ink, the app's accent-800 */
+  --color-text-brand-secondary: var(--color-brand-800);
+  --color-text-brand-secondary_hover: var(--color-brand-900);
+  --color-text-brand-tertiary: var(--color-brand-800);
+  --color-text-brand-tertiary_alt: var(--color-brand-800);
+  --color-text-primary_on-brand: #ffffff;
+  --color-text-secondary_on-brand: #ffffff;
+  --color-text-tertiary_on-brand: #ffffff;
+  --color-text-quaternary_on-brand: #ffffff;
   --color-text-error-primary: #b91c1c;
   --color-text-error-primary_hover: #991b1b;
   --color-text-success-primary: #137236;
   --color-text-warning-primary: #8e5606;
+  /* Tailwind yellow-700 #a65f00 ("Waiting 3h", Question pills) was 4.37:1 on the Needs you table's grey rows: darkened
+     just enough, #a05900, 4.54:1 there even on the page. Dark keeps theme.css's yellow-300 (set again below). */
+  --color-utility-yellow-700: oklch(53.4% 0.135 66.442);
 
   --color-fg-primary: #18181b;
   --color-fg-secondary: #3f3f46;
   --color-fg-secondary_hover: #27272a;
-  --color-fg-tertiary: #62626a;
+  --color-fg-tertiary: #52525c;
   --color-fg-tertiary_hover: #3f3f46;
   --color-fg-quaternary: #8a8a93; /* icons: 3:1 on the page */
-  --color-fg-quaternary_hover: #62626a;
-  --color-fg-brand-primary: #ea591a; /* the brand as a fill: progress, drop lines, the send button */
-  --color-fg-brand-primary_alt: #ea591a;
-  --color-fg-brand-secondary: #f07f48;
-  --color-fg-brand-secondary_alt: #f07f48;
-  --color-fg-brand-secondary_hover: #ea591a;
+  --color-fg-quaternary_hover: #52525c;
+  --color-fg-brand-primary: var(--color-brand-600); /* the brand as a fill: progress, drop lines, the send button */
+  --color-fg-brand-primary_alt: var(--color-brand-600);
+  --color-fg-brand-secondary: var(--color-brand-500);
+  --color-fg-brand-secondary_alt: var(--color-brand-500);
+  --color-fg-brand-secondary_hover: var(--color-brand-600);
   --color-fg-success-primary: #137236;
   --color-fg-success-secondary: #16a34a;
   --color-fg-error-primary: #b91c1c;
@@ -143,9 +155,10 @@
   color-scheme: dark;
 
   --color-page: #09090b;
-  --color-sidebar: #111113;
-  --color-mine: #3a1c0e;
-  --color-mine-ink: #fde4d6;
+  --color-sidebar: #18181b;
+  /* see-through, as the app's bg-accent-500/15 and /10: Tailwind's own colour-mix for an opacity */
+  --color-mine: color-mix(in oklab, var(--color-brand-500) 15%, transparent);
+  --color-mine-ink: var(--color-brand-200);
   --color-pink-soft: #3a1529;
 
   --color-bg-primary: #18181b;
@@ -159,11 +172,11 @@
   --color-bg-quaternary: #2c2c31;
   --color-bg-primary-solid: #27272a;
   --color-bg-overlay: #09090b;
-  --color-bg-brand-primary: #3a1c0e;
-  --color-bg-brand-primary_alt: #3a1c0e;
-  --color-bg-brand-secondary: #4a2412;
-  --color-bg-brand-solid: #f6a77c;
-  --color-bg-brand-solid_hover: #eca077;
+  --color-bg-brand-primary: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
+  --color-bg-brand-primary_alt: color-mix(in oklab, var(--color-brand-500) 10%, transparent);
+  --color-bg-brand-secondary: color-mix(in oklab, var(--color-brand-500) 15%, transparent);
+  --color-bg-brand-solid: #f4f4f5; /* the app's zinc-100 button with zinc-900 on it, 16.1:1 */
+  --color-bg-brand-solid_hover: #ffffff;
   --color-bg-error-primary: rgb(239 68 68 / 0.16);
   --color-bg-error-secondary: rgb(239 68 68 / 0.16);
   --color-bg-error-solid: #dc2626;
@@ -176,45 +189,47 @@
   --color-border-secondary: #27272a;
   --color-border-secondary_alt: #27272a;
   --color-border-tertiary: #1f1f23;
-  --color-border-brand: #ea591a;
-  --color-border-brand_alt: #ea591a;
+  --color-border-brand: var(--color-brand-300); /* the app's dark focus colour */
+  --color-border-brand_alt: var(--color-brand-300);
   --color-border-error: #f87171;
   --color-border-error_subtle: #7f1d1d;
-  --color-focus-ring: #ea591a;
+  --color-focus-ring: var(--color-brand-300);
 
-  --color-text-primary: #fafafa;
+  --color-text-primary: #f4f4f5;
   --color-text-secondary: #d4d4d8;
   --color-text-secondary_hover: #e4e4e7;
-  --color-text-tertiary: #a1a1aa;
+  --color-text-tertiary: #9f9fa9;
   --color-text-tertiary_hover: #d4d4d8;
-  --color-text-quaternary: #a1a1aa;
-  --color-text-placeholder: #a1a1aa;
-  --color-text-brand-primary: #f6a77c;
-  --color-text-brand-secondary: #f6a77c;
-  --color-text-brand-secondary_hover: #fbc4a4;
-  --color-text-brand-tertiary: #f6a77c;
-  --color-text-brand-tertiary_alt: #f6a77c;
-  --color-text-primary_on-brand: #431407;
-  --color-text-secondary_on-brand: #431407;
-  --color-text-tertiary_on-brand: #431407;
-  --color-text-quaternary_on-brand: #431407;
+  --color-text-quaternary: #9f9fa9;
+  --color-text-placeholder: #9f9fa9;
+  --color-text-brand-primary: var(--color-brand-300);
+  --color-text-brand-secondary: var(--color-brand-300);
+  --color-text-brand-secondary_hover: var(--color-brand-200);
+  --color-text-brand-tertiary: var(--color-brand-300);
+  --color-text-brand-tertiary_alt: var(--color-brand-300);
+  --color-text-primary_on-brand: #18181b;
+  --color-text-secondary_on-brand: #18181b;
+  --color-text-tertiary_on-brand: #18181b;
+  --color-text-quaternary_on-brand: #18181b;
   --color-text-error-primary: #f87171;
   --color-text-error-primary_hover: #fca5a5;
   --color-text-success-primary: #4ade80;
   --color-text-warning-primary: #fcd34d;
+  --color-utility-yellow-700: var(--color-yellow-300);
 
-  --color-fg-primary: #fafafa;
+  --color-fg-primary: #f4f4f5;
   --color-fg-secondary: #d4d4d8;
   --color-fg-secondary_hover: #e4e4e7;
-  --color-fg-tertiary: #a1a1aa;
+  --color-fg-tertiary: #9f9fa9;
   --color-fg-tertiary_hover: #d4d4d8;
   --color-fg-quaternary: #7a7a83;
-  --color-fg-quaternary_hover: #a1a1aa;
-  --color-fg-brand-primary: #ea591a;
-  --color-fg-brand-primary_alt: #ea591a;
-  --color-fg-brand-secondary: #f07f48;
-  --color-fg-brand-secondary_alt: #f07f48;
-  --color-fg-brand-secondary_hover: #ea591a;
+  --color-fg-quaternary_hover: #9f9fa9;
+  /* violet-600 as in light: the chart's counts and the Chat send icon are white on it */
+  --color-fg-brand-primary: var(--color-brand-600);
+  --color-fg-brand-primary_alt: var(--color-brand-600);
+  --color-fg-brand-secondary: var(--color-brand-400);
+  --color-fg-brand-secondary_alt: var(--color-brand-400);
+  --color-fg-brand-secondary_hover: var(--color-brand-300);
   --color-fg-success-primary: #4ade80;
   --color-fg-success-secondary: #22c55e;
   --color-fg-error-primary: #f87171;
@@ -253,7 +268,7 @@
     outline-offset: 2px;
   }
   ::selection {
-    background-color: var(--color-brand-300);
+    background-color: var(--color-brand-200);
     color: var(--color-brand-950);
   }
 }
@@ -277,16 +292,17 @@ body {
   line-height: 1.5;
 }
 
-/* Headings of 16px and up and the big numbers: the display face at 650, drawn in a little. Card titles (14px and
-   under) stay Inter. Unlayered, so it beats a font-semibold beside it. */
+/* Headings of 16px and up and the big numbers at 600, as the app's type scale (its dashboards.jsx TYPE): 16px titles
+   as they are, page titles (18px and up) and figures drawn in by its tracking-tight. Unlayered, so it beats a
+   font-semibold beside it. */
 :is(h1, h2, h3):is(.text-md, .text-lg, .text-xl),
 [class*="text-display-"] {
   font-family: var(--font-display);
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
 }
+:is(h1, h2, h3):is(.text-lg, .text-xl),
 [class*="text-display-"] {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 /* A side panel slides in from the right (his to-do, app/todo: "open the slider, slide in"). */

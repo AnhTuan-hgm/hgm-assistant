@@ -27,17 +27,20 @@ slot is due, remembered in `~/.hgm-screen/chats/daily`, reused after that.
 Deleting it makes a fresh one at the next slot. Chats you open yourself are
 never used. `LOOP=off npm run dev` turns it off.
 
-The Sorbet look (AnhTuan's Sorbet UI spec, 2026-11-16): warm orange and pink on
-zinc greys, light and dark. His colours sit on Untitled UI's variables
+The AI Team look (AnhTuan, 2026-11-25, in place of the Sorbet orange of
+2026-11-16): the colours and fonts of his AI Team app, Tailwind v4 zinc greys
+and violet, light and dark. They sit on Untitled UI's variables
 (`app/theme.css`, the HGM portal theme) in `app/globals.css`, so every page
-changes at once: page #f4f4f5 / #09090b, surfaces #fff / #18181b, brand
-#ea591a, primary buttons brand-300 #f6a77c with #431407 on them, his own
-message #fdeee6. Inter 14px/1.5 for the body, Mona Sans for headings and big
-numbers. `<html class="dark-mode">` comes from his saved pick (`hgm-theme`),
+changes at once: page zinc-50 #fafafa / zinc-950 #09090b, surfaces #fff /
+#18181b, brand violet (600 for fills and focus, 800 for brand text), primary
+buttons black #18181b with white on them (dark #f4f4f5 with #18181b), his own
+message violet-100 with violet-900, counts cyan-700 with white. Plus Jakarta
+Sans throughout, 14px/1.5 for the body, headings and big numbers at 600.
+`<html class="dark-mode">` comes from his saved pick (`hgm-theme`),
 else the Mac's light or dark. The wordmark's gem stays the brand yellow and its
 word takes the text colour. The avatar is `public/avatar.jpg`, AnhTuan's photo,
 kept out of git; without it the avatar shows "AT". Its ring shows the state:
-red listening, gray thinking, orange speaking.
+red listening, gray thinking, violet speaking.
 
 Figma-style places: the sidebar (in `app/layout.tsx`, on every page) holds New
 chat, Recents, Starred groups and the other Groups; chats are listed in the main

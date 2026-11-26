@@ -141,7 +141,8 @@ const CALLOUTS = {
   success: { label: 'Success', icon: CheckCircle, box: 'bg-utility-green-50 ring-utility-green-200', mark: 'text-utility-green-600' },
   warning: { label: 'Needs attention', icon: AlertTriangle, box: 'bg-utility-yellow-50 ring-utility-yellow-200', mark: 'text-utility-yellow-600' },
   danger: { label: 'Problem', icon: AlertCircle, box: 'bg-utility-red-50 ring-utility-red-200', mark: 'text-utility-red-600' },
-  info: { label: 'Info', icon: InfoCircle, box: 'bg-utility-blue-50 ring-utility-blue-200', mark: 'text-utility-blue-600' },
+  // the AI Team app's lavender card (its chat.jsx ACCENT tone, Sophia's violet; 2026-11-25)
+  info: { label: 'Info', icon: InfoCircle, box: 'bg-brand-50 ring-brand-200 dark:bg-brand-500/10 dark:ring-brand-400/20', mark: 'text-brand-800 dark:text-brand-300' },
 } as const
 const FENCE = /^\s*```/
 const HEADING = /^\s*(#{1,6})\s+(.+)$/

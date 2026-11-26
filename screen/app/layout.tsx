@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Inter, Mona_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { FrameBridge } from "@/components/frame-bridge";
 import { ORBIT_FRAME, THEME_KEY } from "@/lib/frame";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
-// The Sorbet look's display face for headings and big numbers (app/globals.css --font-display), variable so 650 exists.
-const mona = Mona_Sans({ subsets: ["latin"], display: "swap", variable: "--font-mona" });
+// The AI Team app's one face, for the body, headings and big numbers (app/globals.css --font-body, --font-display);
+// variable, so every weight the screen draws exists.
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
   title: "HGM screen",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 // suppressHydrationWarning: Grammarly and Scribe add attributes to <html> and <body> before React loads.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mona.variable} dark-mode h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${jakarta.variable} dark-mode h-full antialiased`} suppressHydrationWarning>
       <body className="bg-page text-primary" suppressHydrationWarning>
         {/* The installed app's manifest, sent with the Cloudflare Access cookie (app/app.webmanifest). React puts it in <head>. */}
         <link rel="manifest" href="/app.webmanifest" crossOrigin="use-credentials" />

@@ -479,32 +479,41 @@ card at the top of the page, and Later or All heard moves the mark on. Inside th
 card; on its own (a phone) it still does. Then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon
 in light, a sun in dark; AnhTuan's Looms, 2026-11-09), his pick kept in this browser's localStorage `hgm-theme` ('light' or
 'dark') and read by every page before it paints (`app/layout.tsx`); with no pick a page follows the Mac's light or dark, as it
-changes (his Sorbet spec, 2026-11-16; dark always before; `lib/theme.test.mjs`). The screen wears the Sorbet look (AnhTuan's
-"Sorbet" UI spec, `~/.hgm-screen/uploads/553fc5dd-ff19-4c27-b062-3c2b830067a8.md`, "redesign UI" in Olivia's chat,
-2026-11-16; part 1 of 4, then the chat, the AI page, then calendar, documents and dialogs): warm orange and pink on zinc
-greys, his colours on Untitled UI's own variables in `screen/app/globals.css`, so every page changes at once and the
-HiddenGem blue is gone. Page #f4f4f5 (dark #09090b) behind surfaces #ffffff (#18181b; cards, panels, popovers, inputs,
-the tab row, the chat column), sidebar #fafafa (#111113), border #e4e4e7 (#27272a), text #18181b (#fafafa), brand #ea591a
-in both, brand-soft #fdeee6 (#3a1c0e), his own message #fdeee6 with #3b1406 (#3a1c0e with #fde4d6), replies on the page
-grey, ok #15803d on #dcfce7, bad #b91c1c on #fee2e2. Hover #f1f1f3 and active #e9e9ec (#222226, #2c2c31) are see-through,
-exactly those on a surface and still visible on the page. A primary button is brand-300 #f6a77c with #431407 on it
-(8.0:1), never white on the brand (3.53:1); a solid brand fill (progress, drop lines, the send button) is
-`bg-fg-brand-primary`; a count is an 18px brand pill with #2a1004 (`bg-count`); a working dot is amber #f59e0b
-(`bg-busy`). Every text pair passes WCAG AA in both themes: where his light text missed on a background it lands on, the
-text was darkened just enough and the brand left alone (muted #71717a to #62626a, brand-ink #c2410c to #b13b0b, ok
-#15803d to #137236, amber #a16207 to #8e5606; dark passes as given). Inter 14px/1.5 for the body; Mona Sans (then SF Pro
-Display) at 650, drawn in -.01em to -.02em, for headings of 16px and up and the big numbers; tabular figures on counts.
-Corners: 4 to 8px small, 10px inputs and rows, 18px cards and popovers (`rounded-xl`), 20px composer and dialogs
-(`rounded-2xl`), pills full. Focus is a 2px brand outline 2px out; selected text is brand-300 with #431407. The tab row
-is 52px of surface: 34px pill tabs, muted until hovered, the open one inverted (the text colour behind, the surface
-colour on it), an icon-only 34px Home, a dashed + pill, and 34px round bordered icon buttons on the right, the bell's
-count an 18px brand pill with a 2px surface ring. A page inside the app has no sidebar (in-tab,
+changes (his Sorbet spec, 2026-11-16; dark always before; `lib/theme.test.mjs`). The screen wears the AI Team look
+(AnhTuan in Olivia's chat, 2026-11-25: the colours and fonts of his AI Team app, `~/Documents/HiddenGem 💎/AnhTuan Ai Team
+LIVE`, every function kept), in place of the Sorbet orange (his "Sorbet" UI spec,
+`~/.hgm-screen/uploads/553fc5dd-ff19-4c27-b062-3c2b830067a8.md`, 2026-11-16, whose corners, sizes and tab row stay): the
+app's own values, Tailwind v4 zinc greys and violet (Sophia's accent there), on Untitled UI's own variables in
+`screen/app/globals.css`, so every page changes at once. Page zinc-50 #fafafa (dark #09090b) behind surfaces #ffffff
+(#18181b; cards, panels, popovers, inputs, the tab row, the chat column), sidebar #ffffff (#18181b), border #e4e4e7
+(#27272a), text #18181b (#f4f4f5), muted zinc-600 #52525c (zinc-400 #9f9fa9), the brand Tailwind's violet scale (its oklch
+values; 600 is about #7f22fe), brand-soft violet-50 (dark violet-500 at 10%), his own message violet-100 with violet-900
+(violet-500 at 15% with violet-200), replies on the page grey, ok #15803d on #dcfce7, bad #b91c1c on #fee2e2. Hover
+#f1f1f3 and active #e9e9ec (#222226, #2c2c31) are see-through, exactly those on a surface and still visible on the page.
+A primary button is the app's black one, #18181b with white on it, hover #3f3f46 (dark #f4f4f5 with #18181b, hover
+white); a solid brand fill (progress, drop lines, the send button, the chart's working and queue dots) is
+`bg-fg-brand-primary`, violet-600 in both themes since white sits on it; a count is an 18px cyan-700 pill with white
+(`bg-count`, the app's Inbox count); a working dot is amber #f59e0b (`bg-busy`). Brand text is violet-800 (violet-300),
+focus and `ring-brand` violet-600 (violet-300), an info callout the app's lavender card (violet-50, a violet-200 ring, a
+violet-800 mark; dark violet-500 at 10%, violet-400 at 20%, violet-300), and the picked agent's face in the AI page's
+strip has the app's selected-row border, a violet-200 ring (violet-400 at 20%). Every text pair passes WCAG AA in both
+themes (the ratios are in the PR that brought this look), My to-do's Done lines aside, dimmed to 60% on purpose; two
+values leave the app's for it: the placeholder token is
+the muted zinc-600 (the app's zinc-500 is 4.28:1 on the hover grey), and the solid fill stays violet-600 in dark (white on
+violet-500 is 4.40:1); in light, utility yellow-700 (Needs you's "Waiting 3h", Question pills) is darkened just enough to
+#a05900, 4.54:1 on the table's grey rows. Plus Jakarta Sans throughout (`next/font`, variable), 14px/1.5 for the body, headings of 16px and
+up and the big numbers at 600, those of 18px and up and the big numbers drawn in -.025em (the app's tracking-tight);
+tabular figures on counts. Corners: 4 to 8px small, 10px inputs and rows, 18px cards and popovers (`rounded-xl`), 20px
+composer and dialogs (`rounded-2xl`), pills full. Focus is a 2px brand outline 2px out; selected text is violet-200 with
+violet-950. The tab row is 52px of surface: 34px pill tabs, muted until hovered, the open one inverted (the text colour
+behind, the surface colour on it), an icon-only 34px Home, a dashed + pill, and 34px round bordered icon buttons on the
+right, the bell's count an 18px count pill with a 2px surface ring. A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia with Ivy on her right on a line through both faces (2026-11-24),
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, orange at work (blue until the Sorbet look, 2026-11-16). A working face in the top strip says on hover what they are at work on, why and for how
+has not opened, violet at work (orange in the Sorbet look from 2026-11-16, blue before it). A working face in the top strip says on hover what they are at work on, why and for how
 long, "<what> · <why> · N min", and their page shows the same as a Working now line with Open chat (AnhTuan's Loom,
 2026-11-11: "I don't know what and why they are working"): each brain keeps it while busy (`doing` and, for a teammate
 answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#deliver`, cleared when the turn ends;

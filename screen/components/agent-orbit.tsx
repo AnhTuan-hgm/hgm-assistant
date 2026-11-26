@@ -1816,9 +1816,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                     }}
                     className="relative flex cursor-pointer rounded-full outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
+                    {/* picked: the AI Team app's selected row, its accent-200 border (dark accent-400 at 20%), 2026-11-25 */}
                     <Mark
                       agent={a}
-                      className={cx('size-10 ring-2', here ? 'ring-brand' : 'ring-transparent', a.id === speakingId && 'hgm-avatar')}
+                      className={cx('size-10 ring-2', here ? 'ring-brand-200 dark:ring-brand-400/20' : 'ring-transparent', a.id === speakingId && 'hgm-avatar')}
                       state={a.id === speakingId ? 'speaking' : undefined}
                     />
                     {dot && (
