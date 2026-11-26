@@ -65,6 +65,22 @@
   and $20M+ became $25M+. None of the 26 files was on storage yet on Nov 25:
   each slot names its final URL and fills in once the file is uploaded.
 
+  Funnel A | B, the funnel only, from the same Loom (7:00 to 8:22 and 14:08):
+  Dustin will test go.hiddengem.media with the VSL against an application
+  funnel without it, both in the new branding. The switch sits in the top bar
+  beside the pages (#funnel-b in the address opens B). Both take the
+  homepage's opening: its reel wall, eyebrow, headline and line, then its
+  client strip, and $25M+ in By the numbers. A keeps the funnel's sections in
+  their order, the VSL under the headline with its See If You Qualify
+  buttons; the output rail plays the thirteen captioned cuts. B has no VSL:
+  the live Typeform application (form c7mrbjCm, VSL-LANDINGPAGE
+  src/content/site.ts) sits open under the headline, inline and tall enough
+  to show its first question, then By the numbers, the homepage's four
+  steps and case-study stack, the testimonials, the FAQ and the closing
+  Apply, whose See If You Qualify scrolls back up to the form. The wall, the
+  strip, the steps and the case studies are the homepage's own, copied in by
+  the script when the page opens, so the file holds each once.
+
   One self-contained file that opens by double-click. Two pages stacked, with
   the switcher in the top bar: #home is the live homepage's sections in their
   live order (src/app/(site)/redesign/home-v2.tsx in HiddenGem-Media) after
@@ -75,9 +91,9 @@
   headline gets an italic second line, the line break is the only change.
 
   Photos and posters are absolute URLs to files the live pages already use:
-  hiddengem.media (cinematic posters, reel posters, the founder portrait,
-  Asheville River Cabins' reel still, the no-island iPhone 17 and MacBook Air
-  bezels), the two Vidalytics VSL thumbnails, the funnel's own
+  hiddengem.media (the founder portrait, Asheville River Cabins' reel still,
+  the no-island iPhone 17 and MacBook Air bezels), funnel A's Vidalytics VSL
+  thumbnail, the funnel's own
   testimonial posters and review captures, and the YouTube thumbnails the
   homepage's testimonials show. All are real client work; the site's
   generated "redesign plates" are not used.
@@ -109,8 +125,8 @@
   numerals, hairlines and the one primary button (dark label #1A1508),
   warm white text. Cormorant Garamond for display with an italic second
   line, Inter for body and the small tracked-caps eyebrows (two fonts).
-  Centred logo, full-bleed heroes (reels on the homepage, photos on the
-  funnel), large italic pull quotes, hairline FAQ. Sizes on the Untitled UI scale
+  Centred logo, full-bleed heroes (the reel wall on both pages), large italic
+  pull quotes, hairline FAQ. Sizes on the Untitled UI scale
   with its line heights; spacing on a 4 px grid; radius 8 / 12 / 16 / full,
   zero only on full-bleed photos and bands.
 
@@ -119,10 +135,14 @@
   charcoal 6.8, body #4F483F on ivory 7.9, bronze #7A5B2E eyebrows on ivory
   5.45, button label on champagne 10.0. Text over photos was measured
   against the brightest pixel behind it with the text hidden: 5.47 at the
-  lowest (#278). On a phone the funnel's hero photo is a 440 px band that
-  fades to black before the copy starts, so the subject shows above the
-  headline. The home hero's text over the reel wall, measured the same way
-  over each line's glyphs in eight frames as the reels play and drift, with
+  lowest (#278). The funnel's opening over its reel wall, A and B, measured
+  the same way over each line's glyphs in six frames as the reels play
+  (Nov 26): 8.67 at the lowest (the eyebrow at 390), 8.75 at 1440, the
+  headline 14.19 and the line 10.55. On a phone its wall is a 400 px band
+  that fades to ink before the copy starts, so the reels show above the
+  headline; from 1024 px it fills the hero, 90% ink across the middle half
+  and 40% at the edges. The home hero's text over the reel wall, measured the
+  same way over each line's glyphs in eight frames as the reels play and drift, with
   the v3 shade (90% to 40% of the width, 10% at the right edge): 8.65 at the
   lowest at 1440 (champagne eyebrow; headline 10.77, line 10.55, nav 10.43)
   and 6.32 at 390 (the Menu button under the top fade). The case-study
@@ -141,12 +161,14 @@
   nothing drifts or plays: each reel on screen shows one still (its poster,
   or a frame), the strip and the row stand still and scroll, the steps switch
   without a fade and the homepages hold at their top; the viewer plays a reel
-  only when it is opened.
+  only when it is opened. The funnel's wall, strip, output rail and B's
+  copies move, play and hold still the same way.
 
-  Not built here: the nav dropdowns and phone menu sheet, the apply modal,
-  video playback outside the homepage's reels, the funnel's docked CTA, the
-  montage itself. The opportunity calculator works: the OTA fees keep the live
-  page's maths, the nightly rate goes to $5,000.
+  Not built here: the nav dropdowns and phone menu sheet, A's apply modal (B
+  embeds the form itself), the VSL's playback and the other videos outside
+  the reels, the funnel's docked CTA, the montage itself. The opportunity
+  calculator works: the OTA fees keep the live page's maths, the nightly rate
+  goes to $5,000.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -193,12 +215,15 @@ button { font: inherit; color: inherit; }
 .mock { position: sticky; top: 0; z-index: 50; height: var(--bar); display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(11, 11, 12, 0.94); border-bottom: 1px solid var(--hair); backdrop-filter: blur(8px); }
 .mock__label { position: absolute; left: 20px; margin: 0; font: 500 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); display: none; }
 .switch { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--hair); border-radius: 999px; }
-.switch a { height: 28px; padding: 0 12px; display: flex; align-items: center; border-radius: 999px; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; text-decoration: none; color: var(--soft); }
-.switch a span { display: none; }
-.switch a[aria-current="true"] { background: var(--gold); color: var(--gold-ink); }
-@media (min-width: 768px) { .switch a span { display: inline; margin-left: 6px; opacity: 0.72; } }
+.switch a, .switch button { height: 28px; padding: 0 12px; display: flex; align-items: center; border: 0; border-radius: 999px; background: none; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; text-decoration: none; color: var(--soft); cursor: pointer; }
+.switch a span, .switch button span { display: none; }
+.switch a[aria-current="true"], .switch button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
+/* Funnel A | B: which version the funnel shows. */
+.switch__k { align-self: center; padding: 0 4px 0 8px; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; color: var(--muted); }
+@media (min-width: 768px) { .switch a span, .switch button span { display: inline; margin-left: 6px; opacity: 0.72; } }
 @media (min-width: 1440px) { .mock__label { display: block; } }
 .page { position: relative; overflow-x: clip; scroll-margin-top: var(--bar); }
+#funnel[data-v="a"] [data-only="b"], #funnel[data-v="b"] [data-only="a"] { display: none; }
 .divider { padding: 24px 20px; text-align: center; background: var(--ink); border-block: 1px solid var(--hair); font: 500 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 
 /* ---------- type ---------- */
@@ -267,7 +292,6 @@ button { font: inherit; color: inherit; }
 
 /* ---------- heroes: the shared frame ---------- */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--ink); }
-@keyframes drift { from { transform: scale(1.06); } to { transform: scale(1); } }
 .hero__shade { position: absolute; inset: 0; z-index: -1; }
 @media (min-width: 1024px) {
   .hero { min-height: max(800px, calc(100svh - var(--bar))); display: flex; flex-direction: column; justify-content: flex-end; }
@@ -314,38 +338,41 @@ button { font: inherit; color: inherit; }
   .hero__line { font-size: 20px; line-height: 30px; }
 }
 
-/* ---------- funnel hero: three real photos, edge to edge ---------- */
-.triptych { position: absolute; inset: 0 0 auto; z-index: -2; height: 440px; overflow: hidden; display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); gap: 0; }
-.triptych img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; animation: drift 16s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.triptych img:not(:last-child) { display: none; }
+/* ---------- funnel hero: the homepage's reel wall and opening (AnhTuan and Dustin's Loom, Nov 25, 7:00). On a
+   phone the wall is a band above the headline that fades to ink before the copy starts; from 1024 px it fills
+   the hero, dark behind the centred copy and the VSL or the form, with the reels showing at the sides. ---------- */
+.hero--funnel .wall { bottom: auto; height: 400px; }
 .hero--funnel .hero__shade { background:
-  linear-gradient(180deg, rgba(11, 11, 12, 0.62) 0, rgba(11, 11, 12, 0.32) 120px, rgba(11, 11, 12, 0.36) 200px, rgba(11, 11, 12, 0.9) 320px, var(--ink) 436px); }
-.funnel-hero { position: relative; padding: 296px 0 64px; text-align: center; }
+  linear-gradient(180deg, rgba(11, 11, 12, 0.62) 0, rgba(11, 11, 12, 0.3) 104px, rgba(11, 11, 12, 0.36) 168px, rgba(11, 11, 12, 0.9) 256px, var(--ink) 396px); }
+.funnel-hero { position: relative; padding: 256px 0 64px; text-align: center; }
 .funnel-hero .eyebrow { justify-content: center; }
 .funnel-hero .display { margin-top: 20px; }
-.funnel-hero .lede { margin: 24px auto 0; max-width: 640px; }
-.funnel-hero .hero__film { margin: 40px auto 0; max-width: 800px; }
+.funnel-hero .hero__film, .tf { margin: 40px auto 0; max-width: 800px; }
 .support { margin: 32px 0 0; font: italic 400 20px/30px var(--serif); color: var(--soft); }
 .support span { display: block; }
 .funnel-hero .btn { margin-top: 24px; width: 100%; }
 .funnel-hero .trust-badge { display: inline-block; margin-top: 32px; }
+/* B: the application, already open under the headline: the live Typeform inline, tall enough for its first
+   question, in the frame A's VSL has. */
+.tf { scroll-margin-top: calc(var(--bar) + 24px); }
+.tf iframe { display: block; width: 100%; height: 520px; border: 0; border-radius: 8px; background: #161618; }
 @media (min-width: 640px) { .funnel-hero .btn { width: auto; } .support span { display: inline; } }
 @media (min-width: 768px) { .funnel-hero .trust-badge { display: none; } }
 @media (min-width: 1024px) {
-  .triptych { height: 720px; grid-template-columns: repeat(3, 1fr); gap: 1px; background: rgba(216, 189, 138, 0.18); }
-  .triptych img { object-position: 50% 62%; }
-  .triptych img:not(:last-child) { display: block; }
-  .hero--funnel .hero__shade { bottom: auto; height: 720px; background:
-    radial-gradient(ellipse 40% 62% at 50% 40%, rgba(11, 11, 12, 0.86) 0%, rgba(11, 11, 12, 0.86) 50%, rgba(11, 11, 12, 0) 100%),
-    linear-gradient(180deg, rgba(11, 11, 12, 0.62) 0, rgba(11, 11, 12, 0.3) 120px, rgba(11, 11, 12, 0.45) 560px, var(--ink) 100%); }
-  .funnel-hero { padding: 192px 0 96px; }
+  .hero--funnel .wall { bottom: 0; height: auto; }
+  .hero--funnel .hero__shade { background:
+    linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0.6) 72px, rgba(11, 11, 12, 0) 180px),
+    linear-gradient(0deg, var(--ink) 0, rgba(11, 11, 12, 0) 160px),
+    linear-gradient(90deg, rgba(11, 11, 12, 0.4) 0%, rgba(11, 11, 12, 0.9) 26%, rgba(11, 11, 12, 0.9) 74%, rgba(11, 11, 12, 0.4) 100%); }
+  .funnel-hero { padding: 152px 0 96px; }
   .support { margin-top: 40px; }
+  .tf iframe { height: 560px; }
 }
 
 /* ---------- framed posters (video slots) ---------- */
 .frame { padding: 8px; border: 1px solid var(--gold-hair); border-radius: 16px; background: rgba(11, 11, 12, 0.6); }
 .poster { position: relative; overflow: hidden; border-radius: 12px; background: #161618; }
-.poster img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.poster img, .poster video { width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .poster:hover img { transform: scale(1.03); }
 .poster--wide { aspect-ratio: 16 / 9; }
 .poster--tall { aspect-ratio: 9 / 16; border: 1px solid var(--hair); }
@@ -663,6 +690,8 @@ html:has(.viewer[open]) { overflow: hidden; }
    the left; on the right their live homepage in a laptop, scrolling top to bottom, the laptop fading into
    the card's dark side, with their reel on a phone over it. ---------- */
 .cases { border-top: 1px solid var(--hair); scroll-margin-top: var(--bar); }
+/* Funnel B: the testimonials follow the case studies, ink on ink, so a hairline parts them as it parts the cases. */
+#funnel[data-v="b"] #funnel-testimonials { border-top: 1px solid var(--hair); }
 .stack { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 24px; }
 .card { position: sticky; top: calc(var(--bar) + 12px + var(--i) * 8px); display: grid; overflow: hidden; border: 1px solid var(--hair); border-radius: 16px; background: var(--charcoal); box-shadow: 0 -20px 48px -20px rgba(0, 0, 0, 0.75); }
 .card__txt { position: relative; z-index: 1; padding: 28px 24px 4px; }
@@ -854,7 +883,6 @@ html:has(.viewer[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .triptych img { animation: none; }
   .poster img, .pm, .scene, .clip__snd, .card .phone, .lib__card video, .lib__arrow, .viewer__btn { transition: none !important; }
   .poster:hover img, .lib__card:hover video { transform: none; }
 }
@@ -903,6 +931,11 @@ html:has(.viewer[open]) { overflow: hidden; }
     <a href="#home" aria-current="true">Homepage<span>hiddengem.media</span></a>
     <a href="#funnel" aria-current="false">Offer funnel<span>go.hiddengem.media</span></a>
   </nav>
+  <div class="switch" role="group" aria-label="Offer funnel version">
+    <span class="switch__k" aria-hidden="true">Funnel</span>
+    <button type="button" data-ab="a" aria-pressed="true" aria-label="Funnel A, with the VSL">A<span>VSL</span></button>
+    <button type="button" data-ab="b" aria-pressed="false" aria-label="Funnel B, the application, no VSL">B<span>Application</span></button>
+  </div>
 </div>
 
 <!-- =====================================================================
@@ -1464,14 +1497,14 @@ html:has(.viewer[open]) { overflow: hidden; }
 <!-- =====================================================================
      PAGE 2: go.hiddengem.media offer funnel (page.tsx + src/content, as live)
      ===================================================================== -->
-<div class="page" id="funnel" role="region" aria-label="go.hiddengem.media offer funnel">
+<!-- Two versions for Dustin's test (his and AnhTuan's Loom of Nov 25, 7:00 to 8:22 and 14:08), picked with
+     Funnel A | B in the top bar: A with the VSL, B the application funnel without it. What only one version
+     has is marked data-only; the rest is shared. Each [data-from] is a homepage part the script copies in when
+     the page opens (the reel wall, the client strip, and for B the four steps and the case studies). -->
+<div class="page" id="funnel" data-v="a" role="region" aria-label="go.hiddengem.media offer funnel">
 
   <section class="hero hero--funnel" aria-label="Introduction">
-    <div class="triptych" aria-hidden="true">
-      <img src="https://hiddengem.media/test/reel-cabin-rose-turndown.jpg" alt="" width="540" height="960">
-      <img src="https://hiddengem.media/test/reel-barrel-sauna-riverside.jpg" alt="" width="540" height="968">
-      <img src="https://hiddengem.media/test/reel-river-deer-autumn.jpg" alt="" width="540" height="960">
-    </div>
+    <div data-from="#home [data-wall]"></div>
     <div class="hero__shade"></div>
 
     <header class="head">
@@ -1483,46 +1516,36 @@ html:has(.viewer[open]) { overflow: hidden; }
     </header>
 
     <div class="wrap funnel-hero">
-      <p class="eyebrow">Hotel, Resort &amp; Glamping Owners</p>
-      <h1 class="display h1">Get More Direct Bookings <em>Every Month Or You Don't Pay</em></h1>
-      <p class="lede">The ROI-driven Meta ads funnel built exclusively for resorts &amp; hotels to scale direct bookings more profitably than the 15–20% in fees the OTAs charge. Fully tracked, down to the booking.</p>
-      <div class="hero__film frame">
-        <div class="poster poster--wide">
-          <img src="https://fast.vidalytics.com/video/iNoqh5xm/gTcFNAi3Y2IxrWn2/311997/284181__FFMPEG/thumb/thumbnail-5_0.jpg" alt="" width="480" height="270">
-          <button class="play play--gold" type="button" aria-label="Play the offer video"><svg class="ico"><use href="#i-play"/></svg></button>
+      <p class="eyebrow">Performance marketing for resorts &amp; hotels</p>
+      <h1 class="display h1 hero__h">Drive More Direct <span>Revenue <em>From Social.</em></span></h1>
+      <p class="hero__line">Fully tracked, guaranteed results.</p>
+      <div data-only="a">
+        <div class="hero__film frame">
+          <div class="poster poster--wide">
+            <img src="https://fast.vidalytics.com/video/iNoqh5xm/gTcFNAi3Y2IxrWn2/311997/284181__FFMPEG/thumb/thumbnail-5_0.jpg" alt="" width="480" height="270">
+            <button class="play play--gold" type="button" aria-label="Play the offer video"><svg class="ico"><use href="#i-play"/></svg></button>
+          </div>
         </div>
+        <p class="support"><span>Watch This Brief Video Above &amp; Then</span> <span>Schedule a Demo Below</span></p>
+        <a class="btn btn--gold" href="#funnel-apply">See If You Qualify <svg class="ico"><use href="#i-arrow"/></svg></a>
       </div>
-      <p class="support"><span>Watch This Brief Video Above &amp; Then</span> <span>Schedule a Demo Below</span></p>
-      <a class="btn btn--gold" href="#funnel-apply">See If You Qualify <svg class="ico"><use href="#i-arrow"/></svg></a>
+      <!-- B: the live application form, open: an inline embed of the Typeform the live page opens as a popup
+           (form c7mrbjCm). A build embeds it with @typeform/embed's createWidget, the page's search params passed
+           on as the popup's are. It loads only once B is shown. -->
+      <div class="tf frame" id="funnel-form" data-only="b">
+        <iframe src="https://form.typeform.com/to/c7mrbjCm" title="HiddenGem VSL Application" loading="lazy" allow="microphone; camera"></iframe>
+      </div>
       <a class="trust-badge" href="https://ca.trustpilot.com/review/hiddengem.media"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/6969c1b665d73d42fae86bb7.webp" alt="Rated Excellent on Trustpilot" width="405" height="48"></a>
     </div>
   </section>
 
-  <section class="trusted" aria-label="Clients">
-    <div class="wrap">
-      <p class="trusted__line">Trusted by <b>50+</b> resorts &amp; experiential stays across North America</p>
-      <ul class="logos">
-        <li><img style="--h:26px" src="https://storage.googleapis.com/msgsndr/0KfzyqojVnTMBUFK11x5/media/696a5b45f8c5b8d06ce4fda6.svg" alt="FLOHOM"></li>
-        <li><img style="--h:32px" src="https://storage.googleapis.com/msgsndr/0KfzyqojVnTMBUFK11x5/media/696a5b45b34b64b94b0c6e8c.svg" alt="Paradise Pointe"></li>
-        <li><img style="--h:16px" src="https://go.hiddengem.media/logos/ponderosa-pines.svg" alt="Ponderosa Pines"></li>
-        <li><img style="--h:30px" src="https://go.hiddengem.media/logos/taberg-falls.svg" alt="Taberg Falls"></li>
-        <li><img style="--h:36px" src="https://storage.googleapis.com/msgsndr/0KfzyqojVnTMBUFK11x5/media/696ab5fc4e42b9379144edd3.svg" alt="Evergreen Cabins"></li>
-        <li><img style="--h:40px" src="https://go.hiddengem.media/logos/asheville-river-cabins.svg" alt="Asheville River Cabins"></li>
-        <li><img style="--h:28px" src="https://go.hiddengem.media/logos/green-springs-inn.svg" alt="Green Springs Inn"></li>
-        <li><img style="--h:40px" src="https://go.hiddengem.media/logos/treetop-escapes.svg" alt="Treetop Escapes"></li>
-        <li><img style="--h:30px" src="https://storage.googleapis.com/msgsndr/0KfzyqojVnTMBUFK11x5/media/696a7bc3e86d4c198b66f1ef.svg" alt="Starlight Haven"></li>
-        <li><img style="--h:32px" src="https://go.hiddengem.media/logos/stay-on-30a.svg" alt="Stay on 30A"></li>
-        <li><img style="--h:26px" src="https://storage.googleapis.com/msgsndr/0KfzyqojVnTMBUFK11x5/media/696a5b45c7546a317343917b.svg" alt="The Cohost Company"></li>
-        <li><img style="--h:32px" src="https://go.hiddengem.media/logos/awayframes.svg" alt="AwayFrames"></li>
-      </ul>
-    </div>
-  </section>
+  <div data-from="#home .trusted--strip"></div>
 
   <section class="band band--char" aria-labelledby="funnel-stats-k">
     <div class="wrap">
       <p class="eyebrow" id="funnel-stats-k">By the numbers</p>
       <dl class="stats">
-        <div class="stat"><dt>Tracked direct-booking revenue for clients</dt><dd>$20M+</dd></div>
+        <div class="stat"><dt>Tracked direct-booking revenue for clients</dt><dd>$25M+</dd></div>
         <div class="stat"><dt>Resorts served. Our only industry</dt><dd>50+</dd></div>
         <div class="stat"><dt>Years of resort marketing</dt><dd>5+</dd></div>
         <div class="stat"><dt>Full-time specialists</dt><dd>20</dd></div>
@@ -1530,7 +1553,9 @@ html:has(.viewer[open]) { overflow: hidden; }
     </div>
   </section>
 
-  <section class="band band--ink" aria-labelledby="funnel-output-h">
+  <!-- A: the output, the thirteen captioned property cuts (media/sample-reels, as the homepage's library),
+       each playing, muted, while on screen; with reduced motion, one still each. -->
+  <section class="band band--ink" aria-labelledby="funnel-output-h" data-only="a">
     <div class="wrap">
       <div class="head-block">
         <p class="eyebrow">The output</p>
@@ -1538,19 +1563,24 @@ html:has(.viewer[open]) { overflow: hidden; }
         <p class="lede">Finished cuts, playing the way a guest scrolling past would see them.</p>
       </div>
       <div class="rail reel">
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/01.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 1 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/09.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 2 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/04.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 3 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/03.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 4 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/05.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 5 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/06.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 6 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/14.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 7 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        <div class="poster poster--tall"><img src="https://hiddengem.media/cinematic/15.webp" alt="" width="540" height="960" loading="lazy"><button class="play" type="button" aria-label="Play cinematic ad 8 of 8"><svg class="ico"><use href="#i-play"/></svg></button></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 1 of 13: Arca Roatan" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Arca%20Roatan.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 2 of 13: Asheville River Cabins" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Asheville%20River%20Cabins.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 3 of 13: Dunya Camp" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Dunya%20Camp.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 4 of 13: Evergreen Cabins" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Evergreen%20Cabins.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 5 of 13: FLOHOM" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/FLOHOM.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 6 of 13: Glasscombe" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Glasscombe.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 7 of 13: Kimpton Mas Olas" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Kimpton%20Mas%20Olas.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 8 of 13: Lundy Farm" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Lundy%20Farm.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 9 of 13: Paradise Pointe" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Paradise%20Pointe.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 10 of 13: Stay on 30A" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Stayson30A.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 11 of 13: Tàberg Falls" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Taberg%20Falls.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 12 of 13: Treetop Hideaways" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Treetop%20Hideaways.MP4#t=1"></video></div>
+        <div class="poster poster--tall"><video muted loop playsinline preload="none" aria-label="Reel 13 of 13: Walden Retreats" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/sample-reels/Walden%20Retreats.MP4#t=1"></video></div>
       </div>
     </div>
   </section>
 
-  <section class="band band--char" aria-labelledby="funnel-avg-h">
+  <section class="band band--char" aria-labelledby="funnel-avg-h" data-only="a">
     <div class="wrap">
       <h2 class="display h2" id="funnel-avg-h">Our average client <em>every month gets</em></h2>
       <dl class="stats">
@@ -1562,7 +1592,11 @@ html:has(.viewer[open]) { overflow: hidden; }
     </div>
   </section>
 
-  <section class="band band--ink" aria-labelledby="funnel-testimonials-h">
+  <!-- B: the homepage's four steps and its case-study stack, copied in when the page opens -->
+  <div data-from="#home-services" data-only="b"></div>
+  <div data-from="#home-results" data-only="b"></div>
+
+  <section class="band band--ink" id="funnel-testimonials" aria-labelledby="funnel-testimonials-h">
     <div class="wrap">
       <div class="head-block">
         <p class="eyebrow">In their words</p>
@@ -1592,7 +1626,7 @@ html:has(.viewer[open]) { overflow: hidden; }
     </div>
   </section>
 
-  <section class="band band--ivory" aria-labelledby="funnel-mid-h">
+  <section class="band band--ivory" aria-labelledby="funnel-mid-h" data-only="a">
     <div class="wrap">
       <div class="mid">
         <h2 class="display h2" id="funnel-mid-h">Want results like these <em>for your property?</em></h2>
@@ -1639,7 +1673,8 @@ html:has(.viewer[open]) { overflow: hidden; }
       <p class="eyebrow">Apply</p>
       <h2 class="display h2" id="funnel-apply-h">Ready to get more <em>direct bookings?</em></h2>
       <p class="lede">For resorts &amp; experiential stays with 10+ units doing $100K+/month.</p>
-      <a class="btn btn--gold" href="#funnel-apply">See If You Qualify <svg class="ico"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn--gold" href="#funnel-apply" data-only="a">See If You Qualify <svg class="ico"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn--gold" href="#funnel-form" data-only="b">See If You Qualify <svg class="ico"><use href="#i-arrow"/></svg></a>
       <p class="note">Every application personally reviewed</p>
     </div>
   </section>
@@ -1675,6 +1710,23 @@ html:has(.viewer[open]) { overflow: hidden; }
 </dialog>
 
 <script>
+// Funnel A and B open with the homepage's reel wall and client strip, and B takes its four steps and case
+// studies (AnhTuan and Dustin's Loom of Nov 25): each [data-from] becomes a copy of that homepage part here,
+// before anything below reads the page or doubles a loop, so the file holds each once. A copy's ids and links
+// move from home- to funnel-, and its eyebrows lose the homepage's 01 / 09 count, as the funnel's have none.
+for (const slot of document.querySelectorAll("[data-from]")) {
+  const copy = document.querySelector(slot.dataset.from).cloneNode(true);
+  for (const el of [copy, ...copy.querySelectorAll("[id], [aria-labelledby], [href^='#home-']")]) {
+    for (const a of ["id", "aria-labelledby", "href"]) {
+      const v = el.getAttribute(a);
+      if (v && /^#?home-/.test(v)) el.setAttribute(a, v.replace("home-", "funnel-"));
+    }
+  }
+  copy.querySelectorAll(".eyebrow .idx, .eyebrow .rule").forEach((n) => n.remove());
+  if (slot.dataset.only) copy.dataset.only = slot.dataset.only;
+  slot.replaceWith(copy);
+}
+
 // The switcher marks the page in view.
 const tabs = document.querySelectorAll(".switch a");
 const spy = new IntersectionObserver((entries) => {
@@ -1724,19 +1776,16 @@ const paint = () => {
 calc.addEventListener("input", paint);
 paint();
 
-// ---------- homepage: the reel wall, the client strip, the reel row, the four steps, the content library and
-// the case studies ----------
+// ---------- the reel walls, the client strips, the reel rows, the four steps, the content library and the
+// case studies: the homepage's, and the funnel's copies ----------
 // No video carries autoplay. One check plays what is on screen (and in the step on show) and pauses the
 // rest; with reduced motion it only loads a still frame (#t=1). A reel plays with sound only on a tap; a
 // video marked data-still (the Instagram grid's stills) only ever shows its frame.
 const home = document.getElementById("home");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const desk = matchMedia("(min-width: 1024px)");
-const wall = home.querySelector("[data-wall]");
-const strip = home.querySelector("[data-strip]");
-const row = home.querySelector("[data-row]");
-const rowTrack = row.querySelector(".reelrow__track");
-const muteBtn = home.querySelector("[data-mute]");
+const walls = [...document.querySelectorAll("[data-wall]")];
+const strips = [...document.querySelectorAll("[data-strip]")];
 const viewer = document.getElementById("viewer");
 let videos = [];
 let loud = null;
@@ -1757,82 +1806,98 @@ const twice = (box, parts) => {
 // Loom: hovering stopped it and it could not be dragged). It drifts at 28 px a second; a throw carries on and
 // slows; the drift eases back once the throw settles. Hover, a reel playing with sound and keyboard focus
 // ease it to a stop; a drag clears the hover hold, so the drift returns after letting go even with the mouse
-// still on the row.
+// still on the row. Each row (the homepage's, and funnel B's copy) keeps its own.
 const DRIFT = 0.028; // px a millisecond
-let span = 0; // one list's width: the loop's length
-let rx = 0; // the track's offset, kept in (-span, 0]
-let rv = 0; // its speed, px a millisecond
-let grab = null;
-let threw = false;
-let hovering = false;
+const rows = [...document.querySelectorAll("[data-row]")].map((el) => ({
+  el,
+  track: el.querySelector(".reelrow__track"),
+  mute: el.parentElement.querySelector("[data-mute]"),
+  span: 0, // one list's width: the loop's length
+  x: 0, // the track's offset, kept in (-span, 0]
+  v: 0, // its speed, px a millisecond
+  grab: null,
+  threw: false,
+  hovering: false,
+}));
 let lastT = 0;
-const wrapX = (x) => (span ? ((x % span) - span) % span : 0);
-const place = () => { rowTrack.style.transform = `translate3d(${rx}px, 0, 0)`; };
+const wrapX = (r, x) => (r.span ? ((x % r.span) - r.span) % r.span : 0);
+const place = (r) => { r.track.style.transform = `translate3d(${r.x}px, 0, 0)`; };
 const rowFrame = (t) => {
   const dt = Math.min(200, t - (lastT || t));
   lastT = t;
-  if (row.hasAttribute("data-run") && !grab) {
-    if (row.scrollLeft) { rx -= row.scrollLeft; row.scrollLeft = 0; } // the browser brought a focused reel into view
-    if (Math.abs(rv) > DRIFT * 1.5) rv *= Math.pow(0.95, dt / 16.7);
-    else rv += ((hovering || loud || row.querySelector(":focus-visible") ? 0 : -DRIFT) - rv) * Math.min(1, dt / 500);
-    rx = wrapX(rx + rv * dt);
-    place();
+  for (const r of rows) {
+    if (!r.el.hasAttribute("data-run") || r.grab) continue;
+    if (r.el.scrollLeft) { r.x -= r.el.scrollLeft; r.el.scrollLeft = 0; } // the browser brought a focused reel into view
+    if (Math.abs(r.v) > DRIFT * 1.5) r.v *= Math.pow(0.95, dt / 16.7);
+    else r.v += ((r.hovering || (loud && r.el.contains(loud)) || r.el.querySelector(":focus-visible") ? 0 : -DRIFT) - r.v) * Math.min(1, dt / 500);
+    r.x = wrapX(r, r.x + r.v * dt);
+    place(r);
   }
   requestAnimationFrame(rowFrame);
 };
-row.addEventListener("pointerdown", (e) => {
-  threw = false;
-  if (!row.hasAttribute("data-run") || e.button !== 0) return;
-  grab = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, rx0: rx, v: 0, moved: false };
-  rv = 0;
-});
-// Capture waits for a real drag, so a tap still clicks the reel under it.
-row.addEventListener("pointermove", (e) => {
-  if (!grab || e.pointerId !== grab.id) return;
-  const dx = e.clientX - grab.x0;
-  if (!grab.moved) {
-    if (Math.abs(dx) < 6) return;
-    grab.moved = true;
-    row.setPointerCapture(e.pointerId);
-    row.setAttribute("data-grab", "");
-  }
-  const dt = Math.max(1, e.timeStamp - grab.t);
-  grab.v = 0.75 * ((e.clientX - grab.x) / dt) + 0.25 * grab.v;
-  grab.x = e.clientX;
-  grab.t = e.timeStamp;
-  rx = wrapX(grab.rx0 + dx);
-  place();
-});
-const letGo = (e) => {
-  if (!grab || e.pointerId !== grab.id) return;
-  if (grab.moved) {
-    threw = true;
-    hovering = false;
-    rv = e.timeStamp - grab.t > 90 ? 0 : Math.max(-3, Math.min(3, grab.v)); // held still before letting go: no throw
-    row.removeAttribute("data-grab");
-  }
-  grab = null;
-};
-row.addEventListener("pointerup", letGo);
-row.addEventListener("pointercancel", letGo);
-row.addEventListener("click", (e) => { if (threw) { threw = false; e.stopPropagation(); e.preventDefault(); } }, true);
-row.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovering = true; });
-row.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hovering = false; });
+for (const r of rows) {
+  const { el } = r;
+  el.addEventListener("pointerdown", (e) => {
+    r.threw = false;
+    if (!el.hasAttribute("data-run") || e.button !== 0) return;
+    r.grab = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: e.timeStamp, from: r.x, v: 0, moved: false };
+    r.v = 0;
+  });
+  // Capture waits for a real drag, so a tap still clicks the reel under it.
+  el.addEventListener("pointermove", (e) => {
+    const g = r.grab;
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0;
+    if (!g.moved) {
+      if (Math.abs(dx) < 6) return;
+      g.moved = true;
+      el.setPointerCapture(e.pointerId);
+      el.setAttribute("data-grab", "");
+    }
+    const dt = Math.max(1, e.timeStamp - g.t);
+    g.v = 0.75 * ((e.clientX - g.x) / dt) + 0.25 * g.v;
+    g.x = e.clientX;
+    g.t = e.timeStamp;
+    r.x = wrapX(r, g.from + dx);
+    place(r);
+  });
+  const letGo = (e) => {
+    const g = r.grab;
+    if (!g || e.pointerId !== g.id) return;
+    if (g.moved) {
+      r.threw = true;
+      r.hovering = false;
+      r.v = e.timeStamp - g.t > 90 ? 0 : Math.max(-3, Math.min(3, g.v)); // held still before letting go: no throw
+      el.removeAttribute("data-grab");
+    }
+    r.grab = null;
+  };
+  el.addEventListener("pointerup", letGo);
+  el.addEventListener("pointercancel", letGo);
+  el.addEventListener("click", (e) => { if (r.threw) { r.threw = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") r.hovering = true; });
+  el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") r.hovering = false; });
+}
 
 const motion = () => {
-  if (!still.matches) {
-    twice(wall, ".wall__set");
-    twice(strip, ".logos");
-    twice(row, ".reelrow__list");
-    strip.style.setProperty("--dur", strip.querySelector(".logos").offsetWidth / 40 + "s"); // 40 px a second
-    span = row.querySelector(".reelrow__list").offsetWidth;
-    rx = wrapX(rx);
-  } else {
-    rx = rv = 0;
-    rowTrack.style.transform = "";
+  const run = !still.matches;
+  for (const w of walls) if (run) twice(w, ".wall__set");
+  for (const s of strips) if (run) {
+    twice(s, ".logos");
+    s.style.setProperty("--dur", s.querySelector(".logos").offsetWidth / 40 + "s"); // 40 px a second
   }
-  for (const box of [wall, strip, row]) box.toggleAttribute("data-run", !still.matches);
-  videos = [...home.querySelectorAll("video")];
+  for (const r of rows) {
+    if (run) {
+      twice(r.el, ".reelrow__list");
+      r.span = r.el.querySelector(".reelrow__list").offsetWidth;
+      r.x = wrapX(r, r.x);
+    } else {
+      r.x = r.v = 0;
+      r.track.style.transform = "";
+    }
+  }
+  for (const box of [...walls, ...strips, ...rows.map((r) => r.el)]) box.toggleAttribute("data-run", run);
+  videos = [...document.querySelectorAll(".page video")];
 };
 
 const quiet = () => {
@@ -1840,38 +1905,42 @@ const quiet = () => {
   loud.muted = true;
   loud.closest(".clip").setAttribute("aria-pressed", "false");
   loud = null;
-  muteBtn.hidden = true;
+  for (const r of rows) r.mute.hidden = true;
 };
-row.addEventListener("click", (e) => {
-  const reel = e.target.closest(".clip");
-  if (!reel) return;
-  const v = reel.querySelector("video");
-  const was = v === loud;
-  quiet();
-  if (was) return;
-  loud = v;
-  v.muted = false;
-  v.currentTime = 0;
-  v.play().catch(() => {});
-  reel.setAttribute("aria-pressed", "true");
-  muteBtn.hidden = false;
-});
-muteBtn.addEventListener("click", () => {
-  const reel = loud && loud.closest(".clip");
-  quiet();
-  if (reel && reel.tabIndex !== -1) reel.focus();
-});
+for (const r of rows) {
+  r.el.addEventListener("click", (e) => {
+    const reel = e.target.closest(".clip");
+    if (!reel) return;
+    const v = reel.querySelector("video");
+    const was = v === loud;
+    quiet();
+    if (was) return;
+    loud = v;
+    v.muted = false;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    reel.setAttribute("aria-pressed", "true");
+    r.mute.hidden = false;
+  });
+  r.mute.addEventListener("click", () => {
+    const reel = loud && loud.closest(".clip");
+    quiet();
+    if (reel && reel.tabIndex !== -1) reel.focus();
+  });
+}
 
 // The steps: the last one whose top has passed the middle of the screen shows its panel (the first, above
 // them all). Read from the layout at every check, not from an observer's crossings, so a fast scroll either
 // way can never leave the stage on a step that has gone (AnhTuan and Dustin's Nov 25 Loom, 1:39: step 04's
-// text beside step 01's reels). On a phone every panel shows.
-const panels = [...home.querySelectorAll("[data-panel]")];
-const steps = [...home.querySelectorAll("[data-step]")];
+// text beside step 01's reels). On a phone every panel shows. Each set of steps (the homepage's, funnel B's)
+// keeps its own.
+const stepSets = [...document.querySelectorAll(".steps")].map((box) => ({ steps: [...box.querySelectorAll("[data-step]")], panels: [...box.querySelectorAll("[data-panel]")] }));
 const show = () => {
-  let n = steps[0].dataset.step;
-  for (const s of steps) if (s.getBoundingClientRect().top <= innerHeight / 2) n = s.dataset.step;
-  for (const p of panels) p.toggleAttribute("data-on", !desk.matches || p.dataset.panel === n);
+  for (const { steps, panels } of stepSets) {
+    let n = steps[0].dataset.step;
+    for (const s of steps) if (s.getBoundingClientRect().top <= innerHeight / 2) n = s.dataset.step;
+    for (const p of panels) p.toggleAttribute("data-on", !desk.matches || p.dataset.panel === n);
+  }
 };
 desk.addEventListener("change", tick);
 
@@ -1879,7 +1948,7 @@ desk.addEventListener("change", tick);
 // the box that clips it, since the wall's columns run far past the hero and the row past its own edge.
 const onScreen = (el) => {
   const r = el.getBoundingClientRect();
-  const c = el.closest(".hero, .reelrow, .phone__screen, .lib__rail");
+  const c = el.closest(".hero, .reelrow, .phone__screen, .lib__rail, .rail");
   const k = c ? c.getBoundingClientRect() : r;
   return r.width > 0 && Math.min(r.bottom, k.bottom, innerHeight) > Math.max(r.top, k.top, 0) && Math.min(r.right, k.right, innerWidth) > Math.max(r.left, k.left, 0);
 };
@@ -2003,12 +2072,30 @@ stage.addEventListener("pointerup", (e) => {
 
 // Case studies: a card's phone shows once its reel has a frame, so a reel not yet on storage leaves the
 // card as it was. The check above plays it (or, with reduced motion, loads its still) when it is in sight.
-for (const v of document.querySelectorAll("#home-results .phone[data-wait] video")) {
+for (const v of document.querySelectorAll(".cases .phone[data-wait] video")) {
   v.addEventListener("loadeddata", () => v.closest(".phone").removeAttribute("data-wait"), { once: true });
 }
 
+// Funnel A | B, in the top bar: shows that version and brings the funnel into view; #funnel-b in the address
+// opens on B. A row hidden with its version has no width, so the loops are measured again.
+const funnel = document.getElementById("funnel");
+const abs = [...document.querySelectorAll("[data-ab]")];
+const pick = (v) => {
+  funnel.dataset.v = v;
+  for (const b of abs) b.setAttribute("aria-pressed", String(b.dataset.ab === v));
+};
+for (const b of abs) b.addEventListener("click", () => {
+  pick(b.dataset.ab);
+  history.replaceState(null, "", "#funnel-" + b.dataset.ab);
+  funnel.scrollIntoView();
+  motion();
+  tick();
+});
+if (location.hash === "#funnel-b") pick("b");
+
 motion();
 tick();
+if (/^#funnel-[ab]$/.test(location.hash)) funnel.scrollIntoView({ behavior: "instant" });
 ends();
 requestAnimationFrame(rowFrame);
 setInterval(tick, 300);
