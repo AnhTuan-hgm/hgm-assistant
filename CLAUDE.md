@@ -531,18 +531,20 @@ answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#de
 Emma's item a work turn takes, else the line's first sentence; why is "you asked", "code change you ran" (with whose
 when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "nothing on their
 list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (Leshan's update),
-"Emma's Chat check" or "Olivia's portal ideas". The Daily chat has no agent, so the daily loop shows on no face. At the
-very left of a wide AI page sits the Web team rail (AnhTuan's Loom of 2026-11-09,
-9:20 PM: "the team member of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will
-manage that icon rail"): each person he has a Google Chat DM with (the Web team tab's
-people, `/api/gchat/team`, read each minute) with a red count while they wait on him; Emma shows once, among the agents,
-not again before the people (AnhTuan's screenshot, 2026-11-26). A tap opens that DM in the middle
-(`Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat view) and marks it seen;
-"Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply would help. The Web
-team tab stays. Next to the rail the team runs down the page's left (AnhTuan's Looms "Agent features,
-calendar and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar, then each agent with
-their dot (right under Calendar, his Loom of 2026-11-10, 9:56 AM), then the Team channel and the rooms; the agents in the order he drags them into (or Alt+arrows; this browser's localStorage
-`hgm-team-order`, his Loom of 2026-11-09, 8:40 PM). An agent opens their own page in the middle and their chat on the right
+"Emma's Chat check" or "Olivia's portal ideas". The Daily chat has no agent, so the daily loop shows on no face. The
+Web team people (each person he has a Google Chat DM with, the Web team tab's people, `/api/gchat/team`, read each minute,
+with a red count while they wait on him) sat on the AI page from AnhTuan's Loom of 2026-11-09, 9:20 PM ("the team member
+of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will manage that icon rail"), as
+a rail at its very left and then at the end of its top strip, and left it on 2026-11-26 (AnhTuan in Olivia's chat: "no,
+for all these"): its strip ends with the AI team. The Web team strip above every other tab keeps them, Emma first
+(`screen/components/web-team-strip.tsx`). A tap there brings the AI team tab forward with that DM in the middle
+(`screen/lib/open-dm.ts`; `Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat
+view) and marks it seen; "Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply
+would help. The Web team tab stays. Across the top of a wide AI page runs the team (AnhTuan's Loom "Bringing the AI Team
+to the Lab" and his Figma sketch, 2026-11-10, in place of the list down its left from his Looms "Agent features, calendar
+and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar and the Team channel, then each
+agent with their dot, in the order he drags them into (or Alt+arrows; this browser's localStorage `hgm-team-order`, his
+Loom of 2026-11-09, 8:40 PM); the rooms run across the top of Home. An agent opens their own page in the middle and their chat on the right
 (`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
 `sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, the jobs
 they finished this week, a report that opens with Done (`finished` in `screen/lib/team-calendar.mjs`, not every turn:

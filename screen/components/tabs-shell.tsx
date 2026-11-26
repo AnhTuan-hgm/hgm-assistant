@@ -735,8 +735,8 @@ export function TabsShell() {
         </Menu>
       </Popover>
 
-      {/* The Web team people above every tab but the AI team page, which has its own (AnhTuan's Loom, 2026-11-10: "any page
-          I click should always show this"); a tap opens that DM or Emma on the AI team page. */}
+      {/* The Web team people above every tab but the AI team page, whose strip shows only the AI team (AnhTuan's Loom,
+          2026-11-10: "any page I click should always show this"; 2026-11-26); a tap opens that DM or Emma on the AI team page. */}
       {teamStrip && (
         <div className="absolute inset-x-0 z-10" style={{ top: bar }}>
           <WebTeamStrip onOpen={openTeam} />

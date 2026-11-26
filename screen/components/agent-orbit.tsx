@@ -867,8 +867,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
 
   // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down. The same read
-  // gives the people in the Web team rail (AnhTuan's Loom of 2026-11-09, 9:20 PM: "the team member of everybody ... the
-  // icon rail on very left side ... so I can text them directly ... Emma will manage that icon rail"), read again each minute.
+  // gives the Web team people whose DM the strip on another tab hands over (lib/open-dm.ts), read again each minute.
   const [people, setPeople] = useState<Person[]>([])
   const [person, setPerson] = useState<string | null>(null) // the one whose DM shows in the middle
   useEffect(() => {
@@ -1471,15 +1470,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setCalendar(false)
     setPerson(null)
   }
-  /** A person on the rail: their DM in the middle, and what they sent marked seen, as on the Web team tab. */
+  /** A person handed over from another tab's Web team strip: their DM in the middle, and what they sent marked seen. */
   const openPerson = (p: Person) => {
     setPerson(p.space)
     setCalendar(false)
     const seen = p.waiting.at(-1)?.time
-    if (seen) {
-      send('/api/gchat/team', 'POST', { space: p.space, time: seen })
-      setPeople((all) => all.map((x) => (x.space === p.space ? { ...x, waiting: [] } : x)))
-    }
+    if (seen) send('/api/gchat/team', 'POST', { space: p.space, time: seen })
   }
   /** Ask Emma about a DM: her chat on the right with the ask, the DM staying in the middle. */
   const askEmma = (p: Person) => {
@@ -1725,10 +1721,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       {/* The strip across the top of a wide screen (AnhTuan's Loom "Bringing the AI Team to the Lab" and his Figma sketch,
           2026-11-10: the team's faces across the top, the left column gone, the chat in the middle): Home (the org chart),
           Calendar and the Team channel, then each agent with their dot in his order (dragged, or Alt+Left/Right; this
-          browser's hgm-team-order), then each Web team person with a red count while they wait on him (his Loom of
-          2026-11-10: "all the people icon on top of this"); a person's tap opens the DM in the middle. Emma shows once,
-          among the agents: her second face after them went (AnhTuan's screenshot, 2026-11-26). The Web team strip on other
-          tabs keeps its Emma (components/web-team-strip.tsx). A phone keeps the chart, with the rooms across its top. */}
+          browser's hgm-team-order). It ends with the AI team: the Web team people after it went (AnhTuan in Olivia's chat,
+          2026-11-26: "no, for all these"). The Web team strip on other tabs keeps them (components/web-team-strip.tsx), and
+          a DM tapped there still opens in the middle here (lib/open-dm.ts). A phone keeps the chart, with the rooms across
+          its top. */}
       {wide && (
         <nav aria-label="The AI team" className="flex shrink-0 flex-row items-center gap-2 overflow-x-auto overscroll-contain border-b border-secondary px-4 py-2">
           {(
@@ -1841,28 +1837,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               )
             })}
           </ul>
-          {people.length > 0 && <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />}
-          {people.map((p) => (
-            <button
-              key={p.space}
-              type="button"
-              onClick={() => openPerson(p)}
-              aria-current={person === p.space ? 'page' : undefined}
-              aria-label={`${p.name}${p.waiting.length ? `, ${p.waiting.length} waiting on you` : ''}`}
-              title={`${p.name}${p.waiting.length ? `: ${p.waiting.length} waiting on you` : ''}`}
-              className={cx('relative shrink-0 cursor-pointer rounded-full ring-2 outline-focus-ring focus-visible:outline-2', person === p.space ? 'ring-brand' : 'ring-transparent')}
-            >
-              <Face src={p.avatar} name={p.name} className="size-10 text-sm" />
-              {p.waiting.length > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error-solid px-1 text-[10px] font-semibold text-white ring-2 ring-[color:var(--color-bg-primary)]"
-                >
-                  {p.waiting.length}
-                </span>
-              )}
-            </button>
-          ))}
         </nav>
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row lg:overflow-hidden">
