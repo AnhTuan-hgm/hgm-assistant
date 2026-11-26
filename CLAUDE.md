@@ -534,8 +534,9 @@ list" (research), "your Queue", "scheduled by you", "Design sync", "daily review
 "Emma's Chat check" or "Olivia's portal ideas". The Daily chat has no agent, so the daily loop shows on no face. At the
 very left of a wide AI page sits the Web team rail (AnhTuan's Loom of 2026-11-09,
 9:20 PM: "the team member of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will
-manage that icon rail"): Emma's face, which opens her, then each person he has a Google Chat DM with (the Web team tab's
-people, `/api/gchat/team`, read each minute) with a red count while they wait on him. A tap opens that DM in the middle
+manage that icon rail"): each person he has a Google Chat DM with (the Web team tab's
+people, `/api/gchat/team`, read each minute) with a red count while they wait on him; Emma shows once, among the agents,
+not again before the people (AnhTuan's screenshot, 2026-11-26). A tap opens that DM in the middle
 (`Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat view) and marks it seen;
 "Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply would help. The Web
 team tab stays. Next to the rail the team runs down the page's left (AnhTuan's Looms "Agent features,

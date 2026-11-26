@@ -1725,9 +1725,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       {/* The strip across the top of a wide screen (AnhTuan's Loom "Bringing the AI Team to the Lab" and his Figma sketch,
           2026-11-10: the team's faces across the top, the left column gone, the chat in the middle): Home (the org chart),
           Calendar and the Team channel, then each agent with their dot in his order (dragged, or Alt+Left/Right; this
-          browser's hgm-team-order), then Emma, who keeps his DMs, and each Web team person with a red count while they wait
-          on him (his Loom of 2026-11-10: "all the people icon on top of this"); a person's tap opens the DM in the middle.
-          A phone keeps the chart, with the rooms across its top. */}
+          browser's hgm-team-order), then each Web team person with a red count while they wait on him (his Loom of
+          2026-11-10: "all the people icon on top of this"); a person's tap opens the DM in the middle. Emma shows once,
+          among the agents: her second face after them went (AnhTuan's screenshot, 2026-11-26). The Web team strip on other
+          tabs keeps its Emma (components/web-team-strip.tsx). A phone keeps the chart, with the rooms across its top. */}
       {wide && (
         <nav aria-label="The AI team" className="flex shrink-0 flex-row items-center gap-2 overflow-x-auto overscroll-contain border-b border-secondary px-4 py-2">
           {(
@@ -1840,22 +1841,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               )
             })}
           </ul>
-          <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />
-          {byId.emma && (
-            <button
-              type="button"
-              onClick={() => {
-                setPerson(null)
-                setCalendar(false)
-                choose(byId.emma)
-              }}
-              title="Emma keeps these DMs: who waits on you, and your reply drafts"
-              aria-label="Emma, who keeps your DMs with the web team"
-              className="shrink-0 cursor-pointer rounded-full outline-focus-ring focus-visible:outline-2"
-            >
-              <Mark agent={byId.emma} className="size-10" />
-            </button>
-          )}
+          {people.length > 0 && <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[var(--color-border-secondary)]" />}
           {people.map((p) => (
             <button
               key={p.space}
