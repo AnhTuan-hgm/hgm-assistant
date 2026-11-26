@@ -129,7 +129,8 @@ function Chevron({ open }: { open: boolean }) {
 
 // a wait over an hour says so in words, "Waiting 2h" or "Waiting 3d", not by colour alone (designs/hub/needs-you-table.html,
 // #216), in utility yellow, not the shared warning colour: yellow-300 on the screen's dark rows (7.40:1 or more), and
-// yellow-700 in light (4.92:1 on white, where the warning colour, yellow-600, is 2.93:1)
+// yellow-700 in light, darkened in app/globals.css for the grey rows (4.54:1 there, 5.35:1 on white, where the warning
+// colour, yellow-600, is 2.93:1)
 const waitCell = (at: string, now: number) => {
   const h = Math.floor((now - Date.parse(at)) / 3600_000)
   if (h < 1) return <span className="text-sm whitespace-nowrap text-tertiary">{ago(at, now)}</span>

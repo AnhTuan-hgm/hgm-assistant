@@ -59,7 +59,8 @@ const shortAsk = (raw: string) => {
 const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id
 
 // The row as the Sorbet spec draws it (AnhTuan, 2026-11-16): 34px pill tabs on a 52px surface row, muted until hovered,
-// the open one inverted; on the right 34px round bordered icon buttons. A count is an 18px brand pill.
+// the open one inverted; on the right 34px round bordered icon buttons. A count is an 18px pill in the count colour
+// (the AI Team app's cyan-700 with white, 2026-11-25).
 const iconButton =
   'flex size-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-secondary text-secondary outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2'
 const countPill = 'flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-count px-1.5 text-[11px] font-semibold text-count-ink tabular-nums'
