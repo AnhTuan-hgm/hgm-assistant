@@ -9,7 +9,7 @@ import type { OpenDm } from '@/lib/open-dm'
 /**
  * The Web team people across the top of every tab (AnhTuan's Loom of 2026-11-10: "any page I click should always show
  * this"): Emma, who keeps his DMs with them, then each person with a red count while they wait on him. A tap hands the
- * DM to the AI team page through onOpen (components/tabs-shell.tsx). The AI page keeps its own copy of this strip.
+ * DM to the AI team page through onOpen (components/tabs-shell.tsx). The AI page's own strip shows only the AI team.
  */
 export function WebTeamStrip({ onOpen }: { onOpen: (d: OpenDm) => void }) {
   const [people, setPeople] = useState<Person[]>([])
