@@ -9,6 +9,7 @@ import { pausedUntil } from './pause.mjs'
 import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
+import { restartTick } from './restart.mjs'
 import { TZ } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
@@ -200,6 +201,9 @@ export function startLoop() {
   }
   if (g.__hgmLoop.timer) return
   g.__hgmLoop.timer = setInterval(() => {
+    // A hub change with server code, pulled live, restarts the screen first, once nothing runs (lib/restart.mjs): this
+    // loop keeps the code it started with, so until then the change does not run.
+    if (restartTick() === 'restarting') return
     tick()
       .then((did) => did && console.log(`[loop] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[loop]', err))

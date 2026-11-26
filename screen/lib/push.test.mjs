@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { moneyHits, pullHub, pushLive, runsOnItsOwn, settleCard } from './push.mjs'
@@ -142,31 +142,40 @@ test('pullHub backs out a pull that stops on a conflict, refuses to pull over an
   commit(live, 'CLAUDE.md', 'live\n')
   commit(up, 'CLAUDE.md', 'upstream\n')
   const before = g(live, 'rev-parse', 'HEAD')
-  assert.equal(await pullHub(run(live)), 'The pull into the live screen stopped on a conflict in CLAUDE.md, so nothing changed.')
+  assert.equal(await pullHub('', run(live)), 'The pull into the live screen stopped on a conflict in CLAUDE.md, so nothing changed.')
   assert.equal(g(live, 'rev-parse', 'HEAD'), before)
   assert.equal(g(live, 'status', '--porcelain'), '')
   assert.throws(() => g(live, 'rev-parse', '-q', '--verify', 'MERGE_HEAD'), 'no merge left open')
 
   // A merge someone left half done is named, not called "changes not committed", and nothing is pulled.
   assert.throws(() => g(live, 'pull', '-q', '--no-rebase', '--no-edit', 'origin', 'main'))
-  assert.equal(await pullHub(run(live)), 'A merge into the live screen is unfinished (conflict in CLAUDE.md), so it was not pulled.')
+  assert.equal(await pullHub('', run(live)), 'A merge into the live screen is unfinished (conflict in CLAUDE.md), so it was not pulled.')
   g(live, 'merge', '--abort')
 
-  // Upstream moves on with no clash: pulled.
+  // Upstream moves on with no clash: pulled, and its line says what the pulled files need (lib/restart.mjs).
   g(live, 'reset', '-q', '--hard', 'origin/main')
   commit(up, 'notes.md', 'new\n')
-  assert.match(await pullHub(run(live)), /^Pulled into the live screen/)
+  assert.equal(await pullHub('', run(live)), 'Pulled into the live screen: no server code changed, so nothing restarts; page changes show on reload.')
   assert.equal(g(live, 'show', 'HEAD:notes.md'), 'new')
+  const hub = 'https://github.com/AnhTuan-hgm/hgm-assistant/pull/284'
+  mkdirSync(join(up, 'screen/lib'), { recursive: true })
+  commit(up, 'screen/lib/todo.mjs', 'export const HOLD_MS = 12 * 3600_000\n')
+  assert.match(await pullHub(hub, run(live)), /server code changed, so the screen restarts itself once no agent, job or call is running/)
+  assert.deepEqual(globalThis.__hgmRestart.owed, [hub])
+  commit(up, 'screen/package.json', '{}\n')
+  assert.match(await pullHub('', run(live)), /npm install in screen\/ and a restart are owed; nothing restarts on its own/)
+  assert.equal(globalThis.__hgmRestart.npm, true)
+  Object.assign(globalThis.__hgmRestart, { owed: [], npm: false })
 
   // A pull that fails with no conflict (network, auth) is still an error, and nothing is aborted.
   const calls = []
   const offline = async (args) => {
     calls.push(args[0])
     if (args[0] === 'branch') return 'main'
-    if (args[0] === 'rev-parse') throw new Error('no MERGE_HEAD')
+    if (args[0] === 'rev-parse' && args.includes('MERGE_HEAD')) throw new Error('no MERGE_HEAD')
     if (args[0] === 'pull') throw new Error('Could not resolve host: github.com')
     return ''
   }
-  await assert.rejects(pullHub(offline), /Could not resolve host/)
+  await assert.rejects(pullHub('', offline), /Could not resolve host/)
   assert.ok(!calls.includes('merge'), 'merge --abort only after a conflict')
 })
