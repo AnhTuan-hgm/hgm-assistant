@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { noRepoClients, planOf, siteOf, sitesOf } from './sites.mjs'
+import { noRepoClients, noRepoOf, planOf, siteOf, sitesOf } from './sites.mjs'
 
 const clients = [
   { name: 'FLOHOM', website: 'flohom.com', netlify: [{ url: 'https://flohom.com' }], repos: ['hgmwebteam/flohom'] },
@@ -46,6 +46,24 @@ test('the clients with no repo, offboarded ones aside, are the sites Lucas has n
     { name: 'Raven Rock Mountain', status: 'current' },
   ]
   assert.deepEqual(noRepoClients({ clients: more }), ['Starlight Haven', 'Raven Rock Mountain'])
+})
+
+test("an Asana task is a no-repo client's when one of its projects is in their asana entry or its name names them", () => {
+  const more = [
+    ...clients,
+    { name: 'Starlight Haven', status: 'current', repos: [], asana: { onboarding: '1210584334026590', management: '1210650922668279', handover: '' } },
+    { name: 'Three Suns Cabins', status: 'current', repos: [], asana: { handover: '1211057928144280, 1218696104902028' } },
+    { name: 'Best Texas Travel / River Road Cabins', status: 'current', repos: [], asana: {} },
+    { name: 'Big Moon Ranch', status: 'offboarded', repos: [], asana: { management: '99' } },
+  ]
+  const of = (name, gids) => noRepoOf(name, gids, { clients: more })
+  assert.equal(of('Website Switch over for Black Friday', ['1210650922668279']), 'Starlight Haven')
+  assert.equal(of('Handover call', ['5', '1218696104902028']), 'Three Suns Cabins', 'a gid in a comma list')
+  assert.equal(of('starlight haven: Black Friday bio page', []), 'Starlight Haven')
+  assert.equal(of('River Road Cabins: new photos', [undefined]), 'Best Texas Travel / River Road Cabins')
+  assert.equal(of('Big Moon Ranch: footer links', ['99']), null, 'offboarded')
+  assert.equal(of('FLOHOM: footer links', []), null, "a client with a repo stays Lucas's")
+  assert.equal(of('Starlight Havens retreat', []), null, 'a whole name only')
 })
 
 test('the plan is the numbered list a job opens with', () => {

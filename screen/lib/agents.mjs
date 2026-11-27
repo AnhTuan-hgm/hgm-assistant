@@ -81,8 +81,10 @@ export const makerOf = (proposal) => proposal.by ?? devFor(proposal.repo)
 /**
  * Which developer takes one of his Asana tasks, for the developers' to-do on the AI page (AnhTuan, 2026-10-27: "Lucas
  * and Leo should do my work ... mainly it is just web-focused"): Luke for the portal, Mike for hiddengem.media, the VSL
- * page and the decks, Olivia for this screen, Lucas for other web work, null for a task that is not web work (Sophia's
- * list still has it). The portal is tried first: its tasks often name a screen or a page.
+ * page and the decks, Olivia for this screen, Lucas for other web work, null for a task that is not web work or is for a
+ * client the team has no repo for (a WordPress site, which is AnhTuan's; lib/asana.mjs myTasks marks it `noRepo`,
+ * Olivia's daily review 2026-11-26), so Sophia's list still has it. The portal is tried first: its tasks often name a
+ * screen or a page.
  */
 // ponytail: word lists on the task's name and projects, not a reader; a task they miss lands with Lucas or nobody.
 const LUKE_WORK = /\b(portal|hgm[- ]?doc|hgmportal|ticket|crm|onboarding|help cent(er|re)|sops?|deliverables)\b/i
@@ -94,6 +96,7 @@ export function taskOwner(task) {
   if (LUKE_WORK.test(text)) return 'luke'
   if (MIKE_WORK.test(text)) return 'mike'
   if (HUB_WORK.test(text)) return 'olivia'
+  if (task.noRepo) return null
   return WEB_WORK.test(text) ? 'lucas' : null
 }
 

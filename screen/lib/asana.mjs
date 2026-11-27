@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { TZ } from './settings.mjs'
+import { noRepoOf } from './sites.mjs'
 
 /**
  * AnhTuan's Asana tasks for the screen's Asana view (app/asana, 2026-10-16): Asana refuses to be framed, so the screen
@@ -71,7 +72,8 @@ export function groupTasks(tasks, today) {
 
 /**
  * His open tasks in every workspace, with what the list shows: name, due, projects, link. Also his Priority field ("#1"
- * to "#9", "High"; null when unset), which the daily loop plans by (lib/loop.mjs planOrder).
+ * to "#9", "High"; null when unset), which the daily loop plans by (lib/loop.mjs planOrder), and `noRepo`, the client
+ * with no repo the task is for (lib/sites.mjs noRepoOf; null for any other), which keeps it off Lucas's list.
  */
 export async function myTasks() {
   const me = (await asana('/users/me?opt_fields=name,workspaces.name')).data
@@ -91,6 +93,7 @@ export async function myTasks() {
           created: t.created_at ?? null,
           notes: t.notes ?? '',
           projects: (t.projects ?? []).map((p) => p.name),
+          noRepo: noRepoOf(t.name, (t.projects ?? []).map((p) => p.gid)), // Asana sends each project's gid with its name
           url: t.permalink_url,
           workspace: w.name,
         })
