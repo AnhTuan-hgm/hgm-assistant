@@ -38,6 +38,9 @@
   --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.04), 0 6px 20px rgba(24, 24, 27, 0.05);
   --shadow-lg: 0 16px 40px rgba(24, 24, 27, 0.18);
   --shadow-xl: 0 16px 40px rgba(24, 24, 27, 0.18);
+  /* The AI Team app's own card shadow (its index.css shadow-card), on the agent page's right-column cards
+     (components/agent-page.tsx Panel); dark has none there, only the card's ring. */
+  --shadow-card: 0 1px 2px rgb(24 24 27 / 0.04), 0 10px 28px -14px rgb(24 24 27 / 0.16);
 
   /* Brand: the app's accent, Tailwind v4 violet (its theme.css values; sRGB 50 #f5f3ff, 100 #ede9fe, 200 #ddd6ff,
      300 #c4b4ff, 400 #a684ff, 500 #8e51ff, 600 #7f22fe, 700 #7008e7, 800 #5d0ec0, 900 #4d179a, 950 #2f0d68). Tailwind

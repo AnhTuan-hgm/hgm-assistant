@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { File04, Paperclip, Send01, XClose } from '@untitledui/icons'
+import { Panel } from '@/components/agent-page'
 import { Tray, useUploads } from '@/components/attachments'
 import { cx } from '@/lib/cx'
 import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/frame'
 
 /**
  * His queue for an agent on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"; in their page's right
- * column under the Job description since his screenshot of 2026-11-11): a message, Loom link or file dropped in while they
+ * column under the Job description since his screenshot of 2026-11-11, its own card there since his Loom of 2026-11-26,
+ * agent-page.tsx Panel): a message, Loom link or file dropped in while they
  * are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server sends the top one as a turn in the chat
  * open when it was added (`chat`) once they are free (lib/queue.mjs). `count` is the agent's queue length from the 15 s
  * status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
@@ -96,8 +98,13 @@ export function AgentQueue({
   }
 
   return (
-    <section
+    <Panel
       aria-label={`${name}'s queue`}
+      title={
+        <>
+          Queue <span className="font-normal text-tertiary">· {items.length}</span>
+        </>
+      }
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -110,11 +117,8 @@ export function AgentQueue({
         e.preventDefault()
         upload([...e.dataTransfer.files])
       }}
-      className={cx('rounded-xl', className, dropping && 'outline-2 outline-offset-4 outline-brand')}
+      className={cx(className, dropping && 'outline-2 outline-offset-4 outline-brand')}
     >
-      <h2 className="text-sm font-semibold text-primary">
-        Queue <span className="font-normal text-tertiary">· {items.length}</span>
-      </h2>
       <p className="mt-1 text-xs text-tertiary">
         {name} takes the next one when free, one at a time, in the open chat. Drag one onto the message box, or tap its arrow, to send it now.
       </p>
@@ -270,6 +274,6 @@ export function AgentQueue({
           {error}
         </p>
       )}
-    </section>
+    </Panel>
   )
 }

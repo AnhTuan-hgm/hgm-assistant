@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
-import { AgentDocs, AgentOverview, AgentSchedule } from '@/components/agent-page'
+import { AgentDocs, AgentOverview, AgentSchedule, Panel, cardAction } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { RenameChat } from '@/components/chat-menu'
 import { store, useStored } from '@/components/chat-sidebar'
@@ -138,23 +138,10 @@ function ModelPick({ agent }: { agent: Agent }) {
   )
 }
 
-/**
- * The agent's job description (lib/agents.mjs): the same lines the agent is told. Folded in the team list; `section`, at
- * the top of their page's Documents column, open and headed like Documents (AnhTuan's Loom, 2026-11-11: "at top over the
- * document on the right").
- */
-function Job({ agent, className, section }: { agent: Agent; className?: string; section?: boolean }) {
+/** The agent's job description (lib/agents.mjs): the same lines the agent is told. */
+function Duties({ agent }: { agent: Agent }) {
   return (
-    <details open={section} className={cx('group text-sm text-secondary', className)}>
-      <summary
-        className={cx(
-          'cursor-pointer rounded font-semibold outline-focus-ring focus-visible:outline-2',
-          section ? 'text-sm text-primary' : 'text-xs text-tertiary hover:text-secondary',
-        )}
-      >
-        Job description
-      </summary>
-      <ModelPick agent={agent} />
+    <>
       <p className="mt-2 text-xs text-tertiary">Reports to {agent.reportsTo}</p>
       <ul className="mt-1.5 list-disc space-y-1 pl-5">
         {agent.duties.map((d) => (
@@ -164,7 +151,45 @@ function Job({ agent, className, section }: { agent: Agent; className?: string; 
       <p className="mt-2 text-xs text-tertiary">
         Reads {agent.reads.join(', ')}. Never {agent.never.map((n) => n[0].toLowerCase() + n.slice(1)).join(' ')}
       </p>
+    </>
+  )
+}
+
+/** Their job description, folded, with their Model and Thinking, in the team list (a phone's, which has no agent page). */
+function Job({ agent, className }: { agent: Agent; className?: string }) {
+  return (
+    <details className={cx('group text-sm text-secondary', className)}>
+      <summary className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
+        Job description
+      </summary>
+      <ModelPick agent={agent} />
+      <Duties agent={agent} />
     </details>
+  )
+}
+
+/**
+ * Their job description as the first card of their page's right column (AnhTuan's Loom, 2026-11-26: "set this 5.5 Max
+ * model outside the job description"): folded, Show opens it, and their Model and Thinking sit above the fold, so they
+ * show while it is folded. It sat open at the top of that column from his Loom of 2026-11-11.
+ */
+function JobCard({ agent }: { agent: Agent }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Panel
+      title="Job description"
+      action={
+        <button type="button" aria-expanded={open} aria-controls={`job-${agent.id}`} onClick={() => setOpen(!open)} className={cardAction}>
+          {open ? 'Hide' : 'Show'}
+          <span className="sr-only"> the job description</span>
+        </button>
+      }
+    >
+      <ModelPick agent={agent} />
+      <div id={`job-${agent.id}`} hidden={!open} className="text-sm text-secondary">
+        <Duties agent={agent} />
+      </div>
+    </Panel>
   )
 }
 
@@ -1620,11 +1645,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     )
   }
 
-  // The open agent's Job description, their Queue, Documents, then their Schedule, one drop zone for files
-  // (components/agent-page.tsx AgentDocs; a file dropped on the Queue is the Queue's only): the right column from 1280 px,
-  // else at the foot of the left one. A phone has no agent page; its team list keeps each Job folded. The Queue sat
-  // under the chat until AnhTuan's screenshot of 2026-11-11 ("Bring this queue to the right column, above Documents, under
-  // job description"); an item dragged onto the chat's message box, or its arrow, still sends it in the chat open there.
+  // The open agent's Job description, their Queue, Documents, then their Schedule, each its own card as in his AI Team
+  // app's right column (AnhTuan's Loom, 2026-11-26), one drop zone for files (components/agent-page.tsx AgentDocs; a file
+  // dropped on the Queue is the Queue's only): the right column from 1280 px, else at the foot of the left one. A phone
+  // has no agent page; its team list keeps each Job folded. The Queue sat under the chat until AnhTuan's screenshot of
+  // 2026-11-11 ("Bring this queue to the right column, above Documents, under job description"); an item dragged onto the
+  // chat's message box, or its arrow, still sends it in the chat open there.
   const docsColumn = open && (
     <AgentDocs
       key={`docs-${open.id}`}
@@ -1632,7 +1658,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       className={xl ? 'min-h-full' : undefined}
       head={
         <>
-          <Job agent={open} section className="mb-8" />
+          <JobCard agent={open} />
           <AgentQueue
             agent={open.id}
             name={open.name}
@@ -1640,14 +1666,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             count={status?.[open.id]?.queued ?? 0}
             why={status?.[open.id]?.why ?? ''}
             onSend={(q) => frameRef.current?.contentWindow?.postMessage({ type: 'hgm-queue-send', ...q } satisfies ToTab, window.location.origin)}
-            className="mb-8"
           />
         </>
       }
     >
-      <div className="mt-8">
-        <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
-      </div>
+      <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />
     </AgentDocs>
   )
 
@@ -2276,7 +2299,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         <aside
           aria-label={`${open?.name}'s job, documents and schedule`}
           style={docsW ? { width: docsW } : undefined}
-          className="min-h-0 w-96 min-w-72 overflow-y-auto overscroll-contain border-l border-secondary px-5 pt-6 pb-10"
+          // the AI Team app's right column: its cards on a light grey well, 12px in (its rail.jsx AgentRail)
+          className="min-h-0 w-96 min-w-72 overflow-y-auto overscroll-contain border-l border-secondary bg-zinc-100/60 p-3 dark:bg-zinc-950"
         >
           {docsColumn}
         </aside>
