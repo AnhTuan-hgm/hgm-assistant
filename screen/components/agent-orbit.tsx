@@ -1897,8 +1897,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         ) : page === 'agent' && open ? (
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
-          // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02)
-          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 pt-6">
+          // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02). Its parts are cards 12px apart, as
+          // the right column's are (AnhTuan's Loom, 2026-11-26).
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-3 pt-6">
             <AgentOverview
               key={open.id}
               agent={open}
@@ -1917,34 +1918,36 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           {/* Handed to and To-do as one table in Untitled UI's "Alternating fills" style (AnhTuan's Loom, 2026-10-31); a
               double-click or Enter on a row opens its details. Under 40rem of panel its rows stack (row, above). Above it
               the layout is fixed, so the table is never wider than the panel: Website and Task share what the other
-              columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). */}
+              columns leave and truncate, as the panel's edges are dragged (AnhTuan's Loom, 2026-11-02). A card (Panel)
+              whose table runs to its edges, under a line, as Untitled UI's table cards do. */}
           {items?.list && (
-            <div id="agent-work" className="scroll-mt-4">
-              <div className="flex items-center gap-2">
-                <h2 className="flex-1 text-sm font-semibold text-primary">
+            <Panel
+              id="agent-work"
+              className="scroll-mt-4"
+              title={
+                <>
                   {open.name}&apos;s work{' '}
                   <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
-                </h2>
-                {(open.id === 'olivia' || open.id === 'emma') && (
-                  <button
-                    type="button"
-                    disabled={items.list.writing}
-                    onClick={() => loadTodo(open.id, true)}
-                    className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
-                  >
+                </>
+              }
+              action={
+                (open.id === 'olivia' || open.id === 'emma') && (
+                  <button type="button" disabled={items.list.writing} onClick={() => loadTodo(open.id, true)} className={cardAction}>
                     {open.id === 'olivia' ? 'New ideas' : 'Check now'}
                   </button>
-                )}
-              </div>
+                )
+              }
+            >
               {items.list.note && (
-                <p role={items.list.writing ? 'status' : undefined} className="mt-1 text-xs text-tertiary">
+                <p role={items.list.writing ? 'status' : undefined} className="text-xs text-tertiary">
                   {items.list.note}
                 </p>
               )}
-              <div className="@container mt-2 overflow-x-auto rounded-xl ring-1 ring-secondary">
+              {/* the line under the title is the head row's, or once rows stack (no head row) the first section's */}
+              <div className="@container -mx-4 mt-3 -mb-4 overflow-x-auto rounded-b-[1rem]">
                 <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
                   <thead className="@max-[40rem]:hidden">
-                    <tr className="text-xs font-semibold text-tertiary">
+                    <tr className="border-t border-secondary text-xs font-semibold text-tertiary">
                       <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
                       <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
                       <th scope="col" className="px-3 py-3 font-semibold">Task</th>
@@ -1974,7 +1977,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Panel>
           )}
           {current && (
             <JobDialog
@@ -1990,16 +1993,22 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             />
           )}
           {!!items?.list?.reports?.length && (
-            <div>
-              <h2 className="text-sm font-semibold text-primary">
-                Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
-              </h2>
-              <Lines
-                rows={items.list.reports}
-                stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
-                row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
-              />
-            </div>
+            <Panel
+              title={
+                <>
+                  Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
+                </>
+              }
+            >
+              {/* each line's text on the title's edge, its hover 8px out */}
+              <div className="-mx-2">
+                <Lines
+                  rows={items.list.reports}
+                  stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
+                  row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
+                />
+              </div>
+            </Panel>
           )}
           {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
           {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}

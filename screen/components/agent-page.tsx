@@ -23,7 +23,7 @@ type Row = { key: string; title: string; sub?: string; href?: string; agent?: st
  * the information, click on this"): its `rows` in a dialog, the part of the page with them (`jump`, an element id), or
  * `act`, the panel with them (their chats' sidebar beside the chat).
  */
-type Card = { label: string; value: string | number; sub: string; tone?: 'brand' | 'warning'; rows?: () => Row[] | Promise<Row[]>; jump?: string; act?: () => void }
+type Card = { label: string; value: string | number; sub: string; tone?: 'warning'; rows?: () => Row[] | Promise<Row[]>; jump?: string; act?: () => void }
 
 const WEEK_MS = 7 * 24 * 3600_000
 const RANK: Record<string, number> = { current: 0, onboarding: 1, '': 2 }
@@ -42,17 +42,13 @@ const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('
  * Finished jobs per day as columns (AnhTuan's Loom of 2026-11-09, 8:40 PM: "for the agent dashboard ... trending, a bar
  * chart"), one series so no legend, the title names it. Columns at most 24px, a 4px rounded top on a square baseline,
  * the count on the cap of today's and the tallest; each column is a button: hover or focus shows its day and count, a tap
- * lists that day's jobs. The same counts as a table for a screen reader.
+ * lists that day's jobs. The same counts as a table for a screen reader. A card (Panel), as every part of the page is.
  */
 function JobsChart({ title, days, today, counts, onDay }: { title: string; days: string[]; today: string; counts: number[]; onDay: (i: number) => void }) {
   const max = Math.max(1, ...counts)
   const top = counts.indexOf(Math.max(...counts))
   return (
-    <figure className="rounded-xl px-4 pt-3 pb-2 ring-1 ring-secondary ring-inset">
-      <figcaption className="flex items-baseline justify-between gap-2">
-        <span className="text-sm font-semibold text-primary">{title}</span>
-        <span className="text-xs text-tertiary tabular-nums">{counts.reduce((a, b) => a + b, 0)} in all</span>
-      </figcaption>
+    <Panel title={title} action={<span className="text-xs text-tertiary tabular-nums">{counts.reduce((a, b) => a + b, 0)} in all</span>}>
       <div aria-hidden="true" className="mt-3 flex h-28 items-end gap-2 border-b border-secondary">
         {counts.map((n, i) => (
           <button
@@ -87,7 +83,7 @@ function JobsChart({ title, days, today, counts, onDay }: { title: string; days:
           </li>
         ))}
       </ul>
-    </figure>
+    </Panel>
   )
 }
 
@@ -141,11 +137,14 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
  * A card of the agent page's right column, as his AI Team app draws its own right column (its ui.jsx Card and rail.jsx
  * AgentRail; AnhTuan's Loom of 2026-11-26: "both shadow and layout, don't just change the font color"): a surface with
  * the app's 16px corners, its card shadow and a hairline ring (dark: no shadow, a lighter ring), 16px inside, and a
- * title row, the title left and its action right (`action`, a `cardAction` button).
+ * title row, the title left and its action right (`action`, a `cardAction` button). The left column's parts are cards
+ * too, its number tiles in the same look (`cardLook`; AnhTuan's Loom of 2026-11-26: "all of these are made like this card
+ * design, the color, the background, shadow effect, all the same"), the Working now box aside.
  */
+const cardLook = 'rounded-[1rem] bg-primary p-4 shadow-card ring-1 ring-zinc-950/5 dark:shadow-none dark:ring-white/10'
 export function Panel({ title, action, className, children, ...rest }: { title: ReactNode; action?: ReactNode } & Omit<ComponentProps<'section'>, 'title'>) {
   return (
-    <section {...rest} className={cx('rounded-[1rem] bg-primary p-4 shadow-card ring-1 ring-zinc-950/5 dark:shadow-none dark:ring-white/10', className)}>
+    <section {...rest} className={cx(cardLook, className)}>
       <div className="mb-1 flex items-center gap-2">
         <h2 className="mr-auto text-sm font-semibold text-primary">{title}</h2>
         {action}
@@ -218,16 +217,10 @@ function AgentMeet({ agent }: { agent: Agent }) {
   )
   if (bot && mine && live)
     return (
-      <section aria-label={`${agent.name} in a Google Meet`} className="rounded-xl px-4 py-3 ring-1 ring-secondary ring-inset">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span aria-hidden="true" className={cx('size-2 shrink-0 rounded-full motion-safe:animate-pulse', bot.status === 'in call' ? 'bg-utility-green-500' : 'bg-utility-yellow-500')} />
-          <p className="min-w-0 flex-1 text-sm break-words text-primary">
-            <span className="font-semibold">{MEET_SAYS[bot.status]}</span>
-            <span className="text-tertiary"> as {bot.name} · </span>
-            <a href={bot.url} target="_blank" rel="noreferrer" className="rounded text-tertiary outline-focus-ring hover:text-primary hover:underline focus-visible:outline-2">
-              {bot.url.replace(/^https:\/\//, '')}
-            </a>
-          </p>
+      <Panel
+        aria-label={`${agent.name} in a Google Meet`}
+        title="Google Meet"
+        action={
           <button
             type="button"
             disabled={busy || left === bot.at}
@@ -235,10 +228,21 @@ function AgentMeet({ agent }: { agent: Agent }) {
               setLeft(bot.at)
               void send('DELETE')
             }}
-            className="h-8 shrink-0 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+            className={cardAction}
           >
             {left === bot.at ? 'Leaving…' : 'Leave'}
           </button>
+        }
+      >
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className={cx('mt-1.5 size-2 shrink-0 rounded-full motion-safe:animate-pulse', bot.status === 'in call' ? 'bg-utility-green-500' : 'bg-utility-yellow-500')} />
+          <p className="min-w-0 flex-1 text-sm break-words text-primary">
+            <span className="font-semibold">{MEET_SAYS[bot.status]}</span>
+            <span className="text-tertiary"> as {bot.name} · </span>
+            <a href={bot.url} target="_blank" rel="noreferrer" className="rounded text-tertiary outline-focus-ring hover:text-primary hover:underline focus-visible:outline-2">
+              {bot.url.replace(/^https:\/\//, '')}
+            </a>
+          </p>
         </div>
         {bot.why && <p className="mt-1 text-xs text-tertiary">{bot.why}</p>}
         {bot.status === 'in call' &&
@@ -255,20 +259,17 @@ function AgentMeet({ agent }: { agent: Agent }) {
             <p className="mt-2 text-xs text-tertiary">Nothing said yet. Lines show here as Meet&apos;s captions finish them.</p>
           ))}
         {alert}
-      </section>
+      </Panel>
     )
   return (
-    <section aria-label="Google Meet" className="rounded-xl px-4 py-3 ring-1 ring-secondary ring-inset">
+    <Panel aria-label="Google Meet" title={<label htmlFor={`meet-${agent.id}`}>Join a Google Meet</label>}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           if (link.trim() && !busy && !elsewhere) void send('POST', { agent: agent.id, url: link.trim() })
         }}
-        className="flex flex-wrap items-center gap-x-3 gap-y-2"
+        className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2"
       >
-        <label htmlFor={`meet-${agent.id}`} className="text-sm font-semibold text-primary">
-          Join a Google Meet
-        </label>
         <input
           id={`meet-${agent.id}`}
           value={link}
@@ -295,7 +296,7 @@ function AgentMeet({ agent }: { agent: Agent }) {
       )}
       {bot && mine && bot.status === 'ended' && <p className="mt-2 text-sm text-tertiary">Left the call{bot.why ? `: ${bot.why}` : ''}.</p>}
       {alert}
-    </section>
+    </Panel>
   )
 }
 
@@ -364,7 +365,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
           // her list is his late and due-today Asana tasks; the team reports to her, so she has no reports of her own
           { label: 'Your tasks late', value: lines ? late : '…', sub: late ? 'In Asana, past their date' : 'Nothing late', tone: late ? 'warning' : undefined, jump: 'agent-work' },
           { label: 'Due today', value: lines ? open.length - late : '…', sub: 'Your Asana tasks', jump: 'agent-work' },
-          { label: 'Waiting for your tap', value: waiting, sub: 'Run, Send or Push live cards', tone: waiting ? 'brand' : undefined, rows: cardsWaiting },
+          { label: 'Waiting for your tap', value: waiting, sub: 'Run, Send or Push live cards', rows: cardsWaiting },
           { label: 'Team reports today', value: todays.length, sub: todays[0] ? `Latest ${ago(todays[0].at)}` : 'None yet', rows: () => todays.map(reportRow) },
         ]
       : agent.id === 'emma'
@@ -380,7 +381,6 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
                 label: agent.id === 'leo' ? "His team's websites" : 'Websites',
                 value: sites ? sites.length : '…',
                 sub: sites ? clients(sites) : '',
-                tone: 'brand',
                 rows: () => (sites ?? []).map((s) => ({ key: s.name, title: s.name, sub: [s.domain, s.status && s.status !== 'current' && s.status, prsOf(s).length && `${prsOf(s).length} open PR${prsOf(s).length > 1 ? 's' : ''}`].filter(Boolean).join(' · '), href: s.domain ? `https://${s.domain}` : `https://github.com/${s.repos[0]}` })),
               },
               { label: 'Open PRs', value: theirPrs.length, sub: oldest ? `Oldest opened ${ago(oldest)}` : 'None open', rows: () => [...theirPrs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(prRow) },
@@ -396,10 +396,11 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
     const rows = await c.rows()
     setShown((s) => s && { ...s, rows })
   }
+  // its parts are cards 12px apart, as the right column's are (AnhTuan's Loom of 2026-11-26); the header stays 24px above
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       {/* the face in front of the name on one row, the about line under them (AnhTuan's Loom of 2026-11-26) */}
-      <header>
+      <header className="mb-3">
         <div className="flex items-center gap-3">
           <Mark agent={agent} className="size-12 shrink-0" />
           <div className="min-w-0">
@@ -439,9 +440,9 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
               onClick={() => void tap(c)}
               title={c.jump || c.act ? 'Show them on this page' : 'Show what this is'}
               className={cx(
-                'flex w-full min-w-0 cursor-pointer flex-col rounded-xl px-4 py-3 text-left ring-1 ring-secondary outline-focus-ring ring-inset hover:ring-primary focus-visible:outline-2',
-                c.tone === 'warning' && 'bg-utility-yellow-50 ring-utility-yellow-200',
-                c.tone === 'brand' && 'bg-primary_hover',
+                cardLook,
+                'flex w-full min-w-0 cursor-pointer flex-col text-left outline-focus-ring hover:ring-zinc-950/15 focus-visible:outline-2 dark:hover:ring-white/25',
+                c.tone === 'warning' && 'bg-utility-yellow-50 ring-utility-yellow-200 dark:ring-utility-yellow-200',
               )}
             >
               <span className="text-sm text-tertiary">{c.label}</span>
@@ -459,10 +460,13 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
         onDay={(i) => setShown({ title: `${agent.id === 'sophia' ? 'The team' : agent.name}: finished ${label(week[i])}`, rows: perDay[i].map(reportRow) })}
       />
       {!!sites?.length && (
-        <div>
-          <h2 className="text-sm font-semibold text-primary">
-            Websites <span className="font-normal text-tertiary">· {sites.length}</span>
-          </h2>
+        <Panel
+          title={
+            <>
+              Websites <span className="font-normal text-tertiary">· {sites.length}</span>
+            </>
+          }
+        >
           <ul className="mt-2 grid grid-cols-1 gap-2 @min-[36rem]:grid-cols-2 @min-[60rem]:grid-cols-3">
             {sites.map((s) => {
               const n = prsOf(s).length
@@ -488,7 +492,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
               )
             })}
           </ul>
-        </div>
+        </Panel>
       )}
       {shown && <Details title={shown.title} rows={shown.rows} onOpenChat={onOpenChat} onClose={() => setShown(null)} />}
     </div>
