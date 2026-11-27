@@ -455,6 +455,20 @@ export function TabsShell() {
     setShown((v) => new Set([...v].filter((x) => x === HOME || parse(raw()).tabs.some((t) => t.id === x))))
   }
   const pin = (id: string) => update((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t)) }))
+  // A DM or Emma from the strip: the AI team tab in front, with that DM open there (lib/open-dm.ts, agent-orbit.tsx).
+  const openTeam = (d: OpenDm) => {
+    sendOpenDm(d)
+    show(`${FIXED}ai`)
+    frames.current[`${FIXED}ai`]?.contentWindow?.postMessage({ type: OPEN_DM_MESSAGE }, window.location.origin)
+  }
+  // His Home icon and Shift+R: the AI team tab on its Home view, the open agent or room closed (AnhTuan's Loom,
+  // 2026-11-26: on Sophia's and Noah's pages Home left their page in place). Below 64rem an agent's chat takes the AI
+  // page's place in that tab (agent-orbit.tsx go), so it goes back to the AI page first.
+  const teamHome = () => {
+    const w = frames.current[`${FIXED}ai`]?.contentWindow
+    if (ai && w && w.location.pathname !== `/groups/${ai.id}`) w.location.assign(`/groups/${ai.id}`)
+    openTeam({ home: true })
+  }
 
   // Opened as /tabs?open=<chat page> or ?home=<page> (components/frame-bridge.tsx): show that, then the plain address.
   useEffect(() => {
@@ -481,6 +495,7 @@ export function TabsShell() {
       const target = shortcutFor(e)
       if (!target) return
       e.preventDefault()
+      if (target === 'home') return teamHome()
       shortcutUrl(target)
         .then((url) => url && open(url))
         .catch(() => {})
@@ -496,7 +511,8 @@ export function TabsShell() {
       const from = Object.entries(frames.current).find(([, f]) => f?.contentWindow === e.source)?.[0]
       if (!from) return
       const m = e.data as ToRow
-      if (m?.type === 'hgm-open') open(m.url)
+      if (m?.type === 'hgm-open' && m.home) teamHome() // Shift+R in a tab (components/frame-bridge.tsx)
+      else if (m?.type === 'hgm-open') open(m.url)
       else if (m?.type === 'hgm-home' && fixedFor(m.url)) open(m.url) // the AI or Web team page: its fixed tab
       else if (m?.type === 'hgm-home') goHome(m.url)
       else if (m?.type === 'hgm-reply' && from !== HOME) {
@@ -531,12 +547,6 @@ export function TabsShell() {
 
   const wide = useWide()
   const teamStrip = wide && saved.active !== `${FIXED}ai`
-  // A DM or Emma from the strip: the AI team tab in front, with that DM open there (lib/open-dm.ts, agent-orbit.tsx).
-  const openTeam = (d: OpenDm) => {
-    sendOpenDm(d)
-    show(`${FIXED}ai`)
-    frames.current[`${FIXED}ai`]?.contentWindow?.postMessage({ type: OPEN_DM_MESSAGE }, window.location.origin)
-  }
 
   const openMenu = (id: string, el: HTMLElement) => {
     menuAt.current = el
@@ -664,7 +674,7 @@ export function TabsShell() {
         <div className="sticky right-0 ml-auto flex h-full shrink-0 items-center gap-1.5 border-b border-secondary bg-primary px-2">
           {/* Home first on the right (AnhTuan's screenshot, 2026-11-10: "need home icon on this row to see my team"): the AI
               team page, where the team is. */}
-          <button type="button" aria-label="Home: your team" title="Your team" onClick={() => show(`${FIXED}ai`)} className={iconButton}>
+          <button type="button" aria-label="Home: your team" title="Your team" onClick={teamHome} className={iconButton}>
             <HomeLine aria-hidden="true" className="size-4" />
           </button>
           {/* Pause team before Calendar (AnhTuan's Loom, 2026-11-05): an hour with no turns of their own and no voices;

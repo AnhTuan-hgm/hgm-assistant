@@ -16,14 +16,14 @@ const typing = (t) => Boolean(t && (t.isContentEditable || ['INPUT', 'TEXTAREA',
 
 /**
  * The page a key press asks for, or null. By `code`, since Option changes `key` on a Mac (⌥1 is "¡").
- * Shift+R is the AI team too, as the tab row's Home icon (AnhTuan, 2026-11-11), except where it types a capital R; ⌘⇧R
- * stays Chrome's reload.
+ * Shift+R is 'home', the tab row's Home icon (AnhTuan, 2026-11-11): the AI team on its Home view, the open agent or room
+ * closed (AnhTuan's Loom, 2026-11-26), where ⌃⌥1 keeps them. Not where it types a capital R; ⌘⇧R stays Chrome's reload.
  * @param {KeyboardEvent} e
  * @returns {string | null}
  */
 export function shortcutFor(e) {
   if (e.repeat || e.metaKey) return null
-  if (e.shiftKey && !e.ctrlKey && !e.altKey) return e.code === 'KeyR' && !typing(e.target) ? 'ai' : null
+  if (e.shiftKey && !e.ctrlKey && !e.altKey) return e.code === 'KeyR' && !typing(e.target) ? 'home' : null
   if (!e.ctrlKey || !e.altKey || e.shiftKey) return null
   return KEYS[e.code] ?? null
 }

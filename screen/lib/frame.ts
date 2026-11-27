@@ -3,6 +3,7 @@
  * Same origin only, both ways.
  *
  *   tab → row   { type: 'hgm-open', url }    open a chat (or a new one) in its own tab, or switch to it
+ *               { type: 'hgm-open', url, home: true }  Shift+R: the AI team tab on its Home view, as the Home icon
  *               { type: 'hgm-home', url }    show this page in the Home tab
  *               { type: 'hgm-reply', chat }  a reply finished; the tab's chat is this one now
  *               { type: 'hgm-chat', chat }   the page's session is open on this chat (the AI team orbit keeps it)
@@ -16,7 +17,7 @@
  *               { type: 'hgm-queue-send', agent, id }  the AI page's Send now on a queue item: send it here, as his message
  */
 export type ToRow =
-  | { type: 'hgm-open' | 'hgm-home'; url: string }
+  | { type: 'hgm-open' | 'hgm-home'; url: string; home?: boolean }
   | { type: 'hgm-reply' | 'hgm-chat'; chat: string }
   | { type: 'hgm-busy'; busy: boolean }
   | { type: 'hgm-draft'; space: string; text: string }

@@ -623,10 +623,13 @@ once more a second later with a cache-busting query, and failing again shows the
 letter on their colour (`retryFace` in `screen/lib/face.mjs`, every agent face's onError; AnhTuan's
 screenshot, 2026-11-13, three faces in the top strip bare circles though the files were fine).
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, keys in
-`screen/lib/shortcut-keys.mjs`, 2026-10-28): ⌃⌥1 AI team (Shift+R too, as the tab row's Home icon,
+`screen/lib/shortcut-keys.mjs`, 2026-10-28): ⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana,
+⌃⌥5 Calendar, ⌃⌥N new chat. Shift+R is the tab row's Home icon at its right end (AnhTuan, 2026-11-11),
 except while typing in an input, textarea, select or contenteditable, so a capital R still types and
-⌘⇧R stays Chrome's reload; AnhTuan, 2026-11-11), ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana,
-⌃⌥5 Calendar, ⌃⌥N new chat.
+⌘⇧R stays Chrome's reload: both bring the AI team tab forward on its Home view, the open agent or room
+closed as the AI page's own Home does, where ⌃⌥1 keeps them (AnhTuan's Loom, 2026-11-26: on Sophia's and
+Noah's pages Home left their page in place). The row hands it over as `lib/open-dm.ts` hands a DM, `home`
+kept in sessionStorage and `OPEN_DM_MESSAGE` posted to that frame, so a page loading then shows Home too.
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
