@@ -56,8 +56,21 @@ export function sitesOf(dev, { clients, stack } = data()) {
  * (Olivia's daily review, 2026-11-19: Starlight Haven's REQ-6012 and Stay With Branch's REQ-6031 were listed for Lucas).
  * A client clients.json does not name is not on it, so its work stays Lucas's (Aranya-Stays is missing there, 2026-11-19).
  */
-export const noRepoClients = ({ clients } = data()) =>
-  clients.filter((c) => !c.repos?.length && c.status !== 'offboarded').map((c) => c.name)
+const noRepo = (clients) => clients.filter((c) => !c.repos?.length && c.status !== 'offboarded')
+export const noRepoClients = ({ clients } = data()) => noRepo(clients).map((c) => c.name)
+
+/**
+ * The no-repo client (noRepoClients) one of his Asana tasks is for, else null: one of its projects is in that client's
+ * `asana` entry (a value may hold several gids, comma-separated), or its name names them. lib/asana.mjs myTasks marks
+ * the task with it, so lib/agents.mjs taskOwner keeps it off Lucas's list (Olivia's daily review, 2026-11-26: Lucas's
+ * work turn took Starlight Haven's "Website Switch over for Black Friday" and could only say it was AnhTuan's).
+ */
+const literal = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export function noRepoOf(name = '', gids = [], { clients } = data()) {
+  const names = (c) => c.name.split(' / ').some((n) => new RegExp(`\\b${literal(n.trim())}\\b`, 'i').test(name))
+  const projects = (c) => Object.values(c.asana ?? {}).some((v) => String(v).split(',').some((g) => gids.includes(g.trim())))
+  return noRepo(clients).find((c) => projects(c) || names(c))?.name ?? null
+}
 
 // A job's plan lives in lib/proposal.mjs, which has no Node import, so the chat page reads it too (app/page.tsx Job).
 export { planOf } from './proposal.mjs'

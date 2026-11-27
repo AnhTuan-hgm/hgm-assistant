@@ -220,7 +220,7 @@ test("Leo hands work to Luke and Mike and hub work to Olivia; they hand other wo
   }
 })
 
-test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub Olivia, other web work Lucas, the rest nobody', () => {
+test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub Olivia, other web work Lucas but a no-repo client\'s, the rest nobody', () => {
   assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'SOP pages: portal sidebar', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'Portal: menu covers the screen on phones', projects: [] }), 'luke', 'the portal before the screen')
@@ -235,6 +235,12 @@ test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub
   assert.equal(taskOwner({ name: 'Holiday homes page - RedSky API', projects: ['WebTeam | Stay on 30a - Management'] }), 'lucas')
   assert.equal(taskOwner({ name: 'Roll out Admin Dashboard for all AI Website', projects: [] }), 'lucas')
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
+  // Olivia's daily review, 2026-11-26: Starlight Haven is a WordPress site with no repo, so its web task is AnhTuan's,
+  // on Sophia's list (lib/asana.mjs myTasks marks it); Luke's, Mike's and the hub's words still win.
+  const starlight = { name: 'Website Switch over for Black Friday', projects: ['Starlight Haven - Management'] }
+  assert.equal(taskOwner(starlight), 'lucas', 'unmarked, "website" makes it web work')
+  assert.equal(taskOwner({ ...starlight, noRepo: 'Starlight Haven' }), null)
+  assert.equal(taskOwner({ name: 'Portal: add a Reporting link', projects: ['Starlight Haven - Management'], noRepo: 'Starlight Haven' }), 'luke')
 })
 
 test('voices: an ElevenLabs voice each, his Voicebox profile Alex, and a Mac voice of their own', () => {

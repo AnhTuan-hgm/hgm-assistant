@@ -465,7 +465,10 @@ only he has, all at once (`TEAM` in `screen/lib/agents.mjs`, `FIX_PLAN` in
 `screen/lib/brain.mjs`; AnhTuan to Olivia, 2026-10-30). Picking an agent
 shows their to-do and past chats in the column left of the chart: Sophia his late and due-today
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
-Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas), Emma
+Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas, except
+a task in the Asana project of a client with no repo, or naming one, which stays
+Sophia's: `noRepoOf` in `screen/lib/sites.mjs`, marked by `myTasks`, Olivia's daily
+review 2026-11-26, after Lucas took Starlight Haven's Black Friday switch-over), Emma
 what still needs someone in the client and team spaces (`screen/lib/emma.mjs`:
 the loop timer asks Chat every 15 minutes whether a watched space moved and, if
 one did, runs a one-shot Emma that reads the last 3 days and keeps the
