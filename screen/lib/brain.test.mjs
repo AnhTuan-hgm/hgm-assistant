@@ -747,6 +747,8 @@ test('runFix() streams the job into the chat as an assistant turn, keeps the cha
   assert.deepEqual(events[0], { type: 'job_start', run: { since: proposal.ran, usual: null, title: 'drop the zoom' } })
   assert.equal(events.findLast((e) => e.type === 'turn_end').job, 'done')
   assert.equal(events.findLast((e) => e.type === 'turn_end').title, 'drop the zoom')
+  assert.equal(events.findLast((e) => e.type === 'turn_end').fix, proposal, 'the page gets its card back, done (app/page.tsx)')
+  assert.equal(proposal.notPushed, undefined, 'not pre-approved, so nothing to say about going live')
   assert.equal(brain.run, null)
   // the chat's agent hears of his Run and the job's result with its next turn
   assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at \d{1,2}:\d\d [AP]M: Mike is making it\.$/)
@@ -1792,4 +1794,62 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
   const turn = getChat(chat.id).turns.at(-1)
   assert.equal(turn.text.slice(turn.steps), '**PR #9 open.**')
   assert.deepEqual({ ...turn.proposal, id: 'x' }, { id: 'x', kind: 'push', pr: 'https://github.com/a/b/pull/9', title: 'Drop the zoom' })
+})
+
+test('a pre-approved fix job: the server, not the job, pushes its Push live card live, on the Team channel as pre-approved; one with no card says why', async (t) => {
+  // a fake gh for the PR reads and the merge (lib/push.mjs pushPreapproved, then pushLive)
+  const gh = path.join(dir, 'fake-gh')
+  fs.writeFileSync(gh, `#!/usr/bin/env node
+const a = process.argv.slice(2)
+if (a[1] === 'view') console.log(JSON.stringify(a.at(-1) === 'body,mergeable' ? { body: 'Drops the zoom.', mergeable: 'MERGEABLE' } : { title: 'Drop the zoom', state: 'OPEN', mergedAt: null, closedAt: null, isDraft: false }))
+else if (a[1] === 'diff') console.log('diff --git a/src/hero.css b/src/hero.css\\n+  transform: none;')
+`, { mode: 0o755 })
+  process.env.GH_BIN = gh
+  t.after(() => delete process.env.GH_BIN)
+  const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/9'
+  const bin = path.join(dir, 'fake-fix-pre')
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval(() => {}, 1000) } else {
+  process.stdin.setEncoding('utf8').once('data', () => {
+    const last = '**Done**\\n**Hero zoom gone.**\\n\\\`\\\`\\\`push-live\\n${PR}\\nDrop the zoom\\n\\\`\\\`\\\`'
+    out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: last } } })
+    out({ type: 'result', subtype: 'success', result: last, session_id: 'job' })
+  })
+  process.stdin.on('end', () => process.exit(0))
+}
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const { channelLines } = await import('./channel.mjs')
+  const chat = freshChat({ agent: 'lucas' })
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  const fix = { id: 'f-pre', kind: 'fix', repo: 'stay-on-30a', ask: 'Drop the hero zoom.', preapproved: new Date().toISOString() }
+  brain.runFix(fix)
+  const end = await done
+  assert.match(chat.notes[0], /^AnhTuan tapped Run & push live, so the screen pushes its PR live once it ends, on the code change for stay-on-30a/)
+  assert.equal(end.fix, fix, 'the page gets the code change card back, done')
+  const card = () => getChat(chat.id).turns.at(-1).proposal
+  assert.deepEqual([card().kind, card().pr, card().preapproved], ['push', PR, fix.preapproved], 'its Push live card says pre-approved')
+  assert.ok(mod.pushingNow(card().id), 'the server pushes it as the job ends')
+  for (let i = 0; i < 250 && mod.pushingNow(card().id); i++) await new Promise((r) => setTimeout(r, 20))
+  assert.match(card().pushed?.said ?? '', /Netlify builds main/, 'merged as his tap on it would be')
+  assert.equal(card().notPushed, undefined)
+  const line = channelLines().find((l) => l.link === PR)
+  assert.equal(line?.text, 'AnhTuan pushed live "Drop the zoom", pre-approved. Netlify builds main; it is live once that deploy finishes.')
+  assert.equal(line?.agent, 'lucas')
+  assert.match(getChat(chat.id).notes.at(-1), /^AnhTuan's pre-approved Push live merged https:\/\/github\.com\/hgmwebteam\/stay-on-30a\/pull\/9 at /)
+
+  // a job that ends with no Push live card pushes nothing, and its code change card says why
+  const bareMod = await load(fixJob)
+  const job = new bareMod.Brain({ onIdle: () => {}, chat: freshChat() })
+  t.after(() => job.close())
+  const jobEnd = until(job, 'turn_end')
+  const bare = { id: 'f-bare', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'drop the zoom', preapproved: new Date().toISOString() }
+  job.runFix(bare)
+  assert.equal((await jobEnd).fix.notPushed, 'The job ended without a PR to push live, so nothing went live.')
+  assert.equal(getChat(job.chat.id).turns.at(-1).proposal, undefined, 'no Push live card')
+  assert.equal(bareMod.pushingNow('f-bare'), false)
 })

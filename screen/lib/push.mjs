@@ -44,7 +44,7 @@ const NOT_ON_ITS_OWN = /\b(auth(entic\w*|ori[sz]\w*)?|oauth|log[ -]?in|sign[ -]?
  * changes run on their own"): its size is simple, it answers his own message (`his`: not a work turn, a queue item, a
  * scheduled run or a handoff he did not start), its ask names no booking or money flow, auth, secrets, env or SQL, and
  * its repo is one this check names as having no booking or money flow, so a client website's card always waits for his
- * Run. Push live stays his tap for every PR.
+ * Run. Push live stays his tap for every PR, made in advance on the card at most (pushPreapproved).
  */
 export function runsOnItsOwn(card, his) {
   const repo = String(card.repo ?? '').toLowerCase()
@@ -55,10 +55,10 @@ export function runsOnItsOwn(card, his) {
   )
 }
 
-/** gh's output, as text or, with `encoding` 'buffer', as bytes (a screenshot, lib/review.mjs). */
+/** gh's output, as text or, with `encoding` 'buffer', as bytes (a screenshot, lib/review.mjs). GH_BIN: a fake gh in tests. */
 export const gh = (args, encoding = 'utf8') =>
   new Promise((resolve, reject) =>
-    execFile('gh', args, { encoding, timeout: 120_000, maxBuffer: 50 * 1024 * 1024 }, (err, out, errOut) =>
+    execFile(process.env.GH_BIN || 'gh', args, { encoding, timeout: 120_000, maxBuffer: 50 * 1024 * 1024 }, (err, out, errOut) =>
       err ? reject(new Error(String(errOut || err.message).trim().split('\n').pop())) : resolve(out),
     ),
   )
@@ -150,4 +150,22 @@ export async function pushLive(url, { run = gh, pull = pullHub } = {}) {
   await run(['pr', 'merge', url, '--squash'])
   const said = `${owner}/${repo}`.toLowerCase() === HUB ? await pull(url) : 'Netlify builds main; it is live once that deploy finishes.'
   return { mergedAt: new Date().toISOString(), said }
+}
+
+// ponytail: words again. A body that says "do not merge" or "don't merge" anywhere, in a quote or a plan too, keeps a
+// pre-approved PR for his own tap, the cheap side.
+const DO_NOT_MERGE = /\bdo(?:\s+not|n['’]?t)\s+merge\b/i
+
+/**
+ * His Push live tap made in advance (Run & push live, or Push live when done, on a code change card; AnhTuan's Loom,
+ * 2026-11-26: "can we have a button just like pre-approved"): the PR its job ended with, merged exactly as his tap on its
+ * Push live card does (pushLive, its booking and money refusal, testedInTestMode and the hub's pull), unless its body says
+ * do not merge yet or it has a merge conflict. Throws why not, which the card shows.
+ */
+export async function pushPreapproved(url, { run = gh, pull = pullHub } = {}) {
+  if (!PR_URL.test(url)) throw new Error('That is not a GitHub pull request link.')
+  const { body, mergeable } = JSON.parse(await run(['pr', 'view', url, '--json', 'body,mergeable']))
+  if (DO_NOT_MERGE.test(body ?? '')) throw new Error('Its body says do not merge yet.')
+  if (mergeable === 'CONFLICTING') throw new Error('It has a merge conflict.')
+  return pushLive(url, { run, pull })
 }

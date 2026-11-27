@@ -519,8 +519,13 @@ export default function Page() {
             job?: 'done' | 'stopped'
             title?: string
             replies?: string[]
+            fix?: FixProposal
           }
           const job = ev.job
+          // a code change job that ended: its card as the server has it now, done, and why nothing went live when he
+          // pre-approved it and no PR came (lib/brain.mjs handle), so Push live when done goes
+          const fix = ev.fix
+          if (fix) setTurns((t) => t.map((x) => (x.proposal?.id === fix.id ? { ...x, proposal: fix } : x)))
           // the reply that asks him for a short answer gets its buttons (lib/brain.mjs, turn_end), a teammate's to come or not
           const replies = ev.type === 'turn_end' ? ev.replies : undefined
           if (replies?.length) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, replies } : x)))

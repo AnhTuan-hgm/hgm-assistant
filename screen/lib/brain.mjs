@@ -13,11 +13,11 @@ import { listGroups, moveChat } from './groups.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { meetNote } from './meet-bot.mjs'
 import { parseLine } from './parse.mjs'
-import { PR_LINK, extractProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
+import { PR_LINK, extractProposal, findProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
-import { runsOnItsOwn } from './push.mjs'
+import { pushPreapproved, runsOnItsOwn } from './push.mjs'
 import { commandRefusal } from './command.mjs'
 import { TZ, dataPath } from './settings.mjs'
 import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
@@ -671,6 +671,17 @@ export class Brain {
         this.run = null
         ev = { ...ev, job, ...(title && { title }) }
       }
+      // His Run & push live, or Push live when done (AnhTuan's Loom, 2026-11-26): the Push live card a finished job made is
+      // pushed live by the server once saved (pushWhenDone), never by the job. A job that stopped or made no card says why
+      // on its code change card, which the page gets back with this event, `done` and all.
+      let push = null
+      if (ended) {
+        const card = (p) => (p?.kind === 'push' ? p : null)
+        push = ended.preapproved && job === 'done' ? (card(this.proposal) ?? card(this.chat?.turns.findLast((x) => x.at >= ended.ran && x.proposal?.kind === 'push')?.proposal)) : null
+        if (push) push.preapproved = ended.preapproved
+        else if (ended.preapproved) ended.notPushed = job === 'done' ? 'The job ended without a PR to push live, so nothing went live.' : 'The job stopped, so nothing went live.'
+        ev = { ...ev, fix: ended }
+      }
       // A listening /fix job with nothing more to take in is done: its stdin closes and it exits (#runJob).
       if (!more && this.jobIn) {
         this.jobIn.end()
@@ -704,6 +715,7 @@ export class Brain {
       this.busy = more || Boolean(handoff || next || held || later)
       if (!this.busy) this.doing = null
       saveError = this.#save(job, title)
+      if (push && this.chat) pushWhenDone(this.chat.id, push)
       if (more) {
         this.#newTurn()
         this.dirty = Boolean(this.chat)
@@ -972,7 +984,7 @@ export class Brain {
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
     const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
-    const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped Run on the code change for ${proposal.repo} at ${at}`
+    const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped ${proposal.preapproved ? 'Run & push live, so the screen pushes its PR live once it ends,' : 'Run'} on the code change for ${proposal.repo} at ${at}`
     if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.`]
     this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply
     this.#runJob(fixArgs(makerOf(proposal)), 'fix', fixPrompt(proposal.repo, proposal.ask))
@@ -1117,6 +1129,40 @@ export class Brain {
 // One registry per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
 g.__hgmBrains ??= new Map()
+// The pre-approved Push lives under way, by card id (pushWhenDone): no restart while one runs (lib/restart.mjs
+// restartHolds), and a card marked pre-approved that none is pushing was cut off (app/api/push-live).
+g.__hgmPushing ??= new Set()
+export const pushingNow = (id) => g.__hgmPushing.has(id)
+
+/**
+ * A pre-approved job's Push live card, pushed live by the server as his tap on it would be (lib/push.mjs pushPreapproved),
+ * never by the job. What came of it lands on the card in the chat as it is by then, as his tap's does (app/api/push-live):
+ * `pushed`, with a Team channel line that says pre-approved, or `notPushed`, why not, so it stays an ordinary Push live
+ * card for his tap. The chat's agent hears of either with its next turn.
+ */
+function pushWhenDone(chatId, { id, pr, title }) {
+  g.__hgmPushing.add(id)
+  const land = (patch, note) => {
+    const chat = brainForChat(chatId)?.chat ?? getChat(chatId)
+    const card = findProposal(chat, id)
+    if (!card) return null
+    Object.assign(card, patch)
+    chat.notes = [...(chat.notes ?? []), note]
+    saveChat(chat)
+    return chat
+  }
+  pushPreapproved(pr)
+    .then(
+      (pushed) => {
+        const at = new Date(pushed.mergedAt).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+        const chat = land({ pushed }, `AnhTuan's pre-approved Push live merged ${pr} at ${at}. ${pushed.said}`)
+        post({ agent: chat?.agent ?? '', text: `AnhTuan pushed live "${title || pr}", pre-approved. ${pushed.said}`, link: pr, chat: chatId })
+      },
+      (err) => land({ notPushed: err.message }, `AnhTuan pre-approved ${pr} to go live once the job ended, but it was not pushed: ${err.message} It waits for his Push live tap.`),
+    )
+    .catch((err) => console.error('[push]', err.message))
+    .finally(() => g.__hgmPushing.delete(id))
+}
 
 /** A brain for a saved chat (resumed) or, with none, a new chat that reaches the disk with its first reply. */
 /**

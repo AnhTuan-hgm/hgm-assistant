@@ -89,6 +89,21 @@ Read everything. Write only drafts:
   (`settleSoon`, `screen/app/api/todo`).
   Agents and /fix jobs still never merge
   themselves; they only put up the card.
+  His Push live can be tapped in advance (AnhTuan's Loom, 2026-11-26: "pretty
+  annoying ... a card and push live ... can we have a button just like
+  pre-approved"): Run & push live beside Run on a code change card starts the
+  job as Run does, and Push live when done on a job already running (a simple
+  one that started on its own included) does the same for it
+  (`screen/app/api/fix-run`, `push`). Either tap counts as his Push live for
+  that one PR: when the job ends with a Push live card, the server pushes it
+  exactly as his tap on that card would (`pushWhenDone` in
+  `screen/lib/brain.mjs`, `pushPreapproved` then `pushLive` in
+  `screen/lib/push.mjs`, its booking or money refusal, `testedInTestMode`, the
+  hub pull and restart), never the job. A PR whose body says do not merge yet,
+  that has a merge conflict or that `pushLive` refuses, and a job that stops or
+  ends without a PR, stay an ordinary Push live card (or code change card) with
+  the reason on it (`notPushed`), waiting for his tap. The card and its Team
+  channel line say pre-approved.
   Simple code changes run on their own (AnhTuan's Loom, 2026-11-02): a fix
   card sized simple, made in reply to his own message (not a work turn, queue
   item, loop run or a handoff he did not start), whose ask names no booking,
@@ -98,7 +113,7 @@ Read everything. Write only drafts:
   and HiddenGem-Media (2026-11-04), Template---Cloudbeds (2026-11-11) from `screen/settings.json`), starts its /fix job at
   once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
   still, never a merge. Every other card waits for his Run, and Push live
-  stays his tap for every PR.
+  stays his tap for every PR, made in advance at most.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change

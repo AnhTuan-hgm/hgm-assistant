@@ -39,12 +39,13 @@ test("pulled: pullHub's line says which of the three it is; server code marks a 
   assert.deepEqual(s.owed, [PR])
 })
 
-test('restartHolds: a busy chat, a job, a message held for a reply, a Run step or command card, a one-shot or a Meet bot each hold the restart', () => {
+test('restartHolds: a busy chat, a job, a message held for a reply, a Run step or command card, a pre-approved Push live, a one-shot or a Meet bot each hold the restart', () => {
   const brain = (over = {}) => ({ busy: false, job: null, fixBy: null, speaking: null, chat: { agent: 'lucas' }, waiting: null, later: [], held: [], ...over })
   const brains = (...list) => ({ __hgmBrains: new Map(list.map((b, i) => [String(i), b])) })
   const idle = {
     ...brains(brain(), brain({ chat: { agent: '' } })),
     __hgmRestart: { running: 0 },
+    __hgmPushing: new Set(),
     __hgmEmma: { running: null },
     __hgmSummary: { running: null },
     __hgmMeetBot: { bot: { agent: 'emma', status: 'ended', child: null } },
@@ -60,6 +61,7 @@ test('restartHolds: a busy chat, a job, a message held for a reply, a Run step o
     [brains(brain({ held: ['one more thing'] })), "a message waits for Lucas's reply"],
     [brains(brain({ waiting: { kind: 'fix' } })), "a message waits for Lucas's reply"],
     [{ __hgmRestart: { running: 1 } }, 'a Run step or command card is running'],
+    [{ __hgmPushing: new Set(['card']) }, 'a pre-approved Push live is running'],
     [{ __hgmAlready: { running: Promise.resolve() } }, "Sophia's already-done check is running"],
     [{ __hgmDaily: { running: Promise.resolve() } }, "Sophia's daily update is running"],
     [{ __hgmEmma: { running: Promise.resolve() } }, "Emma's Chat check is running"],

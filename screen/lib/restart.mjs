@@ -56,7 +56,7 @@ const ONE_SHOTS = [
 /**
  * Why a restart must wait now, or '' when nothing runs: a chat mid-turn (every agent busyAgents names, and the Daily chat,
  * which has none), a code change job or handoff (fixRunning), a message held for a reply, a Run step or command card, a
- * one-shot claude, or an agent in a Google Meet. `g` is globalThis, where each keeps its state.
+ * pre-approved Push live, a one-shot claude, or an agent in a Google Meet. `g` is globalThis, where each keeps its state.
  */
 export function restartHolds(g = globalThis) {
   for (const b of g.__hgmBrains?.values() ?? []) {
@@ -66,6 +66,7 @@ export function restartHolds(g = globalThis) {
     if (b.waiting || b.later?.length || b.held?.length) return `a message waits for ${who}'s reply`
   }
   if (g.__hgmRestart?.running) return 'a Run step or command card is running'
+  if (g.__hgmPushing?.size) return 'a pre-approved Push live is running' // lib/brain.mjs pushWhenDone
   for (const [key, what] of ONE_SHOTS) if (g[key]?.running) return `${what} is running`
   if (g.__hgmMeetBot?.bot?.child) return `${agentOf(g.__hgmMeetBot.bot.agent)?.name ?? 'An agent'} is in a Google Meet`
   return ''

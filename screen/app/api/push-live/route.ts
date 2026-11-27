@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { brainForChat, getBrain } from '@/lib/brain.mjs'
+import { brainForChat, getBrain, pushingNow } from '@/lib/brain.mjs'
 import { post } from '@/lib/channel.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
@@ -23,7 +23,9 @@ function lookup(session: string | null, chatId: string | null, id: string | null
 /**
  * The PR as GitHub has it now: title, state, and where it touches a booking or money flow. One merged or closed outside
  * the card is stamped on it (lib/push.mjs settleCard), on the chat as it is once GitHub has answered, so a turn saved
- * meanwhile is not written over.
+ * meanwhile is not written over. With it, the card's pre-approval (lib/brain.mjs pushWhenDone): whether the server is
+ * pushing it now, or why it did not. A pre-approved card nobody is pushing, with neither, was cut off by a restart: an
+ * ordinary Push live card again.
  */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
@@ -35,8 +37,14 @@ export async function GET(req: Request) {
   try {
     const info = await prInfo(found.proposal.pr)
     const now = find()
-    if (!now.error && settleCard(now.proposal, info)) saveChat(now.chat)
-    return NextResponse.json({ ...info, pushed: now.proposal?.pushed ?? null })
+    const p = now.proposal
+    if (!now.error) {
+      const settled = settleCard(p, info)
+      const cut = Boolean(p.preapproved && !p.pushed && !p.notPushed && !pushingNow(p.id))
+      if (cut) p.notPushed = 'The screen restarted before it was pushed live.'
+      if (settled || cut) saveChat(now.chat)
+    }
+    return NextResponse.json({ ...info, pushed: p?.pushed ?? null, preapproved: p?.preapproved ?? null, notPushed: p?.notPushed ?? null, pushing: Boolean(p && pushingNow(p.id)) })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })
   }
@@ -49,6 +57,7 @@ export async function POST(req: Request) {
   const found = lookup(body.session ?? null, body.chat ?? null, body.proposal ?? null)
   if (found.error) return found.error
   if (found.proposal.pushed) return NextResponse.json({ pushed: found.proposal.pushed })
+  if (pushingNow(found.proposal.id)) return NextResponse.json({ error: 'It is being pushed live now, as you pre-approved.' }, { status: 409 })
   try {
     const pushed = await pushLive(found.proposal.pr)
     found.proposal.pushed = pushed
