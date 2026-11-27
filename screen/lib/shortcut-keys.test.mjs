@@ -5,8 +5,8 @@ import { shortcutFor } from './shortcut-keys.mjs'
 const body = { tagName: 'BODY', isContentEditable: false }
 const press = (code, mods = {}, target = body) => shortcutFor({ code, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, repeat: false, target, ...mods })
 
-test('Shift+R opens the AI team, as the Home icon does', () => {
-  assert.equal(press('KeyR', { shiftKey: true }), 'ai')
+test('Shift+R is his Home, as the Home icon: the AI team on its Home view', () => {
+  assert.equal(press('KeyR', { shiftKey: true }), 'home')
 })
 
 test('Shift+R in a box that types is a capital R', () => {

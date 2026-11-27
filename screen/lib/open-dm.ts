@@ -1,12 +1,13 @@
 // A DM or agent to open on the AI team page, handed over from the team strip on any other tab
-// (components/web-team-strip.tsx -> components/tabs-shell.tsx -> components/agent-orbit.tsx). sessionStorage is shared by
-// the tab's frames, so the AI page reads it whether it was already open or loads later.
+// (components/web-team-strip.tsx -> components/tabs-shell.tsx -> components/agent-orbit.tsx), or his Home: the tab row's
+// Home icon and Shift+R show that page's Home view, its open agent or room closed (AnhTuan's Loom, 2026-11-26).
+// sessionStorage is shared by the tab's frames, so the AI page reads it whether it was already open or loads later.
 
 export const OPEN_DM_KEY = 'hgm-open-dm'
 /** The message the tab row sends the AI page's frame: "a pending open is waiting, take it". */
 export const OPEN_DM_MESSAGE = 'hgm-open-dm'
 
-export type OpenDm = { space?: string; agent?: string }
+export type OpenDm = { space?: string; agent?: string; home?: boolean }
 
 export function sendOpenDm(d: OpenDm) {
   try {

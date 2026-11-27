@@ -1427,6 +1427,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   useEffect(() => {
     if (!loaded || !rooms || !wide || greeted.current || window.name === ORBIT_FRAME) return // rooms: her latest chat is not a room's
     greeted.current = true
+    if (peekOpenDm()?.home) return void takeOpenDm() // his Home in the tab row or Shift+R (applyOpenDm): the whole team
     const was = readOpen()
     if (was.channel) return openChannel()
     const r = rooms.find((x) => x.id === was.room)
@@ -1554,6 +1555,13 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const applyOpenDm = () => {
     const d = peekOpenDm()
     if (!d) return
+    // his Home (the tab row's Home icon, Shift+R): the whole team, as this page's own Home; a wide page not yet greeted
+    // takes it in the greeting instead, which would open Sophia after it
+    if (d.home) {
+      if (wide && !greeted.current) return
+      takeOpenDm()
+      return goHome()
+    }
     if (d.agent && byId[d.agent]) {
       takeOpenDm()
       setPerson(null)

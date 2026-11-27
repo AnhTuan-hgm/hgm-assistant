@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { inTab, toRow } from '@/lib/frame'
+import { sendOpenDm } from '@/lib/open-dm'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 
 /**
@@ -21,8 +22,12 @@ export function FrameBridge() {
       const target = shortcutFor(e)
       if (!target) return
       e.preventDefault()
+      // Shift+R, his Home: the AI page on its Home view. Kept for it first (lib/open-dm.ts), so it holds where that page
+      // loads again instead, a page on its own or the AI page's own chat frame outside the tab row.
+      const home = target === 'home'
+      if (home) sendOpenDm({ home })
       shortcutUrl(target)
-        .then((url) => url && (inTab() ? toRow({ type: 'hgm-open', url }) : window.location.assign(url)))
+        .then((url) => url && (inTab() ? toRow({ type: 'hgm-open', url, home }) : window.location.assign(url)))
         .catch(() => {})
     }
     if (window.location.pathname !== '/tabs') document.addEventListener('keydown', key, true)
