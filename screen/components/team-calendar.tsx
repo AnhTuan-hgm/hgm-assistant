@@ -22,19 +22,35 @@ function range(week: string[]) {
   return `${label(a, { month: 'short', day: 'numeric' })} – ${label(b, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}, ${label(b, { year: 'numeric' })}`
 }
 
-/** One thing on a day: a task due on an agent's list (a link to it in Asana), or a job they finished (its chat, when it has one). */
-function Chip({ item, onOpenChat }: { item: Item; onOpenChat?: (agent: string, chat: string) => void }) {
+// Each state's colour: a chip's on the team's week, a small mark's on an agent's own.
+const TONE = {
+  done: { chip: 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200', mark: 'bg-utility-green-500' },
+  scheduled: { chip: 'bg-utility-purple-50 text-utility-purple-700 ring-utility-purple-200', mark: 'bg-utility-purple-500' },
+  late: { chip: 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200', mark: 'bg-utility-red-500' },
+  due: { chip: 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200', mark: 'bg-utility-blue-500' },
+}
+
+/**
+ * One thing on a day: a task due on an agent's list (a link to it in Asana), or a job they finished (its chat, when it has
+ * one). `plain` is a row of an agent's own week (AnhTuan's Loom of 2026-11-26, the coloured boxes "quite messy", the chat
+ * replies' "hierarchy really nice"): no box, a small mark in its state's colour, the title, and its time or state (`sub`
+ * in its place) muted under it.
+ */
+function Chip({ item, onOpenChat, plain, sub }: { item: Item; onOpenChat?: (agent: string, chat: string) => void; plain?: boolean; sub?: string }) {
   const a = byId[item.agent]
-  const look =
-    item.kind === 'done'
-      ? 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200'
-      : item.kind === 'scheduled'
-        ? 'bg-utility-purple-50 text-utility-purple-700 ring-utility-purple-200'
-        : item.late
-          ? 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200'
-          : 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200'
-  const time = item.kind === 'scheduled' && item.at ? new Date(item.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
-  const body = (
+  const tone = item.kind === 'due' && item.late ? 'late' : item.kind
+  const at = item.at ? new Date(item.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
+  const time = item.kind === 'scheduled' ? at : '' // a chip shows a set time only
+  const state = { done: at ? `Finished ${at}` : 'Finished', scheduled: `Set for ${at}`, late: 'Late', due: 'Due' }[tone]
+  const body = plain ? (
+    <>
+      <span aria-hidden="true" className={cx('mt-1.5 size-2 shrink-0 rounded-full', TONE[tone].mark)} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 break-words text-primary">{item.title}</span>
+        <span className="block text-xs text-tertiary">{sub ?? state}</span>
+      </span>
+    </>
+  ) : (
     <>
       {a ? <Mark agent={a} className="size-4 shrink-0" /> : null}
       {item.kind === 'done' && <Check aria-hidden="true" className="size-3 shrink-0" />}
@@ -45,17 +61,20 @@ function Chip({ item, onOpenChat }: { item: Item; onOpenChat?: (agent: string, c
       </span>
     </>
   )
-  const cls = cx('flex w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium ring-1 outline-focus-ring ring-inset focus-visible:outline-2', look)
-  const who = `${a?.name ?? item.agent}: ${item.kind === 'done' ? 'finished' : item.kind === 'scheduled' ? `set for ${time}` : item.late ? 'late' : 'due'}, ${item.title}`
+  const cls = plain
+    ? 'flex w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm outline-focus-ring focus-visible:outline-2'
+    : cx('flex w-full items-start gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium ring-1 outline-focus-ring ring-inset focus-visible:outline-2', TONE[tone].chip)
+  const hover = plain ? 'hover:bg-primary_hover' : 'hover:brightness-95'
+  const who = `${a?.name ?? item.agent}: ${state}, ${item.title}`
   if (item.kind === 'due' && item.url)
     return (
-      <a href={item.url} target="_blank" rel="noreferrer" title={who} className={cx(cls, 'hover:brightness-95')}>
+      <a href={item.url} target="_blank" rel="noreferrer" title={who} className={cx(cls, hover)}>
         {body}
       </a>
     )
   if (item.chat && onOpenChat)
     return (
-      <button type="button" title={`${who}. Click to open its chat.`} onClick={() => onOpenChat(item.agent, item.chat ?? '')} className={cx(cls, 'cursor-pointer hover:brightness-95')}>
+      <button type="button" title={`${who}. Click to open its chat.`} onClick={() => onOpenChat(item.agent, item.chat ?? '')} className={cx(cls, 'cursor-pointer', hover)}>
         {body}
       </button>
     )
@@ -157,7 +176,43 @@ export function TeamCalendar({ onOpenChat, className, agent, version = 0 }: { on
           Asana: {error}
         </p>
       )}
-      <div className="flex min-w-0 flex-col gap-4 @min-[64rem]:flex-row">
+      <div className={cx('flex min-w-0 flex-col gap-4', !agent && '@min-[64rem]:flex-row')}>
+        {agent ? (
+          // an agent's own week reads as the chat replies do: a bold heading a day, a plain row a thing, a day with nothing one muted line
+          <ol className="flex min-w-0 flex-1 flex-col gap-4">
+            {week.map((day) => {
+              const list = mine(days[day])
+              const name = (
+                <>
+                  <span>{label(day, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                  {day === today && <span className="rounded-full bg-brand-solid px-2 py-0.5 text-xs font-semibold text-primary_on-brand">Today</span>}
+                </>
+              )
+              return (
+                <li key={day} className="min-w-0">
+                  {list.length ? (
+                    <>
+                      <h3 className="flex items-center gap-2 text-sm font-semibold text-primary">{name}</h3>
+                      <ul className="mt-1 flex flex-col">
+                        {list.map((i) => (
+                          <li key={i.key}>
+                            <Chip item={i} plain onOpenChat={onOpenChat} />
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p className="flex flex-wrap items-center gap-x-2 text-sm text-tertiary">
+                      {name}
+                      <span aria-hidden="true">·</span>
+                      <span>Nothing</span>
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        ) : (
         <div className="min-w-0 flex-1 rounded-xl ring-1 ring-secondary">
           <ol className="grid grid-cols-1 divide-y divide-secondary @min-[46rem]:grid-cols-7 @min-[46rem]:divide-x @min-[46rem]:divide-y-0">
             {week.map((day) => (
@@ -180,15 +235,16 @@ export function TeamCalendar({ onOpenChat, className, agent, version = 0 }: { on
             ))}
           </ol>
         </div>
-        <aside aria-label="Not dated yet" className="flex w-full shrink-0 flex-col gap-2 @min-[64rem]:w-60">
+        )}
+        <aside aria-label="Not dated yet" className={cx('flex w-full shrink-0 flex-col', agent ? 'gap-1' : 'gap-2 @min-[64rem]:w-60')}>
           <h3 className="text-sm font-semibold text-primary">
             Not dated yet <span className="font-normal text-tertiary">· {mine(undated).length}</span>
           </h3>
           {groups && !mine(undated).length && <p className="text-sm text-tertiary">Every task has a date.</p>}
-          <ul className="flex flex-col gap-1">
+          <ul className={cx('flex flex-col', !agent && 'gap-1')}>
             {mine(undated).map((i) => (
               <li key={i.key}>
-                <Chip item={i} />
+                <Chip item={i} plain={!!agent} sub={agent ? 'No due date' : undefined} />
               </li>
             ))}
           </ul>
