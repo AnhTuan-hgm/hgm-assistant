@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from 'react'
 import { File06, Upload01, XClose } from '@untitledui/icons'
 import { Mark, SiteCell, type Agent, type Doing } from '@/components/agent-orbit'
 import { uploadOne } from '@/components/attachments'
@@ -136,6 +136,28 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
     </Frame>
   )
 }
+
+/**
+ * A card of the agent page's right column, as his AI Team app draws its own right column (its ui.jsx Card and rail.jsx
+ * AgentRail; AnhTuan's Loom of 2026-11-26: "both shadow and layout, don't just change the font color"): a surface with
+ * the app's 16px corners, its card shadow and a hairline ring (dark: no shadow, a lighter ring), 16px inside, and a
+ * title row, the title left and its action right (`action`, a `cardAction` button).
+ */
+export function Panel({ title, action, className, children, ...rest }: { title: ReactNode; action?: ReactNode } & Omit<ComponentProps<'section'>, 'title'>) {
+  return (
+    <section {...rest} className={cx('rounded-[1rem] bg-primary p-4 shadow-card ring-1 ring-zinc-950/5 dark:shadow-none dark:ring-white/10', className)}>
+      <div className="mb-1 flex items-center gap-2">
+        <h2 className="mr-auto text-sm font-semibold text-primary">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** A card's action, the app's small quiet button: 32px, its 12px corners, zinc-700 on a zinc-300 ring. */
+export const cardAction =
+  'flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[0.75rem] px-3 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50'
 
 /** A text field and a solid button on an agent's page. */
 const field = 'h-10 rounded-lg bg-primary px-3 text-sm text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
@@ -376,13 +398,16 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
   }
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex items-center gap-4">
-        <Mark agent={agent} className="size-16 shrink-0" />
-        <div className="min-w-0">
-          <h1 className="text-display-xs font-semibold text-primary">{agent.name}</h1>
-          <p className="text-sm text-tertiary">{agent.role}</p>
-          <p className="mt-1 max-w-160 text-sm text-secondary">{agent.about}</p>
+      {/* the face in front of the name on one row, the about line under them (AnhTuan's Loom of 2026-11-26) */}
+      <header>
+        <div className="flex items-center gap-3">
+          <Mark agent={agent} className="size-12 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-display-xs font-semibold text-primary">{agent.name}</h1>
+            <p className="text-sm text-tertiary">{agent.role}</p>
+          </div>
         </div>
+        <p className="mt-3 max-w-160 text-sm text-secondary">{agent.about}</p>
       </header>
       {working && (
         <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-utility-blue-50 px-4 py-3 ring-1 ring-utility-blue-200 ring-inset">
@@ -518,8 +543,7 @@ export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat:
     setBusy(false)
   }
   return (
-    <section id="agent-schedule" aria-label={`${agent.name}'s schedule`} className="scroll-mt-4">
-      <h2 className="text-sm font-semibold text-primary">Schedule</h2>
+    <Panel id="agent-schedule" aria-label={`${agent.name}'s schedule`} title="Schedule" className="scroll-mt-4">
       <p className="mt-1 text-xs text-tertiary">
         Give {agent.name} a task for a set time. {agent.name} starts it then, after hours too, as long as the screen is running on your laptop; if busy, as soon as
         free.
@@ -543,9 +567,9 @@ export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat:
         </p>
       )}
       {!!items?.length && (
-        <ul className="mt-3 divide-y divide-secondary rounded-xl ring-1 ring-secondary ring-inset">
+        <ul className="mt-2 divide-y divide-secondary">
           {items.map((x) => (
-            <li key={x.id} className="group flex items-center gap-3 px-3 py-2">
+            <li key={x.id} className="group flex items-center gap-3 py-2.5">
               <span className="w-32 shrink-0 text-sm font-medium text-utility-purple-700 tabular-nums">
                 {new Date(x.when ?? '').toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}
               </span>
@@ -564,7 +588,7 @@ export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat:
         </ul>
       )}
       <TeamCalendar agent={agent.id} version={version} onOpenChat={onOpenChat} className="mt-4" />
-    </section>
+    </Panel>
   )
 }
 
@@ -574,11 +598,11 @@ type Doc = { id: string; name: string; at: string }
  * An agent's documents (lib/docs.mjs; the same Loom: "a file manager, so I can upload documents for them to follow"): he
  * drops or picks files, they go up as any upload does (app/api/upload) and onto this agent's list, and from their next
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
- * stays in the uploads folder. `children` sit under the list inside the same drop zone, so a file dropped anywhere in the
- * agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab", 2026-11-10).
- * `head` sits above the list in the same zone: their Job description (AnhTuan's Loom, 2026-11-11) and their Queue. A
- * zone inside it that takes its own files, the Queue, cancels the drag first: this one then leaves it, no outline and
- * nothing added here.
+ * stays in the uploads folder. `children` sit under their card inside the same drop zone, so a file dropped anywhere in
+ * the agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab",
+ * 2026-11-10). `head` sits above it in the same zone: their Job description (AnhTuan's Loom, 2026-11-11) and their Queue.
+ * Each is its own card (Panel), 12px apart, as in his AI Team app (AnhTuan's Loom, 2026-11-26). A zone inside it that
+ * takes its own files, the Queue, cancels the drag first: this one then leaves it, no outline and nothing added here.
  */
 export function AgentDocs({ agent, className, head, children }: { agent: Agent; className?: string; head?: ReactNode; children?: ReactNode }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
@@ -624,21 +648,22 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
       }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
       onDrop={drop}
-      className={cx('rounded-xl', className, over && 'outline-2 outline-offset-4 outline-brand')}
+      className={cx('flex flex-col gap-3 rounded-xl', className, over && 'outline-2 outline-offset-4 outline-brand')}
     >
       {head}
-      <div className="flex items-center gap-2">
-        <h2 className="flex-1 text-sm font-semibold text-primary">
-          Documents <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
-        </h2>
-        <button
-          type="button"
-          onClick={() => pick.current?.click()}
-          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
-        >
-          <Upload01 aria-hidden="true" className="size-3.5" />
-          {busy ? 'Adding…' : 'Add file'}
-        </button>
+      <Panel
+        title={
+          <>
+            Documents <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
+          </>
+        }
+        action={
+          <button type="button" onClick={() => pick.current?.click()} className={cardAction}>
+            <Upload01 aria-hidden="true" className="size-3.5" />
+            {busy ? 'Adding…' : 'Add file'}
+          </button>
+        }
+      >
         <input
           ref={pick}
           type="file"
@@ -649,45 +674,43 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
             e.target.value = ''
           }}
         />
-      </div>
-      <p className="mt-1 text-xs text-tertiary">
-        {agent.name} reads these before answering you. Drop files here or use Add file. Cover ID, card and account numbers first.
-      </p>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-error-primary">
-          {error}
+        <p className="mt-1 text-xs text-tertiary">
+          {agent.name} reads these before answering you. Drop files here or use Add file. Cover ID, card and account numbers first.
         </p>
-      )}
-      {docs && docs.length === 0 && !busy && (
-        <p className="mt-2 rounded-xl px-4 py-6 text-center text-sm text-tertiary ring-1 ring-secondary ring-inset">No documents for {agent.name} yet.</p>
-      )}
-      {!!docs?.length && (
-        <ul className="mt-2 divide-y divide-secondary rounded-xl ring-1 ring-secondary ring-inset">
-          {docs.map((d) => (
-            <li key={d.id} className="group flex items-center gap-3 px-3 py-2">
-              <File06 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
-              <a
-                href={`/api/upload?id=${encodeURIComponent(d.id)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="min-w-0 flex-1 truncate rounded text-sm font-medium text-primary outline-focus-ring hover:underline focus-visible:outline-2"
-              >
-                {d.name}
-              </a>
-              <span className="shrink-0 text-xs text-tertiary">{ago(d.at)}</span>
-              <button
-                type="button"
-                aria-label={`Take ${d.name} off ${agent.name}'s documents`}
-                title="Take it off this list (the file stays)"
-                onClick={() => change('DELETE', { id: d.id }).catch((err: Error) => setError(err.message))}
-                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
-              >
-                <XClose aria-hidden="true" className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-error-primary">
+            {error}
+          </p>
+        )}
+        {docs && docs.length === 0 && !busy && <p className="mt-1 py-2 text-sm text-tertiary">No documents for {agent.name} yet.</p>}
+        {!!docs?.length && (
+          <ul className="mt-1 divide-y divide-secondary">
+            {docs.map((d) => (
+              <li key={d.id} className="group flex items-center gap-3 py-2.5">
+                <File06 aria-hidden="true" className="size-5 shrink-0 text-fg-quaternary" />
+                <a
+                  href={`/api/upload?id=${encodeURIComponent(d.id)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-w-0 flex-1 truncate rounded text-sm font-medium text-primary outline-focus-ring hover:underline focus-visible:outline-2"
+                >
+                  {d.name}
+                </a>
+                <span className="shrink-0 text-xs text-tertiary">{ago(d.at)}</span>
+                <button
+                  type="button"
+                  aria-label={`Take ${d.name} off ${agent.name}'s documents`}
+                  title="Take it off this list (the file stays)"
+                  onClick={() => change('DELETE', { id: d.id }).catch((err: Error) => setError(err.message))}
+                  className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
+                >
+                  <XClose aria-hidden="true" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
       {children}
     </div>
   )
