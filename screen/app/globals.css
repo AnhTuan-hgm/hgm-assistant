@@ -61,6 +61,7 @@
   /* Roles Untitled UI has no token for (dark values in .dark-mode below). */
   --color-page: #fafafa; /* behind everything, the app's zinc-50; surfaces (bg-primary) sit on it */
   --color-sidebar: #ffffff; /* the app's team list is a white surface */
+  --color-chat: var(--color-bg-primary); /* the chat column (app/page.tsx): the surface, or an agent's tint (.chat-tint) */
   --color-mine: var(--color-brand-100); /* his own message, the app's accent-100 with accent-900 */
   --color-mine-ink: var(--color-brand-900);
   --color-pink: #e46fae;
@@ -239,6 +240,16 @@
   --color-fg-error-secondary: #ef4444;
   --color-fg-warning-primary: #fcd34d;
   --color-fg-warning-secondary: #f59e0b;
+}
+
+/* An agent's chat in a light tint of their face (AnhTuan's Loom, 2026-11-26): app/page.tsx sets --tint and --tint-dark
+   from lib/agents.mjs chatTint, and the chat column and the gap round the avatar take it. Cards and the reply box stay
+   surfaces on it. */
+.chat-tint {
+  --color-chat: var(--tint);
+}
+.dark-mode .chat-tint {
+  --color-chat: var(--tint-dark);
 }
 
 /* Tailwind writes each shadow's colour into the utility, so dark gets its own: a hairline for cards, a deep one for
