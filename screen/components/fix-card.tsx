@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { makerOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { askLines, minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
+import { askFirst, minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 
 /** `usual`: how long its developer's jobs usually take, from their past ones (lib/estimate.mjs); none with too few. */
 export type Usual = { low: number; high: number; n: number; sized: boolean }
@@ -117,7 +117,7 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
 
   const dev = makerOf(proposal)
   const { size, usual, done } = proposal
-  const { first, rest } = askLines(proposal.ask)
+  const first = askFirst(proposal.ask)
   const replaced = Boolean(proposal.replaced) && !ran // a newer card for this repo replaced it; no Run, no Refresh
   // "Medium · Leo usually 8 to 15 min, 6 jobs"; no line without a size or a range, and never a guessed one
   const sizing = [
@@ -145,15 +145,8 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
       </p>
       <p className="mt-1 text-sm font-semibold text-primary">{proposal.repo}</p>
       {sizing.length > 0 && <p className="mt-0.5 text-xs text-tertiary">{sizing.join(' · ')}</p>}
-      {/* the ask as its first sentence, then up to five more as bullets; the full ask under Details (the /fix ask is unchanged) */}
+      {/* the ask's first sentence alone; the full ask under Details (the /fix ask is unchanged) */}
       <p className="mt-2 text-md font-semibold text-primary">{first}</p>
-      {rest.length > 0 && (
-        <ul className="mt-1.5 list-disc space-y-1 pl-5 text-md text-secondary">
-          {rest.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-      )}
       <details className="mt-2 text-sm text-tertiary">
         <summary className="cursor-pointer font-medium text-secondary">Details</summary>
         <p className="mt-2 text-sm whitespace-pre-wrap text-secondary">{proposal.ask}</p>

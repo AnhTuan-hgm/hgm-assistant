@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import { askLines, replaceCards } from './proposal.mjs'
+import { askFirst, replaceCards } from './proposal.mjs'
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-replaced-'))
 process.env.CHATS_DIR = path.join(dir, 'chats')
@@ -15,13 +15,14 @@ const { agentStatus, workStatus } = await import('./agent-status.mjs')
 
 const fix = (extra = {}) => ({ id: 'p', kind: 'fix', repo: 'hgm-doc', ask: 'x', ...extra })
 
-test('askLines: first sentence, then up to five bullets, one per sentence', () => {
-  assert.deepEqual(askLines('Fix the footer. Keep the links. Add a test.'), { first: 'Fix the footer.', rest: ['Keep the links.', 'Add a test.'] })
-  assert.deepEqual(askLines('One only.'), { first: 'One only.', rest: [] })
-  assert.deepEqual(askLines('A. B. C. D. E. F. G.').rest, ['B.', 'C.', 'D.', 'E.', 'F.'])
-  assert.deepEqual(askLines('Title line\nFirst point\n\nSecond point'), { first: 'Title line', rest: ['First point', 'Second point'] })
-  assert.deepEqual(askLines(''), { first: '', rest: [] })
-  assert.deepEqual(askLines(undefined), { first: '', rest: [] })
+test('askFirst: the first sentence or line alone', () => {
+  assert.equal(askFirst('Fix the footer. Keep the links. Add a test.'), 'Fix the footer.')
+  assert.equal(askFirst('One only.'), 'One only.')
+  assert.equal(askFirst('Title line\nFirst point\n\nSecond point'), 'Title line')
+  assert.equal(askFirst('\n  Opens on a blank line. Then more.'), 'Opens on a blank line.')
+  assert.equal(askFirst('See hiddengem.media/samples now. Then more.'), 'See hiddengem.media/samples now.')
+  assert.equal(askFirst(''), '')
+  assert.equal(askFirst(undefined), '')
 })
 
 test('replaceCards: an earlier unrun fix card for the same repo is marked, the rest are not', () => {
