@@ -102,6 +102,21 @@
   occupancy and 70% OTA bookings. Funnel B copies the new steps and case
   studies itself.
 
+  v7, from AnhTuan's Loom of Nov 27 (9e024d521aad45b5a257625d773ac8ac):
+  What we do's reels and phones are one width. Every phone of steps 02 to
+  04 is as wide as a reel of step 01, so the phones grew to the reels' size;
+  from 1024 px the stage column is exactly three phones wide and the text
+  takes the rest, and on a phone the three fill the column. Hover to focus,
+  across the page: the pointer resting on a playing video (a wall tile, a
+  step 01 reel, a step's phone, a library card, a case study's laptop or
+  phone, funnel A's output rail) keeps it playing and pauses every other
+  video until it leaves, the wall holding still meanwhile; on touch a tap
+  does it, and a second tap or a tap elsewhere lets them all play again. A
+  reel playing with sound, and the viewer, keep their own play and pause.
+  Funnel A and B take the homepage's testimonials, Dustin's montage slot and
+  the twelve owners in four rows of three, copied in like the steps, on the
+  funnel's ink band so no two charcoal bands meet.
+
   One self-contained file that opens by double-click. Two pages stacked, with
   the switcher in the top bar: #home is the live homepage's sections in their
   live order (src/app/(site)/redesign/home-v2.tsx in HiddenGem-Media) after
@@ -449,13 +464,17 @@ button { font: inherit; color: inherit; }
 /* ---------- marketing services: four numbered steps scroll on the left while a sticky stage on the right
    crossfades to each step's visual, no tabs. On a phone each step sits over its own visual: the stage
    steps aside (display: contents) and order interleaves step and panel. (Dustin's Loom, Nov 23)
-   All four visuals are one size (Dustin's Loom, Nov 27): steps 02 to 04 are three phones side by side,
-   each --vis px wide, and step 01's reels are exactly as tall as those phones. ---------- */
-.steps { --stage-h: 640px; --vis: 96; display: flex; flex-direction: column; margin-top: 8px; }
-@media (min-width: 480px) { .steps { --vis: 132; } }
-@media (min-width: 640px) { .steps { --vis: 176; } }
-@media (min-width: 1024px) { .steps { --vis: 156; } }
-@media (min-width: 1280px) { .steps { --vis: 196; } }
+   All four visuals are one size (AnhTuan's Loom, Nov 27, 9e024d52): each reel of step 01 and each phone
+   of steps 02 to 04 is --vis px wide, the most that three phones and two --gap gaps fit at that width, so
+   the phones are as big as the reels. From 1024 px the stage column is exactly that wide. ---------- */
+.steps { --stage-h: 640px; --vis: 96; --gap: 12; display: flex; flex-direction: column; margin-top: 8px; }
+@media (min-width: 375px) { .steps { --vis: 102; } }
+@media (min-width: 390px) { .steps { --vis: 108; } }
+@media (min-width: 480px) { .steps { --vis: 136; --gap: 16; } }
+@media (min-width: 640px) { .steps { --vis: 184; --gap: 24; } }
+@media (min-width: 768px) { .steps { --vis: 224; } }
+@media (min-width: 1024px) { .steps { --vis: 180; --gap: 16; } }
+@media (min-width: 1280px) { .steps { --vis: 224; } }
 .step { order: var(--o); padding-top: 48px; }
 .stage, .stage__pin { display: contents; }
 .scene { order: var(--o); position: relative; margin-top: 28px; }
@@ -468,7 +487,7 @@ button { font: inherit; color: inherit; }
 .avg__v { margin: 8px 0 0; color: var(--on-ivory-muted); }
 .avg__v b { display: block; font: 500 48px/60px var(--serif); color: var(--on-ivory); font-variant-numeric: lining-nums tabular-nums; }
 @media (min-width: 1024px) {
-  .steps { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 64px; margin-top: 40px; }
+  .steps { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--vis) * 3px + var(--gap) * 2px); column-gap: 64px; margin-top: 40px; }
   .step { grid-column: 1; min-height: 72svh; display: flex; flex-direction: column; justify-content: center; padding: 40px 0; }
   .stage { display: block; grid-column: 2; grid-row: 1 / span 4; }
   .stage__pin { display: block; position: sticky; top: calc(var(--bar) + (100svh - var(--bar) - var(--stage-h)) / 2); height: var(--stage-h); }
@@ -492,7 +511,7 @@ button { font: inherit; color: inherit; }
 .reelrow[data-grab] { cursor: grabbing; }
 .reelrow[data-run] .reelrow__list { padding: 0 12px 0 0; }
 .reelrow__blur { position: absolute; inset: 4px auto 4px 0; z-index: 1; width: 96px; pointer-events: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
-.reelrow__list > li { flex: none; width: calc(var(--vis) * 1px * 1082 / 524 * 9 / 16); } /* a 9:16 reel as tall as a phone */
+.reelrow__list > li { flex: none; width: calc(var(--vis) * 1px); } /* a 9:16 reel as wide as a phone */
 .clip { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--charcoal); cursor: pointer; }
 .clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .clip__snd { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: rgba(11, 11, 12, 0.6); color: var(--white); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background-color 100ms var(--ease), color 100ms var(--ease); }
@@ -518,14 +537,14 @@ button { font: inherit; color: inherit; }
 .phone { --pw: 248; position: relative; width: calc(var(--pw) * 1px); aspect-ratio: 524 / 1082; margin: 0; }
 .phone__screen { position: absolute; left: 4.043%; top: 1.588%; width: 91.991%; height: 96.824%; overflow: hidden; border-radius: 13.5% / 6.2%; background: #000; }
 .phone__bezel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* Each of steps 02 to 04 is three equal phones side by side, each named under it; they shrink so the three
-   fit the stage's width (or the text column's, on a phone). */
-.ads { display: flex; justify-content: center; align-items: flex-start; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.ads > li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* Each of steps 02 to 04 is three equal phones side by side, each named under it, --vis px wide so the
+   three fit the stage's width (or the text column's, on a phone). A name wider than its phone wraps; under
+   640 px it is tracked tighter, so its longest word still fits. */
+.ads { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--gap) * 1px); margin: 0; padding: 0; list-style: none; }
+.ads > li { flex: none; width: calc(var(--vis) * 1px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .ads .phone { --pw: var(--vis); }
-.ads__k { margin: 0; font: 600 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; text-align: center; color: var(--bronze); }
-@media (min-width: 480px) { .ads { gap: 16px; } }
-@media (min-width: 640px) { .ads { gap: 24px; } }
+.ads__k { margin: 0; font: 600 12px/18px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; color: var(--bronze); }
+@media (min-width: 640px) { .ads__k { letter-spacing: 0.16em; } }
 
 /* Instagram, dark: Instagram's own palette and points, the one place raw colours are allowed, as on
    hiddengem.media/Mockup-IG. Each screen is role="img": a picture of the app, nothing in it operable. */
@@ -715,7 +734,10 @@ html:has(.viewer[open]) { overflow: hidden; }
    behind it (Dustin's Loom, Nov 27: no scrolling), the laptop fading into the card's dark side, with their
    reel on a phone over it. ---------- */
 .cases { border-top: 1px solid var(--hair); scroll-margin-top: var(--bar); }
-/* Funnel B: the testimonials follow the case studies, ink on ink, so a hairline parts them as it parts the cases. */
+/* The funnel's copy of the homepage's testimonials keeps the funnel's ink band, so it never meets A's average
+   row or the FAQ charcoal on charcoal. In B it follows the case studies, ink on ink, so a hairline parts
+   them as it parts the cases. */
+#funnel-testimonials { background: var(--ink); }
 #funnel[data-v="b"] #funnel-testimonials { border-top: 1px solid var(--hair); }
 .stack { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 24px; }
 .card { position: sticky; top: calc(var(--bar) + 12px + var(--i) * 8px); display: grid; overflow: hidden; border: 1px solid var(--hair); border-radius: 16px; background: var(--charcoal); box-shadow: 0 -20px 48px -20px rgba(0, 0, 0, 0.75); }
@@ -899,6 +921,7 @@ html:has(.viewer[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .wall[data-run] .wall__col { transform: none; animation: rise 70s linear var(--lag, 0s) infinite; }
   .wall[data-run] .wall__col:nth-child(even) { animation-direction: reverse; }
+  .wall[data-hold] .wall__col { animation-play-state: paused; } /* a tile in focus stays under the pointer */
   .strip[data-run] .strip__track { animation: slide var(--dur, 80s) linear infinite; }
 }
 @keyframes rise { to { transform: translateY(-50%); } }
@@ -1636,7 +1659,8 @@ html:has(.viewer[open]) { overflow: hidden; }
 <!-- Two versions for Dustin's test (his and AnhTuan's Loom of Nov 25, 7:00 to 8:22 and 14:08), picked with
      Funnel A | B in the top bar: A with the VSL, B the application funnel without it. What only one version
      has is marked data-only; the rest is shared. Each [data-from] is a homepage part the script copies in when
-     the page opens (the reel wall, the client strip, and for B the four steps and the case studies). -->
+     the page opens (the reel wall, the client strip, the testimonials, and for B the four steps and the case
+     studies). -->
 <div class="page" id="funnel" data-v="a" role="region" aria-label="go.hiddengem.media offer funnel">
 
   <section class="hero hero--funnel" aria-label="Introduction">
@@ -1732,35 +1756,9 @@ html:has(.viewer[open]) { overflow: hidden; }
   <div data-from="#home-services" data-only="b"></div>
   <div data-from="#home-results" data-only="b"></div>
 
-  <section class="band band--ink" id="funnel-testimonials" aria-labelledby="funnel-testimonials-h">
-    <div class="wrap">
-      <div class="head-block">
-        <p class="eyebrow">In their words</p>
-        <h2 class="display h2" id="funnel-testimonials-h">Owners on camera, <em>numbers on record</em></h2>
-      </div>
-      <figure class="feature">
-        <div class="frame">
-          <div class="poster poster--wide"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699e00943db1c1513837ff18.webp" alt="" width="1200" height="675" loading="lazy"><button class="play play--gold" type="button" aria-label="Play Tyler Coon, Founder of Savy STR Agents"><svg class="ico"><use href="#i-play"/></svg></button></div>
-        </div>
-        <div>
-          <blockquote class="pull">“This is probably one of the best experiences I’ve had working with any company, in any vertical, ever, anywhere.”</blockquote>
-          <figcaption class="cite">Tyler Coon <span>· Founder of Savy STR Agents</span></figcaption>
-        </div>
-      </figure>
-      <div class="rail quotes">
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699def041001a5bbb6368dd7.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Fred Boothby, Founder of Enjoy Unique Stays"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“To do $300,000 in Direct Bookings on 1 brand, 1 property, even if it has multiple cabins. To do that much revenue in 1 month… feels really good.”</blockquote><figcaption>Fred Boothby · Founder of Enjoy Unique Stays</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699dbd32a8a13043e56cea71.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Brian Meyer, Co-Founder of FLOHOM"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“You really have to use a company like HiddenGem and in my opinion they are the very best… Not just organic content but having the full funnel.”</blockquote><figcaption>Brian Meyer · Co-Founder of FLOHOM</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699f58952837e88f35a51fe8.webp" alt="" width="1200" height="676" loading="lazy"><button class="play" type="button" aria-label="Play Kevin Ferguson, Co-Founder of Starlight Haven"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“Since working with HiddenGem we’ve seen amazing results from our return on ad spend, to our occupancy rates, to the feedback from the content.”</blockquote><figcaption>Kevin Ferguson · Co-Founder of Starlight Haven</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://go.hiddengem.media/testimonials/brett-turner.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Brett Turner, Owner of Asheville River Cabins"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“The quality of our content seems to be attracting a lot of attention, bookings have been up considerably over last year and we’ve seen a big increase in ROAS on our ad spend, particularly on Meta.”</blockquote><figcaption>Brett Turner · Owner of Asheville River Cabins</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699dbd321001a55cb4279997.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Ian Joseph, Co-Founder of Stay With Branch"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“I do look at it as a return on investment and Dustin &amp; the team delivered on that return very quickly, I’ve been very pleased with the experience.”</blockquote><figcaption>Ian Joseph · Co-Founder of Stay With Branch</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699dbaf32d8479e35b62892c.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Patryk Swietek, Co-Founder of The Cohost Company"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“And just like Isaac French recommended me HiddenGem Media, I’d do the same in a heartbeat to anyone out there listening to this.”</blockquote><figcaption>Patryk Swietek · Co-Founder of The Cohost Company</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699def0331e2280a0f2ded35.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play John Hildebrand, Co-Founder of Stay With Branch"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“It’s a no brainer, I’m telling you it’s worth the investment, I know it can be a huge question mark or huge spend, but it’s 100% worth it.”</blockquote><figcaption>John Hildebrand · Co-Founder of Stay With Branch</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699dbd322d8479b8026314b0.webp" alt="" width="1200" height="679" loading="lazy"><button class="play" type="button" aria-label="Play Brian Hoover, Owner of Hiawassee Glamping"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“I would highly recommend HiddenGem because, I mean, the results show for themselves.”</blockquote><figcaption>Brian Hoover · Owner of Hiawassee Glamping</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699dbd32e9512d115baf6406.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Chris Broomfield, Owner of Evergreen Cabins"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“Since working with HiddenGem Media, we’ve gone from 0% Direct Bookings to 88%… and this past year it’s been over $400,000 in Revenue.”</blockquote><figcaption>Chris Broomfield · Owner of Evergreen Cabins</figcaption></figure>
-        <figure class="q"><div class="poster"><img src="https://assets.cdn.filesafe.space/0KfzyqojVnTMBUFK11x5/media/699dbd322837e8800129969c.webp" alt="" width="1200" height="675" loading="lazy"><button class="play" type="button" aria-label="Play Jacob Sablosky, Owner of Green Springs Inn"><svg class="ico"><use href="#i-play"/></svg></button></div><blockquote>“It is some of the highest ROI you’ll find. It can feel like a big investment, but a lot of what you’re investing in is valuable for years and years.”</blockquote><figcaption>Jacob Sablosky · Owner of Green Springs Inn</figcaption></figure>
-      </div>
-    </div>
-  </section>
+  <!-- A and B: the homepage's testimonials, copied in when the page opens (AnhTuan's Loom, Nov 27): Dustin's
+       montage slot, then the twelve owners in four rows of three -->
+  <div data-from="#home-testimonials"></div>
 
   <section class="band band--ivory" aria-labelledby="funnel-mid-h" data-only="a">
     <div class="wrap">
@@ -1846,10 +1844,11 @@ html:has(.viewer[open]) { overflow: hidden; }
 </dialog>
 
 <script>
-// Funnel A and B open with the homepage's reel wall and client strip, and B takes its four steps and case
-// studies (AnhTuan and Dustin's Loom of Nov 25): each [data-from] becomes a copy of that homepage part here,
-// before anything below reads the page or doubles a loop, so the file holds each once. A copy's ids and links
-// move from home- to funnel-, and its eyebrows lose the homepage's 01 / 09 count, as the funnel's have none.
+// Funnel A and B open with the homepage's reel wall and client strip and take its testimonials (AnhTuan's Loom
+// of Nov 27), and B its four steps and case studies (AnhTuan and Dustin's Loom of Nov 25): each [data-from]
+// becomes a copy of that homepage part here, before anything below reads the page or doubles a loop, so the
+// file holds each once. A copy's ids and links move from home- to funnel-, and its eyebrows lose the
+// homepage's 01 / 09 count, as the funnel's have none.
 for (const slot of document.querySelectorAll("[data-from]")) {
   const copy = document.querySelector(slot.dataset.from).cloneNode(true);
   for (const el of [copy, ...copy.querySelectorAll("[id], [aria-labelledby], [href^='#home-']")]) {
@@ -1904,8 +1903,9 @@ paint();
 // ---------- the reel walls, the client strips, the reel rows, the four steps, the content library and the
 // case studies: the homepage's, and the funnel's copies ----------
 // No video carries autoplay. One check plays what is on screen (and in the step on show) and pauses the
-// rest; with reduced motion it only loads a still frame (#t=1). A reel plays with sound only on a tap; a
-// video marked data-still (the Instagram grid's stills) only ever shows its frame.
+// rest, and while a video is in focus (hover or tap, below) only that one; with reduced motion it only loads
+// a still frame (#t=1). A reel plays with sound only on a tap; a video marked data-still (the Instagram
+// grid's stills) only ever shows its frame.
 const home = document.getElementById("home");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const desk = matchMedia("(min-width: 1024px)");
@@ -2085,18 +2085,59 @@ const under = (v) => {
   const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return !!top && !card.contains(top);
 };
+const seen = (v) => {
+  const panel = v.closest("[data-panel]");
+  return !document.hidden && !viewer.open && (!panel || panel.hasAttribute("data-on")) && onScreen(v) && !under(v);
+};
+
+// Hover to focus (AnhTuan's Loom, Nov 27, 9e024d52): the pointer resting on a playing video keeps it playing
+// and pauses every other video on the page until it leaves; then they all play again. On touch a tap does the
+// same, and a second tap there or a tap anywhere else lets them all play; so does scrolling it out of sight. A
+// reel playing with sound, and the viewer, keep their own play and pause. What the pointer rests on is the
+// frame round a video (a wall tile, a reel, a phone, a laptop, a library card, the output rail's poster), the
+// topmost at that point: the hero's shade and the empty boxes over the wall are seen through; links, buttons
+// and filled backgrounds are not, nor a hero's copy or header, each blocking as one piece from its first word
+// or control to its last, so the pointer crossing them never flickers between the wall and the words.
+const UNIT = ".tile, .clip, .lib__card, .phone, .laptop, .poster";
+const COPY = ".head, .hero__copy, .funnel-hero";
+const range = document.createRange();
+const inkAt = (el, x, y) => {
+  const boxes = [...el.querySelectorAll("a, button, img, iframe, .frame")].map((n) => n.getBoundingClientRect());
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.data.trim()) { range.selectNodeContents(n); boxes.push(range.getBoundingClientRect()); }
+  const b = boxes.filter((r) => r.width && r.height);
+  return b.length > 0 && x >= Math.min(...b.map((r) => r.left)) && x <= Math.max(...b.map((r) => r.right)) && y >= Math.min(...b.map((r) => r.top)) && y <= Math.max(...b.map((r) => r.bottom));
+};
+const filled = (el) => {
+  const s = getComputedStyle(el);
+  return s.backgroundImage !== "none" || s.backgroundColor !== "rgba(0, 0, 0, 0)";
+};
+const unitAt = (x, y) => {
+  for (const el of document.elementsFromPoint(x, y)) {
+    const u = el.closest(UNIT);
+    if (u) return u.querySelector("video:not([data-still])") ? u : null;
+    if (el.closest("a, button, input, select, textarea, label, iframe, summary") || (filled(el) && !el.matches(".hero__shade")) || (el.matches(COPY) && inkAt(el, x, y))) return null;
+  }
+  return null;
+};
+let ptr = null; // where the mouse rests, while it is over the page
+let tapped = null; // the frame a tap picked
+let focus = null;
+
 function tick() {
   show();
+  if (tapped && ![...tapped.querySelectorAll("video")].some(seen)) tapped = null;
+  focus = ptr ? unitAt(ptr.x, ptr.y) : tapped;
+  for (const w of walls) w.toggleAttribute("data-hold", !!focus && w.contains(focus));
   for (const v of videos) {
-    const panel = v.closest("[data-panel]");
-    const seen = !document.hidden && !viewer.open && (!panel || panel.hasAttribute("data-on")) && onScreen(v) && !under(v);
-    if (seen && (v === loud || !(still.matches || v.hasAttribute("data-still")))) {
+    const shown = seen(v);
+    if (shown && (v === loud || (!(still.matches || v.hasAttribute("data-still")) && (!focus || focus.contains(v))))) {
       if (v.paused) v.play().catch(() => {});
       continue;
     }
     if (!v.paused) v.pause();
     if (v === loud) quiet();
-    if (seen && v.preload === "none") { v.preload = "metadata"; v.load(); }
+    if (shown && v.preload === "none") { v.preload = "metadata"; v.load(); }
   }
 }
 
@@ -2225,11 +2266,27 @@ ends();
 requestAnimationFrame(rowFrame);
 setInterval(tick, 300);
 let queued = false;
-addEventListener("scroll", () => {
+const soon = () => {
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => { queued = false; tick(); });
+};
+addEventListener("scroll", soon, { passive: true });
+// Hover to focus: a mouse or a pen by where it rests, read again as the page scrolls under it; touch by taps.
+addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch") return;
+  ptr = { x: e.clientX, y: e.clientY };
+  if (unitAt(ptr.x, ptr.y) !== focus) soon();
 }, { passive: true });
+addEventListener("pointerout", (e) => { if (!e.relatedTarget && ptr) { ptr = null; soon(); } });
+let touched = false;
+addEventListener("pointerdown", (e) => { touched = e.pointerType === "touch"; if (touched) ptr = null; }, true);
+document.addEventListener("click", (e) => {
+  if (!touched || !e.detail || e.target.closest("dialog")) return;
+  const u = viewer.open ? null : unitAt(e.clientX, e.clientY);
+  tapped = u === tapped ? null : u;
+  tick();
+});
 document.addEventListener("visibilitychange", tick);
 still.addEventListener("change", () => { motion(); tick(); });
 addEventListener("resize", () => requestAnimationFrame(motion));
