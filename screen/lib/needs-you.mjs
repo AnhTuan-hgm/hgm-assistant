@@ -49,6 +49,16 @@ export function needsYou(items, gone = new Set()) {
 }
 
 /**
+ * The same asks as the AI page's right column lists them (AnhTuan's Loom of 2026-11-27: "for notification ... so less"):
+ * each ask a row of its own, in its own group rather than its agent's most urgent one, oldest first. Empty groups are
+ * left out.
+ */
+export function needsYouList(items, gone = new Set()) {
+  const asks = needsYou(items, gone).flatMap((g) => g.rows.flatMap((r) => r.asks))
+  return GROUPS.map((g) => ({ ...g, asks: asks.filter((a) => a.group === g.id).sort(waited) })).filter((g) => g.asks.length)
+}
+
+/**
  * The report Hear plays for an ask (as Hear from does, app/api/agents/reports): that agent's report for the ask's chat,
  * else their latest, else null, which the page says as "Nothing new to report".
  */
