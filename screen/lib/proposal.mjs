@@ -221,16 +221,10 @@ export const minutesSince = (since, now) => Math.max(0, Math.floor((now - Date.p
 export const minutesOver = (so, usual) => (usual && so > usual.high ? so - usual.high : 0)
 
 /**
- * A code change card's ask as it shows: its first sentence (bold), then up to `max` more sentences as bullets, one per
- * sentence (components/fix-card.tsx). The full ask stays under Details, and the ask sent to /fix is never this.
+ * A code change card's ask as it shows: its first sentence alone (components/fix-card.tsx; AnhTuan's Loom of 2026-11-26,
+ * "just a short answer, one or two sentences"). The full ask stays under Details, and the ask sent to /fix is never this.
  */
-export function askLines(ask, max = 5) {
-  const parts = String(ask ?? '')
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-  return { first: parts[0] ?? '', rest: parts.slice(1, 1 + max) }
-}
+export const askFirst = (ask) => String(ask ?? '').trim().split(/(?<=[.!?])\s+|\n+/)[0]
 
 /** A job's numbered plan, the list its output opens with (lib/brain.mjs FIX_PLAN), its lines without numbers or marks. */
 export function planOf(text = '') {
