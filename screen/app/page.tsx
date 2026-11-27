@@ -1095,10 +1095,17 @@ export default function Page() {
                 </span>
               )}
               {t.role === 'you' && <TurnMedia ids={t.media} />}
-              {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28) */}
+              {/* Refresh on a card: is it still needed and still right before he taps (AnhTuan's Loom, 2026-10-28). His Run,
+                  Run & push live or Push live when done stops the reply being spoken; nothing is muted, so the job's Done
+                  and later replies speak as before (AnhTuan, 2026-11-27). */}
               {t.proposal &&
                 ('repo' in t.proposal ? (
-                  <FixCard session={session} proposal={t.proposal} onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)} />
+                  <FixCard
+                    session={session}
+                    proposal={t.proposal}
+                    onRefresh={status === 'thinking' ? undefined : () => send(REFRESH_ASK)}
+                    onRun={() => speaker.current?.stop()}
+                  />
                 ) : 'pr' in t.proposal ? (
                   <PushCard session={session} proposal={t.proposal} />
                 ) : 'step' in t.proposal ? (

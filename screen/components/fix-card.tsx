@@ -84,8 +84,10 @@ export const chip = 'rounded-full bg-utility-brand-50 px-1.5 py-px text-[11px] f
  * live with the checks of his Push live tap, and its Push live card says how that went.
  */
 // onRefresh: ask the chat whether the change is still needed and still right (app/page.tsx), while it waits for Run.
+// onRun: his tap on Run, Run & push live or Push live when done, which stops the reply being spoken in that chat page
+// (app/page.tsx; AnhTuan, 2026-11-27: "when I tap run the card, the agent should stop speaking").
 // `chat` in place of `session`: the card on My to-do, where no page has its chat open (app/todo/page.tsx).
-export function FixCard({ session, chat, proposal, onRefresh }: { session: string; chat?: string; proposal: FixProposal; onRefresh?: () => void }) {
+export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session: string; chat?: string; proposal: FixProposal; onRefresh?: () => void; onRun?: () => void }) {
   const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
   const [waiting, setWaiting] = useState(false) // tapped mid-reply: it starts when that reply ends (app/api/fix-run)
   const [preTap, setPre] = useState<string | null>(null)
@@ -108,6 +110,7 @@ export function FixCard({ session, chat, proposal, onRefresh }: { session: strin
   // Run, or with `push` Run & push live; on a job already running, Push live when done (app/api/fix-run)
   const run = (push: boolean) => async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur() // holding Space to talk must not press it again
+    onRun?.()
     setPhase(push ? 'push' : 'run')
     setError('')
     try {
