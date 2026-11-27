@@ -358,7 +358,10 @@ list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, reads of `~/D
 view, diff and comment on its own PR, npm, npx and node for builds, type checks and tests, head and
 tail for their output; `FIX_DENIED`: never merge, push to main, read .env files, write in
 For_You_Claude, change Netlify env or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
-still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). A simple card he asked for that
+still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). His tap on Run, Run & push
+live or Push live when done also stops the reply being spoken in that chat page (`onRun` in `screen/components/fix-card.tsx`,
+`speaker.current.stop()` in `screen/app/page.tsx`; AnhTuan, 2026-11-27: "when I tap run the card, the agent should stop
+speaking"); nothing is muted, so the job's Done and later replies speak as before. A simple card he asked for that
 passes `runsOnItsOwn` (Write policy) is marked ran and Auto as it shows and starts the same way once the reply ends, unless a
 card he tapped already waits; its card reads "Auto" and "Started on its own", and the chat's agent hears it started with no
 tap (`screen/lib/brain.mjs`, `Brain.his`, 2026-11-02). A second job for the same work never starts (`sameWork` in
