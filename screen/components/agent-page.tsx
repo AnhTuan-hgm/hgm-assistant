@@ -409,18 +409,21 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
         </div>
         <p className="mt-3 max-w-160 text-sm text-secondary">{agent.about}</p>
       </header>
+      {/* the dot and line on one row, Open chat under them on the left (AnhTuan's Loom of 2026-11-26: "vertical, not horizontal") */}
       {working && (
-        <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-utility-blue-50 px-4 py-3 ring-1 ring-utility-blue-200 ring-inset">
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-utility-blue-500 motion-safe:animate-pulse" />
-          <p className="min-w-0 flex-1 text-sm break-words text-utility-blue-700">
-            <span className="font-semibold">Working now:</span> {working.line}
-          </p>
+        <div className="-mt-2 flex flex-col gap-2 rounded-xl bg-utility-blue-50 px-4 py-3 ring-1 ring-utility-blue-200 ring-inset">
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-utility-blue-500 motion-safe:animate-pulse" />
+            <p className="min-w-0 text-sm break-words text-utility-blue-700">
+              <span className="font-semibold">Working now:</span> {working.line}
+            </p>
+          </div>
           {working.chat && (
             <button
               type="button"
               onClick={() => working.chat && onOpenChat(agent.id, working.chat.id)}
               title={`Open “${working.chat.title || 'the chat'}”`}
-              className="shrink-0 cursor-pointer rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
+              className="cursor-pointer self-start rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
             >
               Open chat
             </button>
