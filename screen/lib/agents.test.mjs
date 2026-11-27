@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { AGENTS, EFFORTS, JARVIS, WORK_ASK, agentOf, agentPrompt, canDirect, devFor, effortFor, emmaAsk, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskAsk, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor, workLine } from './agents.mjs'
+import { AGENTS, EFFORTS, JARVIS, WORK_ASK, agentOf, agentPrompt, canDirect, chatTint, devFor, effortFor, emmaAsk, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskAsk, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor, workLine } from './agents.mjs'
 
 // modelFor reads his picks at each call: a scratch file, never the real ~/.hgm-screen/models.json.
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-models-'))
@@ -87,6 +87,42 @@ test("faceOf: a reply in an agent's chat shows that agent's face, a named line t
   assert.equal(faceOf('**Nobody:** hi', 'sophia')?.id, 'sophia', 'a name that is no agent')
   assert.equal(faceOf('Here is your brief.', ''), null)
   assert.equal(faceOf('Here is your brief.', null), null, 'before the session says whose chat it is')
+})
+
+test("chatTint: each agent's chats in their face's colour at lightness 96, dark at 10, text AA on both (AnhTuan's Loom, 2026-11-26)", () => {
+  // WCAG 2 relative luminance of an hsl() or #hex colour, and the contrast of two
+  const lum = (css) => {
+    let rgb
+    if (css.startsWith('#')) rgb = [1, 3, 5].map((i) => parseInt(css.slice(i, i + 2), 16) / 255)
+    else {
+      const [h, s, l] = css.match(/[\d.]+/g).map((n) => n / 1)
+      const a = (s / 100) * Math.min(l / 100, 1 - l / 100)
+      rgb = [0, 8, 4].map((n) => {
+        const k = (n + h / 30) % 12
+        return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+      })
+    }
+    const [r, g, b] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (x, y) => (Math.max(lum(x), lum(y)) + 0.05) / (Math.min(lum(x), lum(y)) + 0.05)
+  // the check itself, on known pairs: WebAIM's #767676 on white, and pure red (hsl) on white
+  assert.equal(contrast('#767676', '#ffffff').toFixed(2), '4.54')
+  assert.equal(contrast('hsl(0 100% 50%)', '#ffffff').toFixed(2), '4.00')
+
+  assert.deepEqual(chatTint('jack'), { light: 'hsl(19 57% 96%)', dark: 'hsl(19 22.8% 10%)' }, "Cooper's face is #e2ad94")
+  for (const a of AGENTS) {
+    const tint = chatTint(a.id)
+    assert.ok(tint, `${a.name}: settings.json chatTint, the top-left pixel of public/agents/${a.id}.webp at HSL lightness 96`)
+    assert.match(tint.light, /^hsl\(\d+ \d+% \d+%\)$/, a.name)
+    assert.equal(tint.dark.split(' ')[0], tint.light.split(' ')[0], `${a.name}: the same hue in dark`)
+    // the faintest text on the chat itself (app/globals.css): muted #52525c in light, #9f9fa9 in dark
+    assert.ok(contrast(tint.light, '#52525c') >= 4.5, `${a.name} light: ${contrast(tint.light, '#52525c').toFixed(2)}`)
+    assert.ok(contrast(tint.dark, '#9f9fa9') >= 4.5, `${a.name} dark: ${contrast(tint.dark, '#9f9fa9').toFixed(2)}`)
+  }
+  assert.ok(contrast('hsl(60 100% 10%)', '#9f9fa9') >= 4.5, 'any hue at lightness 10 keeps it, the brightest included')
+  assert.equal(chatTint(''), null, 'a chat with no agent')
+  assert.equal(chatTint('nobody'), null)
 })
 
 test("devFor: the hub is Olivia's, the portal Luke's, hiddengem.media and the VSL page Mike's, Content Studio Ivy's, any other repo Lucas's", () => {

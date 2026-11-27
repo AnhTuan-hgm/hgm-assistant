@@ -640,6 +640,12 @@ in `~/.hgm-screen` to `mike` when the server starts. A face that fails to load i
 once more a second later with a cache-busting query, and failing again shows the agent's first
 letter on their colour (`retryFace` in `screen/lib/face.mjs`, every agent face's onError; AnhTuan's
 screenshot, 2026-11-13, three faces in the top strip bare circles though the files were fine).
+Each agent's chats, their Work chats too, take a light tint of their face's background (AnhTuan's Loom, 2026-11-26:
+"take the background of each person, then change to 96"): `chatTint` on each agent in `screen/settings.json`, the
+face's top-left pixel kept in hue and saturation at HSL lightness 96; in dark the same hue at lightness 10, today's dark
+surface, with 0.4 of the saturation so it is as faint (`chatTint` in `screen/lib/agents.mjs`, whose test checks text AA
+on both; `.chat-tint` in `app/globals.css`). Cards and the reply box stay surfaces on it; a meeting room (its chair's
+chat, `room` from `/api/session`) and a chat with no agent keep the surface. A new face needs its tint added there.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, keys in
 `screen/lib/shortcut-keys.mjs`, 2026-10-28): ⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana,
 ⌃⌥5 Calendar, ⌃⌥N new chat. Shift+R is the tab row's Home icon at its right end (AnhTuan, 2026-11-11),

@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Image from 'next/image'
 import { AlertCircle, AlertTriangle, Check, CheckCircle, Copy01, InfoCircle, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
@@ -12,7 +12,7 @@ import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
 import { inlineParts } from '@/lib/inline.mjs'
-import { AGENTS, REFRESH_ASK, faceOf, speakerOf, workLine } from '@/lib/agents.mjs'
+import { AGENTS, REFRESH_ASK, chatTint, faceOf, speakerOf, workLine } from '@/lib/agents.mjs'
 import { newestLine, planOf } from '@/lib/proposal.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
@@ -400,6 +400,10 @@ export default function Page() {
   // whose photo the empty chat shows: the agent's, '' for his own, null until the session says (AnhTuan's Loom, 2026-10-30:
   // Sophia's empty chat showed his photo)
   const [face, setFace] = useState<string | null>(null)
+  // An agent's chats, their Work chats too, in a light tint of their face; a meeting room (a chat of its chair's) and a
+  // chat with no agent keep the surface (AnhTuan's Loom, 2026-11-26; lib/agents.mjs chatTint, app/globals.css .chat-tint).
+  const [inRoom, setInRoom] = useState(false)
+  const tint = face && !inRoom ? chatTint(face) : null
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
   const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
   const owner = useRef(true) // this page holds the voice; see below
@@ -484,7 +488,7 @@ export default function Page() {
         if (!r.ok) throw new Error(`session ${r.status}`)
         return r.json()
       })
-      .then(({ session: id, chat, turns: saved, agent }: { session: string; chat: string; turns: Turn[]; agent?: string }) => {
+      .then(({ session: id, chat, turns: saved, agent, room }: { session: string; chat: string; turns: Turn[]; agent?: string; room?: boolean }) => {
         if (cancelled) {
           // This run was torn down before its session came back (strict mode runs the effect twice in dev). Nobody
           // will use that session, so close its brain now instead of leaving it to the idle timer.
@@ -493,6 +497,7 @@ export default function Page() {
         }
         setTurns(saved)
         chatAgent.current = agent ?? ''
+        setInRoom(Boolean(room))
         setFace(chatAgent.current)
         if (speaker.current) speaker.current.agent = chatAgent.current
         toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
@@ -915,9 +920,11 @@ export default function Page() {
 
   return (
     // Files dropped anywhere on the page join the tray. Sidebar drags carry no files, so they pass through untouched.
-    // A surface, as the Sorbet chat column is: the replies sit on it in the page grey (2026-11-16).
+    // A surface, as the Sorbet chat column is: the replies sit on it in the page grey (2026-11-16). An agent's chat is in
+    // their tint instead (bg-chat).
     <main
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-primary"
+      className={cx('flex min-h-0 min-w-0 flex-1 flex-col bg-chat', tint && 'chat-tint')}
+      style={tint ? ({ '--tint': tint.light, '--tint-dark': tint.dark } as CSSProperties) : undefined}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -944,7 +951,7 @@ export default function Page() {
           aria-label={status === 'listening' ? 'Stop listening' : 'Tap to talk'}
           onClick={() => (status === 'listening' ? stopListening() : startListening())}
           className={cx(
-            'hgm-avatar relative size-28 cursor-pointer overflow-hidden rounded-full bg-tertiary ring-offset-4 ring-offset-bg-primary outline-focus-ring transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-8',
+            'hgm-avatar relative size-28 cursor-pointer overflow-hidden rounded-full bg-tertiary ring-offset-4 ring-offset-chat outline-focus-ring transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-8',
             RING[status],
           )}
         >

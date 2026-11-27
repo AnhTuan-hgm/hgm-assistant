@@ -161,6 +161,19 @@ export const AGENTS = TEAM_AGENTS.map(({ job, reportsTo, ...a }) => ({
 
 export const agentOf = (id) => AGENTS.find((a) => a.id === id) ?? null
 
+/**
+ * The colour an agent's chats are painted in (app/page.tsx; AnhTuan's Loom, 2026-11-26: "take the background of each
+ * person, then change to 96 ... the background of this chat"). Light is settings.json's `chatTint`: the background of
+ * their face (public/agents/<id>.webp, its top-left pixel) kept in hue and saturation, at HSL lightness 96. Dark keeps
+ * the hue at lightness 10, today's dark chat surface (#18181b), with 0.4 of the saturation, so it is as faint as the
+ * light one (HSL chroma is (1 - |2L - 1|) × S: 0.08 S at 96, 0.2 S at 10); text keeps WCAG AA on both
+ * (lib/agents.test.mjs). A lightness he changes there counts for light only. null for no agent, or one without a tint.
+ */
+export function chatTint(id) {
+  const hsl = /^hsl\((\d+) (\d+)% (\d+)%\)$/.exec(agentOf(id)?.chatTint ?? '')
+  return hsl && { light: hsl[0], dark: `hsl(${hsl[1]} ${Math.round(hsl[2] * 4) / 10}% 10%)` }
+}
+
 /** The models he picks from in an agent's Job description (AnhTuan's Loom, 2026-11-05), and the only ones saved. */
 export const MODELS = [
   { id: 'claude-opus-5-5', label: 'Opus 5.5' },
