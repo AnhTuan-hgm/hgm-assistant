@@ -566,7 +566,14 @@ would help. The Web team tab stays. Across the top of a wide AI page runs the te
 to the Lab" and his Figma sketch, 2026-11-10, in place of the list down its left from his Looms "Agent features, calendar
 and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar and the Team channel, then each
 agent with their dot, in the order he drags them into (or Alt+arrows; this browser's localStorage `hgm-team-order`, his
-Loom of 2026-11-09, 8:40 PM); the rooms run across the top of Home. An agent opens their own page in the middle and their chat on the right
+Loom of 2026-11-09, 8:40 PM); the rooms run across the top of Home. With no chat open, its right column holds Needs you,
+then the Review list (AnhTuan's Loom of 2026-11-27: "I don't see myself using this column, can you bring all these to the
+right"): Needs you as a list there, each ask one row (the agent's face, their name and the ask in two lines, its wait, its
+one button; a Send's draft shows whole before its Send is on) under Ready to ship, Approvals and Questions, each folding
+under its count, the first open (`compact` in `screen/components/needs-you.tsx`, `needsYouList` in
+`screen/lib/needs-you.mjs`). The team list with each one's job sat there; each agent's page keeps their job. Below 1024 px
+both stay under the chart, the table as before, and the team list stays at the foot, as a phone has no agent page.
+An agent opens their own page in the middle and their chat on the right
 (`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
 `sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, the jobs
 they finished this week, a report that opens with Done (`finished` in `screen/lib/team-calendar.mjs`, not every turn:
@@ -853,7 +860,7 @@ space and who it tags), his Push live (card or Review list), and a code change j
 Sophia's chat, a room or a plain chat. Nobody writes in it by hand. Every agent's turn starts with
 its last 48 hours (newest 60 lines), in their own chat, a room's chair, a handoff, an @Name and a
 /fix job, with the rule to look there before asking him for anything and to say "already done"
-instead. Its tile shows it in the team's panel in place of the team list; Open chat on a line opens
+instead. Its tile shows it in the right column in place of Needs you and Review (the team list below 1024 px); Open chat on a line opens
 the chat it came from. A fix job now reports its last message (the Done line and PR) to Sophia, not
 its narration cut at 1500 characters.
 

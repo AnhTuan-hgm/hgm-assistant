@@ -2132,15 +2132,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
           </>
         )}
-        {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05: they are in the tab row now */}
+        {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05: they are in the tab row now. Needs
+            you and Review sit in the right column from 1024 px (AnhTuan's Loom of 2026-11-27), here under the chart below it. */}
         {page === 'home' && notes}
-        {page === 'home' && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
-        {page === 'home' && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
+        {page === 'home' && !wide && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
+        {page === 'home' && !wide && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
         {page === 'home' && <DesignFolder className="mx-auto w-full max-w-140" />}
       </section>
       {side && <Edge label="Resize the chat" size={CHAT_W} width={chatW} onDrag={dragChat} />}
       <aside
-        aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : 'The team'}
+        aria-label={room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : wide ? 'Needs you and Review' : 'The team'}
         // unset, half of what the right column leaves (its w-96 with an agent open from 1280 px, else none), the page on its
         // left the other half; a narrower window takes from the chat once the left is at CHART_MIN, never below CHAT_W's min,
         // and with their chats' sidebar shown (w-56) never below that min beside it
@@ -2281,6 +2282,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         ) : channel ? (
           <div id="team-channel" className="flex min-h-0 flex-1 flex-col">
             <ChannelFeed lines={lines} onOpenChat={openLineChat} onSummarize={summarize} />
+          </div>
+        ) : wide ? (
+          // what waits on him, then the PRs to review (AnhTuan's Loom of 2026-11-27: "I don't see myself using this column,
+          // can you bring all these to the right"), in place of The team list with each one's job, which their own page
+          // keeps; a phone has no agent page, so the list stays at its foot
+          <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-4 py-4 md:px-6">
+            <NeedsYou compact onHear={hearAsk} onOpen={openAsk} />
+            <ReviewList {...reviewList} />
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6">

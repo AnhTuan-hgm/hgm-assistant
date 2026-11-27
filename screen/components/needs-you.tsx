@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
-import { needsYou } from '@/lib/needs-you.mjs'
+import { needsYou, needsYouList } from '@/lib/needs-you.mjs'
 import type { Item } from '@/components/todo-column'
 import { ago } from '@/lib/use-library'
 
@@ -32,6 +32,9 @@ const ACTION: Record<string, { label: string; busy: string; url: string }> = {
 
 const btn =
   'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 @max-[40rem]:h-11'
+// the right column's list (Notice): 32px, as a card's action there (components/agent-page.tsx cardAction)
+const smallBtn =
+  'inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
 const primary = 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover'
 const quiet = 'text-secondary shadow-xs ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-primary'
 // one grid for the header, rows and sub-rows; under 40rem of its own width every row stacks (container query)
@@ -55,14 +58,17 @@ function Who({ id, name }: { id: string; name: string }) {
 /**
  * One ask's button, or its reason for having none. It calls the API its card calls with the card's own body, so the server
  * makes the same checks: a refused tap (a booking or money flow, a draft, a refused step) stays on the row and says why.
- * A question's button opens its chat. `done` fires when the server took it.
+ * A question's button opens its chat. `done` fires when the server took it. `small`: in a row of the right column's list,
+ * its parts placed in that row's grid (Notice); `cut`: a Send whose draft is not all on screen, so Send stays off.
  */
-function Action({ ask, send, onOpen, onDone }: { ask: Ask; send: Send | null; onOpen: (i: Item) => void; onDone: (key: string) => void }) {
+function Action({ ask, send, onOpen, onDone, small, cut }: { ask: Ask; send: Send | null; onOpen: (i: Item) => void; onDone: (key: string) => void; small?: boolean; cut?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const p = ask.proposal
   const act = ACTION[ask.kind]
-  if (!act) return <button type="button" onClick={() => onOpen(ask as unknown as Item)} className={cx(btn, primary)}>Open chat</button>
+  const look = cx(small ? smallBtn : btn, primary, small && 'col-start-3 row-span-2 row-start-1 self-center')
+  const note = small && 'col-span-2 col-start-2' // under the row's words, the width of them and the button
+  if (!act) return <button type="button" onClick={() => onOpen(ask as unknown as Item)} className={look}>Open chat</button>
   const go = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur() // holding Space to talk must not press it again
     setBusy(true)
@@ -83,21 +89,80 @@ function Action({ ask, send, onOpen, onDone }: { ask: Ask; send: Send | null; on
     setBusy(false)
   }
   return (
-    <span className="flex min-w-0 flex-col items-end gap-1 @max-[40rem]:items-start">
+    <span className={small ? 'contents' : 'flex min-w-0 flex-col items-end gap-1 @max-[40rem]:items-start'}>
       {p?.refused ? (
-        <span className="text-sm text-fg-warning-primary">{p.refused}</span>
+        <span className={cx('text-sm text-fg-warning-primary', note)}>{p.refused}</span>
       ) : (
-        <button type="button" onClick={go} disabled={busy || (ask.kind === 'send' && !send?.sendable)} className={cx(btn, primary)}>
+        <button
+          type="button"
+          onClick={go}
+          disabled={busy || (ask.kind === 'send' && (!send?.sendable || cut))}
+          title={ask.kind === 'send' && cut ? 'Show all of the draft first' : undefined}
+          className={look}
+        >
           {busy ? act.busy : act.label}
         </button>
       )}
-      {ask.kind === 'send' && send && !send.sendable && <span className="text-xs text-tertiary">Can&apos;t confirm who this goes to, so Send is off.</span>}
+      {ask.kind === 'send' && send && !send.sendable && <span className={cx('text-xs text-tertiary', note)}>Can&apos;t confirm who this goes to, so Send is off.</span>}
       {error && (
-        <span role="alert" className="text-sm text-error-primary @[40rem]:text-right">
+        <span role="alert" className={cx('text-sm text-error-primary', note || '@[40rem]:text-right')}>
           {error}
         </span>
       )}
     </span>
+  )
+}
+
+/**
+ * One ask as a row of the right column's list (AnhTuan's Loom of 2026-11-27: "for notification ... so less"), as the tab
+ * row's bell lists its news: the agent's face, their name and the ask in at most two lines, its wait, its one button. A
+ * Send's draft is in those two lines; while any of it is cut off, Show all opens it and Send stays off, so he sends only
+ * what he has read, as the table shows the draft whole.
+ */
+function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send | null; now: number; fade: string; onOpen: (i: Item) => void; onDone: (key: string) => void }) {
+  const words = useRef<HTMLParagraphElement>(null)
+  const [whole, setWhole] = useState(false)
+  const [cut, setCut] = useState(true) // until measured, as if cut: Send stays off
+  const draft = ask.kind === 'send' ? (ask.proposal?.text ?? '') : null
+  // measured before the row paints, and again when its width changes or the page's font arrives
+  useLayoutEffect(() => {
+    const el = words.current
+    if (!el || draft === null) return
+    const check = () => setCut(el.scrollHeight > el.clientHeight + 1)
+    check()
+    const o = new ResizeObserver(check)
+    o.observe(el)
+    void document.fonts?.ready.then(check)
+    return () => o.disconnect()
+  }, [draft, send?.label, whole])
+  return (
+    <li className={cx('grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 py-3', fade)}>
+      <img src={`/agents/${ask.agent}.webp`} alt="" onError={retryFace} className="row-span-2 mt-0.5 size-8 rounded-full bg-secondary object-cover" />
+      <p ref={words} title={draft === null ? ask.text : undefined} className={cx('col-start-2 row-start-1 text-sm break-words text-secondary', !whole && 'line-clamp-2')}>
+        <span className="font-semibold text-primary">{ask.name}</span>{' '}
+        {draft === null ? (
+          ask.text
+        ) : (
+          <>
+            To {send?.label ?? 'checking…'}: <span className="whitespace-pre-wrap">{draft}</span>
+          </>
+        )}
+      </p>
+      <span className="col-start-2 row-start-2 flex items-center gap-2">
+        {waitCell(ask.at, now, 'text-xs')}
+        {draft !== null && (cut || whole) && (
+          <button
+            type="button"
+            aria-expanded={whole}
+            onClick={() => setWhole(!whole)}
+            className="cursor-pointer rounded text-xs font-semibold text-secondary underline underline-offset-2 outline-focus-ring hover:text-primary focus-visible:outline-2"
+          >
+            {whole ? 'Show less' : 'Show all'}
+          </button>
+        )}
+      </span>
+      <Action ask={ask} send={send} onOpen={onOpen} onDone={onDone} small cut={draft !== null && cut} />
+    </li>
   )
 }
 
@@ -131,10 +196,10 @@ function Chevron({ open }: { open: boolean }) {
 // #216), in utility yellow, not the shared warning colour: yellow-300 on the screen's dark rows (7.40:1 or more), and
 // yellow-700 in light, darkened in app/globals.css for the grey rows (4.54:1 there, 5.35:1 on white, where the warning
 // colour, yellow-600, is 2.93:1)
-const waitCell = (at: string, now: number) => {
+const waitCell = (at: string, now: number, size = 'text-sm') => {
   const h = Math.floor((now - Date.parse(at)) / 3600_000)
-  if (h < 1) return <span className="text-sm whitespace-nowrap text-tertiary">{ago(at, now)}</span>
-  return <span className="text-sm font-semibold whitespace-nowrap text-utility-yellow-700">Waiting {h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}</span>
+  if (h < 1) return <span className={cx(size, 'whitespace-nowrap text-tertiary')}>{ago(at, now)}</span>
+  return <span className={cx(size, 'font-semibold whitespace-nowrap text-utility-yellow-700')}>Waiting {h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}</span>
 }
 
 /**
@@ -142,14 +207,17 @@ const waitCell = (at: string, now: number) => {
  * view: what /api/todo already returns, one row per agent in Ready to ship, Approvals, then Questions (lib/needs-you.mjs).
  * A row with several asks has a chevron and a sub-row for each, each with its own buttons. A handled ask fades out (not
  * under prefers-reduced-motion), and the row goes with its last one. Hear plays the agent's saved report, as Hear from does.
+ * `compact`: the AI page's right column from 1024 px (AnhTuan's Loom of 2026-11-27), a list in place of the table, each
+ * ask a row (Notice) under its group, which folds under its count; the first group opens by itself.
  */
-export function NeedsYou({ onHear, onOpen, className }: { onHear: (agent: string, chat: string) => void; onOpen: (i: Item) => void; className?: string }) {
+export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agent: string, chat: string) => void; onOpen: (i: Item) => void; className?: string; compact?: boolean }) {
   const [items, setItems] = useState<Ask[] | null>(null)
   const [error, setError] = useState('')
   const [now, setNow] = useState(Date.now)
   const [gone, setGone] = useState<Set<string>>(new Set()) // handled and faded out
   const [fading, setFading] = useState<Set<string>>(new Set()) // handled, fading
   const [open, setOpen] = useState<Set<string>>(new Set())
+  const [folds, setFolds] = useState<Record<string, boolean>>({}) // the list's groups he opened or closed
   const [sends, setSends] = useState<Record<string, Send>>({})
 
   // the same list My to-do reads, every 30 s; no new store
@@ -200,6 +268,46 @@ export function NeedsYou({ onHear, onOpen, className }: { onHear: (agent: string
       </svg>
     </button>
   )
+
+  if (compact) {
+    const list = needsYouList(items ?? [], gone) as { id: string; label: string; asks: Ask[] }[]
+    const count = list.reduce((n, g) => n + g.asks.length, 0)
+    return (
+      <section aria-label="Needs you" className={className}>
+        <h2 className="text-sm font-semibold text-primary">
+          Needs you <span className="font-normal text-tertiary">· {items ? count : '…'}</span>
+        </h2>
+        {error && <p className="mt-2 text-sm text-error-primary">{error}</p>}
+        {!items && !error && <p className="mt-2 text-sm text-tertiary">Reading what waits on you…</p>}
+        {items && !error && count === 0 && <p className="mt-2 text-sm text-tertiary">Nobody is waiting on you.</p>}
+        {list.map((g, i) => {
+          const shown = folds[g.id] ?? i === 0
+          return (
+            <div key={g.id} className="mt-2">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded={shown}
+                  onClick={() => setFolds((f) => ({ ...f, [g.id]: !shown }))}
+                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:bg-primary_hover hover:text-secondary focus-visible:outline-2"
+                >
+                  <Chevron open={shown} />
+                  {g.label} <span className="font-normal">· {g.asks.length}</span>
+                </button>
+              </h3>
+              {shown && (
+                <ul className="divide-y divide-secondary">
+                  {g.asks.map((a) => (
+                    <Notice key={a.key} ask={a} send={sendOf(a)} now={now} fade={fade(a.key)} onOpen={onOpen} onDone={handled} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )
+        })}
+      </section>
+    )
+  }
 
   return (
     <section aria-label="Needs you" className={className}>
