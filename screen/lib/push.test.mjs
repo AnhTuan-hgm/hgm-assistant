@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { moneyHits, pullHub, pushLive, runsOnItsOwn, settleCard } from './push.mjs'
+import { moneyHits, pullHub, pushLive, pushPreapproved, runsOnItsOwn, settleCard } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
 const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
@@ -103,6 +103,33 @@ test('pushLive: a Cloudbeds template PR that touches booking or payment needs a 
   calls.length = 0
   await pushLive(TPL, { run: run(diff(['src/pages/about.tsx'], ['+  <p>Our cabins</p>']), '') })
   assert.deepEqual(calls, ['pr view', 'pr diff', 'pr merge'], 'a display change needs no section')
+})
+
+test('pushPreapproved: his tap made in advance merges as pushLive does, but not a PR whose body says do not merge yet or that conflicts', async () => {
+  const calls = []
+  const run = (body, mergeable, d = diff(['src/a.ts'])) => async (args) => {
+    calls.push(args.slice(0, 2).join(' '))
+    if (args[1] === 'view') return JSON.stringify(args.at(-1) === 'body,mergeable' ? { body, mergeable } : { title: 't', state: 'OPEN', mergedAt: '', isDraft: false })
+    if (args[1] === 'diff') return d
+    return ''
+  }
+  assert.match((await pushPreapproved(PR, { run: run('## What changed\nThe hero.', 'MERGEABLE') })).said, /Netlify builds main/)
+  assert.deepEqual(calls, ['pr view', 'pr view', 'pr diff', 'pr merge'])
+  calls.length = 0
+  for (const body of ['Do not merge yet: Gillian checks the copy.', "DON'T MERGE until Monday", 'dont  merge', 'Do\nnot merge']) {
+    await assert.rejects(pushPreapproved(PR, { run: run(body, 'MERGEABLE') }), /^Error: Its body says do not merge yet\.$/, body)
+  }
+  await assert.rejects(pushPreapproved(PR, { run: run('', 'CONFLICTING') }), /^Error: It has a merge conflict\.$/)
+  assert.ok(!calls.includes('pr merge'), 'none of those merged')
+  // words that only look close still go, and GitHub's UNKNOWN (not worked out yet) is left to the merge itself
+  for (const [body, mergeable] of [['It does not merge the two menus.', 'MERGEABLE'], ['', 'UNKNOWN']]) {
+    calls.length = 0
+    await pushPreapproved(PR, { run: run(body, mergeable) })
+    assert.equal(calls.at(-1), 'pr merge', body || mergeable)
+  }
+  // pushLive's own refusals stand: a booking or money flow goes to Leshan
+  await assert.rejects(pushPreapproved(PR, { run: run('', 'MERGEABLE', diff(['src/checkout.ts'])) }), /goes to Leshan/)
+  await assert.rejects(pushPreapproved('https://evil.example/pull/1', { run: run('', 'MERGEABLE') }), /not a GitHub pull request/)
 })
 
 test('settleCard: merged outside the card is pushed, closed without merging is cancelled; an open PR and his own stamp stay', () => {

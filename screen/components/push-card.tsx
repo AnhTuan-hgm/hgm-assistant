@@ -1,18 +1,23 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { chip } from '@/components/fix-card'
 import { cx } from '@/lib/cx'
 
-export type PushProposal = { id: string; kind: 'push'; pr: string; title: string; pushed?: Pushed; cancelled?: string }
+// `preapproved`: made by a job he pre-approved (components/fix-card.tsx Run & push live), so the server pushes it itself;
+// `notPushed`: why it did not, and it waits for his tap like any other (lib/brain.mjs pushWhenDone)
+export type PushProposal = { id: string; kind: 'push'; pr: string; title: string; pushed?: Pushed; cancelled?: string; preapproved?: string; notPushed?: string }
 type Pushed = { mergedAt: string; said: string }
-type Info = { title: string; state: string; mergedAt: string | null; draft: boolean; money: string[]; pushed: Pushed | null }
+type Info = { title: string; state: string; mergedAt: string | null; draft: boolean; money: string[]; pushed: Pushed | null; preapproved: string | null; notPushed: string | null; pushing: boolean }
 
 const button =
   'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
 
 /**
  * A pull request to push live (lib/push.mjs; AnhTuan's Looms, 2026-10-28). The card checks it on GitHub first: its state,
- * and whether it touches a booking or money flow, which goes to Leshan and gets no button. Only his tap merges it.
+ * and whether it touches a booking or money flow, which goes to Leshan and gets no button. Only his tap merges it, made
+ * here or in advance on its code change card (Run & push live, Push live when done; AnhTuan's Loom, 2026-11-26): then the
+ * server pushes it as the job ends, and the card says Pre-approved and is read again every 5 s until that is done.
  * `chat` in place of `session`: the card on My to-do (app/todo/page.tsx).
  */
 export function PushCard({ session, chat, proposal }: { session: string; chat?: string; proposal: PushProposal }) {
@@ -20,6 +25,7 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
   const [pushed, setPushed] = useState<Pushed | null>(proposal.pushed ?? null)
   const [phase, setPhase] = useState<'ready' | 'pushing' | 'cancelled'>(proposal.cancelled ? 'cancelled' : 'ready')
   const [error, setError] = useState('')
+  const [reads, setReads] = useState(0) // each one reads the PR and the card again
   const who = session ? { session } : { chat }
 
   useEffect(() => {
@@ -31,6 +37,7 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
         const j = await r.json()
         if (gone) return
         if (!r.ok) return setError(j.error ?? 'Could not check the PR on GitHub.')
+        setError('')
         setInfo(j)
         if (j.pushed) setPushed(j.pushed)
       })
@@ -38,7 +45,7 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
     return () => {
       gone = true
     }
-  }, [session, chat, proposal.id])
+  }, [session, chat, proposal.id, reads])
 
   // his Cancel stays: the card is put away on the server too, and its agent is told (app/api/card-cancel)
   const cancel = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -68,9 +75,26 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
   const merged = pushed ?? (info?.state === 'MERGED' ? { mergedAt: info.mergedAt ?? '', said: 'It was merged already.' } : null)
   const at = merged?.mergedAt && new Date(merged.mergedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const blocked = Boolean(info?.money.length)
+  const preapproved = info?.preapproved ?? proposal.preapproved
+  const notPushed = info?.notPushed ?? proposal.notPushed
+  // the server pushes it now, as he pre-approved: no buttons, and it is read again until it is pushed or says why not
+  const pending = Boolean(preapproved && !notPushed && !merged && phase !== 'cancelled' && (info ? info.pushing : true))
+  useEffect(() => {
+    if (!pending || (!session && !chat)) return
+    const t = setTimeout(() => setReads((n) => n + 1), 5000)
+    return () => clearTimeout(t)
+  }, [pending, reads, session, chat])
+
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
-      <p className="text-xs font-semibold text-quaternary">Push live</p>
+      <p className="flex items-center gap-2 text-xs font-semibold text-quaternary">
+        Push live
+        {preapproved && (
+          <span title="You pre-approved it on its code change card: the screen pushes it live itself, after the same checks as your tap" className={chip}>
+            Pre-approved
+          </span>
+        )}
+      </p>
       <a href={proposal.pr} target="_blank" rel="noreferrer" className="mt-1 block text-sm font-semibold break-all text-primary underline-offset-2 hover:underline">
         {info?.title || proposal.title || proposal.pr}
       </a>
@@ -80,6 +104,7 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
           This touches a booking or money flow ({info!.money.join(', ')}), so it goes to Leshan, not live from here.
         </p>
       )}
+      {preapproved && notPushed && !merged && !blocked && <p className="mt-2 text-sm text-fg-warning-primary">Pre-approved, but not pushed live. {notPushed}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {merged ? (
           <span className="text-sm font-medium text-success-primary">
@@ -87,6 +112,10 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
           </span>
         ) : phase === 'cancelled' ? (
           <span className="text-sm text-tertiary">Not pushed</span>
+        ) : pending ? (
+          <span role="status" className="text-sm font-medium text-secondary">
+            Pushing live, as you pre-approved…
+          </span>
         ) : info && info.state !== 'OPEN' ? (
           <span className="text-sm text-tertiary">This PR is {info.state.toLowerCase()}.</span>
         ) : blocked ? null : (
