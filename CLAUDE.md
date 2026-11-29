@@ -318,7 +318,12 @@ Every agent reads a PR itself (Olivia's daily review, 2026-11-02, after Lucas gu
 merged against its own "Do not merge yet"): each chat, handoff and one-shot has Bash, and the tool guard lets through only
 `gh pr view https://github.com/<AnhTuan-hgm or hgmwebteam>/<repo>/pull/<n> --json <fields>`, no other flag, pipe or second
 command, since his user settings allow some git and launchctl ones (`PR_VIEW` in `screen/lib/steps.mjs`); before saying
-what a PR is or sending him to it they read its title, body, state, mergedAt and files, and say "do not merge yet" first. It searches Mobbin through the
+what a PR is or sending him to it they read its title, body, state, mergedAt and files, and say "do not merge yet" first.
+Before a code change card that removes or changes motion on a page (an entrance, a zoom, a looping video, a hover or
+scroll effect), every agent opens the page as it is now, live or its preview, and lists each motion that part runs with
+the PR it came from; the card then says which stays and which goes (`TEAM` in `screen/lib/agents.mjs`; Olivia's daily
+review, 2026-11-27: on Aranya /landingpage3 AnhTuan's 1:22 PM Loom said "no effect for the image", and #66 removed #63's
+card entrance but kept #59's zoom videos, which #69 and #72 then put right). It searches Mobbin through the
 user-scope `mobbin` server (`search_screens`, `search_sections`, `search_flows`; read only, no collections,
 saves or comments; unchecked from the screen 2026-11-02) for Lucy's references. It opens a claude.ai doc he links
 (claude.ai/artifact) with Claude Docs `guide`, `read` and `query`, never `batch`, `create`, `update`, `delete` or `export`
