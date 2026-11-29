@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>HiddenGem Media, luxury redesign: Privacy Policy (mockup)</title>
+<!--
+  HiddenGem Media, Privacy Policy (hiddengem.media/privacy-policy/, read Nov 29, 2026, and its source,
+  src/app/(site)/privacy-policy/page.tsx in hiddengem-media): every word as the page has it, its lists and bold
+  run-in labels kept, on one ivory band as a document (#4F483F body 7.87 and bronze links 5.45 on ivory, the
+  homepage's own measures). Its effective date is the hero's line.
+
+  One of the thirteen pages of the luxury redesign (AnhTuan's ask in Noah's chat, Nov 29, 2026): every page of
+  hiddengem.media's sitemap in the look of the v8 homepage, luxury-redesign.html, which the header, the footer and
+  the logo link back to. The style block is that file's own sections, copied as they are (the last one, "pages", is
+  layout only: no colour, font or size the homepage does not use), and so are its icons, header, buttons, bands,
+  type, apply band and footer. One primary button, the gold Apply to Work With Us. Opens by double-click; photos and
+  videos are absolute URLs to files the live pages already use. Not built: the phone menu sheet and the apply form,
+  as on the homepage.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0b0b0c;
+  --charcoal: #1c1c1f;
+  --charcoal-2: #26262a;
+  --ivory: #f4efe6;
+  --paper: #fffdf8;
+  --white: #f6f3ee;
+  --soft: #d9d3c9;
+  --muted: #a9a39a;
+  --hair: rgba(246, 243, 238, 0.16);
+  --gold: #d8bd8a;
+  --gold-hover: #e4cda2;
+  --gold-ink: #1a1508;
+  --gold-hair: rgba(216, 189, 138, 0.5);
+  --on-ivory: #1d1a16;
+  --on-ivory-muted: #4f483f;
+  --bronze: #7a5b2e;
+  --track: #8f877b;
+  --hair-ivory: rgba(29, 26, 22, 0.14);
+  --serif: "Cormorant Garamond", "Iowan Old Style", "Times New Roman", serif;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bar: 44px;
+  --ease: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--ink); color: var(--white); font: 400 16px/24px var(--sans); font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+.band--ivory :focus-visible { outline-color: var(--bronze); }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- the mockup's own bar: page switcher ---------- */
+.mock { position: sticky; top: 0; z-index: 50; height: var(--bar); display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(11, 11, 12, 0.94); border-bottom: 1px solid var(--hair); backdrop-filter: blur(8px); }
+.mock__label { position: absolute; left: 20px; margin: 0; font: 500 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); display: none; }
+.switch { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--hair); border-radius: 999px; }
+.switch a, .switch button { height: 28px; padding: 0 12px; display: flex; align-items: center; border: 0; border-radius: 999px; background: none; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; text-decoration: none; color: var(--soft); cursor: pointer; }
+.switch a span, .switch button span { display: none; }
+.switch a[aria-current="true"], .switch button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
+/* Funnel A | B: which version the funnel shows. */
+.switch__k { align-self: center; padding: 0 4px 0 8px; font: 500 12px/18px var(--sans); letter-spacing: 0.08em; color: var(--muted); }
+@media (min-width: 768px) { .switch a span, .switch button span { display: inline; margin-left: 6px; opacity: 0.72; } }
+@media (min-width: 1440px) { .mock__label { display: block; } }
+.page { position: relative; overflow-x: clip; scroll-margin-top: var(--bar); }
+#funnel[data-v="a"] [data-only="b"], #funnel[data-v="b"] [data-only="a"] { display: none; }
+.divider { padding: 24px 20px; text-align: center; background: var(--ink); border-block: 1px solid var(--hair); font: 500 12px/18px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- type ---------- */
+.eyebrow { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; text-wrap: balance; color: var(--gold); }
+.eyebrow .idx { color: var(--white); opacity: 0.9; letter-spacing: 0.12em; }
+.eyebrow .rule { width: 32px; height: 1px; background: currentColor; opacity: 0.6; }
+.band--ivory .eyebrow { color: var(--bronze); }
+.band--ivory .eyebrow .idx { color: var(--on-ivory); }
+.display { margin: 0; font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+.display em { display: block; font-style: italic; font-weight: 400; }
+.h1 { font-size: 48px; line-height: 60px; }
+.h2 { font-size: 36px; line-height: 44px; }
+.lede { margin: 0; font-size: 18px; line-height: 28px; color: var(--soft); text-wrap: pretty; }
+.lede strong { color: var(--white); font-weight: 600; }
+.band--ivory .lede { color: var(--on-ivory-muted); }
+@media (min-width: 1024px) {
+  .h1 { font-size: 72px; line-height: 90px; }
+  .h2 { font-size: 48px; line-height: 60px; }
+}
+.head-block { max-width: 760px; }
+.head-block .display { margin-top: 20px; }
+.head-block .lede { margin-top: 20px; }
+.head-block--c { margin-inline: auto; text-align: center; }
+.head-block--c .eyebrow { justify-content: center; }
+.head-block--c .lede { margin-inline: auto; max-width: 600px; }
+
+/* ---------- buttons: one primary style, champagne pill ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 48px; padding: 0 28px; border-radius: 999px; border: 1px solid transparent; font: 600 14px/20px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s; }
+.btn .ico { width: 16px; height: 16px; stroke-width: 2; }
+.btn--gold { background: var(--gold); color: var(--gold-ink); }
+.btn--gold:hover { background: var(--gold-hover); }
+.band--ivory .btn--gold { border-color: var(--bronze); }
+.btn--line { border-color: rgba(246, 243, 238, 0.42); color: var(--white); background: transparent; }
+.btn--line:hover { border-color: var(--gold); color: var(--gold); }
+.btn--sm { height: 40px; padding: 0 20px; font-size: 12px; line-height: 18px; letter-spacing: 0.16em; }
+
+/* ---------- bands ---------- */
+.band { padding: 64px 0; }
+.band--ink { background: var(--ink); }
+.band--char { background: var(--charcoal); }
+.band--ivory { background: var(--ivory); color: var(--on-ivory); }
+@media (min-width: 1024px) { .band { padding: 112px 0; } }
+
+/* ---------- header, centred logo ---------- */
+.head { position: absolute; inset: 0 0 auto; z-index: 5; }
+.head__in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; height: 80px; }
+.head__logo { display: flex; align-items: center; min-height: 44px; border-radius: 4px; }
+.head__logo img { height: 22px; width: auto; }
+.nav { display: none; align-items: center; gap: 32px; }
+.nav a:not(.btn) { padding: 12px 0; font: 500 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; color: var(--white); }
+.nav a:not(.btn):hover { color: var(--gold); }
+.nav--l { justify-self: start; }
+.nav--r { justify-self: end; }
+.menu { justify-self: start; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 0; border: 0; background: none; font: 500 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; }
+.head__end { justify-self: end; }
+.trust-badge { display: block; border-radius: 4px; }
+.trust-badge img { height: 24px; width: auto; }
+.head .trust-badge { display: none; }
+@media (min-width: 768px) { .head .trust-badge { display: block; } }
+@media (min-width: 1024px) {
+  .head__in { height: 96px; }
+  .head__logo img { height: 24px; }
+  .nav { display: flex; }
+  .menu { display: none; }
+}
+
+/* ---------- heroes: the shared frame ---------- */
+.hero { position: relative; isolation: isolate; overflow: hidden; background: var(--ink); }
+.hero__shade { position: absolute; inset: 0; z-index: -1; }
+@media (min-width: 1024px) {
+  .hero { min-height: max(800px, calc(100svh - var(--bar))); display: flex; flex-direction: column; justify-content: flex-end; }
+}
+
+/* ---------- home hero: a wall of vertical reels, edge to edge (Dustin's Loom, Nov 23). Columns drift
+   up and down in turn, a third slower since his Nov 24 Loom; ink at 90% sits only behind the copy, to 40%
+   of the width, and fades to 10% at the right edge so the reels show there. Header, hero and the
+   client strip fill the first screen. ---------- */
+.first { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar)); }
+.hero.hero--wall { flex: 1 0 auto; min-height: 600px; display: flex; flex-direction: column; justify-content: flex-end; }
+.wall { position: absolute; inset: 0; z-index: -2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 8px; overflow: hidden; }
+.wall__col { display: flex; flex-direction: column; min-width: 0; }
+.wall__col:nth-child(even) { transform: translateY(-22%); }
+.wall__col:nth-child(n+4) { display: none; }
+.wall__set { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.tile { aspect-ratio: 9 / 16; overflow: hidden; border-radius: 8px; background: var(--charcoal); }
+.tile video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero--wall .hero__shade { background:
+  linear-gradient(180deg, rgba(11, 11, 12, 0.72) 0, rgba(11, 11, 12, 0) 128px),
+  linear-gradient(0deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 62%, rgba(11, 11, 12, 0.3) 100%); }
+.hero__body { position: relative; padding: 128px 0 40px; }
+.hero__copy .display { margin-top: 20px; }
+.hero__h span { display: block; }
+.hero__h em { display: inline; }
+.hero__line { margin: 20px 0 0; font-size: 18px; line-height: 28px; color: var(--soft); }
+.hero__copy .btn { margin-top: 32px; width: 100%; }
+@media (min-width: 640px) { .hero__copy .btn { width: auto; } }
+@media (min-width: 768px) {
+  .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wall__col:nth-child(4) { display: flex; }
+}
+@media (min-width: 1024px) {
+  .hero.hero--wall { min-height: 600px; justify-content: center; }
+  .wall { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 0 12px; }
+  .wall__col:nth-child(n+4) { display: flex; }
+  .wall__set { gap: 12px; padding-bottom: 12px; }
+  .tile { border-radius: 12px; }
+  .hero--wall .hero__shade { background:
+    linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0.6) 72px, rgba(11, 11, 12, 0) 180px),
+    linear-gradient(0deg, var(--ink) 0, rgba(11, 11, 12, 0) 72px),
+    linear-gradient(90deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 40%, rgba(11, 11, 12, 0.1) 100%); }
+  .hero__body { padding: 96px 0 40px; }
+  .hero__line { font-size: 20px; line-height: 30px; }
+}
+
+/* ---------- framed posters (video slots) ---------- */
+.frame { padding: 8px; border: 1px solid var(--gold-hair); border-radius: 16px; background: rgba(11, 11, 12, 0.6); }
+.poster { position: relative; overflow: hidden; border-radius: 12px; background: #161618; }
+.poster img, .poster video { width: 100%; height: 100%; object-fit: cover; transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.poster:hover img { transform: scale(1.03); }
+.poster--wide { aspect-ratio: 16 / 9; }
+.poster--tall { aspect-ratio: 9 / 16; border: 1px solid var(--hair); }
+.frame .poster { border-radius: 8px; }
+.play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 999px; border: 1px solid rgba(246, 243, 238, 0.72); background: rgba(11, 11, 12, 0.5); color: var(--white); cursor: pointer; backdrop-filter: blur(6px); transition: background-color 0.2s, border-color 0.2s; }
+.play .ico { width: 18px; height: 18px; margin-left: 3px; fill: currentColor; stroke: none; }
+.play:hover { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.play--gold { width: 72px; height: 72px; background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.play--gold .ico { width: 22px; height: 22px; }
+.play--gold:hover { background: var(--gold-hover); }
+
+/* ---------- trusted by ---------- */
+.trusted { padding: 56px 0; background: var(--ink); border-bottom: 1px solid var(--hair); }
+.trusted__line { margin: 0; text-align: center; font: 500 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.trusted__line b { color: var(--gold); font-weight: 600; }
+.logos { list-style: none; margin: 32px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px 36px; }
+.logos img { height: calc(var(--h) * 0.72); width: auto; opacity: 0.8; filter: grayscale(1); }
+@media (min-width: 1024px) { .logos { gap: 32px 56px; } .logos img { height: var(--h); } }
+/* Home: the same logos in one row under the hero, drifting left; still and scrollable without motion. */
+.trusted--strip { padding: 28px 0 32px; }
+.strip { margin-top: 20px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.strip::-webkit-scrollbar { display: none; }
+.strip__track { display: flex; width: max-content; }
+.strip .logos { flex-wrap: nowrap; margin: 0; padding: 0 40px; gap: 40px; }
+.strip[data-run] { overflow: hidden; }
+.strip[data-run] .logos { padding: 0 40px 0 0; }
+@media (min-width: 1024px) {
+  .trusted--strip { padding: 32px 0 36px; }
+  .strip .logos { gap: 64px; padding: 0 64px; }
+  .strip[data-run] .logos { padding: 0 64px 0 0; }
+}
+
+/* ---------- stat ledgers ---------- */
+.stats { margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
+.stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-top: 20px; border-top: 1px solid var(--gold-hair); }
+.stat dt { margin-top: 8px; max-width: 28ch; font-size: 14px; line-height: 20px; color: var(--muted); }
+.stat dd { margin: 0; display: flex; align-items: center; gap: 12px; font: 500 36px/44px var(--serif); color: var(--gold); font-variant-numeric: lining-nums tabular-nums; }
+.stat dd .ico { width: 28px; height: 28px; color: var(--muted); stroke-width: 1.25; }
+@media (min-width: 768px) { .stat dt { font-size: 16px; line-height: 24px; } }
+@media (min-width: 1024px) {
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin-top: 48px; }
+  .stat dd { font-size: 48px; line-height: 60px; gap: 16px; }
+  .stat dd .ico { width: 32px; height: 32px; }
+}
+
+/* ---------- rails: scroll on a phone, full-bleed to the right ---------- */
+.rail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(50% - 50vw); padding: 0 20px 12px; scroll-padding-inline: 20px; scrollbar-width: thin; scrollbar-color: var(--gold-hair) transparent; }
+.rail > * { scroll-snap-align: start; }
+.band--ivory .rail { scrollbar-color: var(--hair-ivory) transparent; }
+
+/* ---------- case studies: the parts of a card ---------- */
+.row__idx { padding-top: 10px; font: 500 12px/18px var(--sans); letter-spacing: 0.16em; color: var(--gold); }
+.row__dom { display: block; margin-top: 4px; font: 500 12px/18px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.row__link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font: 600 12px/18px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; color: var(--gold); }
+.row__link:hover { color: var(--gold-hover); }
+.row__link .ico { width: 16px; height: 16px; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; margin: 20px 0 0; }
+.fig { margin: 0; }
+.fig--wide { grid-column: span 2; }
+.fig b { display: block; font: 500 30px/38px var(--serif); font-variant-numeric: lining-nums; color: var(--gold); }
+.fig span { display: block; margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.ledger-note { margin: 24px 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+@media (min-width: 1024px) {
+  .figs { gap: 28px 32px; margin-top: 32px; }
+  .fig b { font-size: 36px; line-height: 44px; }
+}
+
+/* ---------- case studies: a sticky card stack (Dustin's Loom, Nov 24; the one version since his and AnhTuan's
+   of Nov 25). Each client's card slides up over the last: name, figures in gold and the case study link on
+   the left; on the right their live homepage's hero in a laptop, still, with the video their site plays
+   behind it (Dustin's Loom, Nov 27: no scrolling), the laptop fading into the card's dark side, with their
+   reel on a phone over it. ---------- */
+.cases { border-top: 1px solid var(--hair); scroll-margin-top: var(--bar); }
+/* The funnel's copy of the homepage's testimonials keeps the funnel's ink band, so it never meets A's average
+   row or the FAQ charcoal on charcoal. In B it follows the case studies, ink on ink, so a hairline parts
+   them as it parts the cases. */
+#funnel-testimonials { background: var(--ink); }
+#funnel[data-v="b"] #funnel-testimonials { border-top: 1px solid var(--hair); }
+.stack { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 24px; }
+.card { position: sticky; top: calc(var(--bar) + 12px + var(--i) * 8px); display: grid; overflow: hidden; border: 1px solid var(--hair); border-radius: 16px; background: var(--charcoal); box-shadow: 0 -20px 48px -20px rgba(0, 0, 0, 0.75); }
+.card__txt { position: relative; z-index: 1; padding: 28px 24px 4px; }
+.card__name { margin: 12px 0 0; font: 500 30px/38px var(--serif); text-wrap: balance; }
+.card .row__link { margin-top: 16px; }
+.card__vis { position: relative; height: 232px; }
+.laptop { position: relative; aspect-ratio: 1723 / 1005; margin: 0; }
+.card .laptop { position: absolute; left: 6%; top: 50%; width: 112%; translate: 0 -50%; -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 38%); mask-image: linear-gradient(90deg, transparent 4%, #000 38%); }
+.laptop__screen { position: absolute; left: 11.203%; top: 6.347%; width: 77.544%; height: 83.089%; overflow: hidden; background: #000; }
+/* The screen is the site's first screen at 1440 x 900. Its hero video sits where the site puts it (each
+   video's box is inline, from the live page) and the hero's capture lies over it: nav, logo, headline,
+   search and tint, see-through where the video shows. */
+.laptop__screen > video { position: absolute; object-fit: cover; }
+.laptop__screen > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.laptop__bezel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card .phone { --pw: 88; position: absolute; right: 7%; bottom: 8px; z-index: 1; transition: opacity 600ms var(--ease); }
+/* A phone stays unseen until its reel loads, so a reel not yet on storage leaves the card as it was.
+   Asheville's has no wait: its reel still shows as the poster meanwhile. */
+.card .phone[data-wait] { opacity: 0; visibility: hidden; }
+.phone__screen > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 1024px) {
+  .stack { gap: 40px; margin-top: 56px; }
+  .card { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 560px; top: calc(var(--bar) + 32px + var(--i) * 16px); }
+  .card__txt { display: flex; flex-direction: column; justify-content: center; padding: 56px 0 56px 56px; }
+  .card__name { font-size: 48px; line-height: 60px; }
+  .card .row__link { margin-top: 28px; align-self: flex-start; }
+  .card__vis { height: auto; }
+  .card .laptop { left: 0; width: 124%; }
+  .card .phone { --pw: 156; right: 6%; bottom: 44px; }
+}
+
+/* ---------- testimonials: large italic pull quotes ---------- */
+.feature { display: grid; gap: 32px; margin: 40px 0 0; }
+.pull { margin: 0; font: italic 400 30px/38px var(--serif); color: var(--white); text-wrap: pretty; }
+.cite { margin: 24px 0 0; font: 600 12px/18px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
+.cite span { color: var(--muted); font-weight: 500; }
+.quotes { margin-top: 48px; }
+.q { flex: 0 0 296px; margin: 0; }
+.q .poster { aspect-ratio: 16 / 9; border-radius: 8px; border: 1px solid var(--hair); }
+.q blockquote { margin: 20px 0 0; font: italic 400 20px/30px var(--serif); color: var(--soft); }
+.q figcaption { margin-top: 12px; font: 500 12px/18px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+/* Home: the feature slot holds Dustin's montage of the owners' best clips (Nov 24 Loom). Until his cut is in,
+   a still of four of them and a note saying what plays there. */
+.montage__grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--gold-hair); }
+.montage__grid img { width: 100%; height: 100%; object-fit: cover; }
+.montage__note { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(11, 11, 12, 0.84); font-size: 12px; line-height: 18px; color: var(--white); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.montage__note .ico { width: 14px; height: 14px; color: var(--gold); }
+@media (min-width: 1024px) {
+  .feature { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 72px; align-items: center; margin-top: 56px; }
+  .pull { font-size: 48px; line-height: 60px; }
+  .quotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 32px; overflow: visible; margin: 80px 0 0; padding: 0; }
+  .q blockquote { font-size: 24px; line-height: 32px; }
+}
+
+/* ---------- founder ---------- */
+.founder { display: grid; gap: 40px; }
+.portrait { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 12px; border: 1px solid var(--hair); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; }
+.founder .display { margin-top: 20px; }
+.founder .pull { margin-top: 32px; font-size: 24px; line-height: 32px; color: var(--soft); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+@media (min-width: 1024px) {
+  .founder { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px; align-items: center; }
+  .founder .pull { font-size: 30px; line-height: 38px; }
+}
+
+/* ---------- FAQ, hairline ---------- */
+.faq { display: grid; gap: 40px; }
+.faq__list { border-top: 1px solid var(--hair); }
+.faq details { border-bottom: 1px solid var(--hair); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 72px; padding: 20px 0; list-style: none; cursor: pointer; font: 500 20px/30px var(--serif); color: var(--white); }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--gold); }
+.pm { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--hair); border-radius: 999px; color: var(--gold); transition: transform 0.3s; }
+.pm .ico { width: 16px; height: 16px; }
+.faq details[open] .pm { transform: rotate(45deg); }
+.faq details p { margin: 0 0 28px; max-width: 64ch; color: var(--soft); }
+@media (min-width: 1024px) {
+  .faq { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 80px; }
+  .faq summary { font-size: 24px; line-height: 32px; }
+}
+
+/* ---------- apply ---------- */
+.apply { text-align: center; }
+.apply .eyebrow { justify-content: center; }
+.apply__mark { width: 1px; height: 48px; margin: 0 auto 32px; background: var(--gold); opacity: 0.7; }
+.apply .display { margin-top: 20px; }
+.apply .lede { margin: 20px auto 0; max-width: 560px; }
+.apply .btn { margin-top: 32px; }
+.note { margin: 16px 0 0; font: 500 12px/18px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+@media (min-width: 1024px) { .apply .display { font-size: 60px; line-height: 72px; } }
+
+/* ---------- footers ---------- */
+.foot { padding: 64px 0 32px; background: var(--ink); border-top: 1px solid var(--hair); }
+.foot__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
+.foot__brand, .foot__grid > :last-child { grid-column: 1 / -1; }
+.foot__brand img { height: 24px; width: auto; }
+.foot__brand p { margin: 16px 0 0; max-width: 32ch; font: italic 400 20px/30px var(--serif); color: var(--soft); }
+.foot__brand .btn { margin-top: 24px; }
+.foot h2 { margin: 0 0 16px; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.foot li a, .foot li span { display: inline-flex; align-items: center; min-height: 32px; text-decoration: none; color: var(--soft); }
+.foot li a:hover { color: var(--gold); }
+.foot__base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 20px; color: var(--muted); }
+.foot__base nav { display: flex; gap: 24px; }
+.foot__base a { text-decoration: none; }
+.foot__base a:hover { color: var(--gold); }
+@media (min-width: 768px) {
+  .foot__grid { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
+  .foot__brand, .foot__grid > :last-child { grid-column: auto; }
+}
+.foot--funnel { text-align: center; }
+.foot--funnel img { height: 24px; width: auto; margin-inline: auto; }
+.foot--funnel .disclaimer { margin: 24px 0 0; font: italic 400 20px/30px var(--serif); color: var(--soft); }
+.foot--funnel nav { display: flex; justify-content: center; gap: 24px; margin-top: 16px; }
+.foot--funnel nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; line-height: 20px; color: var(--soft); text-decoration: none; }
+.foot--funnel nav a:hover { color: var(--gold); }
+.legal { max-width: 760px; margin: 24px auto 0; display: grid; gap: 12px; font-size: 12px; line-height: 18px; color: var(--muted); }
+.legal p { margin: 0; }
+.copy { margin-top: 32px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.copy span { display: block; }
+@media (min-width: 640px) { .copy span { display: inline; } }
+
+/* ---------- loops: each track holds its content twice and moves by half its length, so the seam never
+   shows. They run only once the script has doubled them (data-run), never with reduced motion. ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .wall[data-run] .wall__col { transform: none; animation: rise 70s linear var(--lag, 0s) infinite; }
+  .wall[data-run] .wall__col:nth-child(even) { animation-direction: reverse; }
+  .wall[data-hold] .wall__col { animation-play-state: paused; } /* a tile in focus stays under the pointer */
+  .strip[data-run] .strip__track { animation: slide var(--dur, 80s) linear infinite; }
+}
+@keyframes rise { to { transform: translateY(-50%); } }
+@keyframes slide { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .poster img, .pm, .scene, .clip__snd, .card .phone, .lib__card video, .lib__arrow, .viewer__btn { transition: none !important; }
+  .poster:hover img, .lib__card:hover video { transform: none; }
+}
+
+/* ---------- from What we do: its step parts and its phone, as they are there ---------- */
+.step__n { margin: 0; display: flex; align-items: center; gap: 12px; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; color: var(--bronze); }
+.step__n::after { content: ""; width: 32px; height: 1px; background: currentColor; opacity: 0.6; }
+.step__h { margin: 16px 0 0; font: 500 30px/38px var(--serif); letter-spacing: -0.01em; color: var(--on-ivory); text-wrap: balance; }
+.step__p { margin: 12px 0 0; max-width: 34ch; font-size: 18px; line-height: 28px; color: var(--on-ivory-muted); text-wrap: pretty; }
+.avg { max-width: 300px; margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--hair-ivory); }
+.avg__k { margin: 0; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--bronze); }
+.avg__v { margin: 8px 0 0; color: var(--on-ivory-muted); }
+.avg__v b { display: block; font: 500 48px/60px var(--serif); color: var(--on-ivory); font-variant-numeric: lining-nums tabular-nums; }
+@media (min-width: 1024px) {
+  .step__h { font-size: 36px; line-height: 44px; }
+  .step__p { font-size: 20px; line-height: 30px; }
+}
+.phone { --pw: 248; position: relative; width: calc(var(--pw) * 1px); aspect-ratio: 524 / 1082; margin: 0; }
+.phone__screen { position: absolute; left: 4.043%; top: 1.588%; width: 91.991%; height: 96.824%; overflow: hidden; border-radius: 13.5% / 6.2%; background: #000; }
+.phone__bezel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- pages: what the inner pages need beyond the homepage's sections. Layout only: every colour, font and
+   size below is one the homepage already uses, on the grounds it uses it on. ---------- */
+.band { scroll-margin-top: var(--bar); }
+.nav a[aria-current="page"] { color: var(--gold); }
+
+/* A short dark hero: eyebrow, display heading with its italic line, one line. Over a real photo only where the
+   live page has one, under 88% ink so the copy reads as it does on the homepage's wall. */
+.hero--page .hero__copy { max-width: 960px; }
+.hero--page .hero__line { max-width: 640px; }
+.hero--page .hero__body { padding: 128px 0 56px; }
+.hero__media { position: absolute; inset: 0; z-index: -2; }
+.hero__media img { width: 100%; height: 100%; object-fit: cover; }
+.hero--page .hero__shade { background: linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0.88) 160px); }
+.hero__back { margin: 0 0 12px; }
+@media (min-width: 1024px) {
+  .hero.hero--page { min-height: 0; }
+  .hero--page .hero__body { padding: 176px 0 96px; }
+  .hero--page .hero__shade { background:
+    linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0) 180px),
+    linear-gradient(90deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 56%, rgba(11, 11, 12, 0.6) 100%); }
+}
+
+/* The steps' parts on every ground: on ink and charcoal they take the homepage's light text and gold, as its
+   eyebrows do; the figures take the ivory band's text on ivory. */
+.band--ink .step__n, .band--char .step__n { color: var(--gold); }
+.band--ink .step__h, .band--char .step__h { color: var(--white); }
+.band--ink .step__p, .band--char .step__p { color: var(--soft); }
+.band--ink .avg, .band--char .avg { border-top-color: var(--hair); }
+.band--ink .avg__k, .band--char .avg__k { color: var(--gold); }
+.band--ink .avg__v, .band--char .avg__v { color: var(--soft); }
+.band--ink .avg__v b, .band--char .avg__v b { color: var(--white); }
+.band--ivory .fig b { color: var(--on-ivory); }
+.band--ivory .fig span { color: var(--on-ivory-muted); }
+.band--ivory .row__link { color: var(--bronze); }
+.band--ivory .row__dom { color: var(--on-ivory-muted); }
+
+.band--ink + .apply { border-top: 1px solid var(--hair); }
+.hero__back .ico { transform: scaleX(-1); }
+.incl--top { margin-top: 16px; }
+.follow { margin-top: 40px; }
+.follow .btn-row { margin-top: 20px; }
+.pull--sm { margin-top: 32px; font-size: 24px; line-height: 32px; color: var(--soft); }
+.mark-vid { display: block; width: 100%; max-width: 528px; height: auto; margin-inline: auto; mix-blend-mode: screen; }
+@media (min-width: 1024px) { .pull--sm { font-size: 30px; line-height: 38px; } }
+
+/* two columns: text, then what shows it */
+.split { display: grid; gap: 40px; margin-top: 40px; }
+.split > * { min-width: 0; }
+.split .eyebrow + * { margin-top: 16px; }
+.split .avg { margin-top: 0; }
+.stack-sm > * + * { margin-top: 32px; }
+@media (min-width: 1024px) {
+  .split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px; margin-top: 56px; }
+  .split--mid { align-items: center; }
+}
+
+/* a hairline list */
+.incl { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }
+.incl li { padding: 12px 0; border-bottom: 1px solid var(--hair); color: var(--soft); text-wrap: pretty; }
+.incl b { font-weight: 600; color: var(--white); }
+.incl a { color: var(--gold); text-underline-offset: 3px; }
+.band--ivory .incl, .band--ivory .incl li { border-color: var(--hair-ivory); }
+.band--ivory .incl li { color: var(--on-ivory-muted); }
+.band--ivory .incl b { color: var(--on-ivory); }
+.band--ivory .incl a { color: var(--bronze); }
+
+/* label / value pairs: a role's terms, a property's facts */
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; margin: 0; }
+.facts > div { padding-top: 16px; border-top: 1px solid var(--gold-hair); }
+.facts dt { font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.facts dd { margin: 8px 0 0; font: 500 20px/30px var(--serif); color: var(--white); }
+@media (min-width: 1024px) { .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; } .facts dd { font-size: 24px; line-height: 32px; } }
+
+/* numbered parts in a row: values, stages, the hiring steps */
+.trio { display: grid; gap: 40px; margin: 40px 0 0; padding: 0; list-style: none; }
+.trio .step__h { margin-top: 12px; }
+@media (min-width: 768px) { .trio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 56px; }
+  .trio--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .trio--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px; }
+  .trio--4 .step__h, .trio--5 .step__h { font-size: 30px; line-height: 38px; }
+}
+
+/* long-form text: the legal pages, the post, the roles */
+.prose { max-width: 720px; color: var(--soft); text-wrap: pretty; }
+.prose > * { margin: 0; }
+.prose > * + * { margin-top: 20px; }
+.prose h2 { margin-top: 56px; font: 500 30px/38px var(--serif); letter-spacing: -0.01em; color: var(--white); text-wrap: balance; }
+.prose h3 { margin-top: 32px; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.prose > h2:first-child, .prose > h3:first-child { margin-top: 0; }
+.prose ul, .prose ol { padding-left: 24px; }
+.prose li + li, .prose li > ul { margin-top: 8px; }
+.prose strong { font-weight: 600; color: var(--white); }
+.prose a { color: var(--gold); text-underline-offset: 3px; }
+.prose a:hover { color: var(--gold-hover); }
+.band--ivory .prose { color: var(--on-ivory-muted); }
+.band--ivory .prose h2, .band--ivory .prose strong { color: var(--on-ivory); }
+.band--ivory .prose h3, .band--ivory .prose a { color: var(--bronze); }
+.band--ivory .prose a:hover { color: var(--on-ivory); }
+.prose--c { margin-inline: auto; }
+@media (min-width: 1024px) {
+  .prose { font-size: 18px; line-height: 28px; }
+  .prose h2 { margin-top: 72px; font-size: 36px; line-height: 44px; }
+}
+
+/* devices: a site in a laptop with its phone over the corner, the homepage's bezels and insets */
+.device { position: relative; margin: 0; padding: 0 0 8% 0; }
+.device .laptop { width: 88%; }
+.device .phone { --pw: 96; position: absolute; right: 0; bottom: 0; }
+.phone__screen > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.card .laptop__screen > img, .device .laptop__screen > img { object-fit: cover; object-position: 50% 0; }
+@media (min-width: 1024px) { .device .phone { --pw: 152; } }
+
+/* a still or a capture with its line under it */
+.shot { margin: 0; }
+.shot img { width: 100%; height: auto; border-radius: 12px; }
+.shot figcaption { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
+.band--ivory .shot figcaption { color: var(--on-ivory-muted); }
+
+/* What we do's phones, outside the stage: the same --vis sizes */
+.vis { --vis: 96; --gap: 12; }
+@media (min-width: 375px) { .vis { --vis: 102; } }
+@media (min-width: 390px) { .vis { --vis: 108; } }
+@media (min-width: 480px) { .vis { --vis: 136; --gap: 16; } }
+@media (min-width: 640px) { .vis { --vis: 184; --gap: 24; } }
+@media (min-width: 768px) { .vis { --vis: 224; } }
+@media (min-width: 1024px) {
+  .vis { --vis: 180; --gap: 16; }
+  .split--vis { grid-template-columns: minmax(0, 1fr) calc(var(--vis) * 3px + var(--gap) * 2px); gap: 64px; }
+}
+@media (min-width: 1280px) { .vis { --vis: 224; } }
+/* the content library's rail with nothing to drag it: a thin scrollbar instead of the arrows */
+.lib__rail--plain { cursor: auto; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--gold-hair) transparent; }
+
+/* the PMS logos, the formula under the engine */
+.trusted--pms { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--hair-ivory); text-align: center; }
+.trusted--pms .eyebrow { justify-content: center; }
+.trusted--pms .logos { margin-top: 24px; }
+.trusted--pms .logos img { filter: brightness(0); } /* the live page shows them as one-colour marks; on ivory, dark */
+.split .figs { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.split .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card .step__p { font-size: 16px; line-height: 24px; }
+.shot--wide img { max-width: 960px; margin-inline: auto; }
+.shot--wide figcaption { text-align: center; }
+.compound { margin-top: 56px; text-align: center; }
+.compound .lede { margin: 16px auto 0; max-width: 600px; }
+.shot--wide { margin-top: 40px; }
+.shot figcaption a { color: var(--gold); text-underline-offset: 3px; }
+.band--ivory .shot figcaption a { color: var(--bronze); }
+@media (min-width: 1024px) { .trusted--pms, .compound, .shot--wide { margin-top: 80px; } }
+
+/* people */
+.people { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; margin: 40px 0 0; padding: 0; }
+.people img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--hair); background: var(--charcoal); }
+.person__name { margin: 16px 0 0; font: 500 20px/30px var(--serif); color: var(--white); }
+.person__role { margin: 4px 0 0; font: 500 12px/18px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+@media (min-width: 768px) { .people { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .people { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px 32px; margin-top: 56px; } .person__name { font-size: 24px; line-height: 32px; } }
+
+/* photos of a place */
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 40px; }
+.gallery img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+.gallery img:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+@media (min-width: 1024px) {
+  .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 56px; }
+  .gallery img:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+}
+
+/* rows that open a page: the open roles */
+.roles { list-style: none; margin: 40px 0 0; padding: 0; border-top: 1px solid var(--hair); }
+.role { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 96px; padding: 20px 0; border-bottom: 1px solid var(--hair); text-decoration: none; }
+.role__name { display: block; font: 500 30px/38px var(--serif); color: var(--white); }
+.role__st { display: block; margin-top: 4px; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
+.role:hover .role__name { color: var(--gold); }
+@media (min-width: 1024px) { .role__name { font-size: 36px; line-height: 44px; } }
+
+/* cards that open a page: the posts, more case studies */
+.posts { list-style: none; display: grid; gap: 48px; margin: 40px 0 0; padding: 0; }
+.post { display: block; text-decoration: none; }
+.post .poster { aspect-ratio: 16 / 9; border: 1px solid var(--hair); }
+.post .row__dom { margin-top: 20px; }
+.post .step__h { margin-top: 8px; }
+.post .step__p { max-width: none; }
+.post:hover .step__h { color: var(--gold); }
+@media (min-width: 768px) { .posts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; } }
+@media (min-width: 1024px) { .posts { margin-top: 56px; } .posts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .posts--3 .step__h { font-size: 30px; line-height: 38px; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.4 12.7a1.6 1.6 0 0 1 0-1.4C3.9 8.2 7.5 5 12 5s8.1 3.2 9.6 6.3a1.6 1.6 0 0 1 0 1.4C20.1 15.8 16.5 19 12 19s-8.1-3.2-9.6-6.3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-3.9 3.6-7 8-7s8 3.1 8 7"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="m3 7 9 6.5L21 7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18M9 15.5l2 2 4-4"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+  <!-- Instagram's glyphs, drawn on its geometry, for the phones of steps 02 and 03 -->
+  <symbol id="g-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="g-dots" viewBox="0 0 24 24"><g fill="#fff" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
+  <symbol id="g-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="g-adduser" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20.5c0-3.9 3.1-7 7-7 1.4 0 2.7.4 3.8 1.1M19 14v6M16 17h6"/></symbol>
+  <symbol id="g-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  <symbol id="g-reels" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6.5"/><path d="M2.4 7.5h19.2M7.2 2.1 10 7.5M13.5 2.1l2.8 5.4M10.3 11.6v6.3l5.4-3.15z"/></symbol>
+  <symbol id="g-reels-on" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6.5" fill="currentColor"/><path d="M2.4 7.5h19.2M7.2 2.1 10 7.5M13.5 2.1l2.8 5.4" stroke="#000"/><path d="M10.3 11.6v6.3l5.4-3.15z" fill="#000" stroke="#000"/></symbol>
+  <symbol id="g-repost" viewBox="0 0 24 24"><path d="M17 2.5 20.5 6 17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></symbol>
+  <symbol id="g-tagged" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M6.5 20.5a6 6 0 0 1 11 0"/></symbol>
+  <symbol id="g-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6.5H9V21H4.5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="g-send" viewBox="0 0 24 24"><path d="M21.5 2.5 10.5 13.5M21.5 2.5 15 21.5l-4.5-8-8-4.5z"/></symbol>
+  <symbol id="g-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/></symbol>
+  <symbol id="g-heart" viewBox="0 0 24 24"><path d="M12 20.5S3 15.4 3 9.2A4.7 4.7 0 0 1 7.7 4.5c1.8 0 3.3.9 4.3 2.5 1-1.6 2.5-2.5 4.3-2.5A4.7 4.7 0 0 1 21 9.2c0 6.2-9 11.3-9 11.3z"/></symbol>
+  <symbol id="g-comment" viewBox="0 0 24 24"><path d="M20.7 16.4A9.5 9.5 0 1 0 17.2 20l4.3 1.5z"/></symbol>
+  <symbol id="g-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="g-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="g-save" viewBox="0 0 24 24"><path d="M18.5 21 12 15.5 5.5 21V4.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5z"/></symbol>
+  <symbol id="g-camera" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="14" rx="3.5"/><circle cx="12" cy="13.5" r="3.8"/><path d="M8.5 6.5 10 4h4l1.5 2.5"/></symbol>
+  <!-- the pin on a pinned post: Untitled UI's Pin02, solid, as Mockup-IG's ig-profile.tsx uses -->
+  <symbol id="g-pin" viewBox="0 0 24 24"><path fill="#fff" stroke="none" fill-rule="evenodd" d="M16.384 2.41a11.56 11.56 0 0 0-.706-.67c-.222-.185-.52-.395-.91-.474a2 2 0 0 0-1.494.287c-.333.219-.531.524-.669.779-.131.243-.263.552-.406.884l-1.085 2.53a5.528 5.528 0 0 1-.045.105v.002h-.002a6.03 6.03 0 0 1-.08.082l-1.56 1.56a6 6 0 0 1-.128.126l-.002.002h-.002c-.034.008-.08.018-.175.037L5.413 8.4c-.44.088-.835.167-1.145.26-.311.092-.712.243-1.016.585a2 2 0 0 0-.485 1.602c.063.453.313.802.52 1.051.207.249.492.534.81.851l2.865 2.866-4.95 4.95a1 1 0 1 0 1.415 1.414l4.95-4.95 2.866 2.867c.317.317.602.602.851.81.25.207.598.456 1.05.519a2 2 0 0 0 1.603-.485c.342-.303.494-.705.586-1.015.092-.31.171-.706.259-1.146l.741-3.707.037-.175v-.002l.002-.002.125-.127 1.561-1.561.081-.08.001-.001h.002c.02-.01.047-.022.104-.046l2.531-1.085c.332-.142.641-.275.884-.406.255-.137.56-.336.779-.669a2 2 0 0 0 .287-1.494c-.079-.39-.289-.688-.474-.91-.177-.212-.414-.45-.67-.706l-5.2-5.199Z"/></symbol>
+</svg>
+
+<div class="mock">
+  <p class="mock__label">HiddenGem · luxury redesign mockup</p>
+  <nav class="switch" aria-label="Mockup pages">
+    <a href="luxury-redesign.html#home" aria-current="false">Homepage<span>hiddengem.media</span></a>
+    <a href="privacy-policy.html" aria-current="true">Privacy Policy<span>hiddengem.media/privacy-policy</span></a>
+  </nav>
+</div>
+
+<div class="page" id="top" role="region" aria-label="hiddengem.media privacy policy">
+
+<section class="hero hero--page" aria-labelledby="page-h">
+    <header class="head">
+      <div class="wrap head__in">
+        <button class="menu" type="button" aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg>Menu</button>
+        <nav class="nav nav--l" aria-label="Sections">
+          <a href="services.html">Services</a>
+          <a href="testimonials.html">Testimonials</a>
+          <a href="case-studies.html">Case Studies</a>
+        </nav>
+        <a class="head__logo" href="luxury-redesign.html"><img src="https://hiddengem.media/about/logo-wordmark.svg" alt="HiddenGem Media, home" width="246" height="29"></a>
+        <nav class="nav nav--r" aria-label="More">
+          <a href="about.html">About</a>
+          <a href="luxury-redesign.html#home-faq">FAQ</a>
+          <a class="btn btn--gold btn--sm" href="#apply">Apply to Work With Us</a>
+        </nav>
+        <span class="head__end" aria-hidden="true"></span>
+      </div>
+    </header>
+    <div class="wrap hero__body">
+      <div class="hero__copy">
+        <p class="eyebrow">Legal</p>
+        <h1 class="display h1" id="page-h">Privacy <em>Policy</em></h1>
+        <p class="hero__line">Effective date: October 28, 2026</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--ivory" aria-label="The policy">
+    <div class="wrap">
+      <article class="prose prose--c">
+        <p>Welcome to HiddenGem Media. We are committed to protecting the privacy of our visitors while they interact with the content, products, and services on our site <a href="https://hiddengem.media/">hiddengem.media</a>, and of people who comment on posts on the Facebook and Instagram accounts we manage for our clients. This Privacy Policy applies to our website and to our management of those accounts, and governs our data collection, processing, and usage practices. By using the website, you consent to the data practices described in this policy.</p>
+
+        <h2>Information Collection and Use</h2>
+        <ol>
+          <li>Information You Provide:
+            <ul>
+              <li><strong>Email Subscription:</strong> You may opt to provide your email address to subscribe to our marketing newsletters. Your submission of an email address to the subscription form constitutes your express consent to receive communications from us.</li>
+              <li><strong>Contact Forms:</strong> If you contact us via the website form, you voluntarily provide us with your name, email address, and the content of your message. This information is used only to respond to your inquiries.</li>
+            </ul>
+          </li>
+          <li>Information We Collect Automatically:
+            <ul>
+              <li><strong>Google Analytics:</strong> We use Google Analytics to measure and evaluate access to and traffic on the Public Area of the website, and create user navigation reports for our site administrators. Google operates independently from us and has its own privacy policy, which we strongly suggest you review. Google may use the information collected through Google Analytics to evaluate Users’ activity on our site.</li>
+              <li><strong>Hotjar:</strong> We use Hotjar to understand how visitors use the Public Area of the website. Hotjar records interactions such as pages viewed, clicks, scrolling and mouse movement, and aggregates them into heatmaps and anonymized session replays. Keystrokes in form fields are suppressed by default and are not captured. Hotjar operates independently from us and has its own privacy policy, which we strongly suggest you review; it also offers a global opt-out.</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h2>Social Media Management for Our Clients</h2>
+        <p>HiddenGem Media manages Facebook and Instagram accounts on behalf of our clients. Our clients give us access to their accounts through Meta’s business tools. We use an internal tool, HGM Comment Watch, to monitor and respond to comments left on our clients’ posts.</p>
+        <p><strong>Information we access.</strong> Through Meta’s APIs, the tool reads posts published by our clients’ Facebook Pages and Instagram professional accounts, and the comments people leave on those posts. For each comment, this includes the comment text, the commenter’s public name or username, the time it was posted, and the post it was left on. We do not access private messages, and we do not access information about people beyond what they post publicly on our clients’ accounts.</p>
+        <p><strong>How we use it.</strong> We use this information only to help our clients find comments that need attention, such as complaints or safety concerns, and to reply to those comments on our clients’ behalf. Replies are posted publicly as the client’s Page or account. We do not use this information for advertising, to build profiles of individuals, or for any other purpose.</p>
+        <p><strong>Automated review.</strong> Comments are sent to Anthropic’s Claude API, which rates whether each comment needs attention. Anthropic processes this information as our service provider and does not use it to train its models.</p>
+        <p><strong>Who can see it.</strong> Only HiddenGem Media staff who sign in with a company account, and the client whose account the comment was left on. We do not sell or rent this information, and we do not share it with anyone else, except the service providers named in this section, such as Anthropic, which process it only on our behalf.</p>
+        <p><strong>Where it’s stored and for how long.</strong> Comment information is stored in a secured database hosted in the United States. We keep it for 12 months after the comment was posted, then delete it.</p>
+        <p><strong>Your choices.</strong> If you commented on a post by one of our clients and want us to delete the information we hold about your comment, email <a href="mailto:contact@hiddengem.media">contact@hiddengem.media</a> with your name or username and, if possible, a link to the comment. We will delete it within 30 days and confirm by email. Deleting or hiding a comment on Facebook or Instagram removes it from the platform; you can also ask the client directly.</p>
+
+        <h2>Cookies and Tracking Technologies</h2>
+        <p>We use cookies to personalize and enhance your experience on our site. Cookies help us understand user behavior, tell us which parts of our website people have visited, and facilitate the effectiveness of advertisements and web searches. We also use cookies to optimize the user experience. You can manage your cookie preferences via your browser settings.</p>
+
+        <h2>Use of Your Personal Information</h2>
+        <p>We use the information we collect to:</p>
+        <ul>
+          <li>Operate the website and deliver the services.</li>
+          <li>Respond to customer service requests, questions and concerns.</li>
+          <li>Send you requested product or service information.</li>
+          <li>Keep you informed about special offers and services of HiddenGem Media and selected third parties.</li>
+        </ul>
+
+        <h2>Sharing of Your Personal Information</h2>
+        <p>We do not sell, rent, or share personal information with third parties for their promotional purposes.</p>
+
+        <h2>Security of Your Personal Information</h2>
+        <p>We employ industry-standard security measures designed to protect the security of all information submitted through the website. However, the security of information transmitted through the internet can never be guaranteed. We are not responsible for any interception or interruption of any communications through the internet or for changes to or losses of data.</p>
+
+        <h2>User Rights</h2>
+        <p>You may have certain rights regarding your personal information, depending on your location. Generally, these rights include:</p>
+        <ul>
+          <li>The right to access your personal information;</li>
+          <li>The right to update or correct this information;</li>
+          <li>The right to object to the use of your information;</li>
+          <li>The right to request that your personal information be deleted or restricted from further use;</li>
+          <li>The right to unsubscribe from us contacting you for marketing purposes;</li>
+          <li>The right to complain to a regulatory authority about our data collection and processing activities.</li>
+        </ul>
+
+        <h2>Changes to This Privacy Policy</h2>
+        <p>We reserve the right to change this privacy policy from time to time. If we make any changes, we will post those changes on this page and update the effective date of this policy.</p>
+
+        <h2>Contact Information</h2>
+        <p>If you have any questions about this Privacy Policy or our treatment of the information you provide us, please write to us by email at <a href="mailto:contact@hiddengem.media">contact@hiddengem.media</a>.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="band band--ink apply" id="apply" aria-labelledby="apply-h">
+    <div class="wrap">
+      <div class="apply__mark" aria-hidden="true"></div>
+      <p class="eyebrow">Apply</p>
+      <h2 class="display h2" id="apply-h">More direct bookings. <em>Guaranteed.</em></h2>
+      <p class="lede">For resorts, boutique hotels, and experiential stays</p>
+      <a class="btn btn--gold" href="#apply">Apply to Work With Us <svg class="ico"><use href="#i-arrow"/></svg></a>
+      <p class="note">Every application personally reviewed</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot__grid">
+        <div class="foot__brand">
+          <img src="https://hiddengem.media/about/logo-wordmark.svg" alt="HiddenGem Media" width="246" height="29" loading="lazy">
+          <p>Performance Marketing for Resorts &amp; Experiential Stays</p>
+          <a class="btn btn--gold btn--sm" href="#apply">Apply to Work With Us</a>
+        </div>
+        <div><h2>Agency</h2><ul><li><a href="luxury-redesign.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="case-studies.html">Case Studies</a></li><li><a href="testimonials.html">Testimonials</a></li><li><a href="luxury-redesign.html#home-faq">FAQ</a></li></ul></div>
+        <div><h2>Company</h2><ul><li><a href="about.html">About</a></li><li><a href="team.html">Team</a></li><li><a href="team.html#careers">Careers</a></li><li><a href="blog.html">Blog</a></li><li><a href="mailto:contact@hiddengem.media">Contact</a></li></ul></div>
+        <div><h2>Contact</h2><ul><li><a href="mailto:contact@hiddengem.media">contact@hiddengem.media</a></li><li><span>Guelph, ON</span></li></ul></div>
+      </div>
+      <div class="foot__base">
+        <span>© 2026 HiddenGem Media Inc.</span>
+        <nav aria-label="Legal"><a href="privacy-policy.html">Privacy Policy</a><a href="terms-of-service.html">Terms</a></nav>
+      </div>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>
