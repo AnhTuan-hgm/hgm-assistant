@@ -7,12 +7,17 @@
 <link rel="icon" href="data:,">
 <title>HiddenGem Media, luxury redesign: Careers, Account Manager (mockup)</title>
 <!--
-  HiddenGem Media, the Account Manager role (hiddengem.media/career-account-manager/, read Nov 29, 2026; Opening Soon
-  on the team page): the live page's own hero photo (careers/hero.jpg) under the homepage's ink, its terms as a row
-  of facts (it names no salary), then every section of the post word for word, its bold run-in labels kept, its en
-  dashes kept. Apply below goes to How to apply (the live link went to the homepage's client form); Apply Now opens
-  the live Google Form, as an outline button, since the gold one is only Apply to Work With Us. The company
-  overview's "over $20M" is the live wording (the homepage mockup's ledger says $25M+).
+  HiddenGem Media, the Account Manager role (hiddengem.media/career-account-manager/, read Nov 29, 2026; Opening
+  Soon on the team page): its terms as a row of facts (it names no salary; the live page's hero photo,
+  careers/hero.jpg, gave way to the property still every hero has since Nov 30), then every section of the post
+  word for word, its bold run-in labels kept, its en dashes kept. Apply below goes to How to apply (the live link
+  went to the homepage's client form); Apply Now opens the live Google Form, as an outline button, since the gold
+  one is only Apply to Work With Us. The company overview's "over $20M" is the live wording (the homepage mockup's
+  ledger says $25M+).
+
+  The hero's ground: Tàberg Falls' no-text reel (media/hero-reels) held at 1 s, blurred under 85%
+  ink, as the Option 5 deck's slides show one; a different property on each page, never playing (AnhTuan's Loom,
+  Nov 30).
 
   One of the thirteen pages of the luxury redesign (AnhTuan's ask in Noah's chat, Nov 29, 2026): every page of
   hiddengem.media's sitemap in the look of the v8 homepage, luxury-redesign.html, which the header, the footer and
@@ -468,21 +473,21 @@ html:has(.sheet[open]) { overflow: hidden; }
 .band { scroll-margin-top: var(--bar); }
 .nav a[aria-current="page"] { color: var(--gold); }
 
-/* A short dark hero: eyebrow, display heading with its italic line, one line. Over a real photo only where the
-   live page has one, under 88% ink so the copy reads as it does on the homepage's wall. */
+/* A short dark hero: eyebrow, display heading with its italic line, one line, over a still of a property's
+   reel, a different one on each page, as the Option 5 deck's slides have one (AnhTuan's Loom, Nov 30): one
+   paused frame (#t=, preload="metadata", never played), blurred, under 85% of the ink. Over even a pure white
+   frame the veil leaves #303030, on which the hero's dimmest text, the gold eyebrow, is 7.27:1, so every line
+   reads whatever the frame. Scaled up so the blur's soft edge stays out of sight. */
 .hero--page .hero__copy { max-width: 960px; }
 .hero--page .hero__line { max-width: 640px; }
 .hero--page .hero__body { padding: 128px 0 56px; }
-.hero__media { position: absolute; inset: 0; z-index: -2; }
-.hero__media img { width: 100%; height: 100%; object-fit: cover; }
-.hero--page .hero__shade { background: linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0.88) 160px); }
+.hero__media { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.hero__media video { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.1; filter: blur(8px); }
+.hero--page .hero__shade { background: rgba(11, 11, 12, 0.85); }
 .hero__back { margin: 0 0 12px; }
 @media (min-width: 1024px) {
   .hero.hero--page { min-height: 0; }
   .hero--page .hero__body { padding: 176px 0 96px; }
-  .hero--page .hero__shade { background:
-    linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0) 180px),
-    linear-gradient(90deg, rgba(11, 11, 12, 0.9) 0%, rgba(11, 11, 12, 0.9) 56%, rgba(11, 11, 12, 0.6) 100%); }
 }
 
 /* The steps' parts on every ground: on ink and charcoal they take the homepage's light text and gold, as its
@@ -583,18 +588,14 @@ html:has(.sheet[open]) { overflow: hidden; }
 .shot figcaption { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--muted); text-wrap: pretty; }
 .band--ivory .shot figcaption { color: var(--on-ivory-muted); }
 
-/* What we do's phones, outside the stage: the same --vis sizes */
-.vis { --vis: 96; --gap: 12; }
-@media (min-width: 375px) { .vis { --vis: 102; } }
-@media (min-width: 390px) { .vis { --vis: 108; } }
-@media (min-width: 480px) { .vis { --vis: 136; --gap: 16; } }
-@media (min-width: 640px) { .vis { --vis: 184; --gap: 24; } }
-@media (min-width: 768px) { .vis { --vis: 224; } }
+/* What we do's phones, outside the stage: the same --vis as the homepage's steps, growing with the screen */
+.vis { --gap: 12; --vis: tan(atan2(min(224px, (min(1200px, 100vw - 40px) - var(--gap) * 2px) / 3), 1px)); }
+@media (min-width: 480px) { .vis { --gap: 16; } }
+@media (min-width: 640px) { .vis { --gap: 24; } }
 @media (min-width: 1024px) {
-  .vis { --vis: 180; --gap: 16; }
+  .vis { --gap: 16; --vis: tan(atan2(min((min(1200px, 100vw - 40px) - 300px - 64px - var(--gap) * 2px) / 3, (100svh - var(--bar) - 96px) / 2.065), 1px)); }
   .split--vis { grid-template-columns: minmax(0, 1fr) calc(var(--vis) * 3px + var(--gap) * 2px); gap: 64px; }
 }
-@media (min-width: 1280px) { .vis { --vis: 224; } }
 /* the content library's rail with nothing to drag it: a thin scrollbar instead of the arrows */
 .lib__rail--plain { cursor: auto; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--gold-hair) transparent; }
 
@@ -717,7 +718,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 <div class="page" id="top" role="region" aria-label="hiddengem.media career: Account Manager">
 
 <section class="hero hero--page" aria-labelledby="page-h">
-    <div class="hero__media" aria-hidden="true"><img src="https://hiddengem.media/careers/hero.jpg" alt=""></div>
+    <div class="hero__media" aria-hidden="true"><video muted playsinline preload="metadata" data-backdrop src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/hero-reels/Taberg%20Falls.MP4#t=1"></video></div>
     <div class="hero__shade"></div>
     <header class="head">
       <div class="wrap head__in">

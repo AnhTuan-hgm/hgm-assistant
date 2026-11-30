@@ -130,6 +130,20 @@
   in place of Asheville River Cabins: its landing page, its welcome email and
   its reel as a sponsored Reel with Book Now.
 
+  v9, from AnhTuan's Loom of Nov 30 (968f49c5): What we do's visuals grow
+  with the screen, the four still one size. From 1024 px the text column
+  keeps 300 px and the stage takes the rest of the 1200 px page, so each
+  phone and each step 01 reel is 268 px wide at 1280 and 1440 (224 before),
+  and never so tall that a phone and its label miss the screen; under
+  1024 px three of them fill the column, up to 224. The band's top and
+  bottom padding went from 112 to 64 px (64 to 48 on a phone). Step 01's
+  row starts where the phones do, its fade moved into the gap before the
+  text, so three reels show whole and a fourth comes in at the right. Step
+  04's phones carry a short label each, in bronze on ivory (5.45): Landing
+  page, Welcome email, Retargeting ad. The founder band's Free resources
+  opens resources.html. The inner pages' heroes sit over a blurred still of
+  a property's reel, as the Option 5 deck's slides do.
+
   The header's About, from AnhTuan's Loom of Nov 30 (e714c04a): About opens
   a small panel, About Us, Our Team and Free Resources, each with the live
   menu's line under it, on hover, a click or Enter, and shuts on Esc or a
@@ -525,16 +539,19 @@ html:has(.sheet[open]) { overflow: hidden; }
    crossfades to each step's visual, no tabs. On a phone each step sits over its own visual: the stage
    steps aside (display: contents) and order interleaves step and panel. (Dustin's Loom, Nov 23)
    All four visuals are one size (AnhTuan's Loom, Nov 27, 9e024d52): each reel of step 01 and each phone
-   of steps 02 to 04 is --vis px wide, the most that three phones and two --gap gaps fit at that width, so
-   the phones are as big as the reels. From 1024 px the stage column is exactly that wide. ---------- */
-.steps { --stage-h: 640px; --vis: 96; --gap: 12; display: flex; flex-direction: column; margin-top: 8px; }
-@media (min-width: 375px) { .steps { --vis: 102; } }
-@media (min-width: 390px) { .steps { --vis: 108; } }
-@media (min-width: 480px) { .steps { --vis: 136; --gap: 16; } }
-@media (min-width: 640px) { .steps { --vis: 184; --gap: 24; } }
-@media (min-width: 768px) { .steps { --vis: 224; } }
-@media (min-width: 1024px) { .steps { --vis: 180; --gap: 16; } }
-@media (min-width: 1280px) { .steps { --vis: 224; } }
+   of steps 02 to 04 is --vis px wide, so the phones are as big as the reels. Since his Loom of Nov 30
+   (968f49c5) that size grows with the screen: under 1024 px it is what three of them and two --gap gaps
+   fill of the column, up to 224; from 1024 px the stage column is exactly that wide and takes what the
+   300 px text column and the 64 px between leave of the page (268 at 1280 and up), never so tall that a
+   phone and its label miss the screen. --vis stays a number, as the phones' scale needs one:
+   tan(atan2(length, 1px)) is that length in px, as a number. ---------- */
+.steps { --gap: 12; --vis: tan(atan2(min(224px, (min(1200px, 100vw - 40px) - var(--gap) * 2px) / 3), 1px)); --stage-h: calc(var(--vis) * 2.065px + 40px); display: flex; flex-direction: column; margin-top: 8px; }
+@media (min-width: 480px) { .steps { --gap: 16; } }
+@media (min-width: 640px) { .steps { --gap: 24; } }
+@media (min-width: 1024px) { .steps { --gap: 16; --vis: tan(atan2(min((min(1200px, 100vw - 40px) - 300px - 64px - var(--gap) * 2px) / 3, (100svh - var(--bar) - 96px) / 2.065), 1px)); } }
+/* What we do's band: less room above and below it, so its steps and stage get the screen (same Loom). */
+.band--steps { padding: 48px 0; }
+@media (min-width: 1024px) { .band--steps { padding: 64px 0; } }
 .step { order: var(--o); padding-top: 48px; }
 .stage, .stage__pin { display: contents; }
 .scene { order: var(--o); position: relative; margin-top: 28px; }
@@ -584,10 +601,13 @@ html:has(.sheet[open]) { overflow: hidden; }
 .mute { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 14px; border: 1px solid var(--bronze); border-radius: 999px; background: transparent; font: 600 12px/18px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--on-ivory); cursor: pointer; }
 .mute[hidden] { display: none; }
 .mute .ico { width: 16px; height: 16px; }
+/* From 1024 px the row runs from the text column's edge to the screen's: it fades over the 64 px between, so
+   its first reel stands where the phones of steps 02 to 04 start, and three reels show whole with the next
+   one coming in at the right (AnhTuan's Loom, Nov 30). */
 @media (min-width: 1024px) {
-  .reelrow { margin: 0 calc(min(1200px, 100vw - 40px) / 2 - 50vw) 0 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 144px); mask-image: linear-gradient(90deg, transparent, #000 144px); }
-  .reelrow__list { padding: 0 20px 0 144px; }
-  .reelrow__blur { width: 176px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .reelrow { margin: 0 calc(min(1200px, 100vw - 40px) / 2 - 50vw) 0 -64px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 64px); mask-image: linear-gradient(90deg, transparent, #000 64px); }
+  .reelrow__list { padding: 0 20px 0 64px; }
+  .reelrow__blur { width: 80px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 }
 
 /* 02 to 04: phones, the no-island iPhone 17 bezel hiddengem.media serves, with the screen insets
@@ -598,11 +618,14 @@ html:has(.sheet[open]) { overflow: hidden; }
 .phone__screen { position: absolute; left: 4.043%; top: 1.588%; width: 91.991%; height: 96.824%; overflow: hidden; border-radius: 13.5% / 6.2%; background: #000; }
 .phone__bezel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Each of steps 02 to 04 is three equal phones side by side, --vis px wide so the three fit the stage's
-   width (or the text column's, on a phone). Nothing is written under them: people can see what each one is
-   (Dustin, Nov 27). */
+   width (or the text column's, on a phone). Nothing is written under those of steps 02 and 03: people can
+   see what each one is (Dustin, Nov 27). Step 04's carry a short label each, in v7's style (AnhTuan's Loom,
+   Nov 30). A label wider than its phone wraps; under 640 px it is tracked tighter, so its longest word fits. */
 .ads { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--gap) * 1px); margin: 0; padding: 0; list-style: none; }
-.ads > li { flex: none; width: calc(var(--vis) * 1px); }
+.ads > li { flex: none; width: calc(var(--vis) * 1px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .ads .phone { --pw: var(--vis); }
+.ads__k { margin: 0; font: 600 12px/18px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; color: var(--bronze); }
+@media (min-width: 640px) { .ads__k { letter-spacing: 0.16em; } }
 
 /* Instagram, dark: Instagram's own palette and points, the one place raw colours are allowed, as on
    hiddengem.media/Mockup-IG. Each screen is role="img": a picture of the app, nothing in it operable. */
@@ -1202,7 +1225,7 @@ html:has(.viewer[open]) { overflow: hidden; }
   </section>
   </div>
 
-  <section class="band band--ivory" id="home-services" aria-labelledby="home-services-h">
+  <section class="band band--ivory band--steps" id="home-services" aria-labelledby="home-services-h">
     <div class="wrap">
       <div class="head-block head-block--c">
         <p class="eyebrow"><span class="idx">01 / 09</span><span class="rule"></span>Marketing services</p>
@@ -1434,6 +1457,7 @@ html:has(.viewer[open]) { overflow: hidden; }
                   </div>
                   <img class="phone__bezel" src="https://hiddengem.media/device-bezels/iphone-17-black-no-island.png" alt="" width="524" height="1082">
                 </figure>
+                <p class="ads__k">Landing page</p>
               </li>
               <li>
                 <figure class="phone">
@@ -1456,6 +1480,7 @@ html:has(.viewer[open]) { overflow: hidden; }
                   </div>
                   <img class="phone__bezel" src="https://hiddengem.media/device-bezels/iphone-17-black-no-island.png" alt="" width="524" height="1082">
                 </figure>
+                <p class="ads__k">Welcome email</p>
               </li>
               <li>
                 <figure class="phone">
@@ -1478,6 +1503,7 @@ html:has(.viewer[open]) { overflow: hidden; }
                   </div>
                   <img class="phone__bezel" src="https://hiddengem.media/device-bezels/iphone-17-black-no-island.png" alt="" width="524" height="1082">
                 </figure>
+                <p class="ads__k">Retargeting ad</p>
               </li>
             </ul>
           </div>
@@ -1713,7 +1739,7 @@ html:has(.viewer[open]) { overflow: hidden; }
         <blockquote class="pull">“I’ve spent five years building one thing: the marketing system that lets experiential resorts manufacture their own demand, tracked to the booking, priced to grow NOI, and independent of the OTAs. Fifty-plus resorts in, it’s the only thing my team of twenty does.”</blockquote>
         <div class="btn-row">
           <a class="btn btn--line" href="#home-founder">Follow on Instagram</a>
-          <a class="btn btn--line" href="#home-founder">Free resources</a>
+          <a class="btn btn--line" href="resources.html">Free resources</a>
         </div>
       </div>
     </div>
