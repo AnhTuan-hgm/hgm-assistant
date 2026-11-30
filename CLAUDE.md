@@ -878,7 +878,8 @@ so a restart keeps it; Resume ends it early.
 
 Beside it, the Claude account menu (AnhTuan in Olivia's chat, 2026-11-24) picks the Claude account the team runs on, from
 `claudeAccounts` in `screen/settings.json`: AnhTuan first, this Mac's own login; Lily second, a `claude setup-token` token
-in Keychain service `hgm-claude-lily`. The pick is kept in `~/.hgm-screen/account.json` (`screen/lib/account.mjs`,
+in Keychain service `hgm-claude-lily`; Web team third, the web team's account Gillian set up (AnhTuan's Loom, 2026-11-30),
+its token in `hgm-claude-webteam`. The pick is kept in `~/.hgm-screen/account.json` (`screen/lib/account.mjs`,
 `app/api/agents/account`). `claudeEnv` in `screen/lib/brain.mjs` reads the token as `elevenKey` does and passes it as
 `CLAUDE_CODE_OAUTH_TOKEN` to every claude the screen starts from its next turn (a chat's live claude is replaced at its
 next turn and resumes the same conversation), except /fix jobs, which run node and could print their environment, so

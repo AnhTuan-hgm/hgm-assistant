@@ -20,7 +20,8 @@
   "meetBot": { "headed": false },
   "claudeAccounts": [
     { "id": "anhtuan", "name": "AnhTuan" },
-    { "id": "lily", "name": "Lily", "keychain": "hgm-claude-lily" }
+    { "id": "lily", "name": "Lily", "keychain": "hgm-claude-lily" },
+    { "id": "webteam", "name": "Web team", "keychain": "hgm-claude-webteam" }
   ],
   "agents": [
     {
