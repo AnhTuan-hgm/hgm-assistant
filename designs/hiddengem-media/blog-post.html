@@ -18,8 +18,9 @@
   the logo link back to. The style block is that file's own sections, copied as they are (the last one, "pages", is
   layout only: no colour, font or size the homepage does not use), and so are its icons, header, buttons, bands,
   type, apply band and footer. One primary button, the gold Apply to Work With Us. Opens by double-click; photos and
-  videos are absolute URLs to files the live pages already use. Not built: the phone menu sheet and the apply form,
-  as on the homepage.
+  videos are absolute URLs to files the live pages already use. The header's About opens a panel with About Us, Our
+  Team and Free Resources, and Menu opens the phone menu (AnhTuan's Loom, Nov 30). Not built: the Services and Case
+  Studies dropdowns and the apply form, as on the homepage.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,6 +141,39 @@ button { font: inherit; color: inherit; }
   .nav { display: flex; }
   .menu { display: none; }
 }
+
+/* ---------- header: the About panel and the phone menu (AnhTuan's Loom, Nov 30). About opens a small panel,
+   About Us, Our Team and Free Resources with the live menu's line under each, on hover, a click or Enter; Esc, a
+   click outside or focus leaving it shuts it. On a phone, Menu opens the menu as a sheet, the three under About.
+   build.mjs keeps this section, the header and the footer the same in every page. ---------- */
+.drop { position: relative; }
+.drop__btn { display: inline-flex; align-items: center; gap: 6px; padding: 12px 0; border: 0; background: none; font: 500 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--white); cursor: pointer; }
+.drop__btn .ico { width: 14px; height: 14px; stroke-width: 2; rotate: 90deg; transition: rotate 0.2s var(--ease); }
+.drop__btn:hover, .drop__btn[aria-expanded="true"], .drop__btn[data-current] { color: var(--gold); }
+.drop__btn[aria-expanded="true"] .ico { rotate: -90deg; }
+.drop__panel { display: none; position: absolute; top: 100%; left: 50%; z-index: 1; width: 352px; padding-top: 12px; translate: -50% 0; }
+.drop__btn[aria-expanded="true"] + .drop__panel { display: block; animation: drop-in 0.18s var(--ease); }
+.drop__panel ul { list-style: none; margin: 0; padding: 8px; border: 1px solid var(--hair); border-radius: 12px; background: var(--charcoal); box-shadow: 0 24px 48px rgba(0, 0, 0, 0.48); }
+.nav .drop__panel a { display: block; padding: 12px 16px; border-radius: 8px; font: 400 16px/24px var(--sans); letter-spacing: normal; text-transform: none; }
+.nav .drop__panel a:hover { background: var(--charcoal-2); }
+.drop__panel b { display: block; font: 500 20px/30px var(--serif); color: var(--white); }
+.drop__panel span { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.drop__panel a:hover b, .drop__panel a[aria-current="page"] b { color: var(--gold); }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } }
+
+.sheet { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 0 40px; border: 0; background: var(--ink); color: var(--white); overflow-y: auto; }
+.sheet::backdrop { background: var(--ink); }
+html:has(.sheet[open]) { overflow: hidden; }
+.sheet__nav { margin-top: 8px; }
+.sheet__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }
+.sheet__list > li { border-bottom: 1px solid var(--hair); }
+.sheet__item { display: flex; align-items: baseline; gap: 16px; margin: 0; padding: 16px 0; font: 500 30px/38px var(--serif); color: var(--white); text-decoration: none; }
+.sheet__item .idx { flex: none; width: 20px; font: 600 12px/18px var(--sans); letter-spacing: 0.12em; color: var(--gold); }
+.sheet__sub { list-style: none; margin: -8px 0 0; padding: 0 0 12px 36px; }
+.sheet__sub a { display: flex; align-items: center; min-height: 44px; font-size: 18px; line-height: 28px; color: var(--soft); text-decoration: none; }
+.sheet__list a:hover, .sheet__list a[aria-current="page"] { color: var(--gold); }
+.sheet .btn { width: 100%; margin-top: 32px; }
+@media (prefers-reduced-motion: reduce) { .drop__btn[aria-expanded="true"] + .drop__panel { animation: none; } .drop__btn .ico { transition: none; } }
 
 /* ---------- heroes: the shared frame ---------- */
 .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--ink); }
@@ -615,6 +649,21 @@ button { font: inherit; color: inherit; }
 .post:hover .step__h { color: var(--gold); }
 @media (min-width: 768px) { .posts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 32px; } }
 @media (min-width: 1024px) { .posts { margin-top: 56px; } .posts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .posts--3 .step__h { font-size: 30px; line-height: 38px; } }
+
+/* the podcast episodes: the show's cover, then the show, the title, its line, who and how long, where to hear it */
+.eps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }
+.ep { display: grid; gap: 24px; padding: 40px 0; border-bottom: 1px solid var(--hair); }
+.ep__cover { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--hair); }
+.ep .step__h { font-variant-numeric: lining-nums; }
+.ep .lede { margin-top: 16px; max-width: 640px; }
+.ep .row__dom { margin-top: 16px; }
+.ep .btn { margin-top: 24px; }
+.eps__more { margin: 40px 0 0; text-align: center; color: var(--soft); text-wrap: balance; }
+@media (min-width: 768px) { .ep { grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; } }
+@media (min-width: 1024px) {
+  .ep { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 64px; padding: 56px 0; }
+  .eps__more { margin-top: 56px; }
+}
 </style>
 </head>
 <body>
@@ -669,7 +718,7 @@ button { font: inherit; color: inherit; }
 <section class="hero hero--page" aria-labelledby="page-h">
     <header class="head">
       <div class="wrap head__in">
-        <button class="menu" type="button" aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg>Menu</button>
+        <button class="menu" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-sheet" data-menu><svg class="ico"><use href="#i-menu"/></svg>Menu</button>
         <nav class="nav nav--l" aria-label="Sections">
           <a href="services.html">Services</a>
           <a href="testimonials.html">Testimonials</a>
@@ -677,12 +726,43 @@ button { font: inherit; color: inherit; }
         </nav>
         <a class="head__logo" href="luxury-redesign.html"><img src="https://hiddengem.media/about/logo-wordmark.svg" alt="HiddenGem Media, home" width="246" height="29"></a>
         <nav class="nav nav--r" aria-label="More">
-          <a href="about.html">About</a>
+          <div class="drop" data-drop>
+            <button class="drop__btn" type="button" aria-expanded="false" aria-controls="about-menu">About<svg class="ico"><use href="#g-chev"/></svg></button>
+            <div class="drop__panel" id="about-menu">
+              <ul>
+                <li><a href="about.html"><b>About Us</b><span>The only industry we serve, and why.</span></a></li>
+                <li><a href="team.html"><b>Our Team</b><span>The 20 full-time specialists who run your account.</span></a></li>
+                <li><a href="resources.html"><b>Free Resources</b><span>Podcasts, breakdowns and the thinking behind the funnel.</span></a></li>
+              </ul>
+            </div>
+          </div>
           <a href="luxury-redesign.html#home-faq">FAQ</a>
           <a class="btn btn--gold btn--sm" href="#apply">Apply to Work With Us</a>
         </nav>
         <span class="head__end" aria-hidden="true"></span>
       </div>
+      <dialog class="sheet" id="menu-sheet" aria-label="Menu">
+        <div class="wrap head__in">
+          <button class="menu" type="button" data-close><svg class="ico"><use href="#i-close"/></svg>Close</button>
+          <a class="head__logo" href="luxury-redesign.html"><img src="https://hiddengem.media/about/logo-wordmark.svg" alt="HiddenGem Media, home" width="246" height="29"></a>
+          <span class="head__end" aria-hidden="true"></span>
+        </div>
+        <nav class="wrap sheet__nav" aria-label="Pages">
+          <ol class="sheet__list">
+            <li><a class="sheet__item" href="services.html"><span class="idx" aria-hidden="true">01</span>Services</a></li>
+            <li><a class="sheet__item" href="testimonials.html"><span class="idx" aria-hidden="true">02</span>Testimonials</a></li>
+            <li><a class="sheet__item" href="case-studies.html"><span class="idx" aria-hidden="true">03</span>Case Studies</a></li>
+            <li><p class="sheet__item" id="sheet-about"><span class="idx" aria-hidden="true">04</span>About</p>
+              <ul class="sheet__sub" aria-labelledby="sheet-about">
+                <li><a href="about.html">About Us</a></li>
+                <li><a href="team.html">Our Team</a></li>
+                <li><a href="resources.html">Free Resources</a></li>
+              </ul></li>
+            <li><a class="sheet__item" href="luxury-redesign.html#home-faq"><span class="idx" aria-hidden="true">05</span>FAQ</a></li>
+          </ol>
+          <a class="btn btn--gold" href="#apply">Apply to Work With Us <svg class="ico"><use href="#i-arrow"/></svg></a>
+        </nav>
+      </dialog>
     </header>
     <div class="wrap hero__body">
       <div class="hero__copy">
@@ -743,7 +823,7 @@ button { font: inherit; color: inherit; }
           <a class="btn btn--gold btn--sm" href="#apply">Apply to Work With Us</a>
         </div>
         <div><h2>Agency</h2><ul><li><a href="luxury-redesign.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="case-studies.html">Case Studies</a></li><li><a href="testimonials.html">Testimonials</a></li><li><a href="luxury-redesign.html#home-faq">FAQ</a></li></ul></div>
-        <div><h2>Company</h2><ul><li><a href="about.html">About</a></li><li><a href="team.html">Team</a></li><li><a href="team.html#careers">Careers</a></li><li><a href="blog.html">Blog</a></li><li><a href="mailto:contact@hiddengem.media">Contact</a></li></ul></div>
+        <div><h2>Company</h2><ul><li><a href="about.html">About</a></li><li><a href="team.html">Team</a></li><li><a href="resources.html">Free Resources</a></li><li><a href="team.html#careers">Careers</a></li><li><a href="blog.html">Blog</a></li><li><a href="mailto:contact@hiddengem.media">Contact</a></li></ul></div>
         <div><h2>Contact</h2><ul><li><a href="mailto:contact@hiddengem.media">contact@hiddengem.media</a></li><li><span>Guelph, ON</span></li></ul></div>
       </div>
       <div class="foot__base">
@@ -754,5 +834,34 @@ button { font: inherit; color: inherit; }
   </footer>
 </div>
 
+<script data-menu>
+// The header's About panel opens on hover (a mouse), a click or Enter, and shuts on Esc, a click outside or focus
+// leaving it. A click keeps it open after the pointer leaves. On a phone, Menu opens the sheet, a modal dialog.
+(() => {
+  for (const drop of document.querySelectorAll("[data-drop]")) {
+    const btn = drop.querySelector("button");
+    let pinned = false, timer = 0;
+    const open = () => btn.getAttribute("aria-expanded") === "true";
+    const set = (on, pin = false) => { clearTimeout(timer); pinned = on && pin; btn.setAttribute("aria-expanded", on); };
+    btn.addEventListener("click", () => set(!(open() && pinned), true));
+    drop.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse") return; if (open()) clearTimeout(timer); else set(true); });
+    drop.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && open() && !pinned) timer = setTimeout(() => set(false), 200); });
+    drop.addEventListener("focusout", (e) => { if (open() && !drop.contains(e.relatedTarget)) set(false); });
+    document.addEventListener("click", (e) => { if (open() && !drop.contains(e.target)) set(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !open()) return;
+      const inside = drop.contains(document.activeElement);
+      set(false);
+      if (inside) btn.focus();
+    });
+  }
+  const sheet = document.getElementById("menu-sheet"), menu = document.querySelector("[data-menu]");
+  if (!sheet || !menu) return;
+  menu.addEventListener("click", () => { sheet.showModal(); menu.setAttribute("aria-expanded", "true"); });
+  sheet.addEventListener("close", () => menu.setAttribute("aria-expanded", "false"));
+  sheet.addEventListener("click", (e) => { if (e.target.closest("a, [data-close]")) sheet.close(); });
+  matchMedia("(min-width: 1024px)").addEventListener("change", (e) => { if (e.matches && sheet.open) sheet.close(); });
+})();
+</script>
 </body>
 </html>
