@@ -147,7 +147,10 @@
       "never": [
         "Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR."
       ],
-      "links": [{ "name": "Portal's Supabase", "url": "https://supabase.com/dashboard/project/iymhjrmmgwrxdggcvmjn" }]
+      "links": [
+        { "name": "Portal's Supabase", "url": "https://supabase.com/dashboard/project/iymhjrmmgwrxdggcvmjn" },
+        { "name": "hgmportal.com on Netlify", "url": "https://app.netlify.com/projects/docs-hgm" }
+      ]
     },
     {
       "id": "mike",
