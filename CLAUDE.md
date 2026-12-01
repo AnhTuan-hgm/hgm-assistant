@@ -869,8 +869,17 @@ paused, the agent busy in which chat, a card of theirs from the last 12 hours wa
 live, or the loop not run since the server started; the server log gets each reason once.
 He sends an item now by dragging it onto the chat's message box or tapping its arrow
 (`sendQueued` in `screen/app/page.tsx`, 2026-10-30): it goes as his message in that chat
-with its files, next if the agent is mid-answer, and leaves the queue; one that does not go
-moves to the top instead.
+with its files, next if the agent is mid-answer; one that does not go moves to the top instead.
+A sent item, the loop's or his own, stays in the queue in progress, unnumbered (`sent`: its chat, the time of its line
+there, and the code change card its turn made; `queueSent` through `app/api/say` for his), until its work ends, which each
+tick of the loop reads from the chat and its live brain (`settleQueue`; AnhTuan's Loom in Olivia's chat, 2026-12-01: "if
+no action from an agent, it should go back to the queue", after Mike's "See what I attached." became the header card whose
+job stopped at 2:23 PM with nothing live). It leaves once its turn ends with a reply or card and that card's job, if any,
+ends with a PR; a card cancelled, replaced or 3 days old without a run lets it go too. It goes back to the top, its files
+with it and one line saying when and why (`back`), when the turn ends in an error (the brain keeps that error on the
+saved turn, `failed`), gives no answer or a restart cuts it off, or the job stops, is cut off by a restart or ends
+without a PR. The loop sends one that came back once more; back a second time it is `held`: marked, left for his arrow,
+drag or cross, and the loop takes the next one. An item in progress or held holds none of their own work.
 
 A message he sends in any chat or meeting room while a reply is coming joins that reply when
 it can. One that cannot (it brings a video or Loom link, a video is still being watched, a

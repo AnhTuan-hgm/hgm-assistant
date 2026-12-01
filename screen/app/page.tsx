@@ -736,10 +736,11 @@ export default function Page() {
     if (el && (pinned.current || turns[turns.length - 1]?.role === 'you')) el.scrollTo({ top: el.scrollHeight })
   }, [turns, interim])
 
-  // `queued`: the files of a queue item he sent from the AI page (sendQueued), in place of the tray's; not sent, its words
-  // stay in the queue. True once the brain took it, to answer now or once the reply in flight ends.
+  // `queued`: the files of a queue item he sent from the AI page (sendQueued), in place of the tray's, and `item` which one,
+  // so the server keeps it in progress (lib/queue.mjs queueSent); not sent, its words stay in the queue. True once the
+  // brain took it, to answer now or once the reply in flight ends.
   const send = useCallback(
-    async (text: string, queued?: string[]) => {
+    async (text: string, queued?: string[], item?: QueuedRef) => {
       const clean = text.trim()
       let media = queued ?? trayRef.current.map((m) => m.id) // whatever is in the tray goes with this message, typed or spoken
       if ((!clean && !media.length) || !session) return false
@@ -766,7 +767,7 @@ export default function Page() {
         const r = await fetch('/api/say', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ session, text: clean, media }),
+          body: JSON.stringify({ session, text: clean, media, ...(item && { queued: item }) }),
         })
         if (r.ok) {
           muted.current = false // the brain took it: a new turn, spoken again
@@ -805,22 +806,25 @@ export default function Page() {
   // A queue item from the AI page (components/agent-queue.tsx), dropped on the message box or sent with its arrow
   // (AnhTuan's Loom, 2026-10-30: "Fast Task Setup and Elite Queue Request"): his message here, with its files, as if he
   // typed it, so mid-answer it goes next. Read from the server by id, so only an item still in his queue goes. Sent, it
-  // leaves the queue (a video mid-answer waits on the server for the answer to end); not sent, it goes to the top, which
-  // the queue sends once they are free.
+  // stays there in progress until its work ends, by the rule for one the loop sends (lib/queue.mjs: back at the top if it
+  // fails; a video mid-answer waits on the server for the answer to end); not sent, it goes to the top, which the queue
+  // sends once they are free.
   const sendQueued = useCallback(
     async ({ agent, id }: QueuedRef) => {
       if (!session) return setBanner((b) => b || CONNECTING)
-      const items: QueueItem[] = await fetch(`/api/agents/queue?agent=${encodeURIComponent(agent)}`)
-        .then((r) => (r.ok ? r.json() : { items: [] }))
-        .then((j) => j.items)
-        .catch(() => [])
+      const read = () =>
+        fetch(`/api/agents/queue?agent=${encodeURIComponent(agent)}`)
+          .then((r) => (r.ok ? r.json() : { items: [] }))
+          .then((j): QueueItem[] => j.items)
+          .catch((): QueueItem[] => [])
+      const items = await read()
       const item = items.find((x) => x.id === id)
-      if (!item) {
-        setBanner('That one has left the queue already.')
+      if (!item || item.sent) {
+        setBanner(item ? 'That one is in progress already.' : 'That one has left the queue already.')
         return toRow({ type: 'hgm-queue', agent, items })
       }
-      const sent = await send(item.text, item.files.map((f) => f.id))
-      const r = await sendJson('/api/agents/queue', sent ? 'DELETE' : 'PUT', sent ? { agent, id } : { agent, ids: [id] }).catch(() => null)
+      if (await send(item.text, item.files.map((f) => f.id), { agent, id })) return toRow({ type: 'hgm-queue', agent, items: await read() })
+      const r = await sendJson('/api/agents/queue', 'PUT', { agent, ids: [id] }).catch(() => null)
       const left = await r?.json().catch(() => null)
       if (left?.items) toRow({ type: 'hgm-queue', agent, items: left.items }) // the Queue box shows what is left
     },

@@ -17,7 +17,9 @@ import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/fr
  * status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
  * An item dragged onto the chat's message box, or its arrow (`onSend`), sends it now as his message there (AnhTuan's Loom,
  * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue). A file dropped
- * here is the queue's.
+ * here is the queue's. A sent item stays, in progress and unnumbered, until its work ends; one whose work failed is back
+ * at the top with the line saying when and why, marked once it came back twice and waits for him (lib/queue.mjs). While
+ * one is in progress the box reads the queue again every 15 s, as its end changes no count.
  */
 export function AgentQueue({
   agent,
@@ -44,6 +46,8 @@ export function AgentQueue({
   const dragging = useRef('')
   const fileRef = useRef<HTMLInputElement>(null)
   const { tray, setTray, uploading, upload, accept } = useUploads(setError)
+  const [beat, setBeat] = useState(0)
+  const working = items.some((x) => x.sent)
 
   useEffect(() => {
     let live = true
@@ -54,7 +58,17 @@ export function AgentQueue({
     return () => {
       live = false
     }
-  }, [agent, count])
+  }, [agent, count, beat])
+
+  useEffect(() => {
+    if (!working) return
+    const t = setInterval(() => setBeat((b) => b + 1), 15_000)
+    return () => clearInterval(t)
+  }, [working])
+
+  // numbers for the items that wait, in order; the one the agent takes next, which the reason line goes under
+  const number = new Map(items.filter((x) => !x.sent).map((x, i) => [x.id, i + 1]))
+  const top = items.find((x) => !x.sent && !x.held)?.id
 
   useEffect(() => {
     const listen = (e: MessageEvent<ToRow>) => {
@@ -121,16 +135,16 @@ export function AgentQueue({
       className={cx(className, dropping && 'outline-2 outline-offset-4 outline-brand')}
     >
       <p className="mt-1 text-xs text-tertiary">
-        {name} takes the next one when free, one at a time, in the open chat. Drag one onto the message box, or tap its arrow, to send it now.
+        {name} takes the next one when free, one at a time, in the open chat. Drag one onto the message box, or tap its arrow, to send it now. One whose work fails comes back to the top.
       </p>
       {items.length > 0 && (
-        <ol className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto overscroll-contain">
+        <ol className="mt-2 flex max-h-96 flex-col gap-0.5 overflow-y-auto overscroll-contain">
           {items.map((x, i) => (
             <li
               key={x.id}
               data-queue={x.id}
               tabIndex={0}
-              draggable
+              draggable={!x.sent}
               onDragStart={(e) => {
                 dragging.current = x.id
                 e.dataTransfer.setData(QUEUE_DRAG, JSON.stringify({ agent, id: x.id } satisfies QueuedRef))
@@ -153,25 +167,46 @@ export function AgentQueue({
                 setOver('')
               }}
               onKeyDown={(e) => {
-                if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+                if (x.sent || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
                 e.preventDefault()
                 const to = items[i + (e.key === 'ArrowUp' ? -1 : 1)]
                 if (!to) return
                 move(x.id, to.id)
                 requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-queue="${x.id}"]`)?.focus())
               }}
-              aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-              title="Drag it, or Alt+arrow, to change the order; drag it onto the message box to send it now"
+              aria-keyshortcuts={x.sent ? undefined : 'Alt+ArrowUp Alt+ArrowDown'}
+              title={
+                x.sent
+                  ? 'In progress: it comes back to the top if its turn fails or its code change stops'
+                  : 'Drag it, or Alt+arrow, to change the order; drag it onto the message box to send it now'
+              }
               className={cx(
-                'group relative flex cursor-grab items-start gap-2 rounded-lg py-1.5 pr-16 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                'group relative flex items-start gap-2 rounded-lg py-1.5 pr-16 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
+                !x.sent && 'cursor-grab',
                 over === x.id && 'ring-2 ring-brand ring-inset',
               )}
             >
-              <span className="w-4 shrink-0 pt-px text-right text-xs text-tertiary tabular-nums">{i + 1}</span>
+              <span className="flex w-4 shrink-0 justify-end pt-px text-xs text-tertiary tabular-nums">
+                {/* in progress: no number, as it no longer waits (lib/queue.mjs `sent`) */}
+                {x.sent ? <span aria-hidden="true" className="mt-1 size-2 rounded-full bg-fg-brand-primary motion-safe:animate-pulse" /> : number.get(x.id)}
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-sm break-words text-primary">{x.text}</span>
+                {x.sent && (
+                  <span className="mt-0.5 block text-xs font-medium text-brand-secondary">
+                    In progress{x.sent.at && ` since ${new Date(x.sent.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
+                    {x.sent.card && ', with its code change'}
+                  </span>
+                )}
+                {/* when and why it came back; came back twice, the loop leaves it for him */}
+                {x.back && !x.sent && (
+                  <span className={cx('mt-0.5 block text-xs', x.held ? 'font-medium text-fg-warning-primary' : 'text-tertiary')}>
+                    {x.back}
+                    {x.held && ' Back twice, so it waits for you.'}
+                  </span>
+                )}
                 {/* a time he set on their page: it waits for it (lib/queue.mjs dueItem) */}
-                {x.when && (
+                {x.when && !x.sent && (
                   <span className="mt-0.5 block text-xs font-medium text-brand-secondary">
                     Set for {new Date(x.when).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                   </span>
@@ -187,23 +222,25 @@ export function AgentQueue({
                   </span>
                 )}
                 {/* a scheduled top item shows its own time above; the reason line would only say it again */}
-                {i === 0 && why && !(x.when && why.startsWith('Set for')) && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
+                {x.id === top && why && !(x.when && why.startsWith('Set for')) && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
               </span>
               <span className="absolute top-1 right-1 flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-                <button
-                  type="button"
-                  onClick={() => onSend({ agent, id: x.id })}
-                  aria-label={`Send ${i + 1} now`}
-                  title="Send now, as your message in the open chat"
-                  className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-brand-secondary focus-visible:outline-2"
-                >
-                  <Send01 aria-hidden="true" className="size-4" />
-                </button>
+                {!x.sent && (
+                  <button
+                    type="button"
+                    onClick={() => onSend({ agent, id: x.id })}
+                    aria-label={`Send ${number.get(x.id)} now`}
+                    title="Send now, as your message in the open chat"
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-brand-secondary focus-visible:outline-2"
+                  >
+                    <Send01 aria-hidden="true" className="size-4" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => save('DELETE', { id: x.id })}
-                  aria-label={`Remove ${i + 1} from the queue`}
-                  title="Remove from the queue"
+                  aria-label={x.sent ? 'Take the one in progress off the queue' : `Remove ${number.get(x.id)} from the queue`}
+                  title={x.sent ? 'Take it off the queue: it will not come back if its work fails' : 'Remove from the queue'}
                   className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
                 >
                   <XClose aria-hidden="true" className="size-4" />

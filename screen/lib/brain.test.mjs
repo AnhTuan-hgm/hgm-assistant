@@ -521,6 +521,27 @@ test('a chat brain saves each finished turn with the session id from ready', asy
   assert.deepEqual(saved.turns.map(plain), [{ role: 'you', text: 'what is   due today' }, { role: 'assistant', text: 'hello' }])
 })
 
+test('a turn that ends in an error keeps it on what it said, so his Queue knows that item did not finish', async (t) => {
+  const bin = path.join(dir, 'fake-dies-mid-turn') // says a word, then dies with code 4
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+process.stdin.setEncoding('utf8').once('data', () => {
+  out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+  out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Half' } } })
+  setTimeout(() => process.exit(4), 200)
+})
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const failed = until(brain, 'error')
+  brain.ask('Mood board')
+  assert.equal((await failed).message, 'brain exited (4)')
+  assert.deepEqual(getChat(chat.id).turns.map(plain), [{ role: 'you', text: 'Mood board' }, { role: 'assistant', text: 'Half', failed: 'brain exited (4)' }])
+})
+
 test("a reply's short answers never show as text, go with turn_end, and land on its saved turn and its report", async (t) => {
   const bin = path.join(dir, 'fake-replies')
   fs.writeFileSync(bin, fakeChunks(['Gillian invited you. Accept?\n```repl', 'ies\nAccept\nDecline\n```']), { mode: 0o755 })

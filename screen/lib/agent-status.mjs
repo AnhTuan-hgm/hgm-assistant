@@ -34,7 +34,8 @@ export function workStatus(turns, { busy = false, end = true } = {}) {
 const RECENT_MS = 3 * 24 * 3600_000
 
 export function agentStatus(now = Date.now()) {
-  const status = Object.fromEntries(AGENTS.map((a) => [a.id, { busy: false, review: 0, waiting: 0, latest: '', chats: {}, queued: queueOf(a.id).length, why: '', doing: null }]))
+  // `queued`: the items still waiting, not those in progress (lib/queue.mjs `sent`)
+  const status = Object.fromEntries(AGENTS.map((a) => [a.id, { busy: false, review: 0, waiting: 0, latest: '', chats: {}, queued: queueOf(a.id).filter((x) => !x.sent).length, why: '', doing: null }]))
   for (const item of listChats()) {
     const s = status[item.agent]
     if (!s) continue

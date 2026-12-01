@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { getBrain } from '@/lib/brain.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { uploadPath } from '@/lib/media.mjs'
+import { queueSent } from '@/lib/queue.mjs'
 
 export const runtime = 'nodejs'
 
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
     body = undefined
   }
   if (typeof body !== 'object' || body === null) return NextResponse.json({ error: 'invalid json' }, { status: 400 })
-  const { session, text = '', media = [] } = body as { session?: string; text?: string; media?: unknown }
+  const { session, text = '', media = [], queued } = body as { session?: string; text?: string; media?: unknown; queued?: { agent?: unknown; id?: unknown } }
   const brain = session ? getBrain(session) : null
   if (!brain) return NextResponse.json({ error: 'no such session' }, { status: 404 })
   // Upload ids from /api/upload; each must name a file that exists, so a message cannot point the brain anywhere else.
@@ -32,6 +33,15 @@ export async function POST(req: Request) {
     later = brain.ask(text.trim(), { media: ids as string[] }) === true
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 409 })
+  }
+  // a queue item he sent with its drag or arrow (app/page.tsx sendQueued): in progress here until its work ends, and back
+  // in his queue if it fails (lib/queue.mjs). The message went either way.
+  if (queued && typeof queued.agent === 'string' && typeof queued.id === 'string') {
+    try {
+      queueSent(queued.agent, queued.id, brain)
+    } catch (e) {
+      console.error('[queue]', (e as Error).message)
+    }
   }
   return NextResponse.json({ ok: true, later })
 }

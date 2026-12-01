@@ -721,7 +721,7 @@ export class Brain {
       if (!more && !handoff && !next && !held) later = this.later.shift() ?? null
       this.busy = more || Boolean(handoff || next || held || later)
       if (!this.busy) this.doing = null
-      saveError = this.#save(job, title)
+      saveError = this.#save(job, title, ev.type === 'error' ? ev.message : '')
       if (push && this.chat) pushWhenDone(this.chat.id, push)
       if (more) {
         this.#newTurn()
@@ -806,15 +806,16 @@ export class Brain {
 
   /**
    * Store the finished turn on the server, so it lands even if the tab closed mid-reply. Returns the error, if any. `job`:
-   * how the fix job or work turn it ends went, 'done' or 'stopped'; `title`: a fix job's, kept for its Done line.
+   * how the fix job or work turn it ends went, 'done' or 'stopped'; `title`: a fix job's, kept for its Done line; `failed`:
+   * the error a turn ended in, kept on what it said so far, so his Queue knows the item it ran did not finish (lib/queue.mjs).
    */
-  #save(job = '', title = '') {
+  #save(job = '', title = '', failed = '') {
     if (!this.chat || !this.dirty) return null // nothing new: an idle death must not reorder the list
     if (this.reply || this.proposal) {
       // a new fix card for a repo replaces the earlier ones for it in this chat that never ran (lib/proposal.mjs replaceCards)
       replaceCards(this.chat.turns, this.proposal)
       // `at`: when the reply landed, shown beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply")
-      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.replies?.length && { replies: this.replies }), ...(this.steps && { steps: this.steps }), ...(job && { job }), ...(title && { title }) })
+      this.chat.turns.push({ role: 'assistant', text: this.reply, at: new Date().toISOString(), ...(this.proposal && { proposal: this.proposal }), ...(this.needs?.length && { needs: this.needs }), ...(this.replies?.length && { replies: this.replies }), ...(this.steps && { steps: this.steps }), ...(job && { job }), ...(title && { title }), ...(failed && { failed }) })
     }
     this.reply = ''
     this.steps = 0

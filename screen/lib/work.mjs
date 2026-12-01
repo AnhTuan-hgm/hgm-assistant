@@ -12,7 +12,7 @@ import { listGroups } from './groups.mjs'
 import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { PR_LINK, fixTitle } from './proposal.mjs'
-import { queueOf } from './queue.mjs'
+import { inLine, queueOf } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { dataPath } from './settings.mjs'
 import { planOf, siteOf } from './sites.mjs'
@@ -239,8 +239,9 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
       lines.push(`${agent}: a card waits for his tap, skipped`)
       continue
     }
-    // what he queued for them comes first (lib/queue.mjs), and one turn at a time, in whichever chat it runs
-    if (queueOf(agent).length || busy.has(agent)) {
+    // what he queued for them comes first (lib/queue.mjs), and one turn at a time, in whichever chat it runs; an item in
+    // progress, or one that came back twice and waits for him, holds nothing
+    if (queueOf(agent).some(inLine) || busy.has(agent)) {
       lines.push(`${agent}: ${busy.has(agent) ? 'busy' : 'his queue first'}, skipped`)
       continue
     }
