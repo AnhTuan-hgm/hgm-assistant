@@ -226,8 +226,8 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
   }
   inbox ??= emmaInbox().items
   const gone = dismissedKeys()
-  const cards = myTodo(now).filter((i) => i.card)
-  const waiting = new Set(cards.filter((i) => holds(i, now)).map((i) => i.agent))
+  const todo = myTodo(now)
+  const waiting = new Set(todo.filter((i) => holds(i, now)).map((i) => i.agent)) // cards only (holds)
   const busy = busyAgents()
   state.turns ??= {}
   const stopped = stoppedAgents() // his Stop on an agent (lib/stop.mjs): no work of theirs until Start
@@ -244,9 +244,11 @@ export async function startWork({ brainFor = workBrain, tasks = null, inbox = nu
       lines.push(`${agent}: ${busy.has(agent) ? 'busy' : 'his queue first'}, skipped`)
       continue
     }
-    // a card stays on his to-do only while it is its chat's last reply (lib/todo.mjs): one too old to hold them that ends
-    // their Work chat is left there for its 3 days, and this turn starts a new Work chat (workBrain)
-    if (cards.some((i) => i.chat === state.chats?.[agent])) delete state.chats[agent]
+    // a line stays on his to-do only while it is its chat's last reply (lib/todo.mjs): a card too old to hold them, or an
+    // ask for him, which holds nobody, that ends their Work chat is left there for its 3 days, and this turn starts a new
+    // Work chat (workBrain) (Olivia's daily review, 2026-11-30: Mike's 12:05 PM ask to add Sally Farag in Sanity Studio
+    // left My to-do when his 12:36 PM Work turn ran in the same chat)
+    if (todo.some((i) => i.chat === state.chats?.[agent])) delete state.chats[agent]
     const brain = brainFor(agent, state)
     if (brain.busy) {
       lines.push(`${agent}: busy, skipped`)

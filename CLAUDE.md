@@ -899,8 +899,10 @@ slots, Lucas's research and the Design sync. A developer or Emma takes no new it
 while a card of theirs has waited for his tap less than 12 hours (`HOLD_MS` and `holds` in `screen/lib/todo.mjs`,
 which the Queue and the Design sync use too; Olivia's daily review, 2026-11-24, after three cards from Sunday and
 Monday kept Lucas, Emma and the Design sync idle all of Tuesday). Past that they work again, and the card stays on
-My to-do and the dots with its Run, Send or Push live for its 3 days: when it ends their Work chat, their next turn
-starts a new Work chat (`startWork`), since a card counts only on its chat's last reply. Her card's Hear from button shows the report
+My to-do and the dots with its Run, Send or Push live for its 3 days: when a card or an ask for him ends their Work
+chat, their next turn starts a new Work chat (`startWork`), since either counts only on its chat's last reply; an ask
+holds nobody (Olivia's daily review, 2026-11-30: Mike's 12:05 PM ask to add Sally Farag in Sanity Studio left My to-do
+when his 12:36 PM Work turn ran in the same chat, and Gillian chased at 2:53 PM). Her card's Hear from button shows the report
 that job saved (`reports.mjs`: a fix job's Done line and PR, a turn's reply), or
 "Nothing new to report", and says it at once in the agent's voice; it starts no turn,
 handoff or browser (AnhTuan's Loom, 2026-11-02, after "Tell me yourself" sent Lucas to
