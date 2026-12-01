@@ -35,10 +35,12 @@ export const CLAUDE_ACCOUNTS = S.claudeAccounts ?? []
  * His AI team (job 2 after #205, AnhTuan 2026-11-04), as settings.json `agents` has them, with the field names of
  * Gillian's team file (hgmwebteam/Gillian---Ai-Team): `reportsTo` an agent id, '' for AnhTuan, and `job` the lines of the
  * job description. A `${key}` in a job line is that setting, filled in here (`${timeZone}`, `${portalAsanaProject}`).
- * lib/agents.mjs turns them into AGENTS.
+ * `links`, `{ name, url }` with an https URL only, are the links on their Links tab the registry does not give (AnhTuan
+ * in Olivia's chat, 2026-12-01: "Links tab holding like: Supabase link, Content Studio link"), a `${key}` filled the same
+ * way; [] for an agent with none. lib/agents.mjs turns them into AGENTS.
  */
 const fill = (line) => line.replace(/\$\{(\w+)\}/g, (m, key) => (typeof S[key] === 'string' ? S[key] : m))
-export const TEAM_AGENTS = S.agents.map((a) => ({ ...a, job: a.job.map(fill) }))
+export const TEAM_AGENTS = S.agents.map((a) => ({ ...a, job: a.job.map(fill), links: (a.links ?? []).map((l) => ({ ...l, url: fill(l.url) })) }))
 
 /**
  * A file or folder in his data folder (`dataDir`, a leading ~ his home), worked out at each call so a scratch HOME

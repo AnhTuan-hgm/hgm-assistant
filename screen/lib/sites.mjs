@@ -34,18 +34,19 @@ export function siteOf(repo, { clients, stack } = data()) {
 /**
  * The websites a developer looks after, for their page on the AI page (AnhTuan's Loom, 2026-11-09: "Lucas, how many
  * websites is he managing"): each client with a repo of theirs (lib/agents.mjs devFor), then their repos no client names.
+ * `netlify` is the client's Netlify site names, for the admin links on their Links tab; the stack names none.
  */
 export function sitesOf(dev, { clients, stack } = data()) {
   const mine = (repo) => !HIDDEN_SITES.includes(repo.split('/').pop().toLowerCase()) && devFor(repo.split('/').pop()) === dev
   const sites = clients
     .filter((c) => c.repos?.some(mine))
-    .map((c) => ({ name: c.name, domain: host(c.netlify?.[0]?.url ?? c.website), status: c.status ?? '', repos: c.repos.filter(mine) }))
+    .map((c) => ({ name: c.name, domain: host(c.netlify?.[0]?.url ?? c.website), status: c.status ?? '', repos: c.repos.filter(mine), netlify: (c.netlify ?? []).map((n) => n.site).filter(Boolean) }))
   // the stack lists a repo once per checkout (a fork and the team's copy): one site each, with all of them
   const rest = new Map(sites.flatMap((s) => s.repos.map((r) => [r.split('/').pop().toLowerCase(), null])))
   for (const s of stack.filter((x) => mine(x.repo))) {
     const key = s.repo.split('/').pop().toLowerCase()
     if (rest.has(key)) rest.get(key)?.repos.push(s.repo)
-    else rest.set(key, { name: s.repo.split('/').pop(), domain: DOMAIN.exec(s.notes ?? '')?.[0] ?? '', status: '', repos: [s.repo] })
+    else rest.set(key, { name: s.repo.split('/').pop(), domain: DOMAIN.exec(s.notes ?? '')?.[0] ?? '', status: '', repos: [s.repo], netlify: [] })
   }
   return [...sites, ...[...rest.values()].filter(Boolean)]
 }

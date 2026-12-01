@@ -15,6 +15,19 @@ test('agents: every ${key} in a job line is filled in, and reportsTo is an agent
   assert.ok(TEAM_AGENTS.find((a) => a.id === 'emma').job.some((l) => l.includes(`Asana project ${PORTAL_PROJECT}.`)))
 })
 
+test("agents' links: a name and an https URL each, every ${key} filled in", () => {
+  for (const a of TEAM_AGENTS) {
+    for (const l of a.links) {
+      assert.ok(l.name, `${a.id}: a link has a name`)
+      assert.match(l.url, /^https:\/\/[^\s$]+$/, `${a.id}: ${l.url}`)
+    }
+  }
+  const of = (id) => TEAM_AGENTS.find((a) => a.id === id).links.map((l) => l.url)
+  assert.deepEqual(of('mike'), ['https://hiddengem.sanity.studio'])
+  assert.deepEqual(of('emma'), [`https://app.asana.com/0/${PORTAL_PROJECT}/list`])
+  assert.deepEqual(of('sophia'), [], 'none set: an empty list')
+})
+
 test('dataPath: the same path the screen built by hand before, ~ read at each call', () => {
   assert.equal(dataPath('chats'), path.join(os.homedir(), '.hgm-screen', 'chats'))
   const home = process.env.HOME

@@ -5,7 +5,7 @@ import { rejectForeign } from '@/lib/guard.mjs'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-/** His daily update waiting on the Summary page (lib/daily.mjs); `?fresh=1` (his Refresh) has Sophia write it again. */
+/** His daily update waiting on Sophia's Daily update tab, or a phone's Summary (lib/daily.mjs); `?fresh=1` (his Refresh) has Sophia write it again. */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied

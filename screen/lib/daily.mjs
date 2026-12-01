@@ -13,8 +13,9 @@ import { summaryLines } from './summary.mjs'
  * His daily update for the team, ready the evening before (AnhTuan's Loom, 2026-10-28: "whatever we finish today I want
  * you to drop a message and we're ready to send it tomorrow ... when I come to office I just review it and send it ...
  * the same format Monday Tuesday Wednesday", the way Leshan posts his in Client Websites). A one-shot Sophia writes it
- * from the week's work (lib/summary.mjs lines) and his open Asana tasks. It waits on the Summary page; only his tap on
- * Send posts it, to Client Websites, as he left it.
+ * from the week's work (lib/summary.mjs lines) and his open Asana tasks. It waits on Sophia's Daily update tab on the AI
+ * page, and on a phone's Summary page (components/daily-update.tsx); only his tap on Send posts it, to Client Websites,
+ * as he left it.
  */
 const file = () => process.env.DAILY_FILE ?? dataPath('daily-update.json')
 export const DAILY_SPACE = process.env.DAILY_SPACE ?? 'spaces/AAAAYu0NapQ' // Client Websites, where the team posts theirs
