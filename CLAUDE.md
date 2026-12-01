@@ -644,10 +644,13 @@ site for any of them. Then their own links from settings.json, `links` on each a
 website's code on GitHub with its open PRs from the Review list, then any open PR of theirs no website names; an agent
 with none says so in one line, never sample rows. Their chats, History at the foot of the page
 until AnhTuan's screenshots of 2026-11-11 ("I want to see chat history, can we do claude style, the side bar will be a
-part of second column of the screen"), sit in a sidebar on the left of their chat, as Claude lists its own: a mark for
-where each stands (a yellow dot needs him, a blue one works, a check is done, an empty ring otherwise), its title, the
-time on hover; a double-click on one opens it and the same Rename box as a chat's ⋯ menu (`RenameChat` in
-`screen/components/chat-menu.tsx`; AnhTuan in Olivia's chat, 2026-11-13, with four chats all "Daily review"); the chat
+part of second column of the screen"), sit in a sidebar on the left of their chat, as Claude lists its own, newest first
+by last activity under Toronto day headings, Today, Yesterday, the weekday for the rest of this week (Sunday first), then
+the date, never reordered by where they stand and never folded (`chatDays` in `screen/lib/team-calendar.mjs`; AnhTuan in
+Olivia's chat, 2026-12-01: "Review and arrange conversation history by time"; by state with the done ones folded
+before): a mark for where each stands (a yellow dot needs him, a blue one works, a check is done and dims the row, an
+empty ring otherwise), its title, its time; a double-click on one opens it and the same Rename box as a chat's ⋯ menu
+(`RenameChat` in `screen/components/chat-menu.tsx`; AnhTuan in Olivia's chat, 2026-11-13, with four chats all "Daily review"); the chat
 header's sidebar button hides or shows it (this browser's localStorage `hgm-ai-chats`), and "Chats with" on their
 Summary opens it on Conversation.
 Schedule, on their Calendar tab, is a task he gives them for a set time
