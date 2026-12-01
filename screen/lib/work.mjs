@@ -29,7 +29,8 @@ import { holds, myTodo } from './todo.mjs'
  * taps; nothing is sent, run or merged without him. A finished turn reports to Sophia like any other (lib/reports.mjs).
  */
 const file = () => process.env.WORK_FILE ?? dataPath('work.json')
-export const WORKERS = [...DEVELOPERS, 'emma']
+// not Felix: hands-on, he works only when AnhTuan asks him in his own chat (Olivia's chat, 2026-12-01)
+export const WORKERS = [...DEVELOPERS.filter((id) => id !== 'felix'), 'emma']
 // ponytail: an item is taken again a week after it was last tried; marking it done would be exact.
 const AGAIN_MS = 7 * 24 * 3600_000
 

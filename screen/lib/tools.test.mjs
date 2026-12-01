@@ -38,6 +38,16 @@ test("Figma edit and the import show for Noah and Lucy only", () => {
   assert.doesNotMatch(of('lucas', 'Shell').note, /Figma/)
 })
 
+test("Felix's browser types, fills and uploads in his own chat only, and says what holds it", () => {
+  assert.deepEqual(of('felix', 'Browser').may, ['read', 'edit'])
+  assert.ok(of('felix', 'Browser').tools.includes('browser_file_upload'))
+  assert.match(of('felix', 'Browser').note, /saves only on your yes[^]*password field[^]*uploads folder/)
+  assert.deepEqual(of('lucas', 'Browser').may, ['read'])
+  assert.match(of('lucas', 'Browser').note, /no typing or forms/)
+  const handoff = toolGroups([...BRAIN_TOOLS.split(','), ...agentAllowed('felix', false).split(',')])
+  assert.deepEqual(handoff.find((g) => g.name === 'Browser').may, ['read'], 'not in a handoff')
+})
+
 test('a tool that changes something never shows as a read', () => {
   // a name that does not read like a read must be placed in lib/tools.mjs EDITS or MAKES first
   const READS = /^(get|list|search|read|query|guide|whoami|resolve|download_chat_attachment$|jobs_wait$|create_session$|execute_sql$|browser_|netlify-.+-reader$|Read$|Grep$|Glob$|Skill$|ToolSearch$|gh pr view \*$)/

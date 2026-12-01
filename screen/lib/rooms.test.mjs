@@ -23,7 +23,7 @@ test('roomOf never makes the rooms; the first listRooms makes Design, Dev and Wh
     [
       ['Design', 'jack', ['ava', 'noah']],
       ['Dev', 'lucas', ['leo', 'luke', 'mike']],
-      ['Whole team', 'sophia', ['lucas', 'leo', 'luke', 'mike', 'emma', 'olivia', 'jack', 'ava', 'noah', 'ivy']],
+      ['Whole team', 'sophia', ['lucas', 'leo', 'luke', 'mike', 'emma', 'olivia', 'jack', 'ava', 'noah', 'ivy', 'felix']],
     ],
   )
   const chat = getChat(rooms[0].id)

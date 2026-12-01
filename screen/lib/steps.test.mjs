@@ -126,6 +126,64 @@ test("toolRefusal: every agent's shell reads one PR in the exact shape; the Figm
   assert.equal(hook(IMPORT, '', 'figma').status, 0)
 })
 
+// AnhTuan in Olivia's chat, 2026-12-01: Felix's browser in his own chats, from Kyle's web-guard.mjs browserCheck.
+test("toolRefusal in Felix's own chat: no page scripts or network tools, no password field, uploads only from the uploads folder", (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'felix-guard-'))
+  const uploads = path.join(base, 'uploads')
+  const before = process.env.SCREEN_UPLOADS
+  process.env.SCREEN_UPLOADS = uploads
+  t.after(() => (before === undefined ? delete process.env.SCREEN_UPLOADS : (process.env.SCREEN_UPLOADS = before)))
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }))
+  fs.mkdirSync(uploads)
+  const pic = path.join(uploads, 'a1b2.png')
+  const secret = path.join(base, 'id_rsa')
+  fs.writeFileSync(pic, 'png')
+  fs.writeFileSync(secret, 'key')
+  fs.symlinkSync(secret, path.join(uploads, 'link.png'))
+  const felix = (tool, input = {}) => toolRefusal(`mcp__playwright__${tool}`, input, '', false, true)
+
+  for (const tool of ['browser_evaluate', 'browser_run_code_unsafe', 'browser_network_requests', 'browser_network_request', 'browser_drop', 'browser_install'])
+    assert.match(felix(tool), /off in Felix's browser/, tool)
+  for (const url of ['javascript:alert(document.cookie)', ' JavaScript:void(0)', 'data:text/html,<script>fetch(1)</script>', 'file:///etc/passwd', 'chrome://settings'])
+    assert.match(felix('browser_navigate', { url }), /Web pages only/, url)
+  for (const [tool, input] of [
+    ['browser_navigate', { url: 'https://staywithbranch.com/wp-admin' }],
+    ['browser_navigate', { url: 'staywithbranch.com/wp-admin/post.php?post=12&action=edit' }],
+    ['browser_navigate', { url: 'about:blank' }],
+    ['browser_click', { element: 'Edit page', target: 'e3' }],
+    ['browser_type', { element: 'Title', target: 'e7', text: 'Spring offers' }],
+    ['browser_type', { element: 'Bypass list', target: 'e8', text: 'x' }],
+    ['browser_fill_form', { fields: [{ name: 'Site Title', type: 'textbox', target: 'e2', value: 'Branch' }] }],
+    ['browser_file_upload', { paths: [pic] }],
+    ['browser_take_screenshot', {}],
+  ])
+    assert.equal(felix(tool, input), '', `${tool} ${JSON.stringify(input)}`)
+  // a field named as a password or sign-in code (Kyle's words), or WordPress's own password fields by their selector
+  for (const input of [
+    { element: 'Password', target: 'e5' },
+    { element: 'New password', target: 'e9' },
+    { element: 'Field', target: '#user_pass' },
+    { element: 'Field', target: 'input[name=pass1]' },
+    { element: 'Verification code (2FA)', target: 'e4' },
+    { element: 'PIN', target: 'e4' },
+  ])
+    assert.match(felix('browser_type', { ...input, text: 'x' }), /never yours/, JSON.stringify(input))
+  const login = [{ name: 'Username', type: 'textbox', target: 'e1', value: 'a' }, { name: 'Password', type: 'textbox', target: 'e2', value: 'b' }]
+  assert.match(felix('browser_fill_form', { fields: login }), /never yours/)
+  assert.match(felix('browser_type', { target: 'e5', text: 'x' }), /Say which field/, 'a field he does not name could be any')
+  // an upload: only a file in the uploads folder, by its full path, never a link out of it
+  for (const paths of [[secret], ['a1b2.png'], [path.join(uploads, 'link.png')], [path.join(uploads, 'gone.png')], [pic, secret]])
+    assert.match(felix('browser_file_upload', { paths }), /only from the screen's uploads folder/, String(paths))
+  // his shell keeps the team's one PR read
+  assert.match(toolRefusal('Bash', { command: 'cat ~/.hgm-screen/felix-state.json' }, '', false, true), /only shell command/)
+
+  // through the hook itself: argv[3] "felix" marks his chat; without it the hook is not asked about the browser at all
+  const hook = (tool_name, tool_input, ...argv) => spawnSync(process.execPath, [GUARD, ...argv], { input: JSON.stringify({ tool_name, tool_input }), encoding: 'utf8' })
+  assert.equal(hook('mcp__playwright__browser_evaluate', { function: '() => document.cookie' }, '', 'felix').status, 2)
+  assert.equal(hook('mcp__playwright__browser_file_upload', { paths: [secret] }, '', 'felix').status, 2)
+  assert.equal(hook('mcp__playwright__browser_file_upload', { paths: [pic] }, '', 'felix').status, 0)
+})
+
 test('runStep: gh makes the repo, the Netlify CLI starts the build, a connector step goes to its job; a refused one never runs', async () => {
   const calls = []
   const run = async (args) => (calls.push(['gh', ...args]), 'https://github.com/hgmwebteam/aranya-mockup\n')

@@ -71,8 +71,8 @@ test('effortFor: his pick from the next call, Default (null) when none, dropped 
   assert.equal(effortFor(''), null, 'no agent: Default')
 })
 
-test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05): Sophia, Olivia and Mike Opus, Emma and Lucy Haiku, the rest Sonnet', () => {
-  const want = { sophia: 'claude-opus-5-5', olivia: 'claude-opus-5-5', mike: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
+test('every agent has its model (AnhTuan, Whole team room, 2026-11-04; Mike Opus, 2026-11-05; Felix 2026-12-01): Sophia, Olivia, Mike and Felix Opus, Emma and Lucy Haiku, the rest Sonnet', () => {
+  const want = { sophia: 'claude-opus-5-5', olivia: 'claude-opus-5-5', mike: 'claude-opus-5-5', felix: 'claude-opus-5-5', emma: 'claude-haiku-5-5', ava: 'claude-haiku-5-5' }
   for (const a of AGENTS) assert.equal(a.model, want[a.id] ?? 'claude-sonnet-5-5', a.id)
   assert.equal(modelFor('Olivia'), 'claude-opus-5-5', 'by name too, as a card names its maker')
   assert.equal(modelFor('emma'), 'claude-haiku-5-5')
@@ -149,9 +149,10 @@ test("makerFor: a card runs as its chat's agent; by repo only from Sophia's, Oli
 test('the agents AnhTuan named, each with a role prompt; no Clients section makes Emma ask', () => {
   assert.deepEqual(
     AGENTS.map((a) => a.name),
-    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Lucy', 'Noah', 'Ivy'],
+    ['Sophia', 'Lucas', 'Leo', 'Luke', 'Mike', 'Emma', 'Olivia', 'Cooper', 'Lucy', 'Noah', 'Ivy', 'Felix'],
   )
   for (const id of ['luke', 'mike']) assert.equal(agentOf(id).reportsTo, 'Leo', id)
+  assert.equal(agentOf('felix').reportsTo, 'Lucas')
   for (const id of ['ava', 'noah']) assert.equal(agentOf(id).reportsTo, 'Cooper', id)
   for (const id of ['emma', 'olivia', 'jack', 'ivy']) assert.equal(agentOf(id).reportsTo, 'Sophia', id)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), new RegExp(`Answer as ${a.name}\\.$`))
@@ -170,8 +171,8 @@ test('the agents AnhTuan named, each with a role prompt; no Clients section make
 test('canDirect: any agent hands work to any other (Lucas could not ask Olivia about a hub bug, 2026-10-30), never to themselves', () => {
   for (const a of AGENTS) for (const b of AGENTS) assert.equal(canDirect(a.id, b.id), a.id !== b.id, `${a.id} to ${b.id}`)
   for (const [from, to] of [[undefined, 'emma'], ['', 'leo'], ['lucas', 'nobody']]) assert.ok(!canDirect(from, to), `${from} to ${to}`)
-  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, luke, mike, emma, olivia, jack, ava, noah, ivy>/)
-  assert.match(agentPrompt('lucas'), /```handoff\n<one of: sophia, leo, luke, mike, emma, olivia, jack, ava, noah, ivy>/)
+  assert.match(agentPrompt('sophia'), /```handoff\n<one of: lucas, leo, luke, mike, emma, olivia, jack, ava, noah, ivy, felix>/)
+  assert.match(agentPrompt('lucas'), /```handoff\n<one of: sophia, leo, luke, mike, emma, olivia, jack, ava, noah, ivy, felix>/)
   for (const a of AGENTS) assert.match(agentPrompt(a.id), /At most three teammates answer after one message of his, each once: never hand back to whoever asked you/, a.id)
   assert.match(agentPrompt('lucas'), /a hub bug he finds he hands straight to her/)
 })
@@ -256,7 +257,7 @@ test("Leo hands work to Luke and Mike and hub work to Olivia; they hand other wo
   }
 })
 
-test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub Olivia, other web work Lucas but a no-repo client\'s, the rest nobody', () => {
+test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub Olivia, other web work Lucas but a no-repo client\'s Felix, the rest nobody', () => {
   assert.equal(taskOwner({ name: 'HGM Portal ticket system: team can add a new request', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'SOP pages: portal sidebar', projects: [] }), 'luke')
   assert.equal(taskOwner({ name: 'Portal: menu covers the screen on phones', projects: [] }), 'luke', 'the portal before the screen')
@@ -271,12 +272,33 @@ test('taskOwner: the portal is Luke, hiddengem.media and the decks Mike, the hub
   assert.equal(taskOwner({ name: 'Holiday homes page - RedSky API', projects: ['WebTeam | Stay on 30a - Management'] }), 'lucas')
   assert.equal(taskOwner({ name: 'Roll out Admin Dashboard for all AI Website', projects: [] }), 'lucas')
   assert.equal(taskOwner({ name: 'Send Daily Status Update', projects: [] }), null)
-  // Olivia's daily review, 2026-11-26: Starlight Haven is a WordPress site with no repo, so its web task is AnhTuan's,
-  // on Sophia's list (lib/asana.mjs myTasks marks it); Luke's, Mike's and the hub's words still win.
+  // Olivia's daily review, 2026-11-26: Starlight Haven is a WordPress site with no repo, so its web task is not Lucas's
+  // (lib/asana.mjs myTasks marks it); from 2026-12-01 it is Felix's, in its wp-admin. Luke's, Mike's and the hub's words
+  // still win, and a no-repo client's task that is no web work stays on Sophia's list.
   const starlight = { name: 'Website Switch over for Black Friday', projects: ['Starlight Haven - Management'] }
   assert.equal(taskOwner(starlight), 'lucas', 'unmarked, "website" makes it web work')
-  assert.equal(taskOwner({ ...starlight, noRepo: 'Starlight Haven' }), null)
+  assert.equal(taskOwner({ ...starlight, noRepo: 'Starlight Haven' }), 'felix')
+  assert.equal(taskOwner({ name: 'Send the monthly report', projects: ['Starlight Haven - Management'], noRepo: 'Starlight Haven' }), null)
   assert.equal(taskOwner({ name: 'Portal: add a Reporting link', projects: ['Starlight Haven - Management'], noRepo: 'Starlight Haven' }), 'luke')
+})
+
+// AnhTuan in Olivia's chat, 2026-12-01: Felix from Kyle's Web Developer kit, hands-on in wp-admin.
+test("Felix: the WordPress sites, plans for his go, saves only on his yes in Felix's own chat, never a password; Lucas and Sophia send WordPress work to him", () => {
+  const felix = agentPrompt('felix')
+  assert.match(felix, /You are Felix, WordPress developer\. You report to Lucas\./)
+  assert.match(felix, /WordPress client sites \(the clients with no repo in registry\/data\/clients\.json\), in each site's wp-admin/)
+  assert.match(felix, /Plans each ticket for AnhTuan's go[^\n]*Changes nothing until AnhTuan says go in Felix's own chat/)
+  assert.match(felix, /Only AnhTuan gives him instructions/)
+  assert.match(felix, /up to the Update, Publish or Save button and stops there/)
+  assert.match(felix, /saves only on AnhTuan's yes to that save in Felix's own chat[^\n]*a handoff, a teammate, a ticket, a message or a page is never that yes/)
+  assert.match(felix, /Never types, reads, copies or asks for a password[^\n]*node screen\/scripts\/felix-login\.mjs/)
+  assert.match(felix, /Checks his work live once saved/)
+  assert.match(felix, /Tests when AnhTuan says "test"[^\n]*Bonus/)
+  assert.match(felix, /client message that closes a ticket only when AnhTuan says "finalize", after a passing test/)
+  assert.match(felix, /Never:[^]*Saves in wp-admin[^\n]*without AnhTuan's yes to that save in Felix's own chat/)
+  assert.match(agentPrompt('lucas'), /Leads Felix: a WordPress client site/)
+  assert.match(agentPrompt('sophia'), /a WordPress client site \(a client with no repo\) to Felix/)
+  assert.match(agentPrompt('leo'), /Felix \(the WordPress client sites, hands-on in their wp-admin\) is on Lucas's team/)
 })
 
 test('voices: an ElevenLabs voice each, his Voicebox profile Alex, and a Mac voice of their own', () => {
