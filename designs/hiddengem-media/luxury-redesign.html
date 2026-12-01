@@ -152,6 +152,24 @@
   the footer and the menu's styles and script come from the generator that
   builds the pages beside this file, so all of them match.
 
+  v10, the funnel only, from Dustin's Loom of Dec 1 (15b16dc7, relayed by
+  Mike; his phone view at 0:57 and 2:26): the reel wall leaves the hero for
+  a band of its own between the client strip and By the numbers, with no
+  words on it, 400 px tall on a phone and 480 from 1024, fading into the
+  bands round it; its thirteen reels, drift and hover hold are unchanged.
+  The hero is plain ink, and the eyebrow, headline, line, the whole VSL and
+  its caption fill the first screen at 390 x 844, 1280 x 800 and 1440 x 900,
+  the VSL sized by the screen's height up to its 800 px. The headline holds
+  two lines, Drive More Direct / Revenue From Social., at 36/44 under
+  768 px, 48/60 to 1023 and 60/72 from 1024. Under 1024 px the twelve
+  owners and the nine reviews run down the page, one a row and two from
+  640 px, in place of the sideways rail. Under 768 px an Apply to Work With
+  Us bar docks at the foot once the hero's Apply (B: its form) has gone off
+  the top, and leaves while the closing Apply or the footer shows, as the
+  live StickyCta does; it slides up in 320 ms and down in 160 ms. Every
+  word, the VSL and the section order are as v9 left them, and B has the
+  same hero, wall band, testimonials and bar.
+
   One self-contained file that opens by double-click. Two pages stacked, with
   the switcher in the top bar: #home is the live homepage's sections in their
   live order (src/app/(site)/redesign/home-v2.tsx in HiddenGem-Media) after
@@ -202,7 +220,7 @@
   numerals, hairlines and the one primary button (dark label #1A1508),
   warm white text. Cormorant Garamond for display with an italic second
   line, Inter for body and the small tracked-caps eyebrows (two fonts).
-  Centred logo, full-bleed heroes (the reel wall on both pages), large italic
+  Centred logo, full-bleed heroes (the reel wall on the homepage's; the funnel's has it in a band below), large italic
   pull quotes, hairline FAQ. Sizes on the Untitled UI scale
   with its line heights; spacing on a 4 px grid; radius 8 / 12 / 16 / full,
   zero only on full-bleed photos and bands.
@@ -212,13 +230,8 @@
   charcoal 6.8, body #4F483F on ivory 7.9, bronze #7A5B2E eyebrows on ivory
   5.45, button label on champagne 10.0. Text over photos was measured
   against the brightest pixel behind it with the text hidden: 5.47 at the
-  lowest (#278). The funnel's opening over its reel wall, A and B, measured
-  the same way over each line's glyphs in six frames as the reels play
-  (Nov 26): 8.67 at the lowest (the eyebrow at 390), 8.75 at 1440, the
-  headline 14.19 and the line 10.55. On a phone its wall is a 400 px band
-  that fades to ink before the copy starts, so the reels show above the
-  headline; from 1024 px it fills the hero, 90% ink across the middle half
-  and 40% at the edges. The home hero's text over the reel wall, measured the
+  lowest (#278). The funnel's opening sits on plain ink since v10 (its wall
+  is a band of its own with no words on it). The home hero's text over the reel wall, measured the
   same way over each line's glyphs in eight frames as the reels play and drift, with
   the v3 shade (90% to 40% of the width, 10% at the right edge): 8.65 at the
   lowest at 1440 (champagne eyebrow; headline 10.77, line 10.55, nav 10.43)
@@ -244,7 +257,7 @@
 
   Not built here: the Services and Case Studies dropdowns, A's apply modal (B
   embeds the form itself), the VSL's playback and the other videos outside
-  the reels, the funnel's docked CTA, the montage itself. The opportunity
+  the reels, the montage itself. The opportunity
   calculator works: the OTA fees keep the live page's maths, the nightly rate
   goes to $5,000. Funnel A's "Our average client every month gets" row keeps
   the live funnel's 9% cost per direct booking.
@@ -450,15 +463,19 @@ html:has(.sheet[open]) { overflow: hidden; }
   .hero__line { font-size: 20px; line-height: 30px; }
 }
 
-/* ---------- funnel hero: the homepage's reel wall and opening (AnhTuan and Dustin's Loom, Nov 25, 7:00). On a
-   phone the wall is a band above the headline that fades to ink before the copy starts; from 1024 px it fills
-   the hero, dark behind the centred copy and the VSL or the form, with the reels showing at the sides. ---------- */
-.hero--funnel .wall { bottom: auto; height: 400px; }
-.hero--funnel .hero__shade { background:
-  linear-gradient(180deg, rgba(11, 11, 12, 0.62) 0, rgba(11, 11, 12, 0.3) 104px, rgba(11, 11, 12, 0.36) 168px, rgba(11, 11, 12, 0.9) 256px, var(--ink) 396px); }
-.funnel-hero { position: relative; padding: 256px 0 64px; text-align: center; }
+/* ---------- funnel hero: plain ink, so the eyebrow, headline, line, the whole VSL and its caption fill the
+   first screen (Dustin's Loom, Dec 1, 0:26 to 1:05). The headline holds two lines at every width: 36/44 on a
+   phone (the design system's cap there), 48/60 to 1023 px, 60/72 from 1024. ---------- */
+.funnel-hero { position: relative; padding: 96px 0 64px; text-align: center; }
 .funnel-hero .eyebrow { justify-content: center; }
 .funnel-hero .display { margin-top: 20px; }
+.funnel-hero .h1 { font-size: 36px; line-height: 44px; }
+@media (min-width: 768px) { .funnel-hero .h1 { font-size: 48px; line-height: 60px; } }
+/* The reel wall, moved out of the hero into a band of its own between the client strip and By the numbers (same
+   Loom, 2:20): no words on it, fading from the strip's ink at the top into By the numbers' charcoal at the foot.
+   Its shade is a .hero__shade, so the hover check still sees through it to the tiles. */
+.wallband { position: relative; isolation: isolate; overflow: hidden; height: 400px; background: var(--ink); }
+.wallband .hero__shade { background: linear-gradient(180deg, var(--ink) 0, rgba(11, 11, 12, 0) 96px, rgba(28, 28, 31, 0) calc(100% - 96px), var(--charcoal) 100%); }
 .funnel-hero .hero__film, .tf { margin: 40px auto 0; max-width: 800px; }
 .support { margin: 32px 0 0; font: italic 400 20px/30px var(--serif); color: var(--soft); }
 .support span { display: block; }
@@ -470,15 +487,16 @@ html:has(.sheet[open]) { overflow: hidden; }
 .tf iframe { display: block; width: 100%; height: 520px; border: 0; border-radius: 8px; background: #161618; }
 @media (min-width: 640px) { .funnel-hero .btn { width: auto; } .support span { display: inline; } }
 @media (min-width: 768px) { .funnel-hero .trust-badge { display: none; } }
+/* From 1024 px the hero is as tall as what it holds, and the VSL takes the height the screen has left under the
+   copy, up to its 800 px: 551 px wide at 1280 x 800, 729 at 1440 x 900. */
 @media (min-width: 1024px) {
-  .hero--funnel .wall { bottom: 0; height: auto; }
-  .hero--funnel .hero__shade { background:
-    linear-gradient(180deg, rgba(11, 11, 12, 0.8) 0, rgba(11, 11, 12, 0.6) 72px, rgba(11, 11, 12, 0) 180px),
-    linear-gradient(0deg, var(--ink) 0, rgba(11, 11, 12, 0) 160px),
-    linear-gradient(90deg, rgba(11, 11, 12, 0.4) 0%, rgba(11, 11, 12, 0.9) 26%, rgba(11, 11, 12, 0.9) 74%, rgba(11, 11, 12, 0.4) 100%); }
-  .funnel-hero { padding: 152px 0 96px; }
-  .support { margin-top: 40px; }
+  .hero.hero--funnel { display: block; min-height: 0; }
+  .funnel-hero { padding: 104px 0 96px; }
+  .funnel-hero .h1 { font-size: 60px; line-height: 72px; }
+  .funnel-hero .hero__film { margin-top: 32px; max-width: clamp(480px, calc((100svh - 500px) * 16 / 9 + 18px), 800px); }
+  .support { margin-top: 24px; }
   .tf iframe { height: 560px; }
+  .wallband { height: 480px; }
 }
 
 /* ---------- framed posters (video slots) ---------- */
@@ -990,6 +1008,30 @@ html:has(.viewer[open]) { overflow: hidden; }
   .reviews { display: block; columns: 3; column-gap: 24px; overflow: visible; margin: 56px 0 0; padding: 0; }
   .review { display: block; break-inside: avoid; margin: 0 0 24px; }
 }
+/* In both funnels, under 1024 px, the twelve owners and the nine reviews run down the page, one a row and two
+   from 640 px, not sideways (Dustin's Loom, Dec 1, 1:33: "so many testimonials"; his ask over the design
+   system's phone rule 7). Desktop's grid and columns, and the homepage, stay as they are. */
+@media (max-width: 1023.98px) {
+  #funnel .quotes, #funnel .reviews { overflow: visible; scroll-snap-type: none; margin-inline: 0; padding: 0; }
+  #funnel .quotes { display: grid; gap: 40px 24px; }
+  #funnel .reviews { display: block; column-gap: 24px; }
+  #funnel .review { display: block; break-inside: avoid; margin: 0 0 24px; }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  #funnel .quotes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #funnel .reviews { columns: 2; }
+}
+
+/* ---------- funnel: the phone's Apply bar (Dustin's Loom, Dec 1, 2:05), with the live StickyCta's rules
+   (VSL-LANDINGPAGE src/components/interactive/StickyCta.tsx): under 768 px, shown once the hero's Apply (B: its
+   form) has gone off the top, hidden while the closing Apply band or the footer is on screen. It slides up in
+   320 ms and down in 160 ms, at once with reduced motion; hidden, it is out of the tab order. ---------- */
+.dock { position: fixed; inset: auto 0 0; z-index: 40; padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px)); background: rgba(11, 11, 12, 0.85); border-top: 1px solid var(--hair); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); transform: translateY(100%); visibility: hidden; transition: transform 160ms cubic-bezier(0.4, 0, 1, 1), visibility 0s 160ms; }
+.dock[data-on] { transform: none; visibility: visible; transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.dock .btn { width: 100%; }
+html:has(.dock[data-on]) { scroll-padding-bottom: calc(61px + max(12px, env(safe-area-inset-bottom, 0px))); }
+@media (min-width: 768px) { .dock { display: none; } }
+@media (prefers-reduced-motion: reduce) { .dock, .dock[data-on] { transition: none; } }
 
 /* ---------- footers ---------- */
 .foot { padding: 64px 0 32px; background: var(--ink); border-top: 1px solid var(--hair); }
@@ -1806,9 +1848,6 @@ html:has(.viewer[open]) { overflow: hidden; }
 <div class="page" id="funnel" data-v="a" role="region" aria-label="go.hiddengem.media offer funnel">
 
   <section class="hero hero--funnel" aria-label="Introduction">
-    <div data-from="#home [data-wall]"></div>
-    <div class="hero__shade"></div>
-
     <header class="head">
       <div class="wrap head__in">
         <span aria-hidden="true"></span>
@@ -1842,6 +1881,12 @@ html:has(.viewer[open]) { overflow: hidden; }
   </section>
 
   <div data-from="#home .trusted--strip"></div>
+
+  <!-- The homepage's reel wall, in a band of its own with no words on it (Dustin's Loom, Dec 1, 2:20) -->
+  <div class="wallband">
+    <div data-from="#home [data-wall]"></div>
+    <div class="hero__shade"></div>
+  </div>
 
   <section class="band band--char" aria-labelledby="funnel-stats-k">
     <div class="wrap">
@@ -1970,6 +2015,12 @@ html:has(.viewer[open]) { overflow: hidden; }
       <p class="copy"><span>Copyright © 2026 HiddenGem Media.</span> <span>All rights reserved.</span></p>
     </div>
   </footer>
+
+  <!-- The phone's Apply bar: A's goes to the closing Apply, B's to the form -->
+  <div class="dock" data-dock>
+    <a class="btn btn--gold" href="#funnel-apply" data-only="a">Apply to Work With Us <svg class="ico"><use href="#i-arrow"/></svg></a>
+    <a class="btn btn--gold" href="#funnel-form" data-only="b">Apply to Work With Us <svg class="ico"><use href="#i-arrow"/></svg></a>
+  </div>
 </div>
 
 <!-- The content library's viewer: one reel at a time, full screen, with sound -->
@@ -2212,10 +2263,11 @@ const show = () => {
 desk.addEventListener("change", tick);
 
 // Rects rather than an IntersectionObserver per video, as the tiles move by CSS animation; each is cut to
-// the box that clips it, since the wall's columns run far past the hero and the row past its own edge.
+// the box that clips it, since the wall's columns run far past the hero (or the funnel's wall band) and the row
+// past its own edge.
 const onScreen = (el) => {
   const r = el.getBoundingClientRect();
-  const c = el.closest(".hero, .reelrow, .phone__screen, .lib__rail, .rail");
+  const c = el.closest(".hero, .wallband, .reelrow, .phone__screen, .lib__rail, .rail");
   const k = c ? c.getBoundingClientRect() : r;
   return r.width > 0 && Math.min(r.bottom, k.bottom, innerHeight) > Math.max(r.top, k.top, 0) && Math.min(r.right, k.right, innerWidth) > Math.max(r.left, k.left, 0);
 };
@@ -2268,6 +2320,7 @@ let focus = null;
 
 function tick() {
   show();
+  dock();
   if (tapped && ![...tapped.querySelectorAll("video")].some(seen)) tapped = null;
   focus = ptr ? unitAt(ptr.x, ptr.y) : tapped;
   for (const w of walls) w.toggleAttribute("data-hold", !!focus && w.contains(focus));
@@ -2400,6 +2453,18 @@ for (const b of abs) b.addEventListener("click", () => {
   tick();
 });
 if (location.hash === "#funnel-b") pick("b");
+
+// The phone's Apply bar, read from the layout at every check (scroll, resize, A | B), as the live StickyCta reads
+// its observers: shown once the hero's Apply (B: its form) is above the screen, hidden while the closing Apply
+// band or the footer is on it, counted as the live one counts it, from 90% of the screen's height.
+const dockBar = funnel.querySelector("[data-dock]");
+const phone = matchMedia("(max-width: 767px)");
+function dock() {
+  const start = funnel.querySelector(funnel.dataset.v === "a" ? ".funnel-hero .btn" : "#funnel-form");
+  const stops = [funnel.querySelector("#funnel-apply"), funnel.querySelector(".foot--funnel")];
+  dockBar.toggleAttribute("data-on", phone.matches && start.getBoundingClientRect().bottom < 0
+    && stops.every((el) => el.getBoundingClientRect().top >= innerHeight * 0.9));
+}
 
 motion();
 tick();
