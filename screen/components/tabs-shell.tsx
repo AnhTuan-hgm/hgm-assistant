@@ -33,9 +33,7 @@ import { groupLabel, isAgents } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { AGENTS } from '@/lib/agents.mjs'
-import { WebTeamStrip } from '@/components/web-team-strip'
-import { useWide } from '@/components/team-orbit'
-import { OPEN_DM_MESSAGE, sendOpenDm, type OpenDm } from '@/lib/open-dm'
+import { OPEN_DM_MESSAGE, sendOpenDm } from '@/lib/open-dm'
 import { ago, useLibrary } from '@/lib/use-library'
 
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
@@ -268,8 +266,6 @@ const KEY = 'hgm-tabs-2'
 // just need AI team tab, My to-do tab and Summary tab ... always stick"; Web team tab removed, AnhTuan's Loom), and Review after Summary (AnhTuan's
 // Loom "UI Update Request for Summary and Review", 2026-11-05), then Cloudbeds Template (2026-11-18). Their ids start with this.
 const FIXED = 'fixed:'
-// The Web team strip's height above the tabs' pages (components/web-team-strip.tsx, h-14).
-const TEAM_STRIP = 56
 const EVENT = 'hgm-tabs-change'
 const EMPTY: Saved = { tabs: [], active: HOME, home: '/recents' }
 
@@ -455,19 +451,15 @@ export function TabsShell() {
     setShown((v) => new Set([...v].filter((x) => x === HOME || parse(raw()).tabs.some((t) => t.id === x))))
   }
   const pin = (id: string) => update((s) => ({ ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t)) }))
-  // A DM or Emma from the strip: the AI team tab in front, with that DM open there (lib/open-dm.ts, agent-orbit.tsx).
-  const openTeam = (d: OpenDm) => {
-    sendOpenDm(d)
-    show(`${FIXED}ai`)
-    frames.current[`${FIXED}ai`]?.contentWindow?.postMessage({ type: OPEN_DM_MESSAGE }, window.location.origin)
-  }
   // His Home icon and Shift+R: the AI team tab on its Home view, the open agent or room closed (AnhTuan's Loom,
-  // 2026-11-26: on Sophia's and Noah's pages Home left their page in place). Below 64rem an agent's chat takes the AI
-  // page's place in that tab (agent-orbit.tsx go), so it goes back to the AI page first.
+  // 2026-11-26: on Sophia's and Noah's pages Home left their page in place), handed over through lib/open-dm.ts. Below
+  // 64rem an agent's chat takes the AI page's place in that tab (agent-orbit.tsx go), so it goes back to the AI page first.
   const teamHome = () => {
     const w = frames.current[`${FIXED}ai`]?.contentWindow
     if (ai && w && w.location.pathname !== `/groups/${ai.id}`) w.location.assign(`/groups/${ai.id}`)
-    openTeam({ home: true })
+    sendOpenDm({ home: true })
+    show(`${FIXED}ai`)
+    w?.postMessage({ type: OPEN_DM_MESSAGE }, window.location.origin)
   }
 
   // Opened as /tabs?open=<chat page> or ?home=<page> (components/frame-bridge.tsx): show that, then the plain address.
@@ -544,9 +536,6 @@ export function TabsShell() {
     const t = [...fixed, ...ordered].find((x) => x.id === saved.active)
     document.title = t ? `${label(t)} · HGM screen` : 'HGM screen'
   })
-
-  const wide = useWide()
-  const teamStrip = wide && saved.active !== `${FIXED}ai`
 
   const openMenu = (id: string, el: HTMLElement) => {
     menuAt.current = el
@@ -745,16 +734,9 @@ export function TabsShell() {
         </Menu>
       </Popover>
 
-      {/* The Web team people above every tab but the AI team page, whose strip shows only the AI team (AnhTuan's Loom,
-          2026-11-10: "any page I click should always show this"; 2026-11-26); a tap opens that DM or Emma on the AI team page. */}
-      {teamStrip && (
-        <div className="absolute inset-x-0 z-10" style={{ top: bar }}>
-          <WebTeamStrip onOpen={openTeam} />
-        </div>
-      )}
-      {/* bar is a CSS env() string, so the strip's height joins it in calc(); a plain + made "env(...)0", no height, every
-          tab blank (2026-11-10) */}
-      <div className="absolute inset-x-0 bottom-0" style={{ top: teamStrip ? `calc(${bar} + ${TEAM_STRIP}px)` : bar }}>
+      {/* Each tab's page starts right under the row: the Web team strip that sat above every tab but the AI team page
+          went (AnhTuan in Olivia's chat, 2026-12-01: "remove this on any screen on top"). */}
+      <div className="absolute inset-x-0 bottom-0" style={{ top: bar }}>
         {[{ id: HOME, url: saved.home }, ...fixed, ...saved.tabs]
           .filter((t) => shown.has(t.id) || t.id === saved.active)
           .map((t) => {
