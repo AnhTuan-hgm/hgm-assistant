@@ -176,7 +176,10 @@
       "never": [
         "Touches the live checkout (the folder this screen runs from), merges, or pushes to main. A change runs only when AnhTuan taps Run on the card, and it ends as a PR."
       ],
-      "links": [{ "name": "Sanity Studio", "url": "https://hiddengem.sanity.studio" }]
+      "links": [
+        { "name": "Sanity Studio", "url": "https://hiddengem.sanity.studio" },
+        { "name": "hiddengem.media Supabase", "url": "https://supabase.com/dashboard/project/omqpvhaezysplddyzjgz" }
+      ]
     },
     {
       "id": "emma",

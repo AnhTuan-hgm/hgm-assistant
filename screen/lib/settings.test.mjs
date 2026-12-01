@@ -23,7 +23,7 @@ test("agents' links: a name and an https URL each, every ${key} filled in", () =
     }
   }
   const of = (id) => TEAM_AGENTS.find((a) => a.id === id).links.map((l) => l.url)
-  assert.deepEqual(of('mike'), ['https://hiddengem.sanity.studio'])
+  assert.deepEqual(of('mike'), ['https://hiddengem.sanity.studio', 'https://supabase.com/dashboard/project/omqpvhaezysplddyzjgz'])
   assert.deepEqual(of('emma'), [`https://app.asana.com/0/${PORTAL_PROJECT}/list`])
   assert.deepEqual(of('sophia'), [], 'none set: an empty list')
 })
