@@ -227,6 +227,65 @@ test("leshanTick: Emma's Leshan draft once at 09:10 on weekdays, skipped while p
   assert.deepEqual(started, [Date.parse('2026-10-16T13:10:10Z'), Date.parse('2026-11-02T14:10:00Z')])
 })
 
+test('loopTick: while a restart is owed and something runs, no work slot, Chat check or Design sync starts; the rest still run', async () => {
+  const { restartHolds, restartTick } = await import('./restart.mjs')
+  const PR = 'https://github.com/AnhTuan-hgm/hgm-assistant/pull/318'
+  const ran = []
+  const job = (name, out) => () => (ran.push(name), out)
+  const restarts = []
+  const lucasAtWork = { __hgmBrains: new Map([['l', { busy: true, chat: { agent: 'lucas' }, later: [], held: [] }]]) }
+  const jobs = (restart, holds = () => restartHolds(lucasAtWork)) => ({
+    restartTick: () => restartTick({ state: restart, holds, restart: (prs) => restarts.push(prs) }),
+    tick: job('tick', Promise.resolve(null)),
+    takeQueue: job('takeQueue', []),
+    startWork: job('startWork', Promise.resolve([])),
+    watchEmma: job('watchEmma', Promise.resolve(null)),
+    tidyTick: job('tidyTick', Promise.resolve(null)),
+    reviewTick: job('reviewTick', Promise.resolve(null)),
+    leshanTick: job('leshanTick', Promise.resolve(null)),
+    syncTick: job('syncTick', null),
+  })
+  const owed = (over = {}) => ({ owed: [PR], npm: false, running: 0, why: '', ...over })
+  const now = new Date('2026-12-01T20:45:00Z') // Tue 15:45 Toronto: a work slot and a Design sync slot
+  const later = (min) => new Date(now.getTime() + min * 60_000)
+  const all = ['tick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'syncTick']
+  const rest = ['tick', 'takeQueue', 'tidyTick', 'reviewTick', 'leshanTick']
+  const lines = []
+  const log = console.log
+  console.log = (line) => lines.push(line)
+  try {
+    // #318 owed while Lucas is at work: two ticks start none of the three, and the hold is logged once.
+    const state = { work: 0, held: false }
+    const waiting = owed()
+    loop.loopTick(now, state, jobs(waiting))
+    loop.loopTick(later(1 / 3), state, jobs(waiting))
+    assert.deepEqual(ran, [...rest, ...rest])
+    assert.deepEqual(lines, [
+      `[restart] owed for ${PR}; waits: Lucas is at work`,
+      '[loop] Tue 15:45 the team starts no work, Chat check or Design sync until the screen restarts',
+    ])
+    assert.deepEqual(restarts, [])
+
+    // Nothing owed: all of them, the work slot too, as none was taken while held.
+    ran.length = 0
+    loop.loopTick(now, state, jobs(owed({ owed: [] })))
+    assert.deepEqual(ran, all)
+    assert.equal(state.held, false)
+
+    // Packages owed: npm install and the restart are his, so nothing holds the team.
+    ran.length = 0
+    loop.loopTick(later(5), state, jobs(owed({ npm: true })))
+    assert.deepEqual(ran, all)
+
+    // Nothing runs any more: the restart, and nothing else this tick.
+    ran.length = 0
+    loop.loopTick(later(10), state, jobs(owed(), () => ''))
+    assert.deepEqual([ran, restarts], [[], [[PR]]])
+  } finally {
+    console.log = log
+  }
+})
+
 const until = (brain, type) => new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === type && resolve(ev)))
 const daily = () => brainMod.brainForChat(chats.dailyChatId())
 
