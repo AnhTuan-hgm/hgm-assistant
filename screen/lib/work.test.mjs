@@ -174,6 +174,24 @@ test('a card holds its agent for 12 hours: one 1 hour old does, one 13 hours old
   assert.ok(myTodo(night).some((i) => i.key === `${WORK}-card-m`))
 })
 
+test('an ask for him that ends their Work chat holds nobody, and stays on his to-do: the next turn starts a new Work chat', async () => {
+  const { saveChat } = await import('./chats.mjs')
+  const { myTodo } = await import('./todo.mjs')
+  const WORK = '88888888-8888-4888-8888-888888888888'
+  fs.writeFileSync(process.env.WORK_FILE, JSON.stringify({ chats: { mike: WORK } }))
+  const night = Date.parse(`${new Date().toISOString().slice(0, 10)}T07:00:00Z`) // no research slot for Lucas
+  const at = new Date(night - 3600_000).toISOString() // an hour old, when a card would still hold him
+  // Olivia's daily review, 2026-11-30: Mike's 12:05 PM ask left My to-do once his 12:36 PM Work turn ran in the same chat
+  const needs = ['Add Sally Farag in Sanity Studio, Display order 15.']
+  saveChat({ id: WORK, agent: 'mike', title: 'Work', createdAt: at, updatedAt: at, claudeSessionId: '', turns: [{ role: 'assistant', text: 'x', at, needs }] })
+  const pointers = []
+  const brainFor = (agent, state) => (pointers.push(state.chats?.[agent]), { busy: false, ask: () => {} })
+  const tasks = [{ gid: '11', name: 'VSL page: new header', projects: [], url: 'u11' }]
+  assert.deepEqual(await startWork({ brainFor, tasks, inbox: [], now: night }), ['mike: asana:11'])
+  assert.deepEqual(pointers, [undefined])
+  assert.ok(myTodo(night).some((i) => i.key === `${WORK}-n0`))
+})
+
 test("Emma's item keeps its key when she rewords it, so once tried it is not taken again", async () => {
   const { emmaKey } = await import('./agents.mjs')
   const one = { ...inbox[1], when: '2026-10-30T18:15:22.885967Z', what: 'Guest Relations cannot sign in to the portal.' }
