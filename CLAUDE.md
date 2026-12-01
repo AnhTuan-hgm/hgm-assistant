@@ -75,9 +75,18 @@ Read everything. Write only drafts:
   restarts the screen once nothing runs (no chat mid-turn, code change job or
   handoff, message held for a reply, Run step or command card, one-shot
   claude or Meet bot; `restartHolds`), with a Team channel line naming the
-  PR. It uses next dev's own worker restart (exit 77), else exits for
-  launchd's com.hgm.screen. A pull that changes screen/package.json or its
-  lock restarts nothing: npm install and a restart are his.
+  PR. While it waits, the loop starts no work of the team's own: no work
+  slot or Lucas's research (`startWork`), no Chat check of Emma's
+  (`watchEmma`) and no Design sync (`syncTick`), so the turns running end and
+  the restart comes within minutes of a push; the daily loop's slots, his
+  Queue, Olivia's daily review, the Leshan draft and the tidy still run, as do
+  his own chats and taps (`loopTick` in `screen/lib/loop.mjs`, the hold
+  logged once; Olivia's daily review, 2026-12-01: #318, #320, #321 and #322
+  went live 3:15 to 3:37 PM, but the last restart was #317's at 2:01 PM, as
+  the loop kept starting turns). It uses next dev's own worker restart (exit
+  77), else exits for launchd's com.hgm.screen. A pull that changes
+  screen/package.json or its lock restarts nothing, and holds no work: npm
+  install and a restart are his.
   A Push live card whose PR GitHub shows merged outside it is stamped pushed,
   and one closed without merging cancelled, when the card reads the PR; each
   Review list read does the same for the last 3 days' cards nobody opens, so

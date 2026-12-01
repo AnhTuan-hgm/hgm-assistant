@@ -195,7 +195,70 @@ export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSyn
 
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', sync: 0, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', sync: 0, held: false, timer: null }
+
+const LOOP_JOBS = { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, syncTick }
+
+/**
+ * One tick of the loop, every 20 seconds. A hub change with server code, pulled live, restarts the screen first, once
+ * nothing runs (lib/restart.mjs): this loop keeps the code it started with, so until then the change does not run. While
+ * that restart waits (a package change aside, whose restart is his), the team starts no work of its own: no work slot or
+ * research (startWork), no Chat check of Emma's (watchEmma), no Design sync (syncTick), so the turns running end and the
+ * restart comes within minutes (Olivia's daily review, 2026-12-01: #318, #320, #321 and #322 went live 3:15 to 3:37 PM,
+ * but the last restart was #317's at 2:01 PM, as the loop kept starting turns). The daily loop's slots, his Queue, the
+ * daily review, the Leshan draft and the tidy still run, as do his own chats and taps.
+ */
+export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS) {
+  const { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, syncTick } = jobs
+  const waits = restartTick()
+  if (waits === 'restarting') return
+  if (waits && !state.held) console.log(`[loop] ${torontoMinute(now)} the team starts no work, Chat check or Design sync until the screen restarts`)
+  state.held = Boolean(waits)
+  tick()
+    .then((did) => did && console.log(`[loop] ${torontoMinute(new Date())} ${did}`))
+    .catch((err) => console.error('[loop]', err))
+  // What he queued for an agent goes first, as soon as they are free (lib/queue.mjs), so every tick.
+  try {
+    const queued = takeQueue()
+    if (queued.length) console.log(`[queue] ${torontoMinute(new Date())} ${queued.join('; ')}`)
+  } catch (err) {
+    console.error('[queue]', err.message)
+  }
+  // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), day and night.
+  const minute = Math.floor(now.getTime() / 60_000)
+  if (!waits && workSlotAt(now) && state.work !== minute) {
+    state.work = minute
+    startWork()
+      .then((lines) => lines.length && console.log(`[work] ${torontoMinute(now)} ${lines.join('; ')}`))
+      .catch((err) => console.error('[work]', err.message))
+  }
+  // Emma watches Chat every day, all day (lib/emma.mjs); she throttles herself to one look every 15 minutes.
+  if (!waits)
+    watchEmma()
+      .then((did) => did === 'reading' && console.log(`[emma] ${torontoMinute(new Date())} reading new messages`))
+      .catch((err) => console.error('[emma]', err.message))
+  // Finished worktrees go once a day (lib/worktrees.mjs).
+  tidyTick()
+    .then((said) => said && console.log(`[tidy] ${torontoMinute(new Date())} ${said.split('\n')[0]}`))
+    .catch((err) => console.error('[tidy]', err.message))
+  // Olivia reviews the team's day at 16:00 on weekdays (lib/daily-review.mjs).
+  reviewTick()
+    .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
+    .catch((err) => console.error('[review]', err.message))
+  // Emma drafts Leshan's Cloudbeds update at 09:10 on weekdays (lib/leshan.mjs) when settings.json leshanUpdate is
+  // true, off since 2026-12-01; the draft waits on his Send.
+  leshanTick()
+    .then((did) => did && console.log(`[leshan] ${torontoMinute(new Date())} ${did}`))
+    .catch((err) => console.error('[leshan]', err.message))
+  // Cooper, Lucy and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
+  if (waits) return
+  try {
+    const did = syncTick()
+    if (did) console.log(`[design] ${torontoMinute(new Date())} ${did}`)
+  } catch (err) {
+    console.error('[design]', err.message)
+  }
+}
 
 export function startLoop() {
   if (process.env.LOOP === 'off') {
@@ -203,54 +266,7 @@ export function startLoop() {
     return
   }
   if (g.__hgmLoop.timer) return
-  g.__hgmLoop.timer = setInterval(() => {
-    // A hub change with server code, pulled live, restarts the screen first, once nothing runs (lib/restart.mjs): this
-    // loop keeps the code it started with, so until then the change does not run.
-    if (restartTick() === 'restarting') return
-    tick()
-      .then((did) => did && console.log(`[loop] ${torontoMinute(new Date())} ${did}`))
-      .catch((err) => console.error('[loop]', err))
-    // What he queued for an agent goes first, as soon as they are free (lib/queue.mjs), so every tick.
-    try {
-      const queued = takeQueue()
-      if (queued.length) console.log(`[queue] ${torontoMinute(new Date())} ${queued.join('; ')}`)
-    } catch (err) {
-      console.error('[queue]', err.message)
-    }
-    // Leo, Lucas and Emma each take the next thing on their own to-do when free (lib/work.mjs), day and night.
-    const now = new Date()
-    const minute = Math.floor(now.getTime() / 60_000)
-    if (workSlotAt(now) && g.__hgmLoop.work !== minute) {
-      g.__hgmLoop.work = minute
-      startWork()
-        .then((lines) => lines.length && console.log(`[work] ${torontoMinute(now)} ${lines.join('; ')}`))
-        .catch((err) => console.error('[work]', err.message))
-    }
-    // Emma watches Chat every day, all day (lib/emma.mjs); she throttles herself to one look every 15 minutes.
-    watchEmma()
-      .then((did) => did === 'reading' && console.log(`[emma] ${torontoMinute(new Date())} reading new messages`))
-      .catch((err) => console.error('[emma]', err.message))
-    // Finished worktrees go once a day (lib/worktrees.mjs).
-    tidyTick()
-      .then((said) => said && console.log(`[tidy] ${torontoMinute(new Date())} ${said.split('\n')[0]}`))
-      .catch((err) => console.error('[tidy]', err.message))
-    // Olivia reviews the team's day at 16:00 on weekdays (lib/daily-review.mjs).
-    reviewTick()
-      .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
-      .catch((err) => console.error('[review]', err.message))
-    // Emma drafts Leshan's Cloudbeds update at 09:10 on weekdays (lib/leshan.mjs) when settings.json leshanUpdate is
-    // true, off since 2026-12-01; the draft waits on his Send.
-    leshanTick()
-      .then((did) => did && console.log(`[leshan] ${torontoMinute(new Date())} ${did}`))
-      .catch((err) => console.error('[leshan]', err.message))
-    // Cooper, Lucy and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
-    try {
-      const did = syncTick()
-      if (did) console.log(`[design] ${torontoMinute(new Date())} ${did}`)
-    } catch (err) {
-      console.error('[design]', err.message)
-    }
-  }, TICK_MS)
+  g.__hgmLoop.timer = setInterval(() => loopTick(), TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
     `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, the Design sync every 15 min 09:00 to 17:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 15 min`,
