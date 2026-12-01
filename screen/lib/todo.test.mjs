@@ -9,10 +9,13 @@ process.env.CHATS_DIR = path.join(dir, 'chats')
 process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
 process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
+process.env.STOP_FILE = path.join(dir, 'stopped.json')
 const { saveChat } = await import('./chats.mjs')
-const { dismiss } = await import('./dismissed.mjs')
+const { dismiss, timeOf } = await import('./dismissed.mjs')
+const { setStopped } = await import('./stop.mjs')
 const { myAuto, myDone, myTodo } = await import('./todo.mjs')
 const { takeNeeds } = await import('./proposal.mjs')
+const { needsYou, needsYouList } = await import('./needs-you.mjs')
 
 test('takeNeeds takes the needs block out, before a card, and keeps numbers that start a need', () => {
   const { rest, needs } = takeNeeds('Four things.\n```needs\n- Pick a direction\n1. Set the Netlify vars\n2 PRs to review\n```\n```fix-run\nhgm-doc\ndo x\n```')
@@ -165,4 +168,43 @@ test("a room's newest fix card that waits is on his to-do though others spoke af
   const COOPER = '88888888-8888-4888-8888-888888888888'
   room(sync(1, fix('d')), COOPER)
   assert.deepEqual(waiting(COOPER), [])
+})
+
+test('a card that holds its agent says so and goes first on Needs you; not a need, not past 12 hours, not while he stopped them', () => {
+  // Olivia's daily review, 2026-11-16: Lucas's stay-saluda card held him from 10:00 AM, Emma's 10:00 AM Chat draft held her
+  const at = (h) => new Date(Date.now() - h * 3600_000).toISOString()
+  const [three, one, thirteen] = [at(3), at(1), at(13)]
+  const ids = { lucas: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', emma: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', mike: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', luke: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' }
+  const chat = (agent, when, proposal, needs = []) => saveChat({ id: ids[agent], title: 'x', createdAt: when, updatedAt: when, claudeSessionId: '', agent, turns: [{ role: 'assistant', text: 'b', at: when, needs, proposal }] })
+  chat('lucas', three, { id: 'l', kind: 'fix', repo: 'stay-saluda', ask: 'Hero photo.' }, ['Pick a font'])
+  chat('emma', one, { id: 'e', space: 'spaces/A', text: 'On it.' }) // a Chat draft holds her too
+  chat('mike', one, { id: 'm', kind: 'push', pr: 'https://github.com/hgmwebteam/HiddenGem-Media/pull/1', title: 'Deck' })
+  chat('luke', thirteen, { id: 'o', kind: 'fix', repo: 'hgm-doc', ask: 'Footer.' }) // past its 12 hours (HOLD_MS)
+  setStopped('mike', true) // he stopped Mike: nothing of Mike's runs until Start, so no card holds him
+  const mine = () => myTodo().filter((i) => Object.values(ids).includes(i.chat))
+  const why = () => Object.fromEntries(mine().map((i) => [i.key, i.holds ?? '']))
+  const since = (at) => timeOf(at).replaceAll(' ', ' ') // kept on one line: "10:00 AM"
+  assert.deepEqual(why(), {
+    [`${ids.lucas}-card-l`]: `Lucas takes no new work until you tap or × this, since ${since(three)}`,
+    [`${ids.lucas}-n0`]: '',
+    [`${ids.emma}-card-e`]: `Emma takes no new work until you tap or × this, since ${since(one)}`,
+    [`${ids.mike}-card-m`]: '',
+    [`${ids.luke}-card-o`]: '',
+  })
+  assert.match(why()[`${ids.lucas}-card-l`], /, since (\w{3} )?\d{1,2}:\d\d [AP]M$/)
+  // first on Needs you, the AI page's list and table (lib/needs-you.mjs), whatever each asks; oldest first
+  assert.deepEqual(needsYouList(mine()).map((g) => [g.id, g.asks.map((a) => a.key)]), [
+    ['hold', [`${ids.lucas}-card-l`, `${ids.emma}-card-e`]],
+    ['ship', [`${ids.mike}-card-m`]],
+    ['approve', [`${ids.luke}-card-o`]],
+    ['question', [`${ids.lucas}-n0`]],
+  ])
+  const table = needsYou(mine())
+  assert.deepEqual(table.map((g) => [g.id, g.rows.map((r) => r.agent)]), [['hold', ['lucas', 'emma']], ['ship', ['mike']], ['approve', ['luke']]])
+  assert.deepEqual(table[0].rows[0].asks.map((a) => a.key), [`${ids.lucas}-card-l`, `${ids.lucas}-n0`], 'the holding card leads his row')
+  // Start again: his card holds him once more; his × lets him go
+  setStopped('mike', false)
+  assert.match(why()[`${ids.mike}-card-m`], /^Mike takes no new work until you tap or × this, since /)
+  dismiss(`${ids.mike}-card-m`, 'Tap Push live on Deck')
+  assert.equal(why()[`${ids.mike}-card-m`], undefined)
 })

@@ -46,13 +46,16 @@ export const doneLines = () =>
 
 const day = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ })
 
+/** A time as his lines say it, "1:42 PM", with the weekday when it was not today ("Mon 9:05 PM"). */
+export const timeOf = (at, now = Date.now()) =>
+  new Date(at).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', ...(day(at) !== day(now) && { weekday: 'short' }) })
+
 /**
  * The note on a line that went to Done because it was already done (his Send, app/api/chat-send; Sophia's Refresh,
  * lib/already.mjs): "Already done 1:42 PM, AnhTuan sent Leshan his yes", with the weekday when it was not today.
  */
 export function alreadyDone(at, what, now = Date.now()) {
-  const time = new Date(at).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit', ...(day(at) !== day(now) && { weekday: 'short' }) })
-  return `Already done ${time}, ${what}`
+  return `Already done ${timeOf(at, now)}, ${what}`
 }
 
 /** The keys of the lines he put away. */
