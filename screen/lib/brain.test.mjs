@@ -1476,7 +1476,8 @@ test('browserMcp(): every claude gets a browser of its own, signed in once he ha
 
 test('his Claude account pick reaches a live chat at its next turn, same conversation; a /fix job stays on his own login', async (t) => {
   const { tokens } = await import('./account.mjs')
-  tokens.set('hgm-claude-lily', 'lily-token') // never the real Keychain
+  const lily = `sk-ant-oat01-lily-${'x'.repeat(40)}` // a made-up token in a real one's shape (lib/account.mjs), never the real Keychain
+  tokens.set('hgm-claude-lily', lily)
   t.after(() => fs.rmSync(process.env.ACCOUNT_FILE, { force: true }))
   // Fake claude that says which login it runs on (never printing a token), whether claude.ai connectors load, and what it resumed.
   const bin = path.join(dir, 'fake-login')
@@ -1491,7 +1492,7 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
   for (const line of lines.filter(Boolean)) {
     if (!started) out({ type: 'system', subtype: 'init', session_id: sid })
     started = true
-    const text = [process.env.CLAUDE_CODE_OAUTH_TOKEN === 'lily-token' ? 'lily' : 'own', process.env.ENABLE_CLAUDEAI_MCP_SERVERS === 'false' ? 'no-connectors' : 'connectors', r > 0 ? 'resumed ' + sid : 'new'].join(' ')
+    const text = [process.env.CLAUDE_CODE_OAUTH_TOKEN === ${JSON.stringify(lily)} ? 'lily' : 'own', process.env.ENABLE_CLAUDEAI_MCP_SERVERS === 'false' ? 'no-connectors' : 'connectors', r > 0 ? 'resumed ' + sid : 'new'].join(' ')
     out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
     out({ type: 'result', subtype: 'success', result: text, session_id: sid })
   }
@@ -1516,7 +1517,7 @@ process.stdin.setEncoding('utf8').on('data', (d) => {
   assert.ok(flag(mod.brainArgs('', 'sophia'), '--allowedTools').includes('mcp__google-chat__get_messages'), 'his own Chat server stays')
   assert.equal(flag(mod.fixArgs(), '--allowedTools'), mod.FIX_TOOLS, 'a /fix job keeps its tools')
   const fixEnv = mod.claudeEnv({}, false)
-  assert.notEqual(fixEnv.CLAUDE_CODE_OAUTH_TOKEN, 'lily-token', 'and never gets her token')
+  assert.notEqual(fixEnv.CLAUDE_CODE_OAUTH_TOKEN, lily, 'and never gets her token')
   assert.equal(fixEnv.ENABLE_CLAUDEAI_MCP_SERVERS, process.env.ENABLE_CLAUDEAI_MCP_SERVERS)
 })
 

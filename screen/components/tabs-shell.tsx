@@ -66,7 +66,7 @@ const countPill = 'flex h-4.5 min-w-4.5 items-center justify-center rounded-full
 const pill =
   'flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-secondary px-3 text-[13px] font-medium outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-primary focus-visible:outline-2'
 
-type ClaudeAccount = { id: string; name: string; keychain: string; ready: boolean }
+type ClaudeAccount = { id: string; name: string; keychain: string; ready: boolean; invalid: boolean }
 type Accounts = { current: string; accounts: ClaudeAccount[] }
 // Read the accounts, or with `init` post his pick; either way the answer is the list as it is now (app/api/agents/account)
 const accountCall = (init?: RequestInit): Promise<Accounts | null> =>
@@ -91,9 +91,11 @@ function AccountMenu() {
   const about = (a: ClaudeAccount) =>
     a === own
       ? "This Mac's own login, with every connector."
-      : !a.ready
-        ? `Not set up: no token in Keychain service ${a.keychain}.`
-        : `No agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as ${a.name}. Code change jobs stay on ${own.name}'s login.`
+      : a.invalid
+        ? `Token not valid: Keychain service ${a.keychain} holds no token from claude setup-token.`
+        : !a.ready
+          ? `Not set up: no token in Keychain service ${a.keychain}.`
+          : `No agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as ${a.name}. Code change jobs stay on ${own.name}'s login.`
   return (
     <MenuTrigger onOpenChange={(open) => open && load()}>
       <AriaButton className={cx(pill, now === own ? 'text-secondary' : 'text-primary')}>
