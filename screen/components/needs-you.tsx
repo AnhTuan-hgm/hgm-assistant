@@ -195,8 +195,8 @@ function Chevron({ open }: { open: boolean }) {
 // a wait over an hour says so in words, "Waiting 2h" or "Waiting 3d", not by colour alone (designs/hub/needs-you-table.html,
 // #216), in utility yellow, not the shared warning colour: yellow-300 on the screen's dark rows (7.40:1 or more), and
 // yellow-700 in light, darkened in app/globals.css for the grey rows (4.54:1 there, 5.35:1 on white, where the warning
-// colour, yellow-600, is 2.93:1)
-const waitCell = (at: string, now: number, size = 'text-sm') => {
+// colour, yellow-600, is 2.93:1); an agent's Summary says how long each of their cards has waited with it too (agent-page.tsx)
+export const waitCell = (at: string, now: number, size = 'text-sm') => {
   const h = Math.floor((now - Date.parse(at)) / 3600_000)
   if (h < 1) return <span className={cx(size, 'whitespace-nowrap text-tertiary')}>{ago(at, now)}</span>
   return <span className={cx(size, 'font-semibold whitespace-nowrap text-utility-yellow-700')}>Waiting {h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}</span>

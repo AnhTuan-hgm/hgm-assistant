@@ -6,6 +6,7 @@ import { Mark, SiteCell, type Agent, type Doing } from '@/components/agent-orbit
 import { uploadOne } from '@/components/attachments'
 import { TeamCalendar } from '@/components/team-calendar'
 import { Frame, quiet } from '@/components/dialogs'
+import { waitCell } from '@/components/needs-you'
 import { AGENTS, DEVELOPERS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { addDays, dayOf, finished, oneLine, prOf, whatDone } from '@/lib/team-calendar.mjs'
@@ -37,6 +38,23 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: '
 const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
 
 const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+
+/** Whose open PRs are theirs: Leo's page has his team's too, Luke's and Mike's, as his websites are theirs. */
+const teamOf = (id: string) => (id === 'leo' ? ['leo', 'luke', 'mike'] : [id])
+/** The PRs open on one of a website's repos. */
+const onSite = (s: Site, prs: PR[]) => prs.filter((p) => s.repos.some((r) => same(r, p.repo)))
+
+/** The websites an agent looks after (app/api/agents/sites): current clients first, then onboarding ones, then the rest. */
+function useSites(agent: string) {
+  const [sites, setSites] = useState<Site[] | null>(null)
+  useEffect(() => {
+    fetch(`/api/agents/sites?agent=${agent}`)
+      .then((r) => (r.ok ? r.json() : { sites: [] }))
+      .then((j) => setSites([...j.sites].sort((a: Site, b: Site) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3))))
+      .catch(() => setSites([]))
+  }, [agent])
+  return sites
+}
 
 /**
  * Finished jobs per day as columns (AnhTuan's Loom of 2026-11-09, 8:40 PM: "for the agent dashboard ... trending, a bar
@@ -301,32 +319,28 @@ function AgentMeet({ agent }: { agent: Agent }) {
 }
 
 /**
- * The top of an agent's own page on the AI page (AnhTuan's Loom "Agent features, calendar and designer overview",
- * 2026-11-09: "each one has their own overview ... be creative, like Lucas, how many websites he is managing"): who they
- * are, numbers about their work, and for a developer the websites they look after with each one's open PRs. Each number
- * and website opens what is behind it. Their work table follows it, their chats sit in the sidebar beside their chat
- * (`onChats` shows it) and their documents in the right column (components/agent-orbit.tsx).
+ * The numbers of an agent's Summary tab on the AI page (AnhTuan's Loom "Agent features, calendar and designer overview",
+ * 2026-11-09: "each one has their own overview ... be creative, like Lucas, how many websites he is managing"), under
+ * what they hold (AgentHolding): Working now, numbers about their work, the jobs they finished each day, and for a
+ * developer the websites they look after with each one's open PRs. Each number and website opens what is behind it. Their
+ * work table follows it, their chats sit in the sidebar beside their chat on the Conversation tab (`onChats` opens it),
+ * and who they are heads their Job description tab (components/agent-orbit.tsx; AnhTuan in Olivia's chat, 2026-12-01).
  * `waiting`: his Run, Send and Push live cards. `working`: while they are at work, its line, "<what> · <why> · N min",
- * and the chat it runs in, under their name with Open chat (AnhTuan's Loom, 2026-11-11: "I see Noah is working, Luke is
- * working, but I don't know what and why they are working").
+ * and the chat it runs in, with Open chat (AnhTuan's Loom, 2026-11-11: "I see Noah is working, Luke is working, but I
+ * don't know what and why they are working").
  */
 export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOpenChat, onChats }: { agent: Agent; lines: Lines | null; prs: PR[]; chats: { updatedAt: string }[]; waiting: number; working: { line: string; chat: Doing['chat'] } | null; onOpenChat: (agent: string, chat: string) => void; onChats: () => void }) {
-  const [sites, setSites] = useState<Site[] | null>(null)
+  const sites = useSites(agent.id)
   const [reports, setReports] = useState<Report[]>([])
   const [shown, setShown] = useState<{ title: string; rows: Row[] | null } | null>(null)
   // one per agent (its key in agent-orbit.tsx), so nothing of the last agent's shows while these load
   useEffect(() => {
-    fetch(`/api/agents/sites?agent=${agent.id}`)
-      .then((r) => (r.ok ? r.json() : { sites: [] }))
-      // current clients first, then onboarding ones, their own repos, and the rest
-      .then((j) => setSites([...j.sites].sort((a: Site, b: Site) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3))))
-      .catch(() => setSites([]))
     fetch(`/api/agents/reports?since=${encodeURIComponent(new Date(Date.now() - WEEK_MS).toISOString())}`)
       .then((r) => (r.ok ? r.json() : { reports: [] }))
       .then((j) => setReports(j.reports))
       .catch(() => {})
   }, [agent.id])
-  const team = agent.id === 'leo' ? ['leo', 'luke', 'mike'] : [agent.id]
+  const team = teamOf(agent.id)
   const theirPrs = prs.filter((p) => team.includes(p.dev))
   const jobs = reports.filter((r) => r.agent === agent.id && finished(r))
   const today = dayOf(new Date().toISOString())
@@ -335,7 +349,7 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
   const needs = open.filter((l) => l.status === 'needs').length
   const late = open.filter((l) => l.late).length
   const oldest = theirPrs.reduce((a, p) => (!a || p.createdAt < a ? p.createdAt : a), '')
-  const prsOf = (s: Site) => theirPrs.filter((p) => s.repos.some((r) => same(r, p.repo)))
+  const prsOf = (s: Site) => onSite(s, theirPrs)
   const prRow = (p: PR): Row => ({ key: p.url, title: p.title, sub: `${p.repo.split('/').pop()} #${p.number} · opened ${ago(p.createdAt)}`, href: p.url, agent: p.dev })
   // the last 7 days' finished jobs, theirs, or the whole team's on Sophia's page, who has none of her own
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
@@ -396,23 +410,12 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
     const rows = await c.rows()
     setShown((s) => s && { ...s, rows })
   }
-  // its parts are cards 12px apart, as the right column's are (AnhTuan's Loom of 2026-11-26); the header stays 24px above
+  // its parts are cards 12px apart, as the right column's were (AnhTuan's Loom of 2026-11-26)
   return (
     <div className="flex flex-col gap-3">
-      {/* the face in front of the name on one row, the about line under them (AnhTuan's Loom of 2026-11-26) */}
-      <header className="mb-3">
-        <div className="flex items-center gap-3">
-          <Mark agent={agent} className="size-12 shrink-0" />
-          <div className="min-w-0">
-            <h1 className="text-display-xs font-semibold text-primary">{agent.name}</h1>
-            <p className="text-sm text-tertiary">{agent.role}</p>
-          </div>
-        </div>
-        <p className="mt-3 max-w-160 text-sm text-secondary">{agent.about}</p>
-      </header>
       {/* the dot and line on one row, Open chat under them on the left (AnhTuan's Loom of 2026-11-26: "vertical, not horizontal") */}
       {working && (
-        <div className="-mt-2 flex flex-col gap-2 rounded-xl bg-utility-blue-50 px-4 py-3 ring-1 ring-utility-blue-200 ring-inset">
+        <div className="flex flex-col gap-2 rounded-xl bg-utility-blue-50 px-4 py-3 ring-1 ring-utility-blue-200 ring-inset">
           <div className="flex items-start gap-3">
             <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-utility-blue-500 motion-safe:animate-pulse" />
             <p className="min-w-0 text-sm break-words text-utility-blue-700">
@@ -496,6 +499,124 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
       )}
       {shown && <Details title={shown.title} rows={shown.rows} onOpenChat={onOpenChat} onClose={() => setShown(null)} />}
     </div>
+  )
+}
+
+// lib/todo.mjs HOLD_MS, which this page cannot import (it reads the server's files): a card holds its agent's own work for
+// its first 12 hours
+const HOLD_MS = 12 * 3600_000
+type Held = { key: string; agent: string; chat: string; at: string; text: string; card?: boolean }
+
+/**
+ * What an agent holds, at the top of their Summary tab (AnhTuan in Olivia's chat, 2026-12-01: "summary of what they
+ * holding"): each card of theirs waiting for his tap (his to-do, app/api/todo), how long it has waited and how much longer
+ * it holds their own work (lib/todo.mjs holds), with Open chat; then their Queue and why its top item waits (lib/queue.mjs
+ * queueHolds, from the status read). `beat`, their card count from that read, reads the cards again when it moves.
+ */
+export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { agent: Agent; now: number; beat: number; queued: number; why: string; onOpenChat: (agent: string, chat: string) => void }) {
+  const [cards, setCards] = useState<Held[] | null>(null)
+  useEffect(() => {
+    fetch('/api/todo')
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((j: { items: Held[] }) => setCards(j.items.filter((i) => i.card && i.agent === agent.id)))
+      .catch(() => setCards([]))
+  }, [agent.id, beat])
+  return (
+    <Panel
+      title={
+        <>
+          Waiting for your tap <span className="font-normal text-tertiary">· {cards?.length ?? '…'}</span>
+        </>
+      }
+    >
+      {!cards && <p className="mt-1 text-sm text-tertiary">Loading…</p>}
+      {cards && !cards.length && <p className="mt-1 text-sm text-tertiary">No card of {agent.name}&apos;s waits for you.</p>}
+      {!!cards?.length && (
+        <ul className="mt-1 divide-y divide-secondary">
+          {cards.map((c) => {
+            const left = HOLD_MS - (now - Date.parse(c.at))
+            return (
+              <li key={c.key} className="flex items-start gap-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium break-words text-primary">{c.text}</span>
+                  <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-tertiary">
+                    {waitCell(c.at, now, 'text-xs')}
+                    <span>{left > 0 ? `Holds ${agent.name}'s own work ${Math.ceil(left / 3600_000)}h more` : `Held ${agent.name}'s own work its first 12h`}</span>
+                  </span>
+                </span>
+                {c.chat && (
+                  <button type="button" onClick={() => onOpenChat(agent.id, c.chat)} className={cardAction}>
+                    Open chat
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <p className="mt-3 border-t border-secondary pt-3 text-sm text-secondary">
+        <span className="font-semibold text-primary">Queue · {queued}</span> {!queued ? 'Nothing waiting.' : why || 'The top one goes at the next look.'}
+      </p>
+    </Panel>
+  )
+}
+
+/** One link of a website on the Links tab: what it is, where it goes, and when for a PR. */
+function LinkRow({ what, href, text, sub }: { what: string; href: string; text: string; sub?: string }) {
+  return (
+    <li className="flex min-w-0 items-baseline gap-3">
+      <span className="w-16 shrink-0 text-xs text-tertiary">{what}</span>
+      <a href={href} target="_blank" rel="noreferrer" title={text} className="min-w-0 truncate rounded text-sm font-medium text-primary outline-focus-ring hover:underline focus-visible:outline-2">
+        {text}
+      </a>
+      {sub && <span className="shrink-0 text-xs text-tertiary">{sub}</span>}
+    </li>
+  )
+}
+
+/**
+ * An agent's Links tab (AnhTuan in Olivia's chat, 2026-12-01: "what link should I know"): each website they look after
+ * (lib/sites.mjs sitesOf; Leo's are Luke's and Mike's) with its live site, its code on GitHub and its open PRs from the
+ * Review list, then any open PR of theirs no website names. An agent with none says so in one line, never sample rows.
+ */
+export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
+  const sites = useSites(agent.id)
+  if (!sites) return <p className="text-sm text-tertiary">Loading…</p>
+  const theirs = prs.filter((p) => teamOf(agent.id).includes(p.dev))
+  const rest = theirs.filter((p) => !sites.some((s) => onSite(s, [p]).length))
+  const prRow = (p: PR) => <LinkRow key={p.url} what={`PR #${p.number}`} href={p.url} text={p.title} sub={`opened ${ago(p.createdAt)}`} />
+  if (!sites.length && !rest.length) return <p className="text-sm text-tertiary">{agent.name} has no websites, repos or open PRs.</p>
+  return (
+    <>
+      {!!sites.length && (
+        <ul aria-label={`${agent.name}'s websites`} className="grid grid-cols-1 gap-3 @min-[48rem]:grid-cols-2">
+          {sites.map((s) => (
+            <li key={s.name} className={cx(cardLook, 'min-w-0')}>
+              <SiteCell site={s} />
+              <ul className="mt-3 flex flex-col gap-2 border-t border-secondary pt-3">
+                {s.domain && <LinkRow what="Live site" href={`https://${s.domain}`} text={s.domain} sub={s.status && s.status !== 'current' ? s.status : undefined} />}
+                {s.repos.map((r) => (
+                  <LinkRow key={r} what="Code" href={`https://github.com/${r}`} text={r} />
+                ))}
+                {onSite(s, theirs).map(prRow)}
+                {!onSite(s, theirs).length && <li className="text-xs text-tertiary">No open PRs</li>}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!!rest.length && (
+        <Panel
+          title={
+            <>
+              {sites.length ? 'Other open PRs' : 'Open PRs'} <span className="font-normal text-tertiary">· {rest.length}</span>
+            </>
+          }
+        >
+          <ul className="mt-2 flex flex-col gap-2">{rest.map(prRow)}</ul>
+        </Panel>
+      )}
+    </>
   )
 }
 
@@ -605,13 +726,11 @@ type Doc = { id: string; name: string; at: string }
  * An agent's documents (lib/docs.mjs; the same Loom: "a file manager, so I can upload documents for them to follow"): he
  * drops or picks files, they go up as any upload does (app/api/upload) and onto this agent's list, and from their next
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
- * stays in the uploads folder. `children` sit under their card inside the same drop zone, so a file dropped anywhere in
- * the agent page's right column (their Schedule too) is added (AnhTuan's Loom "Bringing the AI Team to the Lab",
- * 2026-11-10). `head` sits above it in the same zone: their Job description (AnhTuan's Loom, 2026-11-11) and their Queue.
- * Each is its own card (Panel), 12px apart, as in his AI Team app (AnhTuan's Loom, 2026-11-26). A zone inside it that
- * takes its own files, the Queue, cancels the drag first: this one then leaves it, no outline and nothing added here.
+ * stays in the uploads folder. `head` sits above it in the same drop zone, so a file dropped anywhere on their Job
+ * description tab is added: their Job description (AnhTuan in Olivia's chat, 2026-12-01: "Job description (job, model,
+ * thinking, Documents)"). Each is its own card (Panel), 12px apart, as in his AI Team app (AnhTuan's Loom, 2026-11-26).
  */
-export function AgentDocs({ agent, className, head, children }: { agent: Agent; className?: string; head?: ReactNode; children?: ReactNode }) {
+export function AgentDocs({ agent, className, head }: { agent: Agent; className?: string; head?: ReactNode }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState('')
@@ -641,7 +760,6 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
   }
   const drop = (e: DragEvent) => {
     setOver(false)
-    if (e.defaultPrevented) return // the Queue's
     e.preventDefault()
     void add([...e.dataTransfer.files])
   }
@@ -649,7 +767,6 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
     <div
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
-        if (e.defaultPrevented) return setOver(false) // over the Queue
         e.preventDefault()
         setOver(true)
       }}
@@ -718,7 +835,6 @@ export function AgentDocs({ agent, className, head, children }: { agent: Agent; 
           </ul>
         )}
       </Panel>
-      {children}
     </div>
   )
 }

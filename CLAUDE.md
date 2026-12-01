@@ -333,7 +333,7 @@ meetings come from Wispr Flow's Meeting Recorder, `search_meetings` then `get_me
 (`view_transcript`), already in `ALLOWED_TOOLS`. claude.ai Meetings came out the same day: its `list_meetings` answered
 that this sign-in lacks project access (`user:projects:read`). An agent can sit in a Google Meet and listen (AnhTuan in
 Olivia's chat, 2026-11-13: "Have Lucas or any agent can join the google meeting"; step 1 of 3, writing in the Meet chat
-and speaking come next, each only on his tap): "Join a Google Meet" on each agent's page takes a meet.google.com link
+and speaking come next, each only on his tap): "Join a Google Meet" on each agent's Summary tab takes a meet.google.com link
 (`app/api/meet/bot`, `rejectForeign`), and `screen/scripts/meet-bot.mjs` opens his installed Chrome (playwright-core,
 channel `chrome`) on a fresh profile never signed in to Google, never `browser-state.json`, so it never acts as him;
 headless and muted, or with `meetBot.headed` in settings.json a window placed off-screen. It joins as the guest
@@ -345,7 +345,7 @@ or error, each with why; a bot that crashes gives the line naming its error, nev
 last, and a missing playwright-core says to run npm install in screen/ and restart the screen, `crashWhy`, after
 AnhTuan's screenshot of 2026-11-13 read "Could not join. Node.js v22.15.0") and appends its lines to
 `~/.hgm-screen/meet/<agent>-<Toronto date>.jsonl`; while that agent's call is live each of their turns gets its last 15 minutes (`meetNote`, beside `docsNote` in `screen/lib/brain.mjs`), and
-their page shows the status, the newest lines and Leave. It never speaks or writes in the call. A made-up link gets Meet's
+their Summary tab shows the status, the newest lines and Leave. It never speaks or writes in the call. A made-up link gets Meet's
 "You can't join this video call" before any name screen, headless or headed (checked 2026-11-13), so a real call is his
 test. The brain reads Netlify sites and deploys, Supabase
 projects, tables and logs, and Drive search itself, and its Supabase `execute_sql` is SELECT only:
@@ -383,7 +383,7 @@ the shots go in the PR body (`FIX_CHECK`, 2026-10-30); for the screen itself tha
 `~/.hgm-screen`. A screen page's desktop shot goes to its address with `?in-tab` added, since a tab of the app
 shows the page without the side menu; the 390 px phone shot keeps the plain address (`FIX_CHECK`, 2026-11-04,
 AnhTuan's Whole team room). `?in-tab` on any address adds the same `in-tab` class as a frame does
-(`app/layout.tsx`; `lib/in-tab.test.mjs`). Each agent runs on its own model (AnhTuan, Whole team room, 2026-11-04; `model` on each entry of `AGENTS` in `screen/lib/agents.mjs`, `modelFor`, `modelArgs` in `screen/lib/brain.mjs`): Sophia, Olivia and Mike `claude-opus-5-5` (Mike since 2026-11-05), Emma and Lucy `claude-haiku-5-5`, Lucas, Leo, Luke, Cooper, Noah and Ivy `claude-sonnet-5-5`. Their chats, handoffs, room turns, Emma's Chat checks, Olivia's ideas and review, and a /fix job (its maker's model) pass it as `--model`; a chat with no agent keeps the default. He picks another in each agent's Job description on the AI page (Opus 5.5, Sonnet 5.5 or Haiku 5.5; AnhTuan's Loom, 2026-11-05; open at the top of their page's Documents column since his Loom of 2026-11-11, above Documents under History below 1280 px, and folded in the team list): `app/api/agents/model` takes only a known agent id and those three (`MODELS`, `pickModel`) and keeps the pick in `~/.hgm-screen/models.json`, which `modelFor` reads first at each call, so it counts from their next turn with no restart; settings.json is never written, and its model stands for an agent with no pick. Beside it a Thinking menu (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05) picks Default or one of `claude --effort`'s levels for the 5.5 models, Low, Medium, High, Extra high or Max (`EFFORTS`, `pickEffort`; docs read 2026-11-05; not `ultracode`); the pick sits in the same models.json under `effort`, `effortFor` reads it at each call and `modelArgs` passes it as `--effort` wherever `--model` goes; Default passes nothing, so his own Claude Code settings decide (his user `modelSettings` has Opus 5.5 at xhigh) or the model's default (medium).
+(`app/layout.tsx`; `lib/in-tab.test.mjs`). Each agent runs on its own model (AnhTuan, Whole team room, 2026-11-04; `model` on each entry of `AGENTS` in `screen/lib/agents.mjs`, `modelFor`, `modelArgs` in `screen/lib/brain.mjs`): Sophia, Olivia and Mike `claude-opus-5-5` (Mike since 2026-11-05), Emma and Lucy `claude-haiku-5-5`, Lucas, Leo, Luke, Cooper, Noah and Ivy `claude-sonnet-5-5`. Their chats, handoffs, room turns, Emma's Chat checks, Olivia's ideas and review, and a /fix job (its maker's model) pass it as `--model`; a chat with no agent keeps the default. He picks another on each agent's Job description tab on the AI page (Opus 5.5, Sonnet 5.5 or Haiku 5.5; AnhTuan's Loom, 2026-11-05; above their Documents on that tab since 2026-12-01, and folded in a phone's team list): `app/api/agents/model` takes only a known agent id and those three (`MODELS`, `pickModel`) and keeps the pick in `~/.hgm-screen/models.json`, which `modelFor` reads first at each call, so it counts from their next turn with no restart; settings.json is never written, and its model stands for an agent with no pick. Beside it a Thinking menu (AnhTuan's Loom "Choosing Options in Opus for Agents", 2026-11-05) picks Default or one of `claude --effort`'s levels for the 5.5 models, Low, Medium, High, Extra high or Max (`EFFORTS`, `pickEffort`; docs read 2026-11-05; not `ultracode`); the pick sits in the same models.json under `effort`, `effortFor` reads it at each call and `modelArgs` passes it as `--effort` wherever `--model` goes; Default passes nothing, so his own Claude Code settings decide (his user `modelSettings` has Opus 5.5 at xhigh) or the model's default (medium).
 Every claude the screen starts (chats, handoffs, one-shots, /fix jobs) gets its own
 Playwright browser (`--isolated`, passed as `--mcp-config` by `browserMcp` in `screen/lib/brain.mjs`,
 2026-10-30; named "playwright", it stands in for the user-scope server, so the tool names stay), so
@@ -471,7 +471,7 @@ her. Every agent, and every /fix job, writes its plan as a short numbered to-do 
 first, then finishes every item in that turn, asking him only for a yes or a fact
 only he has, all at once (`TEAM` in `screen/lib/agents.mjs`, `FIX_PLAN` in
 `screen/lib/brain.mjs`; AnhTuan to Olivia, 2026-10-30). Picking an agent
-shows their to-do and past chats in the column left of the chart: Sophia his late and due-today
+shows their to-do (the work table on their Summary tab) and their past chats (beside their chat): Sophia his late and due-today
 Asana tasks, each developer his web tasks in Asana split by `taskOwner` (portal
 Luke, hiddengem.media, VSL and decks Mike, the hub Olivia, the rest Lucas, except
 a task in the Asana project of a client with no repo, or naming one, which stays
@@ -532,8 +532,9 @@ white); a solid brand fill (progress, drop lines, the send button, the chart's w
 `bg-fg-brand-primary`, violet-600 in both themes since white sits on it; a count is an 18px cyan-700 pill with white
 (`bg-count`, the app's Inbox count); a working dot is amber #f59e0b (`bg-busy`). Brand text is violet-800 (violet-300),
 focus and `ring-brand` violet-600 (violet-300), an info callout the app's lavender card (violet-50, a violet-200 ring, a
-violet-800 mark; dark violet-500 at 10%, violet-400 at 20%, violet-300), and the picked agent's face in the AI page's
-strip has the app's selected-row border, a violet-200 ring (violet-400 at 20%). Every text pair passes WCAG AA in both
+violet-800 mark; dark violet-500 at 10%, violet-400 at 20%, violet-300), and the open agent's row in the AI page's left
+menu has the app's sidebar fill for the open item (`bg-secondary`, as `components/nav-item.tsx`; a violet-200 ring on
+their face in the strip across the top before 2026-12-01). Every text pair passes WCAG AA in both
 themes (the ratios are in the PR that brought this look), My to-do's Done lines aside, dimmed to 60% on purpose; two
 values leave the app's for it: the placeholder token is
 the muted zinc-600 (the app's zinc-500 is 4.28:1 on the hover grey), and the solid fill stays violet-600 in dark (white on
@@ -550,8 +551,8 @@ with Cooper on his left on a line through his face and Lucy and Noah under Coope
 that line from his Figma sketch, 2026-10-30), Sophia with Ivy on her right on a line through both faces (2026-11-24),
 then Emma, Leo and Lucas, with Luke and Mike under Leo, each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
-has not opened, violet at work (orange in the Sorbet look from 2026-11-16, blue before it). A working face in the top strip says on hover what they are at work on, why and for how
-long, "<what> · <why> · N min", and their page shows the same as a Working now line with Open chat (AnhTuan's Loom,
+has not opened, violet at work (orange in the Sorbet look from 2026-11-16, blue before it). A working agent's row in the left menu says on hover what they are at work on, why and for how
+long, "<what> · <why> · N min", and their Summary tab shows the same as a Working now line with Open chat (AnhTuan's Loom,
 2026-11-11: "I don't know what and why they are working"): each brain keeps it while busy (`doing` and, for a teammate
 answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#deliver`, cleared when the turn ends;
 `doingOf` in `screen/lib/brain.mjs`), the status passes it as `doing`; what is a code change's title, the Asana task or
@@ -563,43 +564,56 @@ Web team people (each person he has a Google Chat DM with, the Web team tab's pe
 with a red count while they wait on him) sat on the AI page from AnhTuan's Loom of 2026-11-09, 9:20 PM ("the team member
 of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will manage that icon rail"), as
 a rail at its very left and then at the end of its top strip, and left it on 2026-11-26 (AnhTuan in Olivia's chat: "no,
-for all these"): its strip ends with the AI team. The Web team strip above every other tab keeps them, Emma first
+for all these"): its menu has the AI team alone. The Web team strip above every other tab keeps them, Emma first
 (`screen/components/web-team-strip.tsx`). A tap there brings the AI team tab forward with that DM in the middle
 (`screen/lib/open-dm.ts`; `Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat
 view) and marks it seen; "Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply
-would help. The Web team tab stays. Across the top of a wide AI page runs the team (AnhTuan's Loom "Bringing the AI Team
-to the Lab" and his Figma sketch, 2026-11-10, in place of the list down its left from his Looms "Agent features, calendar
-and designer overview" and his Advice Team's, 2026-11-09): Home (the org chart), Calendar and the Team channel, then each
-agent with their dot, in the order he drags them into (or Alt+arrows; this browser's localStorage `hgm-team-order`, his
-Loom of 2026-11-09, 8:40 PM); the rooms run across the top of Home. With no chat open, its right column holds Needs you,
+would help. The Web team tab stays. Down the left of a wide AI page runs a menu of the team, 272 px (AnhTuan in Olivia's
+chat, 2026-12-01: "all agents on the left side menu, with name and 1 short description"; it ran across the top as faces
+from his Loom "Bringing the AI Team to the Lab" and his Figma sketch, 2026-11-10): Home (the org chart), Calendar and the
+Team channel, each with a line under its name, then each agent, one row each with their face and dot, their name and
+their settings.json `role` under it, in the order he drags them into (or Alt+arrows, up and down; this browser's
+localStorage `hgm-team-order`, his Loom of 2026-11-09, 8:40 PM); the rooms run across the top of Home. With no chat open, its right column holds Needs you,
 then the Review list (AnhTuan's Loom of 2026-11-27: "I don't see myself using this column, can you bring all these to the
 right"): Needs you as a list there, each ask one row (the agent's face, their name and the ask in two lines, its wait, its
 one button; a Send's draft shows whole before its Send is on) under Ready to ship, Approvals and Questions, each folding
 under its count, the first open (`compact` in `screen/components/needs-you.tsx`, `needsYouList` in
-`screen/lib/needs-you.mjs`). The team list with each one's job sat there; each agent's page keeps their job. Below 1024 px
+`screen/lib/needs-you.mjs`). The team list with each one's job sat there; each agent's Job description tab keeps their job. Below 1024 px
 both stay under the chart, the table as before, and the team list stays at the foot, as a phone has no agent page.
-An agent opens their own page in the middle and their chat on the right
-(`screen/components/agent-page.tsx`): who they are, numbers about their work (a developer's websites from the registry,
-`sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and Mike's, their open PRs, what is on their list, the jobs
-they finished this week, a report that opens with Done (`finished` in `screen/lib/team-calendar.mjs`, not every turn:
-Lucas's research turns made "Done this week 109", his Loom of 2026-11-09); Sophia his late and due-today tasks, the
-cards waiting for his tap and today's team reports; Emma what still needs someone and what is for him), a developer's
-websites each with its open PRs. A tap on a number shows what is behind it (his Loom, 8:21 PM: "to get the information,
-click on this"), in a dialog with links and Open chat, or scrolls to its part of the page; a tap on a website shows the
-site, its repos and its open PRs. Under the numbers, the jobs they finished each of the last 7 days as columns (the
-whole team's on Sophia's page; a tap on a day lists its jobs; his 8:40 PM Loom: "a bar chart"). Then the "<name>'s work"
-table and Team reports for Sophia; their Job description, Queue, Documents and Schedule sit in the right column (at the
-foot of the left one below 1280 px). Their chats, History at the foot of the page until AnhTuan's screenshots of
-2026-11-11 ("I want to see chat history, can we do claude style, the side bar will be a part of second column of the
-screen"), sit in a sidebar on the left of their chat, as Claude lists its own: a mark for where each stands (a yellow dot
-needs him, a blue one works, a check is done, an empty ring otherwise), its title, the time on hover; a double-click on
-one opens it and the same Rename box as a chat's ⋯ menu (`RenameChat` in `screen/components/chat-menu.tsx`; AnhTuan in
-Olivia's chat, 2026-11-13, with four chats all "Daily review"); the header's sidebar button hides or shows it (this
-browser's localStorage `hgm-ai-chats`), and "Chats with" on their page shows it.
-Schedule is a task he gives them for a set time
+An agent opens their own screen, one tab at a time picked at its top (AnhTuan in Olivia's chat, 2026-12-01: "tab up top:
+Conversation with job queue, Job description, calendar, summary of what they holding, what link should I know"; `TABS`
+in `screen/components/agent-orbit.tsx`), in place of their page, their chat and their right column side by side
+(2026-11-10 to 2026-11-30): Conversation, Job description, Calendar, Summary and Links. Conversation opens first, every
+Open chat lands there (a card's, Working now's, a calendar day's, a channel line's, a work row's ask, "Chats with"), and
+the tab he picked last stays in this browser for every agent (localStorage `hgm-agent-tab`); under another tab the chat
+is hidden, never unloaded, so its voice goes on. Conversation is their chat, with their chats' sidebar and their Queue,
+beside the chat from 1280 px and under it below. Job description is who they are, their Model and Thinking, the lines
+they are told, then their Documents. Calendar is their Schedule with their week. Summary
+(`screen/components/agent-page.tsx`) starts with what they hold (`AgentHolding`): each card of theirs waiting for his
+tap, how long it has waited and how much longer it holds their own work (`holds` in `screen/lib/todo.mjs`, its first 12
+hours), with Open chat, then their Queue's count and why its top item waits (`queueHolds`). Then Working now, numbers
+about their work (a developer's websites from the registry, `sitesOf` in `screen/lib/sites.mjs`, Leo's being Luke's and
+Mike's, their open PRs, what is on their list, the jobs they finished this week, a report that opens with Done
+(`finished` in `screen/lib/team-calendar.mjs`, not every turn: Lucas's research turns made "Done this week 109", his
+Loom of 2026-11-09); Sophia his late and due-today tasks, the cards waiting for his tap and today's team reports; Emma
+what still needs someone and what is for him), the jobs they finished each of the last 7 days as columns (the whole
+team's on Sophia's; a tap on a day lists its jobs; his 8:40 PM Loom: "a bar chart"), a developer's websites each with
+its open PRs, then the "<name>'s work" table and Team reports for Sophia. A tap on a number shows what is behind it (his
+Loom, 8:21 PM: "to get the information, click on this"), in a dialog with links and Open chat, or scrolls to its part of
+the tab; a tap on a website shows the site, its repos and its open PRs. Links (`AgentLinks`) is each website they look
+after with its live site, its code on GitHub and its open PRs from the Review list, then any open PR of theirs no
+website names; an agent with none says so in one line, never sample rows. Their chats, History at the foot of the page
+until AnhTuan's screenshots of 2026-11-11 ("I want to see chat history, can we do claude style, the side bar will be a
+part of second column of the screen"), sit in a sidebar on the left of their chat, as Claude lists its own: a mark for
+where each stands (a yellow dot needs him, a blue one works, a check is done, an empty ring otherwise), its title, the
+time on hover; a double-click on one opens it and the same Rename box as a chat's ⋯ menu (`RenameChat` in
+`screen/components/chat-menu.tsx`; AnhTuan in Olivia's chat, 2026-11-13, with four chats all "Daily review"); the chat
+header's sidebar button hides or shows it (this browser's localStorage `hgm-ai-chats`), and "Chats with" on their
+Summary opens it on Conversation.
+Schedule, on their Calendar tab, is a task he gives them for a set time
 (same Loom: "he do a work at 5:30 ... as long as my laptop is open"): it goes into their Queue with that time (`when` in
 `screen/lib/queue.mjs`) and starts then, after hours too, below their week on the calendar with it on its day; × takes
-it off. Documents are his files for that agent to follow
+it off. Documents, on their Job description tab, are his files for that agent to follow
 (`screen/lib/docs.mjs`, `~/.hgm-screen/docs.json`): he drops or adds them, they go up as any upload, and every turn of
 that agent's lists each one's name and path (`docsNote`, with the Team channel in `screen/lib/brain.mjs`); × takes one
 off the list only. A room opens its Decisions in the middle. Calendar is the team's week
@@ -628,8 +642,8 @@ line it shows already done goes to Done with "Already done <time>, <what>". Noth
 written, sent or changed in Asana. A Hear from card drops its reply buttons once a later Send of
 his went to someone its report names and shares a word with it (`answered` in
 `screen/lib/channel.mjs`).
-On a wide screen the AI page has no header row of its own, the tab row names it, and with an
-agent or room open he widens their chat by dragging its left edge (AnhTuan's Loom, 2026-10-31):
+On a wide screen the AI page has no header row of its own, the tab row names it, and with a
+room open, or an agent's chat beside the team calendar or a DM, he widens the chat by dragging its left edge (AnhTuan's Loom, 2026-10-31):
 the middle gives the room and keeps 360 px, the width stays in this browser's localStorage, a
 double-click gives the page's own back; a phone is as before, the chart with the rooms across its
 top, an agent's chat as its own page.
@@ -783,7 +797,7 @@ Handed to and To-do are one table in Untitled UI's "Alternating fills" style (An
 2026-10-31): Website (a card's repo through `registry/data/clients.json`, else `stack.json`,
 `screen/lib/sites.mjs`; an Asana task's project), Status, Task, Handed by (the agent whose chat
 proposed it, the agent in their Work chat, else him) and Progress (the job bar). Under 40rem of
-panel, as beside a chat at 1440, each row stacks instead. A click asks the agent as before; a
+panel each row stacks instead. A click asks the agent in their chat, on their Conversation tab; a
 double-click or Enter opens its details: the job's numbered plan from its output, where it
 stands, its PR, and minutes taken against the usual range.
 Each code change carries a size, simple, medium or complex, on its fix-run head line after the repo
@@ -812,10 +826,10 @@ information"): the brain starts it "> [!warning]", "> [!success]", "> [!info]" o
 `screen/app/page.tsx`), and the mark is not read out (`screen/lib/strip.mjs`). Fix jobs and the team
 report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`).
 
-Each agent's page on the AI page has his Queue for them (`screen/lib/queue.mjs`,
-`screen/components/agent-queue.tsx`, 2026-10-29), in its right column under the Job description
-and above Documents (at the foot of the left column below 1280 px; under their chat until AnhTuan's screenshot of
-2026-11-11, "Bring this queue to the right column, above Documents, under job description"): a
+Each agent's Conversation tab on the AI page has his Queue for them (`screen/lib/queue.mjs`,
+`screen/components/agent-queue.tsx`, 2026-10-29), beside their chat from 1280 px and under it below (AnhTuan in
+Olivia's chat, 2026-12-01: "Conversation with job queue"; under their chat until his screenshot of 2026-11-11, then in
+their page's right column above Documents): a
 message, Loom link or file he drops there while they are busy (a file dropped on it is the
 Queue's, not also a Document), numbered, dragged or Alt+arrowed into order, crossed out, kept
 in `~/.hgm-screen/queue.json`. Once the agent is at work nowhere, the loop's 20-second tick
