@@ -6,6 +6,8 @@ import { listGroups } from './groups.mjs'
  * hers in a new chat titled "Leshan update", in the AI group. She reads the last 3 days of Leshan's Cloudbeds work in Chat
  * and drafts one short update to him as a chat-send block. A draft is all it is: it lands on his To-do as a card with a
  * Send, and only his tap on Send posts it (app/api/chat-send). Nobody asked, so the reply shows unspoken, like any loop turn.
+ * Off since 2026-12-01 (Leshan left the Cloudbeds template on 2026-11-18): it runs only while settings.json `leshanUpdate`
+ * is true.
  */
 export const LESHAN_TITLE = 'Leshan update'
 export const LESHAN_ASK = [

@@ -560,7 +560,7 @@ answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#de
 `doingOf` in `screen/lib/brain.mjs`), the status passes it as `doing`; what is a code change's title, the Asana task or
 Emma's item a work turn takes, else the line's first sentence; why is "you asked", "code change you ran" (with whose
 when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "nothing on their
-list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (Leshan's update),
+list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (Emma's Leshan draft, off, below),
 "Emma's Chat check" or "Olivia's portal ideas". The Daily chat has no agent, so the daily loop shows on no face. The
 Web team people (each person he has a Google Chat DM with, the Web team tab's people, `/api/gchat/team`, read each minute,
 with a red count while they wait on him) sat on the AI page from AnhTuan's Loom of 2026-11-09, 9:20 PM ("the team member
@@ -781,7 +781,11 @@ only, keyed `<chat>-card-<card id>` (`lib/todo.mjs`, 2026-11-11: one × keyed by
 hid every Design room card from Nov 4, so the syncs made the same fixes again). It is unspoken like any loop turn, and though a room
 reports nothing on its own, the sync reports Cooper's review with Noah's answer under
 it to Sophia, as Cooper's, so it is on the Team channel too. Like the review, it sees only what the
-screen recorded. `LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
+screen recorded. Emma's Leshan draft (`screen/lib/leshan.mjs`, `leshanTick` in `loop.mjs`, 2026-11-04), one turn of
+hers at 09:10 on weekdays in a new chat titled "Leshan update" that drafts his Cloudbeds update to Leshan as a Send
+card, is off: `leshanUpdate` in `screen/settings.json` is false (2026-12-01, Asana task 1220207457804838), since Leshan
+left the Cloudbeds template on 2026-11-18, and `leshanTick` returns before anything; true turns it back on as it was.
+`LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
 Working copies stop filling the disk (`screen/lib/worktrees.mjs`, AnhTuan's Loom

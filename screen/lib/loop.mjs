@@ -10,7 +10,7 @@ import { takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
 import { restartTick } from './restart.mjs'
-import { TZ } from './settings.mjs'
+import { LESHAN_UPDATE, TZ } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
 import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
@@ -165,10 +165,13 @@ export async function reviewTick(now = new Date(), state = g.__hgmLoop, start = 
 
 /**
  * Emma's Leshan draft (lib/leshan.mjs, AnhTuan 2026-11-04): weekdays at 09:10, once a day, unless the team is paused or
- * Emma is stopped (lib/stop.mjs); skipped, not run later. Her draft is a Send card on his To-do, never sent here.
+ * Emma is stopped (lib/stop.mjs); skipped, not run later. Her draft is a Send card on his To-do, never sent here. Off
+ * while settings.json `leshanUpdate` is false (2026-12-01, Leshan left the Cloudbeds template on 2026-11-18): it returns
+ * before anything, so true turns it back on as it was.
  */
 // ponytail: the once-a-day mark is in memory, so a restart at 09:10 itself would draft a second one.
-export async function leshanTick(now = new Date(), state = g.__hgmLoop, start = startLeshan) {
+export async function leshanTick(now = new Date(), state = g.__hgmLoop, start = startLeshan, on = LESHAN_UPDATE) {
+  if (!on) return null
   const [weekday, hm] = torontoMinute(now).split(' ')
   const day = torontoDay(now.toISOString())
   if (weekday === 'Sat' || weekday === 'Sun' || hm !== '09:10' || state.leshan === day) return null
@@ -235,7 +238,8 @@ export function startLoop() {
     reviewTick()
       .then((did) => did && console.log(`[review] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[review]', err.message))
-    // Emma drafts Leshan's Cloudbeds update at 09:10 on weekdays (lib/leshan.mjs); the draft waits on his Send.
+    // Emma drafts Leshan's Cloudbeds update at 09:10 on weekdays (lib/leshan.mjs) when settings.json leshanUpdate is
+    // true, off since 2026-12-01; the draft waits on his Send.
     leshanTick()
       .then((did) => did && console.log(`[leshan] ${torontoMinute(new Date())} ${did}`))
       .catch((err) => console.error('[leshan]', err.message))
