@@ -564,11 +564,13 @@ Web team people (each person he has a Google Chat DM with, the Web team tab's pe
 with a red count while they wait on him) sat on the AI page from AnhTuan's Loom of 2026-11-09, 9:20 PM ("the team member
 of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will manage that icon rail"), as
 a rail at its very left and then at the end of its top strip, and left it on 2026-11-26 (AnhTuan in Olivia's chat: "no,
-for all these"): its menu has the AI team alone. The Web team strip above every other tab keeps them, Emma first
-(`screen/components/web-team-strip.tsx`). A tap there brings the AI team tab forward with that DM in the middle
-(`screen/lib/open-dm.ts`; `Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat
-view) and marks it seen; "Ask Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply
-would help. The Web team tab stays. Down the left of a wide AI page runs a menu of the team, 272 px (AnhTuan in Olivia's
+for all these"): its menu has the AI team alone. A Web team strip above every other tab kept them, Emma first, a tap
+bringing the AI team tab forward with that DM in the middle, until it went too (AnhTuan in Olivia's chat, 2026-12-01,
+with a screenshot of it: "remove this on any screen on top"): each tab's page starts right under the tab row
+(`screen/components/tabs-shell.tsx`). The AI page still opens a DM handed to it through `screen/lib/open-dm.ts`
+(`Thread` from `screen/components/gchat-thread.tsx`, his own messages sent as from the Chat view, marked seen; "Ask
+Emma about this" asks Emma in her chat on the right what they want, with a draft if a reply would help), though nothing
+hands one over now. The Web team tab stays. Down the left of a wide AI page runs a menu of the team, 272 px (AnhTuan in Olivia's
 chat, 2026-12-01: "all agents on the left side menu, with name and 1 short description"; it ran across the top as faces
 from his Loom "Bringing the AI Team to the Lab" and his Figma sketch, 2026-11-10): Home (the org chart), Calendar and the
 Team channel, each with a line under its name, then each agent, one row each with their face and dot, their name and

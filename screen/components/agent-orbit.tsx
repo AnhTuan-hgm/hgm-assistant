@@ -872,7 +872,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
 
   // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down. The same read
-  // gives the Web team people whose DM the strip on another tab hands over (lib/open-dm.ts), read again each minute.
+  // gives the Web team people whose DM lib/open-dm.ts can hand over (the Web team strip did, until 2026-12-01), read again
+  // each minute.
   const [people, setPeople] = useState<Person[]>([])
   const [person, setPerson] = useState<string | null>(null) // the one whose DM shows in the middle
   useEffect(() => {
@@ -1481,7 +1482,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     setCalendar(false)
     setPerson(null)
   }
-  /** A person handed over from another tab's Web team strip: their DM in the middle, and what they sent marked seen. */
+  /** A person handed over through lib/open-dm.ts: their DM in the middle, and what they sent marked seen. */
   const openPerson = (p: Person) => {
     setPerson(p.space)
     setCalendar(false)
@@ -1537,7 +1538,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // the open details follow the row as its status moves on, and close when the row goes
   const current = detail && [...(items?.list?.handed ?? []), ...(items?.list?.items ?? [])].find((x) => x.key === detail.key)
   const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
-  // A DM or Emma handed over from the Web team strip on another tab (components/tabs-shell.tsx openTeam, lib/open-dm.ts): taken
+  // His Home, or a DM or Emma, handed over by another tab (components/tabs-shell.tsx teamHome, lib/open-dm.ts): taken
   // once the people are read, or when the tab row says one waits while this page is open. Kept until its person is listed.
   const applyOpenDm = () => {
     const d = peekOpenDm()
@@ -1723,9 +1724,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           (dragged, or Alt+arrows; this browser's hgm-team-order), one row each with their face, dot, name and their role
           from settings.json, a working one's what and why on hover. It ran across the top as faces from AnhTuan's Loom
           "Bringing the AI Team to the Lab" (2026-11-10). It has the AI team alone: the Web team people left it (AnhTuan in
-          Olivia's chat, 2026-11-26: "no, for all these"); the Web team strip on other tabs keeps them
-          (components/web-team-strip.tsx), and a DM tapped there still opens in the middle here (lib/open-dm.ts). A phone
-          keeps the chart, with the rooms across its top. */}
+          Olivia's chat, 2026-11-26: "no, for all these"), and the Web team strip that kept them on other tabs went on
+          2026-12-01. A phone keeps the chart, with the rooms across its top. */}
       {wide && (
         // 272 px: the longest role, Olivia's, on one line beside her face
         <nav aria-label="The AI team" className="flex w-68 shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3">
