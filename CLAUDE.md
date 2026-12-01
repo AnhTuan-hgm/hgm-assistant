@@ -911,7 +911,15 @@ they stay on this Mac's own login. On any account but the first, every `mcp__cla
 and `ENABLE_CLAUDEAI_MCP_SERVERS=false` keeps the claude.ai connectors from loading at all (his user settings pre-approve
 some Asana writes), so no agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as that person, and
 the menu says so. A Netlify env or Supabase SQL Run step is refused there, unrun, until he picks his own account again.
-An account whose token is not in the Keychain shows "Not set up" and cannot be picked.
+A Keychain value counts as a token only when it is a real `claude setup-token` one: `sk-ant-oat01-` first, at least 40
+characters, all letters, digits, - and _ (AnhTuan in Olivia's chat, 2026-12-01: with Web team picked every agent turn
+failed "Failed to authenticate. API Error: 401 Invalid bearer token", as `hgm-claude-webteam` held a 4-character value).
+`tokenOf` in `screen/lib/account.mjs` is that one check, and `accountToken`, `accountList`, `pickAccount` and
+`accountEnv` all go through it. An account with nothing in its Keychain service shows "Not set up", one whose value is not
+a token "Token not valid", and neither can be picked (`pickAccount` refuses it with a line naming its service). No claude
+gets that value, and a pick in account.json whose token is not valid counts as the first account until it is put right.
+Only a real token is kept in memory; a miss or a bad value is read again each time, so a fixed one counts at the menu's
+next open with no restart. The value is never printed, logged or returned.
 
 The team says nothing unasked, day and night (`screen/lib/quiet.mjs`, 2026-10-28):
 Sophia's "just finished" card shows without her voice, and a turn the loop or the team
