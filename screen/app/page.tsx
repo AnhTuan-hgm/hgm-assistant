@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Image from 'next/image'
-import { AlertCircle, AlertTriangle, Check, CheckCircle, Copy01, InfoCircle, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
+import { AlertCircle, AlertTriangle, Check, CheckCircle, Copy01, Edit05, InfoCircle, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
 import { Tray, TurnMedia, uploadOne, useUploads } from '@/components/attachments'
 import { DraftCard, type Proposal as ChatProposal } from '@/components/draft-card'
 import { FixCard, Progress, type FixProposal, type Usual } from '@/components/fix-card'
@@ -29,6 +29,7 @@ type Run = { since: string; usual: Usual | null; title?: string }
 // `steps`: how much of a code change job's text is its working notes, before the summary (lib/brain.mjs, turn_end).
 // `run`: the fix job or work turn this bubble is, while it runs; `job`: how it ended, `title` what it was (Job).
 // `replies`: the short answers it asks him for, one-tap buttons under it while it is the last turn (lib/proposal.mjs).
+// `edited`: when he last edited his line (EditBox; lib/brain.mjs edit).
 type Turn = {
   role: 'you' | 'assistant'
   text: string
@@ -36,6 +37,7 @@ type Turn = {
   proposal?: Proposal
   media?: string[]
   at?: string
+  edited?: string
   steps?: number
   later?: boolean
   run?: Run
@@ -78,6 +80,64 @@ function WithFace({ who, children }: { who: (typeof AGENTS)[number] | null; chil
       <img src={`/agents/${who.id}.webp`} alt="" onError={retryFace} className="mb-0.5 size-7 shrink-0 rounded-full object-cover" />
       {children}
     </div>
+  )
+}
+
+/**
+ * His newest message as a box with its words, for Edit beside its time (AnhTuan's Loom to Olivia, 2026-12-01: his
+ * "Padding quá to" could not be changed while its video was watched). Enter saves and Shift+Enter starts a new line, as in
+ * the message box; Esc cancels.
+ */
+function EditBox({ text, onSave, onCancel }: { text: string; onSave: (words: string) => Promise<void>; onCancel: () => void }) {
+  const [words, setWords] = useState(text)
+  const [saving, setSaving] = useState(false)
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    el?.focus()
+    el?.setSelectionRange(el.value.length, el.value.length) // the caret at the end, where a correction usually goes
+  }, [])
+  const save = async () => {
+    if (!words.trim() || saving) return
+    setSaving(true)
+    await onSave(words)
+    setSaving(false)
+  }
+  const button = 'h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-40'
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save()
+      }}
+      className="flex w-full max-w-[85%] flex-col gap-2 rounded-2xl rounded-br-md bg-primary p-2 shadow-xs ring-1 ring-secondary focus-within:ring-2 focus-within:ring-brand"
+    >
+      <textarea
+        ref={ref}
+        rows={1}
+        value={words}
+        onChange={(e) => setWords(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            return onCancel()
+          }
+          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+          e.preventDefault()
+          void save()
+        }}
+        aria-label="Edit your message"
+        className="field-sizing-content max-h-52 min-w-0 resize-none bg-transparent px-1.5 py-1 text-md text-primary outline-hidden orbit:text-sm"
+      />
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className={cx(button, 'text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-primary')}>
+          Cancel
+        </button>
+        <button type="submit" disabled={!words.trim() || saving} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </form>
   )
 }
 
@@ -379,6 +439,8 @@ export default function Page() {
   const [playing, setPlaying] = useState<number | null>(null) // the reply a per-reply Play started; null is the live one
   const lastIndex = turns.findLastIndex((t) => t.role === 'assistant' && t.text)
   const [draft, setDraft] = useState('')
+  const newest = turns.findLastIndex((t) => t.role === 'you') // his newest message, the one Edit is on
+  const [editing, setEditing] = useState('') // the `at` of his line open in its EditBox; '' when none is
   const [interim, setInterim] = useState('')
   const [banner, setBanner] = useState('')
   const [session, setSession] = useState('')
@@ -790,6 +852,31 @@ export default function Page() {
     [session, setTray, trayRef],
   )
 
+  // His newest message, edited (EditBox): not gone yet, only the new words go; gone, the agent gets his edit as his next
+  // message (lib/brain.mjs edit), which, like one he sends, stops the reply being spoken and may start an answer of its own.
+  const saveEdit = async (at: string, words: string) => {
+    const text = words.trim()
+    const r = await fetch('/api/say', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ session, text }),
+    }).catch(() => null)
+    const j: { went?: string; error?: string } | null = await r?.json().catch(() => null)
+    if (!r?.ok) return setBanner(j?.error ? `Could not save that edit: ${j.error}.` : 'Could not save that edit. Try again.')
+    setEditing('')
+    if (j?.went === 'same') return
+    setTurns((t) => t.map((x) => (x.role === 'you' && x.at === at ? { ...x, text, edited: new Date().toISOString() } : x)))
+    if (j?.went !== 'sent') return
+    speaker.current?.stop()
+    claim.current()
+    if (speaker.current) speaker.current.agent = chatAgent.current
+    muted.current = false
+    if (turnOpen.current) return // it joins the reply under way
+    nextBubble.current = true // the answer is a bubble of its own, not more of the last reply
+    setOpen(turnOpen, true)
+    setStatus('thinking')
+  }
+
   // `?ask=<text>` (the TEAM orbit's Ask Claude): sent once, as if he typed it, when the session is open. It leaves the
   // address, so a refresh does not ask again.
   const asked = useRef(false)
@@ -1081,7 +1168,9 @@ export default function Page() {
             // scroll past the last message (AnhTuan's Loom, 2026-10-23).
             <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
               <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
-              {(t.text || t.run || t.job) && (
+              {i === newest && editing && editing === t.at ? (
+                <EditBox text={t.text} onSave={(words) => saveEdit(editing, words)} onCancel={() => setEditing('')} />
+              ) : (t.text || t.run || t.job) && (
                 <WithFace who={t.role === 'assistant' ? faceOf(t.text, face) : null}>
                   <div
                     className={cx(
@@ -1153,7 +1242,20 @@ export default function Page() {
               {t.role === 'you' && t.at && (
                 <span className="mt-0.5 block text-xs text-quaternary">
                   {said(t.at)}
+                  {t.edited && <span title={`Edited ${said(t.edited)}`}> · Edited</span>}
                   {t.later && ' · goes when this reply ends'}
+                  {/* His newest message can still be put right, even while its video is watched (EditBox). */}
+                  {i === newest && t.text && editing !== t.at && (
+                    <button
+                      type="button"
+                      disabled={!session}
+                      onClick={() => setEditing(t.at ?? '')}
+                      className="ml-1.5 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 align-middle font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40"
+                    >
+                      <Edit05 aria-hidden="true" className="size-3.5" />
+                      Edit
+                    </button>
+                  )}
                 </span>
               )}
               {t.role === 'you' && <TurnMedia ids={t.media} />}

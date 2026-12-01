@@ -1714,9 +1714,9 @@ test('a message claude answers as a turn of its own: the first turn_end says mor
   brain.ask('one')
   await first
   brain.ask('two')
-  const between = until(brain, 'turn_end')
-  await between
-  assert.equal(brain.busy, true, 'the answer to "two" is still coming')
+  // read as the first turn_end goes out: the fake's next lines can come in the same chunk, ending the second turn before an await
+  const between = new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === 'turn_end' && resolve(brain.busy)))
+  assert.equal(await between, true, 'the answer to "two" is still coming')
   await last
   assert.deepEqual(events.map((e) => e.type + (e.more ? '+more' : '') + (e.text ? ` ${e.text}` : '')), ['ready', 'delta A.', 'delta C.', 'turn_end+more', 'ready', 'delta B.', 'turn_end'])
   assert.deepEqual(saved(), [
@@ -1768,6 +1768,84 @@ test('a video, or a line a claude that never echoes cannot take mid-reply, waits
   assert.equal(ends[2].result, 'and this')
   assert.deepEqual(saved().map((x) => `${x.role} ${x.text.slice(0, 9)}`), ['you one', 'you watch htt', 'you and this', 'assistant one', 'assistant watch htt', 'assistant and this'])
   assert.equal(brain.busy, false)
+})
+
+// His newest message, edited (AnhTuan's Loom to Olivia, 2026-12-01: "Padding quá to" to Mike, its Loom being watched).
+const LOOM = 'https://www.loom.com/share/6fc578225f7047d49ab97e8286d74c5b'
+const stamped = (t) => {
+  assert.match(t.edited ?? '', /^\d{4}-\d\d-\d\dT/, 'his line keeps when he edited it')
+  const { edited, ...rest } = t
+  return rest
+}
+
+test('edit while its video is watched: only the new words reach the agent, and his line keeps them', async (t) => {
+  const mod = await load(echo)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const done = until(brain, 'turn_end')
+  brain.ask(`${LOOM} Padding qua to`)
+  assert.equal(brain.watching?.text, `${LOOM} Padding qua to`, 'its video is being watched')
+  assert.equal(brain.edit(`${LOOM} Padding quá to, 24px is enough`), 'replaced')
+  const end = await done
+  assert.ok(end.result.startsWith(`${LOOM} Padding quá to, 24px is enough\n`), 'the edited words, then the video report')
+  assert.doesNotMatch(end.result, /qua to\n/, 'never the first words')
+  assert.match(end.result, /video https:\/\/www\.loom\.com\/share\/6fc578225f7047d49ab97e8286d74c5b: frames/, 'its video watched once, as sent')
+  const [line] = getChat(chat.id).turns
+  assert.deepEqual(plain(stamped(line)), { role: 'you', text: `${LOOM} Padding quá to, 24px is enough` })
+  assert.equal(brain.watching, null)
+})
+
+test('edit while it waits for the reply to end: the new words go in its place, in his order', async (t) => {
+  const { brain, events, last, saved } = await midReply(t, echo) // never echoes, so a line mid-reply waits
+  brain.ask('one')
+  assert.equal(brain.ask('Padding qua to'), true)
+  assert.equal(brain.ask('and this'), true)
+  assert.equal(brain.edit('and this, edited'), 'replaced', 'his newest message is the one edited')
+  await last
+  assert.deepEqual(events.filter((e) => e.type === 'later_start').length, 2)
+  assert.deepEqual(events.filter((e) => e.type === 'turn_end').map((e) => e.result), ['one', 'Padding qua to', 'and this, edited'])
+  const turns = saved()
+  assert.deepEqual(stamped(turns[2]), { role: 'you', text: 'and this, edited' })
+  assert.deepEqual(turns.map((x) => `${x.role} ${x.text}`), ['you one', 'you Padding qua to', 'you and this, edited', 'assistant one', 'assistant Padding qua to', 'assistant and this, edited'])
+})
+
+test('edit after it went: the agent gets it as his next message, which shows no line of its own', async (t) => {
+  const mod = await load(echo)
+  const { getChat } = await import('./chats.mjs')
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const first = until(brain, 'turn_end')
+  brain.ask(`${LOOM} Padding qua to`)
+  await first
+  const second = until(brain, 'turn_end')
+  assert.equal(brain.edit(`${LOOM} Padding: 24px`), 'sent')
+  assert.equal(brain.watching, null, 'its Loom is not watched again')
+  const end = await second
+  assert.equal(end.result, `AnhTuan edited his last message to: ${LOOM} Padding: 24px. Go by this version.`)
+  const turns = getChat(chat.id).turns
+  assert.equal(turns.length, 3, 'his line, its answer, the answer to his edit')
+  assert.deepEqual(plain(stamped(turns[0])), { role: 'you', text: `${LOOM} Padding: 24px` })
+  assert.equal(turns[2].text, end.result)
+  assert.equal(brain.edit(`${LOOM} Padding: 24px`), 'same', 'the same words again send nothing')
+  assert.equal(brain.busy, false)
+  assert.equal(mod.editNote('Padding quá to!'), 'AnhTuan edited his last message to: Padding quá to! Go by this version.')
+})
+
+test('edit after it went, mid-reply: it joins the reply as any message does', async (t) => {
+  const { brain, events, last, saved } = await midReply(t, midFold)
+  const first = until(brain, 'delta')
+  brain.ask('one')
+  await first
+  assert.equal(brain.edit('one, edited'), 'sent')
+  await last
+  assert.deepEqual(events.filter((e) => e.type !== 'ready'), [{ type: 'delta', text: 'A.' }, { type: 'delta', text: 'B.' }, { type: 'turn_end', result: 'A.B.' }])
+  const turns = saved()
+  assert.equal(turns.length, 2, 'one reply, no line for his edit')
+  assert.deepEqual(stamped(turns[0]), { role: 'you', text: 'one, edited' })
+  assert.deepEqual(turns[1], { role: 'assistant', text: 'A.B.' })
 })
 
 test("a fix job's working notes are marked off from its summary, so the page can fold them", async (t) => {

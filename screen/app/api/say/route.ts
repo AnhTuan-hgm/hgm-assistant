@@ -45,3 +45,20 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ ok: true, later })
 }
+
+/**
+ * His newest message here, edited (app/page.tsx Edit; lib/brain.mjs Brain.edit): `went` 'replaced' when it had not reached
+ * the agent yet, so only the new words go; 'sent' when the agent gets his edit as his next message; 'same' if unchanged.
+ */
+export async function PATCH(req: Request) {
+  const denied = await rejectForeign(req)
+  if (denied) return denied
+  const body = (await req.json().catch(() => null)) as { session?: unknown; text?: unknown } | null
+  const brain = typeof body?.session === 'string' ? getBrain(body.session) : null
+  if (!brain) return NextResponse.json({ error: 'no such session' }, { status: 404 })
+  const text = typeof body?.text === 'string' ? body.text.trim() : ''
+  if (!text) return NextResponse.json({ error: 'empty text' }, { status: 400 })
+  const went = brain.edit(text)
+  if (!went) return NextResponse.json({ error: 'no message of yours to edit here' }, { status: 409 })
+  return NextResponse.json({ ok: true, went })
+}
