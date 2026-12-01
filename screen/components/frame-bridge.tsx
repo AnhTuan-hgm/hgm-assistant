@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { inTab, toRow } from '@/lib/frame'
+import { fromRow, inTab, toRow } from '@/lib/frame'
 import { sendOpenDm } from '@/lib/open-dm'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 
@@ -55,9 +55,16 @@ export function FrameBridge() {
       e.stopPropagation()
     }
     document.addEventListener('click', click, true)
+    // A chat page framed in this one (the AI page's chat or room, the TEAM orbit's) is in front exactly while this tab is,
+    // and holds its event stream only then (app/page.tsx): the row's word goes on to it. Another site's frame never gets it.
+    const unrow = fromRow((m) => {
+      if (m.type !== 'hgm-active') return
+      for (let i = 0; i < window.frames.length; i++) window.frames[i].postMessage(m, window.location.origin)
+    })
     return () => {
       document.removeEventListener('click', click, true)
       unkey()
+      unrow()
     }
   }, [])
   return null

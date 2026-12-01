@@ -21,7 +21,7 @@ import { OPEN_DM_MESSAGE, peekOpenDm, takeOpenDm } from '@/lib/open-dm'
 import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { retryFace } from '@/lib/face.mjs'
+import { faceLoaded, retryFace } from '@/lib/face.mjs'
 import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
@@ -47,8 +47,8 @@ const LOOK: Record<string, string> = {
 }
 
 /**
- * Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); the colour shows while it loads,
- * and their first letter on it when the face fails twice (lib/face.mjs).
+ * Each agent's face, a 3D cartoon avatar in public/agents (AnhTuan's Loom, 2026-10-28); their first letter on their colour
+ * shows while it loads, and stays when it fails twice (lib/face.mjs).
  */
 export function Mark({ agent, className, state }: { agent: Agent; className: string; state?: 'listening' | 'speaking' }) {
   return (
@@ -59,13 +59,16 @@ export function Mark({ agent, className, state }: { agent: Agent; className: str
       className={cx('@container relative flex items-center justify-center rounded-full font-semibold text-black/70', className)}
     >
       <span className="text-[45cqw] leading-none">{agent.name[0]}</span>
-      {/* the colour covers the letter until data-failed hides it; keyed, so one agent's failure never hides the next's */}
+      {/* the letter shows until the face has loaded (faceLoaded), and for good when it fails; keyed, so one agent's face
+          never stands in for the next's */}
       <img
         key={agent.id}
+        ref={faceLoaded}
         src={`/agents/${agent.id}.webp`}
         alt=""
+        onLoad={(e) => faceLoaded(e.currentTarget)}
         onError={retryFace}
-        className="absolute inset-0 size-full rounded-full bg-inherit object-cover data-failed:invisible"
+        className="invisible absolute inset-0 size-full rounded-full bg-inherit object-cover data-loaded:visible"
       />
     </span>
   )

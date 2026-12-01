@@ -670,7 +670,15 @@ Each face is a 256px webp in `screen/public/agents/<id>.webp`. Mike's id was
 in `~/.hgm-screen` to `mike` when the server starts. A face that fails to load is asked for
 once more a second later with a cache-busting query, and failing again shows the agent's first
 letter on their colour (`retryFace` in `screen/lib/face.mjs`, every agent face's onError; AnhTuan's
-screenshot, 2026-11-13, three faces in the top strip bare circles though the files were fine).
+screenshot, 2026-11-13, three faces in the top strip bare circles though the files were fine). Mark shows
+that letter until the face has loaded, never a bare colour circle (`faceLoaded`, its onLoad and ref). A chat
+page holds its event stream (`/api/events`) only while its tab of the tab row is in front, the AI page's chat
+and room frames while the AI tab is (`hgm-active`, passed on by `screen/components/frame-bridge.tsx`): behind,
+it closes the stream and asks `GET /api/session?chat=` every 15 s whether a turn runs, for the row's working dot
+and reply-ready mark; in front again, it opens its chat's session again with its turns, so a reply that ended
+meanwhile shows and one still coming carries on (`app/page.tsx`; AnhTuan's screenshot, 2026-12-01, 8 of 11 faces
+in the AI page's left menu bare circles: each loaded chat tab held one of Chrome's six connections to
+localhost:2222, so face requests waited).
 Each agent's chats, their Work chats too, take a light tint of their face's background (AnhTuan's Loom, 2026-11-26:
 "take the background of each person, then change to 96"): `chatTint` on each agent in `screen/settings.json`, the
 face's top-left pixel kept in hue and saturation at HSL lightness 96; in dark the same hue at lightness 10, today's dark

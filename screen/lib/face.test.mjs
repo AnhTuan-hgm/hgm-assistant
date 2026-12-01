@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { retryFace } from './face.mjs'
+import { faceLoaded, retryFace } from './face.mjs'
 
 const AT = 'http://127.0.0.1:2222'
 // An img as the browser keeps it: currentSrc is the URL it last tried, its srcset's pick when it has one.
@@ -40,6 +40,17 @@ test("next/image's pick is asked for again without its srcset, which would load 
   t.mock.timers.tick(1000)
   assert.equal(face.srcset, '')
   assert.match(face.src, /\/_next\/image\?url=%2Fagents%2Fleo\.webp&w=256&q=75&retry=\d+$/)
+})
+
+test('a face shows once it has loaded, never while it waits or when it is broken', () => {
+  const face = (complete, naturalWidth) => ({ complete, naturalWidth, dataset: {} })
+  const waiting = face(false, 0)
+  const broken = face(true, 0)
+  const loaded = face(true, 256)
+  for (const img of [waiting, broken, loaded, null]) faceLoaded(img) // null: the ref as React lets go of it
+  assert.equal('loaded' in waiting.dataset, false, 'its letter stays while the request waits')
+  assert.equal('loaded' in broken.dataset, false)
+  assert.equal('loaded' in loaded.dataset, true)
 })
 
 test('a face given another src while it waits is left alone', (t) => {
