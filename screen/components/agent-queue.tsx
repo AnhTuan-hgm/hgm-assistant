@@ -9,14 +9,15 @@ import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/fr
 
 /**
  * His queue for an agent on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"; in their page's right
- * column under the Job description since his screenshot of 2026-11-11, its own card there since his Loom of 2026-11-26,
- * agent-page.tsx Panel): a message, Loom link or file dropped in while they
+ * column under the Job description from his screenshot of 2026-11-11, its own card there since his Loom of 2026-11-26,
+ * agent-page.tsx Panel; beside their chat on their Conversation tab since AnhTuan in Olivia's chat, 2026-12-01:
+ * "Conversation with job queue", under it below 1280 px): a message, Loom link or file dropped in while they
  * are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server sends the top one as a turn in the chat
  * open when it was added (`chat`) once they are free (lib/queue.mjs). `count` is the agent's queue length from the 15 s
  * status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
  * An item dragged onto the chat's message box, or its arrow (`onSend`), sends it now as his message there (AnhTuan's Loom,
  * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue). A file dropped
- * here is the queue's: the drop is cancelled here first, so the Documents zone around it leaves it (agent-page.tsx).
+ * here is the queue's.
  */
 export function AgentQueue({
   agent,
