@@ -1453,6 +1453,26 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(FIX_DENIED.split(',').includes(`Edit(/${ASSETS_DIR}/**)`))
 })
 
+test('the brain and /fix jobs read his Design Brain skill, by its link and the folder it points to, and never write there', async () => {
+  const { DESIGN_BRAIN_DIRS, ADD_DIRS, FIX_ADD_DIRS, FIX_DENIED, fixArgs, withTarget } = await load(ok)
+  const args = fixArgs()
+  const fixDirs = args.slice(args.indexOf('--add-dir'), args.indexOf('--allowedTools'))
+  assert.ok(DESIGN_BRAIN_DIRS[0].endsWith('.claude/skills/design-brain'))
+  for (const d of DESIGN_BRAIN_DIRS) {
+    assert.ok(ADD_DIRS.includes(d) && fixDirs.includes(d) && !FIX_ADD_DIRS.includes(d), d)
+    assert.ok(FIX_DENIED.split(',').includes(`Edit(/${d}/**)`), d)
+  }
+  // a link brings the folder it points to; a plain folder, or one not there, only itself
+  const base = fs.realpathSync(dir) // the temp folder sits under a link on macOS (/var is /private/var)
+  const real = path.join(base, 'design-brain-real')
+  const link = path.join(base, 'design-brain-link')
+  fs.mkdirSync(real)
+  fs.symlinkSync(real, link)
+  assert.deepEqual(withTarget(link), [link, real])
+  assert.deepEqual(withTarget(real), [real])
+  assert.deepEqual(withTarget(path.join(base, 'nowhere')), [path.join(base, 'nowhere')])
+})
+
 test('browserMcp(): every claude gets a browser of its own, signed in once he has run browser-login', async (t) => {
   const { browserMcp, brainArgs, askOnceArgs, fixArgs, claudeEnv } = await load(ok)
   const state = path.join(dir, 'browser-state.json')

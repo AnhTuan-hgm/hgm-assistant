@@ -153,6 +153,20 @@ export const AI_SITES_DIR = path.join(os.homedir(), 'Documents/Client Websites ð
  * that project's own asset folder and never writes here (FIX_DENIED).
  */
 export const ASSETS_DIR = path.join(os.homedir(), 'Documents/For_You_Claude')
+/** A folder and, when it is a link, the folder it points to, so --add-dir and an Edit rule hold whichever path is used. */
+export const withTarget = (dir) => {
+  try {
+    return [...new Set([dir, fs.realpathSync(dir)])]
+  } catch {
+    return [dir] // not there: nothing to resolve
+  }
+}
+/**
+ * His Design Brain skill, read only like ASSETS_DIR for the brain and for /fix jobs (AnhTuan in the Design room,
+ * 2026-12-01: "can we use Design Brain for the client website?"). The skill folder is a link into the AI sites folder,
+ * where a job may write, so the folder it points to is read only too (FIX_DENIED).
+ */
+export const DESIGN_BRAIN_DIRS = withTarget(path.join(os.homedir(), '.claude/skills/design-brain'))
 export const ADD_DIRS = [
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory'),
   path.join(os.homedir(), '.claude/projects/-Users-anhtuan-Documents-Me-Tuan-Anh/memory'),
@@ -170,6 +184,7 @@ export const ADD_DIRS = [
   // Images and videos AnhTuan drops or pastes into the screen, and what watching a video leaves (lib/media.mjs, watch.mjs).
   uploadDir(),
   ASSETS_DIR,
+  ...DESIGN_BRAIN_DIRS,
 ]
 // Where `npm run browser-login` keeps the signed-in browser (cookies and local storage): 0600, outside git.
 const browserState = () => process.env.BROWSER_STATE_FILE ?? dataPath('browser-state.json')
@@ -231,7 +246,8 @@ const inRoom = (chat, text) => {
 // and the dev server on a free port, curl and the browser to check it (desktop and phone shots for the PR body,
 // FIX_CHECK, AnhTuan's Loom 2026-10-30). No merge, no push to main, no other shell. Nothing prompts; anything outside the
 // list is denied. Deny rules win over allow rules in claude's permission check.
-// The folders a job writes in. ASSETS_DIR is added in fixArgs, not here: the daily tidy removes worktrees under these.
+// The folders a job writes in. ASSETS_DIR and DESIGN_BRAIN_DIRS are added in fixArgs, not here: the daily tidy removes
+// worktrees under these.
 export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem ðŸ’Ž'), AI_SITES_DIR]
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
@@ -265,6 +281,8 @@ export const FIX_DENIED = [
   'Bash(*:2222*)', 'Bash(*-p 2222*)',
   // the shared asset library is read only; an Edit rule covers Write too, and the leading // makes the path absolute
   `Edit(/${ASSETS_DIR}/**)`,
+  // so is his Design Brain skill, by its link and by the folder it points to inside the AI sites folder
+  ...DESIGN_BRAIN_DIRS.map((dir) => `Edit(/${dir}/**)`),
 ].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
@@ -328,7 +346,7 @@ export function fixArgs(maker = '') {
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--mcp-config', browserMcp(),
-    '--add-dir', ...FIX_ADD_DIRS, ASSETS_DIR,
+    '--add-dir', ...FIX_ADD_DIRS, ASSETS_DIR, ...DESIGN_BRAIN_DIRS,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the screen shows a progress bar while it runs, then one Done line with the rest under Details (app/page.tsx Job)
