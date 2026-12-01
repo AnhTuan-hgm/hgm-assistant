@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { dataPath } from './settings.mjs'
 
-/** @typedef {{ id: string, title: string, createdAt: string, updatedAt: string, claudeSessionId: string, turns: { role: 'you' | 'assistant', text: string }[], agent?: string }} Chat */
+/** @typedef {{ id: string, title: string, createdAt: string, updatedAt: string, claudeSessionId: string, turns: { role: 'you' | 'assistant', text: string }[], agent?: string, pinned?: boolean }} Chat */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -30,7 +30,7 @@ export function listChats() {
   const chats = []
   for (const name of names) {
     const chat = name.endsWith('.json') ? getChat(name.slice(0, -'.json'.length)) : null
-    if (chat) chats.push({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt, ...(chat.agent && { agent: chat.agent }) })
+    if (chat) chats.push({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt, ...(chat.agent && { agent: chat.agent }), ...(chat.pinned && { pinned: true }) })
   }
   return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
@@ -54,14 +54,18 @@ export function saveChat(chat) {
   fs.renameSync(tmp, file(chat.id))
 }
 
-/** The part of a sidebar edit that may touch a chat: a non-empty title, cut like any title. */
+/**
+ * The part of a sidebar edit that may touch a chat: a non-empty title, cut like any title, and whether he pinned it to the
+ * top of its agent's chats (components/agent-orbit.tsx; lib/team-calendar.mjs chatSections).
+ */
 export function cleanPatch(patch) {
   const out = {}
   if (typeof patch?.title === 'string' && titleFor(patch.title)) out.title = titleFor(patch.title)
+  if (typeof patch?.pinned === 'boolean') out.pinned = patch.pinned
   return out
 }
 
-/** Rename a saved chat; its order (updatedAt) stays. Null for an unknown chat. */
+/** Rename or pin a saved chat; its order (updatedAt) stays. Null for an unknown chat. */
 export function updateChat(id, patch) {
   const chat = getChat(id)
   if (!chat) return null

@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ chats: listChats() })
 }
 
-/** Rename from a chat's menu: { id, title }. A chat open in some tab gets the change too. */
+/** Rename from a chat's menu, { id, title }, or pin one to the top of its agent's chats, { id, pinned }. A chat open in some tab gets the change too. */
 export async function PATCH(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
