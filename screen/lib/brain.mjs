@@ -416,16 +416,23 @@ export function chatSpaces() {
 // Every agent reads a PR itself (PR_VIEW in lib/steps.mjs; Olivia's daily review, 2026-11-02), so every one has Bash; the
 // tool guard is the real gate, since his user settings allow some git and launchctl commands.
 const PR_READ = 'Bash(gh pr view *)'
+export const BRAIN_TOOLS = 'Read,Grep,Glob,Skill,ToolSearch,Bash'
+/**
+ * The tools an agent's claude is allowed, before lib/account.mjs takes the claude.ai ones off another account: the
+ * brain's, its one shell rule, and in Noah's or Lucy's own chat (own) the Figma edit. Their Tools tab lists the same,
+ * with BRAIN_TOOLS (app/api/agents/tools).
+ */
+export const agentAllowed = (agent, own = true) => `${ALLOWED_TOOLS},${PR_READ}${own && FIGMA_EDITORS.includes(agent) ? `,${FIGMA_EDIT}` : ''}`
 function brainRules(agent, own = false, extra = '') {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   const edits = own && FIGMA_EDITORS.includes(agent)
   return [
-    '--tools', 'Read,Grep,Glob,Skill,ToolSearch,Bash', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+    '--tools', BRAIN_TOOLS, '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
     '--mcp-config', browserMcp(),
     '--add-dir', ...ADD_DIRS,
     // on any Claude account but his own, no claude.ai connector tool (lib/account.mjs)
-    '--allowedTools', accountTools(`${ALLOWED_TOOLS},${PR_READ}${edits ? `,${FIGMA_EDIT}` : ''}`),
+    '--allowedTools', accountTools(agentAllowed(agent, own)),
     '--disallowedTools', SECRET_READS,
     // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, or in Noah's or Lucy's own chat runs the
     // Figma import (lib/steps.mjs toolRefusal)

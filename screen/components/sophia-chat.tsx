@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { type ChatItem } from '@/lib/use-library'
 
 /**
- * Sophia's chat beside the Summary and the Daily update (AnhTuan's Loom, 2026-11-10: "a message with Sophia ... I can talk
+ * Sophia's chat beside the Summary (AnhTuan's Loom, 2026-11-10: "a message with Sophia ... I can talk
  * with or message Sophia"). It is the same chat the AI team page opens for her: her newest saved chat, else a new one, shown
  * in the page's own chat view inside a frame (`in-tab`, no sidebar; components/agent-orbit.tsx does the same).
  */

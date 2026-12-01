@@ -32,6 +32,13 @@ test("a developer's websites: clients with a repo of theirs, then their repos no
   assert.deepEqual(sitesOf('Noah', { clients, stack }), [])
 })
 
+test("a website's Netlify site names come from its client's registry entry, for the Links tab's admin links", () => {
+  const more = [{ name: 'Little River Landing', netlify: [{ site: 'little-river-landing-website', url: 'https://staylittleriver.com' }, { site: 'littleriverlanding-landingpage' }], repos: ['hgmwebteam/Little-River-Landing'] }]
+  assert.deepEqual(sitesOf('Lucas', { clients: more, stack }).map((s) => s.netlify), [['little-river-landing-website', 'littleriverlanding-landingpage']])
+  assert.deepEqual(sitesOf('Lucas', { clients, stack }).map((s) => s.netlify), [[], []], 'an entry with no site name gives none')
+  assert.deepEqual(sitesOf('Luke', { clients, stack }).map((s) => s.netlify), [[]], 'the stack names no Netlify site')
+})
+
 test('a hidden repo (settings.json hiddenSites) is nobody\'s: its client and stack tile drop', () => {
   const more = [...clients, { name: 'Canopy at Moody Moon Ridge', website: '', netlify: [], repos: ['hgmwebteam/Canopy'] }]
   const extra = [...stack, { repo: 'hgmwebteam/Canopy', notes: '' }, { repo: 'AnhTuanBui-design/PERONSAL-1-', notes: '' }]

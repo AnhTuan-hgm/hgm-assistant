@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
-import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentSchedule, Panel, cardAction } from '@/components/agent-page'
+import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentSchedule, AgentTools, Panel, cardAction } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { RenameChat } from '@/components/chat-menu'
 import { store, useStored } from '@/components/chat-sidebar'
+import { DailyUpdate } from '@/components/daily-update'
 import { Frame, button, quiet } from '@/components/dialogs'
 import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
@@ -172,10 +173,10 @@ function Job({ agent, className }: { agent: Agent; className?: string }) {
 }
 
 /**
- * Their Job description tab's first card (AnhTuan in Olivia's chat, 2026-12-01: "Job description (job, model, thinking,
- * Documents)"): who they are, their Model and Thinking above the lines (AnhTuan's Loom, 2026-11-26: "set this 5.5 Max
- * model outside the job description") and the lines they are told, open; their Documents follow it. It sat folded atop
- * their page's right column from 2026-11-26, open there from his Loom of 2026-11-11.
+ * Their Job description tab (AnhTuan in Olivia's chat, 2026-12-01): who they are, their Model and Thinking above the
+ * lines (AnhTuan's Loom, 2026-11-26: "set this 5.5 Max model outside the job description") and the lines they are told,
+ * open. Their Documents followed it until they got a tab of their own the same day ("need a document tab"). It sat
+ * folded atop their page's right column from 2026-11-26, open there from his Loom of 2026-11-11.
  */
 function JobPanel({ agent }: { agent: Agent }) {
   return (
@@ -698,16 +699,24 @@ const CHATS_KEY = 'hgm-ai-chats'
 // An open agent's screen is one tab at a time, picked at its top (AnhTuan in Olivia's chat, 2026-12-01: "tab up top:
 // Conversation with job queue, Job description, calendar, summary of what they holding, what link should I know"), in
 // place of their page, their chat and their right column side by side (2026-11-10 to 2026-11-30). His last pick stays in
-// this browser for every agent; Conversation unset, and every Open chat lands there (show).
+// this browser for every agent; Conversation unset, and every Open chat lands there (show). Documents and Tools came the
+// same day ("need a document tab", "add different tabs for each agent ... documents, tools they use"), and Sophia's
+// Daily update, off the Summary page ("this should be in Sophia tab now").
 const TAB_KEY = 'hgm-agent-tab'
 const TABS = [
   { id: 'conversation', label: 'Conversation' },
   { id: 'job', label: 'Job description' },
+  { id: 'documents', label: 'Documents' },
+  { id: 'tools', label: 'Tools' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'summary', label: 'Summary' },
+  { id: 'daily', label: 'Daily update' },
   { id: 'links', label: 'Links' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
+/** A tab only one agent's screen has; on anyone else's, his pick of it shows Conversation and stays kept. */
+const ONLY: Partial<Record<Tab, string>> = { daily: 'sophia' }
+const tabsOf = (agent: string) => TABS.filter((t) => (ONLY[t.id] ?? agent) === agent)
 const toChat = () => store(TAB_KEY, 'conversation')
 const TEAM_ORDER = 'hgm-team-order'
 const AGENT_DRAG = 'application/x-hgm-agent'
@@ -865,11 +874,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const [chatW, dragChat] = usePanel(CHAT_W.key)
   const chatsShown = useStored(CHATS_KEY, '1') === '1'
   const keptTab = useStored(TAB_KEY, 'conversation')
-  const tab: Tab = TABS.find((t) => t.id === keptTab)?.id ?? 'conversation'
   // The team calendar in the middle (components/team-calendar.tsx), from Calendar in the team list; an open chat stays.
   const [calendar, setCalendar] = useState(false)
   const reviewList = useReview() // every open PR of the team, under the chart in the whole-team view
   const open = AGENTS.find((a) => a.id === pick) ?? null
+  const tabs = tabsOf(open?.id ?? '')
+  const tab: Tab = tabs.find((t) => t.id === keptTab)?.id ?? 'conversation'
   const history = open ? chatsOf(open, chats) : []
   const [renaming, setRenaming] = useState<ChatItem | null>(null) // the chat of theirs he double-clicked to rename
   const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
@@ -1646,11 +1656,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
 
   /** The tabs' keys, as a tab list's: arrows move to the next tab and open it, Home and End to the first and last. */
   const tabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const at = TABS.findIndex((t) => t.id === tab)
-    const to = ({ ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: TABS.length - 1 } as Record<string, number>)[e.key]
+    const at = tabs.findIndex((t) => t.id === tab)
+    const to = ({ ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[e.key]
     if (to === undefined) return
     e.preventDefault()
-    const next = TABS[(to + TABS.length) % TABS.length].id
+    const next = tabs[(to + tabs.length) % tabs.length].id
     store(TAB_KEY, next)
     requestAnimationFrame(() => document.getElementById(`agent-tab-${next}`)?.focus())
   }
@@ -1856,7 +1866,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </h2>
           {/* one tab of theirs at a time (TABS), as /todo's tabs look; arrows move between them, as a tab list's do */}
           <div role="tablist" aria-label={`${agentPage.name}'s screen`} onKeyDown={tabKey} className="flex min-w-0 gap-1 overflow-x-auto py-2">
-            {TABS.map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t.id}
                 id={`agent-tab-${t.id}`}
@@ -1911,12 +1921,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         ) : page === 'agent' && open ? (
           // One tab of theirs (TABS), each part a card 12px apart, as his AI Team app's are (AnhTuan's Loom, 2026-11-26):
-          // Job description (who they are, Model, Thinking, the lines they are told, then Documents), Calendar (Schedule and
-          // their week), Summary (what they hold, Working now, numbers, the jobs chart, Websites, the work table) or Links.
+          // Job description (who they are, Model, Thinking, the lines they are told), Documents, Tools (what they can use,
+          // read and never do), Calendar (Schedule and their week), Summary (what they hold, Working now, numbers, the jobs
+          // chart, Websites, the work table), Sophia's Daily update, or Links. The lists read narrower than the boards.
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
           // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02).
-          <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', tab === 'job' ? 'max-w-3xl' : 'max-w-6xl')}>
-            {tab === 'job' && <AgentDocs key={`docs-${open.id}`} agent={open} head={<JobPanel agent={open} />} />}
+          <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'documents', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
+            {tab === 'job' && <JobPanel agent={open} />}
+            {tab === 'documents' && <AgentDocs key={`docs-${open.id}`} agent={open} />}
+            {tab === 'tools' && <AgentTools key={`tools-${open.id}`} agent={open} />}
+            {tab === 'daily' && <DailyUpdate />}
             {tab === 'calendar' && <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />}
             {tab === 'links' && <AgentLinks key={`links-${open.id}`} agent={open} prs={reviewList.review?.items ?? []} />}
             {tab === 'summary' && (

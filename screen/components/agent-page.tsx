@@ -9,10 +9,11 @@ import { Frame, quiet } from '@/components/dialogs'
 import { waitCell } from '@/components/needs-you'
 import { AGENTS, DEVELOPERS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import { CLAUDE_ACCOUNTS } from '@/lib/settings.mjs'
 import { addDays, dayOf, finished, oneLine, prOf, whatDone } from '@/lib/team-calendar.mjs'
 import { ago } from '@/lib/use-library'
 
-type Site = { name: string; domain: string; status: string; repos: string[] }
+type Site = { name: string; domain: string; status: string; repos: string[]; netlify: string[] }
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
 type PR = { url: string; repo: string; number: number; title: string; createdAt: string; dev: string }
 /** What the page has on the agent already: their list's lines (state and lateness). */
@@ -159,7 +160,7 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
  * too, its number tiles in the same look (`cardLook`; AnhTuan's Loom of 2026-11-26: "all of these are made like this card
  * design, the color, the background, shadow effect, all the same"), the Working now box aside.
  */
-const cardLook = 'rounded-[1rem] bg-primary p-4 shadow-card ring-1 ring-zinc-950/5 dark:shadow-none dark:ring-white/10'
+export const cardLook = 'rounded-[1rem] bg-primary p-4 shadow-card ring-1 ring-zinc-950/5 dark:shadow-none dark:ring-white/10'
 export function Panel({ title, action, className, children, ...rest }: { title: ReactNode; action?: ReactNode } & Omit<ComponentProps<'section'>, 'title'>) {
   return (
     <section {...rest} className={cx(cardLook, className)}>
@@ -561,11 +562,11 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
   )
 }
 
-/** One link of a website on the Links tab: what it is, where it goes, and when for a PR. */
-function LinkRow({ what, href, text, sub }: { what: string; href: string; text: string; sub?: string }) {
+/** One link on the Links tab: what it is (a short label, when it has one), where it goes, and when for a PR. */
+function LinkRow({ what, href, text, sub }: { what?: string; href: string; text: string; sub?: string }) {
   return (
     <li className="flex min-w-0 items-baseline gap-3">
-      <span className="w-16 shrink-0 text-xs text-tertiary">{what}</span>
+      {what && <span className="w-16 shrink-0 text-xs text-tertiary">{what}</span>}
       <a href={href} target="_blank" rel="noreferrer" title={text} className="min-w-0 truncate rounded text-sm font-medium text-primary outline-focus-ring hover:underline focus-visible:outline-2">
         {text}
       </a>
@@ -574,49 +575,176 @@ function LinkRow({ what, href, text, sub }: { what: string; href: string; text: 
   )
 }
 
+/** A card's title with its count after it, as the tabs' cards show one. */
+const counted = (title: string, n: number) => (
+  <>
+    {title} <span className="font-normal text-tertiary">· {n}</span>
+  </>
+)
+/** One website, or its code and PRs, inside a card: a hairline box, as Summary's websites are. */
+const box = 'min-w-0 rounded-xl px-3 py-2.5 ring-1 ring-secondary ring-inset'
+/** Netlify's admin page of a site, by its site name in registry/data/clients.json (Netlify calls a site a project). */
+const netlifyAdmin = (site: string) => `https://app.netlify.com/projects/${site}`
+
 /**
- * An agent's Links tab (AnhTuan in Olivia's chat, 2026-12-01: "what link should I know"): each website they look after
- * (lib/sites.mjs sitesOf; Leo's are Luke's and Mike's) with its live site, its code on GitHub and its open PRs from the
- * Review list, then any open PR of theirs no website names. An agent with none says so in one line, never sample rows.
+ * An agent's Links tab (AnhTuan in Olivia's chat, 2026-12-01: "what link should I know", then "Links tab holding like:
+ * Supabase link, Content Studio link"). First each website they look after (lib/sites.mjs sitesOf; Leo's are Luke's and
+ * Mike's) with its live site and Netlify admin, only as the registry has them and never a guessed URL (it names no
+ * Supabase project for a client site: clients.json's supabase_id is the client's row in the portal). Then their own
+ * links from settings.json (`links`: Sanity Studio, Content Studio, the portal's Supabase, the portal requests), then
+ * each website's code on GitHub with its open PRs from the Review list, and any open PR of theirs no website names. An
+ * agent with none says so in one line, never sample rows.
  */
 export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
   const sites = useSites(agent.id)
   if (!sites) return <p className="text-sm text-tertiary">Loading…</p>
   const theirs = prs.filter((p) => teamOf(agent.id).includes(p.dev))
   const rest = theirs.filter((p) => !sites.some((s) => onSite(s, [p]).length))
+  const live = sites.filter((s) => s.domain || s.netlify.length)
   const prRow = (p: PR) => <LinkRow key={p.url} what={`PR #${p.number}`} href={p.url} text={p.title} sub={`opened ${ago(p.createdAt)}`} />
-  if (!sites.length && !rest.length) return <p className="text-sm text-tertiary">{agent.name} has no websites, repos or open PRs.</p>
+  if (!sites.length && !agent.links.length && !rest.length) return <p className="text-sm text-tertiary">{agent.name} has no websites, links or open PRs.</p>
+  const grid = 'mt-2 grid grid-cols-1 gap-2 @min-[48rem]:grid-cols-2'
   return (
     <>
+      {!!live.length && (
+        <Panel title={counted('Websites', live.length)}>
+          <ul aria-label={`${agent.name}'s websites`} className={grid}>
+            {live.map((s) => (
+              <li key={s.name} className={box}>
+                <SiteCell site={s} />
+                <ul className="mt-2.5 flex flex-col gap-2 border-t border-secondary pt-2.5">
+                  {s.domain && <LinkRow what="Live site" href={`https://${s.domain}`} text={s.domain} sub={s.status && s.status !== 'current' ? s.status : undefined} />}
+                  {s.netlify.map((n) => (
+                    <LinkRow key={n} what="Netlify" href={netlifyAdmin(n)} text={n} />
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {!!agent.links.length && (
+        <Panel title={counted('Links', agent.links.length)}>
+          <ul aria-label={`${agent.name}'s links`} className="mt-2 flex flex-col gap-2">
+            {agent.links.map((l) => (
+              <LinkRow key={l.url} href={l.url} text={l.name} sub={l.url.replace(/^https:\/\//, '').split('/')[0]} />
+            ))}
+          </ul>
+        </Panel>
+      )}
       {!!sites.length && (
-        <ul aria-label={`${agent.name}'s websites`} className="grid grid-cols-1 gap-3 @min-[48rem]:grid-cols-2">
-          {sites.map((s) => (
-            <li key={s.name} className={cx(cardLook, 'min-w-0')}>
-              <SiteCell site={s} />
-              <ul className="mt-3 flex flex-col gap-2 border-t border-secondary pt-3">
-                {s.domain && <LinkRow what="Live site" href={`https://${s.domain}`} text={s.domain} sub={s.status && s.status !== 'current' ? s.status : undefined} />}
-                {s.repos.map((r) => (
-                  <LinkRow key={r} what="Code" href={`https://github.com/${r}`} text={r} />
-                ))}
-                {onSite(s, theirs).map(prRow)}
-                {!onSite(s, theirs).length && <li className="text-xs text-tertiary">No open PRs</li>}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        <Panel title={counted('Code and open PRs', sites.length)}>
+          <ul aria-label={`${agent.name}'s code and open PRs`} className={grid}>
+            {sites.map((s) => (
+              <li key={s.name} className={box}>
+                <p className="truncate text-sm font-semibold text-primary">{s.name}</p>
+                <ul className="mt-2.5 flex flex-col gap-2 border-t border-secondary pt-2.5">
+                  {s.repos.map((r) => (
+                    <LinkRow key={r} what="Code" href={`https://github.com/${r}`} text={r} />
+                  ))}
+                  {onSite(s, theirs).map(prRow)}
+                  {!onSite(s, theirs).length && <li className="text-xs text-tertiary">No open PRs</li>}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
       {!!rest.length && (
-        <Panel
-          title={
-            <>
-              {sites.length ? 'Other open PRs' : 'Open PRs'} <span className="font-normal text-tertiary">· {rest.length}</span>
-            </>
-          }
-        >
+        <Panel title={counted(sites.length ? 'Other open PRs' : 'Open PRs', rest.length)}>
           <ul className="mt-2 flex flex-col gap-2">{rest.map(prRow)}</ul>
         </Panel>
       )}
     </>
+  )
+}
+
+type Group = { name: string; tools: string[]; may: (keyof typeof MAY)[]; claudeAi: boolean; note: string }
+/** What a group of tools may do, as a pill each: reading grey, a draft blue, an edit yellow, a new image purple. */
+const MAY = {
+  read: { label: 'Read', className: 'bg-secondary text-secondary ring-secondary' },
+  draft: { label: 'Draft', className: 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200' },
+  edit: { label: 'Edit', className: 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200' },
+  make: { label: 'Make', className: 'bg-utility-purple-50 text-utility-purple-700 ring-utility-purple-200' },
+}
+const tag = 'rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset'
+
+/**
+ * An agent's Tools tab (AnhTuan in Olivia's chat, 2026-12-01: "add different tabs for each agent ... documents, tools they
+ * use"): the tools their claude gets in their own chat, from the same lists the brain passes it (app/api/agents/tools,
+ * lib/tools.mjs), one row per connector with what it may do; the claude.ai ones are marked, as they go off on any Claude
+ * account but his own (lib/account.mjs accountTools), and say Off now while the team runs on another. Then what they read
+ * and never do, their settings.json `reads` and `never`.
+ */
+export function AgentTools({ agent }: { agent: Agent }) {
+  const [data, setData] = useState<{ groups: Group[]; own: boolean; account: string } | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    fetch(`/api/agents/tools?agent=${agent.id}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Their tools did not load (${r.status}).`))))
+      .then(setData)
+      .catch((err: Error) => setError(err.message))
+  }, [agent.id])
+  const [mine, ...others] = CLAUDE_ACCOUNTS
+  return (
+    <>
+      <Panel title={counted('Tools', data?.groups.length ?? 0)}>
+        {error && (
+          <p role="alert" className="mt-1 text-sm text-error-primary">
+            {error}
+          </p>
+        )}
+        {!data && !error && <p className="mt-1 text-sm text-tertiary">Loading…</p>}
+        {data && (
+          <>
+            <p className="mt-1 text-xs text-tertiary">
+              {data.own
+                ? `What ${agent.name} can use in their own chat. Those marked “Your account only” go off while the team runs on another Claude account (${others.map((a) => a.name).join(', ')}).`
+                : `The team runs on ${data.account}'s Claude account now, so those marked “Off now” are off until you pick ${mine?.name} again.`}
+            </p>
+            <ul className="mt-1 divide-y divide-secondary">
+              {data.groups.map((g) => (
+                <li key={g.name} className="flex flex-col gap-1.5 py-3 @min-[40rem]:flex-row @min-[40rem]:gap-4">
+                  <span className="text-sm font-medium text-primary @min-[40rem]:w-40 @min-[40rem]:shrink-0">{g.name}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {g.may.map((m) => (
+                        <span key={m} className={cx(tag, MAY[m].className)}>
+                          {MAY[m].label}
+                        </span>
+                      ))}
+                      {g.claudeAi && (
+                        <span className={cx(tag, data.own ? 'text-tertiary ring-secondary' : 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200')}>
+                          {data.own ? 'Your account only' : 'Off now'}
+                        </span>
+                      )}
+                    </span>
+                    {g.note && <span className="text-sm text-secondary">{g.note}</span>}
+                    <span className="text-xs break-words text-tertiary">{g.tools.map((t) => t.replace(/_/g, ' ')).join(', ')}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Panel>
+      <Panel title="Reads">
+        <Bullets lines={agent.reads} />
+      </Panel>
+      <Panel title="Never">
+        <Bullets lines={agent.never} />
+      </Panel>
+    </>
+  )
+}
+
+function Bullets({ lines }: { lines: string[] }) {
+  return (
+    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-secondary">
+      {lines.map((l) => (
+        <li key={l}>{l}</li>
+      ))}
+    </ul>
   )
 }
 
@@ -726,11 +854,10 @@ type Doc = { id: string; name: string; at: string }
  * An agent's documents (lib/docs.mjs; the same Loom: "a file manager, so I can upload documents for them to follow"): he
  * drops or picks files, they go up as any upload does (app/api/upload) and onto this agent's list, and from their next
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
- * stays in the uploads folder. `head` sits above it in the same drop zone, so a file dropped anywhere on their Job
- * description tab is added: their Job description (AnhTuan in Olivia's chat, 2026-12-01: "Job description (job, model,
- * thinking, Documents)"). Each is its own card (Panel), 12px apart, as in his AI Team app (AnhTuan's Loom, 2026-11-26).
+ * stays in the uploads folder. Their Documents tab, a card (Panel) as in his AI Team app (AnhTuan's Loom, 2026-11-26),
+ * a tab of its own since AnhTuan in Olivia's chat, 2026-12-01: "need a document tab" (under their Job description before).
  */
-export function AgentDocs({ agent, className, head }: { agent: Agent; className?: string; head?: ReactNode }) {
+export function AgentDocs({ agent, className }: { agent: Agent; className?: string }) {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState('')
@@ -774,7 +901,6 @@ export function AgentDocs({ agent, className, head }: { agent: Agent; className?
       onDrop={drop}
       className={cx('flex flex-col gap-3 rounded-xl', className, over && 'outline-2 outline-offset-4 outline-brand')}
     >
-      {head}
       <Panel
         title={
           <>

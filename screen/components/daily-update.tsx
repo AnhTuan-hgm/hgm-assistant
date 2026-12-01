@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from 'react'
 import { RefreshCw01 } from '@untitledui/icons'
+import { cardLook } from '@/components/agent-page'
 import { ago } from '@/lib/use-library'
 
 type Sent = { name: string; text: string; createTime: string }
 type Daily = { for: string; dayName: string; text: string; at: string | null; sent: Sent | null; working: boolean; error: string }
 
 /**
- * His daily update, beside the Summary and sticky while he scrolls it (lib/daily.mjs; AnhTuan's Loom, 2026-10-28: "I want
- * a sticky container ... what I have done, similar format like this ... and just click the send button, that's it"). He
- * can edit it; only his tap on Send posts it, to Client Websites, as the box shows it.
+ * His daily update (lib/daily.mjs; AnhTuan's Loom, 2026-10-28: "what I have done, similar format like this ... and just
+ * click the send button, that's it"), on Sophia's Daily update tab on the AI page, a card like her other tabs' (AnhTuan in
+ * Olivia's chat, 2026-12-01: "this should be in Sophia tab now"; beside the Summary, sticky, before), and on the Summary
+ * page below 1024 px, which has no agent screens. He can edit it; only his tap on Send posts it, to Client Websites, as
+ * the box shows it.
  */
 export function DailyUpdate() {
   const [daily, setDaily] = useState<Daily | null>(null)
@@ -56,7 +59,7 @@ export function DailyUpdate() {
 
   const sentAt = daily?.sent && new Date(daily.sent.createTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   return (
-    <section aria-label="Daily update" className="rounded-xl bg-primary_hover p-4 ring-1 ring-secondary ring-inset">
+    <section aria-label="Daily update" className={cardLook}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-md font-semibold text-primary">Daily update</h2>
@@ -73,7 +76,7 @@ export function DailyUpdate() {
               setText(null) // his Refresh: the new draft replaces his edits
               setFresh((n) => n + 1)
             }}
-            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40"
+            className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40"
           >
             <RefreshCw01 aria-hidden="true" className="size-4" />
             Refresh
