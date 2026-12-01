@@ -29,6 +29,35 @@ export function addDays(day, n) {
   return d.toISOString().slice(0, 10)
 }
 
+const clock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+
+/**
+ * An agent's chats by time (AnhTuan in Olivia's chat, 2026-12-01: "Review and arrange conversation history by time"):
+ * newest first by their last activity (updatedAt), under the Toronto day each falls on, headed Today, Yesterday, the
+ * weekday for the rest of this week (Sunday first, as weekOf), then the date, with its year once that is not this one.
+ * Each chat carries its time, "4:13 PM".
+ * @template {{ updatedAt: string }} T
+ * @param {T[]} chats
+ * @param {number} [now]
+ * @returns {{ day: string, label: string, chats: (T & { time: string })[] }[]}
+ */
+export function chatDays(chats, now = Date.now()) {
+  const today = dayOf(new Date(now).toISOString())
+  const label = (day) => {
+    if (day === today) return 'Today'
+    if (day === addDays(today, -1)) return 'Yesterday'
+    const date = weekOf(today).includes(day) ? { weekday: 'long' } : { month: 'short', day: 'numeric', ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) }
+    return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...date })
+  }
+  const days = []
+  for (const chat of [...chats].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))) {
+    const day = dayOf(chat.updatedAt)
+    if (days.at(-1)?.day !== day) days.push({ day, label: label(day), chats: [] })
+    days.at(-1).chats.push({ ...chat, time: clock.format(new Date(chat.updatedAt)) })
+  }
+  return days
+}
+
 /**
  * The one line a report shows (AnhTuan's Loom, 2026-10-30: the reports give him too much): its first line without marks or
  * the name label, with the line after a bare "Done" (lib/agents.mjs TEAM: Done, what changed, the link).

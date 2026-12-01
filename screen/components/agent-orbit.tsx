@@ -26,7 +26,7 @@ import { faceLoaded, retryFace } from '@/lib/face.mjs'
 import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
-import { oneLine } from '@/lib/team-calendar.mjs'
+import { chatDays, oneLine } from '@/lib/team-calendar.mjs'
 import { ago, send, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
@@ -2292,54 +2292,63 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 2026-12-01: "Conversation with job queue") */}
             <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
             <div className="flex min-h-0 min-w-0 flex-1">
-              {/* Their chats (CHATS_KEY), History at the foot of their page until then: a mark for where each stands (Pill's
-                  dot while it needs him or works, a check once done, an empty ring otherwise), the title, the time on hover.
-                  Hidden, not gone, so its folded done ones stay as he left them. A click opens a chat; a double-click opens
-                  it and renames it, as its ⋯ menu's Rename… does elsewhere (AnhTuan in Olivia's chat, 2026-11-13, with
-                  four chats all "Daily review"); the double-click's second click does not load it again. */}
+              {/* Their chats (CHATS_KEY), History at the foot of their page until then, newest first by last activity under
+                  Toronto day headings, never reordered by where they stand (lib/team-calendar.mjs chatDays; AnhTuan in
+                  Olivia's chat, 2026-12-01: "Review and arrange conversation history by time"): a mark for where each
+                  stands (Pill's dot while it needs him or works, a check once done, the row dimmed, an empty ring
+                  otherwise), the title, its time. A click opens a chat; a double-click opens it and renames it, as its ⋯
+                  menu's Rename… does elsewhere (AnhTuan in Olivia's chat, 2026-11-13, with four chats all "Daily
+                  review"); the double-click's second click does not load it again. */}
               <nav
                 id="agent-chats"
                 hidden={!chatsShown}
                 aria-label={`Chats with ${open.name}`}
-                className="w-56 shrink-0 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3"
+                className="w-64 shrink-0 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3"
               >
                 <h2 className="px-2 text-xs font-semibold text-quaternary">
                   Chats <span className="font-normal">· {history.length}</span>
                 </h2>
                 {history.length === 0 && <p className="mt-2 px-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-                <Lines
-                  rows={history}
-                  stateOf={(c) => chatState(open.id, c.id)}
-                  row={(c) => {
-                    const state = chatState(open.id, c.id)
-                    const here = frame.chat === c.id
-                    return (
-                      <li key={c.id} className={cx(state === 'done' && 'opacity-60')}>
-                        <button
-                          type="button"
-                          onClick={(e) => e.detail < 2 && show(`/?chat=${c.id}`, c.id, open.id)}
-                          onDoubleClick={() => setRenaming(c)}
-                          aria-current={here ? 'true' : undefined}
-                          title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}, double-click to rename`}
-                          className={cx(
-                            'flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
-                            here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
-                          )}
-                        >
-                          <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
-                            {state === 'done' ? (
-                              <Check className="size-3 text-fg-quaternary" />
-                            ) : (
-                              <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate">{c.title || 'Untitled'}</span>
-                          {state && <span className="sr-only">, {PILL[state].label}</span>}
-                        </button>
-                      </li>
-                    )
-                  }}
-                />
+                {chatDays(history).map((d) => (
+                  <div key={d.day} className="mt-3">
+                    <h3 className="px-2 text-xs font-medium text-quaternary">{d.label}</h3>
+                    <ul className="mt-1 flex flex-col gap-0.5">
+                      {d.chats.map((c) => {
+                        const state = chatState(open.id, c.id)
+                        const here = frame.chat === c.id
+                        return (
+                          <li key={c.id} className={cx(state === 'done' && 'opacity-60')}>
+                            <button
+                              type="button"
+                              onClick={(e) => e.detail < 2 && show(`/?chat=${c.id}`, c.id, open.id)}
+                              onDoubleClick={() => setRenaming(c)}
+                              aria-current={here ? 'true' : undefined}
+                              title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}, double-click to rename`}
+                              className={cx(
+                                'flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
+                                here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
+                              )}
+                            >
+                              <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
+                                {state === 'done' ? (
+                                  <Check className="size-3 text-fg-quaternary" />
+                                ) : (
+                                  <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
+                                )}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">{c.title || 'Untitled'}</span>
+                              <span className="shrink-0 text-xs text-quaternary tabular-nums">
+                                <span className="sr-only">, </span>
+                                {c.time}
+                              </span>
+                              {state && <span className="sr-only">, {PILL[state].label}</span>}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
               </nav>
               {renaming && <RenameChat chat={renaming} onClose={() => setRenaming(null)} />}
               <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-w-0 flex-1 bg-primary" />

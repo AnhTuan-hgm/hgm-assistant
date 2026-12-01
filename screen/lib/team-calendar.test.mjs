@@ -1,11 +1,39 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { addDays, calendarItems, finished, oneLine, prOf, weekOf, whatDone } from './team-calendar.mjs'
+import { addDays, calendarItems, chatDays, finished, oneLine, prOf, weekOf, whatDone } from './team-calendar.mjs'
 
 test('a week runs Sunday to Saturday around the day', () => {
   assert.deepEqual(weekOf('2026-11-09'), ['2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14'])
   assert.deepEqual(weekOf('2026-11-08')[0], '2026-11-08')
   assert.equal(addDays('2026-11-30', 7), '2026-12-07')
+})
+
+test("an agent's chats newest first under Toronto day headings, each with its time", () => {
+  // Tuesday 2026-12-01, 4 PM in Toronto (UTC-5); its week runs from Sunday the 29th
+  const now = Date.parse('2026-12-01T21:00:00Z')
+  const chats = [
+    { id: 'sat', title: 'Last Saturday', updatedAt: '2026-11-28T15:00:00Z' },
+    { id: 'pm', title: 'This afternoon', updatedAt: '2026-12-01T20:13:00Z' },
+    // 04:30 UTC on the 1st is 11:30 PM on the 30th in Toronto
+    { id: 'late', title: 'Late last night', updatedAt: '2026-12-01T04:30:00Z' },
+    { id: 'sun', title: 'Sunday', updatedAt: '2026-11-29T15:00:00Z' },
+    { id: 'old', title: 'Last year', updatedAt: '2025-12-31T15:00:00Z' },
+    { id: 'am', title: 'This morning', updatedAt: '2026-12-01T14:05:00Z' },
+  ]
+  assert.deepEqual(
+    chatDays(chats, now).map((d) => [d.label, d.chats.map((c) => `${c.id} ${c.time}`)]),
+    [
+      ['Today', ['pm 3:13 PM', 'am 9:05 AM']],
+      ['Yesterday', ['late 11:30 PM']],
+      ['Sunday', ['sun 10:00 AM']],
+      ['Nov 28', ['sat 10:00 AM']],
+      ['Dec 31, 2025', ['old 10:00 AM']],
+    ],
+  )
+  // on a Sunday, Saturday is Yesterday though it is last week
+  const sunday = Date.parse('2026-11-29T21:00:00Z')
+  assert.deepEqual(chatDays(chats.filter((c) => Date.parse(c.updatedAt) < sunday), sunday).map((d) => d.label), ['Today', 'Yesterday', 'Dec 31, 2025'])
+  assert.deepEqual(chatDays([], now), [])
 })
 
 test("each due task sits on its day on its agent's list, each report on the Toronto day it came", () => {
