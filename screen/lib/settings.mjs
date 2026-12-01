@@ -26,6 +26,11 @@ export const PORTAL_PROJECT = S.portalAsanaProject
 /** The Google Meet bot's Chrome shows a window, placed off-screen, instead of none (scripts/meet-bot.mjs). */
 export const MEET_HEADED = Boolean(S.meetBot?.headed)
 /**
+ * Emma's 09:10 weekday Leshan draft (lib/leshan.mjs) runs only when this is true (lib/loop.mjs leshanTick). Off since
+ * 2026-12-01: Leshan left the Cloudbeds template on 2026-11-18 (Asana task 1220207457804838).
+ */
+export const LESHAN_UPDATE = S.leshanUpdate === true
+/**
  * The Claude accounts the team can run on, picked beside Pause team (lib/account.mjs; AnhTuan in Olivia's chat,
  * 2026-11-24): the first is this Mac's own login, each other one names the Keychain service that holds its token.
  */

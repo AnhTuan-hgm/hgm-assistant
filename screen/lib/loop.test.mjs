@@ -200,13 +200,23 @@ test("reviewTick: Olivia's daily review once at 16:00 on weekdays, skipped while
   assert.deepEqual(started, [Date.parse('2026-10-16T20:00:10Z'), Date.parse('2026-11-02T21:00:00Z')])
 })
 
-test("leshanTick: Emma's Leshan draft once at 09:10 on weekdays, skipped while paused", async (t) => {
+test("leshanTick: Emma's Leshan draft once at 09:10 on weekdays, skipped while paused, never while settings.json leshanUpdate is false", async (t) => {
   t.after(() => fs.rmSync(process.env.PAUSE_FILE, { force: true }))
   const pause = await import('./pause.mjs')
+  const { LESHAN_UPDATE } = await import('./settings.mjs')
   const started = []
   const start = async (now) => started.push(now)
   const state = { leshan: '' }
-  const at = (iso) => loop.leshanTick(new Date(iso), state, start)
+  const at = (iso, on = true) => loop.leshanTick(new Date(iso), state, start, on)
+
+  // Off (2026-12-01, Leshan left the Cloudbeds template on 2026-11-18): Fri 09:10 starts nothing and leaves the day unmarked.
+  assert.equal(await at('2026-10-16T13:10:10Z', false), null)
+  assert.equal(state.leshan, '')
+  // Not passed, the switch is settings.json's leshanUpdate.
+  const shipped = await loop.leshanTick(new Date('2026-10-16T13:10:10Z'), { leshan: '' }, async () => {})
+  assert.equal(shipped, LESHAN_UPDATE ? 'Leshan update started' : null)
+
+  // On, as it was.
   assert.equal(await at('2026-10-16T13:09:00Z'), null) // 09:09 Toronto
   assert.equal(await at('2026-10-16T13:10:10Z'), 'Leshan update started') // Fri 09:10 EDT
   assert.equal(await at('2026-10-16T13:10:50Z'), null) // once a day
