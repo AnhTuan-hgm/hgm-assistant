@@ -304,7 +304,8 @@ videos and documents AnhTuan drops, pastes or links in the screen
 (`~/.hgm-screen/uploads`; a video is watched first with the /watch skill's script, an
 Office file gets a text twin), and AnhTuan's shared asset library `~/Documents/For_You_Claude`
 (read only, `ASSETS_DIR`, 2026-10-30), all listed in
-`screen/lib/brain.mjs`, `ADD_DIRS`. It makes an image with Higgsfield (`generate_image`,
+`screen/lib/brain.mjs`, `ADD_DIRS`. His Design Brain skill (`~/.claude/skills/design-brain`, a link to `Design Brain/skills/design-brain` in the AI sites folder) is read only the same way, by the link and by the folder it points to, for the brain and for /fix jobs, which never write in either (`DESIGN_BRAIN_DIRS` and `withTarget` in `screen/lib/brain.mjs`, an Edit deny each in `FIX_DENIED`; AnhTuan in the Design room, 2026-12-01: "can we use Design Brain for the client website?").
+It makes an image with Higgsfield (`generate_image`,
 `generate_image_batch`, `jobs_wait` in `ALLOWED_TOOLS`) only when AnhTuan asks for one,
 since each costs about 1.5 credits (2026-10-30). It reads AnhTuan's Figma files (2026-10-31):
 a figma.com link through the user-scope `figma` server (`whoami`, `create_session` first,
