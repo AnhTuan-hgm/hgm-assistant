@@ -7,6 +7,7 @@ import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
 import { pausedUntil } from './pause.mjs'
+import { PR_LINK } from './proposal.mjs'
 import { roomOf } from './rooms.mjs'
 import { TZ, dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
@@ -21,6 +22,13 @@ import { holds, myTodo } from './todo.mjs'
  * unspoken, as for any turn nobody typed (lib/quiet.mjs). Kept on disk, so a restart keeps it. An item can carry a time
  * he set (`when`, his Schedule on the agent's page, 2026-11-09): it waits for it, and the first item that is due goes
  * first.
+ *
+ * A sent item, the loop's or one he sent himself with its drag or arrow (queueSent), stays here in progress (`sent`: its
+ * chat, the time of its line there, and `card`, the code change card its turn made) until its work ends (settleQueue): it
+ * goes once the turn ends with a reply or card and that card's job, if any, ends with a PR; it comes back to the top, its
+ * files with it and one line saying when and why (`back`), when the turn fails or a restart cuts it off, or the job stops,
+ * is cut off or ends without a PR (AnhTuan's Loom in Olivia's chat, 2026-12-01: "if no action from an agent, it should go
+ * back to the queue"). The loop sends one that came back once more; back a second time, it stays for him, `held`.
  */
 const file = () => process.env.QUEUE_FILE ?? dataPath('queue.json')
 const MAX_ITEMS = 50
@@ -99,10 +107,105 @@ export function orderQueue(agent, ids) {
   return put(agent, [...items].sort((a, b) => at(a) - at(b)))
 }
 
-/** The item an agent takes next: the first with no time set or whose time has come; null while all wait for theirs. */
-export const dueItem = (items, now = Date.now()) => items.find((x) => !x.when || Date.parse(x.when) <= now) ?? null
+/** An item the loop may still send: not in progress, and not one that came back twice and waits for him (`held`). */
+export const inLine = (x) => !x.sent && !x.held
+
+/** The item an agent takes next: the first in line with no time set or whose time has come; null while none is due. */
+export const dueItem = (items, now = Date.now()) => items.find((x) => inLine(x) && (!x.when || Date.parse(x.when) <= now)) ?? null
 
 const clock = (iso) => new Date(iso).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })
+
+/** Where an item just sent runs: its chat, and the time the brain stamped on its line there as it took it (Brain.ask). */
+const sentIn = (brain) => ({ chat: brain.chat?.id ?? '', at: brain.chat?.turns.findLast((t) => t.role === 'you')?.at ?? '' })
+
+/**
+ * His own drag or arrow on an item (app/page.tsx sendQueued, through app/api/say): it went as his message in `brain`'s chat,
+ * so it stays in progress there by the same rule as one the loop sends. Answers the agent's queue.
+ */
+export function queueSent(agent, id, brain) {
+  const items = queueOf(agent)
+  if (!brain?.chat || !items.some((x) => x.id === id)) return items
+  return put(agent, items.map((x) => (x.id === id ? { ...x, sent: sentIn(brain) } : x)))
+}
+
+const CARD_MS = 3 * 24 * 3600_000 // a card not run stays on his to-do for 3 days (lib/todo.mjs)
+
+/**
+ * How a sent item's work stands: null while under way, '' once done, else why it came back. Its turn's code change card,
+ * once there is one, is tied to it here (`sent.card`), and from then on that card's job decides.
+ */
+function outcome(sent, name, now) {
+  const brain = brainForChat(sent.chat)
+  const chat = brain?.chat ?? getChat(sent.chat)
+  if (!chat) return 'its chat is gone'
+  const turns = chat.turns ?? []
+  if (!sent.card) {
+    if (brain?.busy) return null
+    const at = turns.findIndex((t) => t.role === 'you' && t.at === sent.at)
+    // a turn's line reaches the saved chat when the turn ends (Brain.#save): missing, the server stopped mid-turn
+    if (at < 0) return `the screen restarted before ${name} answered`
+    // its turns run to his next line in that chat
+    const next = turns.findIndex((t, j) => j > at && t.role === 'you')
+    const mine = turns.slice(at + 1, next < 0 ? undefined : next)
+    const card = mine.findLast((t) => t.proposal?.kind === 'fix')?.proposal
+    if (!card) {
+      const failed = mine.find((t) => t.failed)?.failed // a turn that ended in an error (Brain.#save)
+      if (failed) return `${name}'s turn ${failed === 'Stopped.' ? 'was stopped' : `failed (${failed})`}`
+      return mine.some((t) => t.role === 'assistant' && (t.text?.trim() || t.proposal)) ? '' : `${name} gave no answer`
+    }
+    sent.card = card.id
+  }
+  const i = turns.findIndex((t) => t.proposal?.id === sent.card)
+  const card = turns[i]?.proposal
+  if (!card) return 'its code change card is gone'
+  // not run yet, it is his to tap; cancelled, replaced by a newer card or off his to-do without a run, nothing is left to wait for
+  if (!card.ran) return card.cancelled || card.replaced || !(now - Date.parse(turns[i].at) < CARD_MS) ? '' : null
+  if ([brain?.fix, brain?.waiting].some((p) => p?.id === card.id)) return null
+  const change = `the code change for ${card.repo}`
+  if (!card.done) return `the screen restarted while ${change} ran`
+  // its job's turns run to the chat's next code change card, its Push live card among them (as in lib/work.mjs)
+  const next = turns.findIndex((t, j) => j > i && t.proposal?.kind === 'fix')
+  const after = turns.slice(i + 1, next < 0 ? undefined : next)
+  const end = after.find((t) => t.job)
+  if (end?.job !== 'done') return `${change} stopped`
+  return after.find((t) => t.proposal?.kind === 'push')?.proposal.pr || PR_LINK.test(end.text ?? '') ? '' : `${change} ended without a PR`
+}
+
+/**
+ * Every sent item whose work has ended (outcome): done, it leaves the queue; failed, it goes back to the top of its
+ * agent's queue with `back`, when and why, and one more try; back a second time it is `held` for him, and the loop leaves
+ * it (inLine). Lines for the log.
+ */
+export function settleQueue(now = Date.now()) {
+  const all = readQueue()
+  const lines = []
+  let changed = false
+  for (const [agent, items] of Object.entries(all)) {
+    const name = agentOf(agent)?.name
+    if (!name || !Array.isArray(items)) continue
+    for (const x of items.filter((i) => i.sent)) {
+      const card = x.sent.card
+      const why = outcome(x.sent, name, now)
+      if (x.sent.card !== card) changed = true // its turn made a code change card: tied to it now
+      if (why === null) continue
+      changed = true
+      const rest = all[agent].filter((i) => i.id !== x.id)
+      if (!why) {
+        all[agent] = rest
+        lines.push(`${agent}: queue item done`)
+        continue
+      }
+      const back = { ...x, back: `Came back ${clock(new Date(now).toISOString())}: ${why}.`, tries: (x.tries ?? 0) + 1 }
+      delete back.sent
+      delete back.when // due now
+      if (back.tries > 1) back.held = true
+      all[agent] = [back, ...rest]
+      lines.push(`${agent}: queue item came back, ${why}${back.held ? '; it waits for AnhTuan' : ''}`)
+    }
+  }
+  if (changed) save(all)
+  return lines
+}
 
 /**
  * The brain an item runs in: the chat it was dropped under when that is still theirs, else their latest chat (a new one
@@ -134,7 +237,7 @@ function chatName(chat, agent) {
  * agent with something queued: the checks takeQueue makes, in its order; '' for one who takes it at the next look.
  */
 export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.now() } = {}) {
-  const agents = Object.keys(all).filter((a) => agentOf(a) && Array.isArray(all[a]) && all[a].length)
+  const agents = Object.keys(all).filter((a) => agentOf(a) && Array.isArray(all[a]) && all[a].some((x) => !x.sent))
   if (!agents.length) return {}
   const paused = pausedUntil(now)
   const cards = myTodo(now).filter((i) => holds(i, now))
@@ -142,10 +245,12 @@ export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.
     agents.map((agent) => {
       const name = agentOf(agent).name
       const card = cards.find((i) => i.agent === agent)
-      const due = dueItem(all[agent], now)
-      const next = all[agent].filter((x) => x.when).sort((a, b) => a.when.localeCompare(b.when))[0]
+      const line = all[agent].filter(inLine)
+      const due = dueItem(line, now)
+      const next = line.filter((x) => x.when).sort((a, b) => a.when.localeCompare(b.when))[0]
       let why = ''
-      if (!due) why = `Set for ${clock(next.when)}.`
+      if (!line.length) why = 'What is left came back twice and waits for you: send it yourself or take it off.'
+      else if (!due) why = `Set for ${clock(next.when)}.`
       else if (!q.looked) why = `The loop has not run since the server started${process.env.LOOP === 'off' ? ' (LOOP=off)' : ''}.`
       else if (paused) why = 'The team is paused.'
       else if (busy.has(agent)) why = `${name} is busy in ${chatName(busyChat(agent), agent)}.`
@@ -156,16 +261,17 @@ export function queueHolds({ all = readQueue(), busy = busyAgents(), now = Date.
 }
 
 /**
- * One look at the queues: each agent with something queued who is not at work anywhere (lib/brain.mjs busyAgents) starts
- * their top item. Nothing while the team is paused or a card of theirs from the last 12 hours waits for his Run or Send
- * (queueHolds). Lines for the log: what started or failed, and why one waits each time that reason changes, as this runs
- * every tick.
+ * One look at the queues: first what the items sent before came to (settleQueue), then each agent with something queued
+ * who is not at work anywhere (lib/brain.mjs busyAgents) starts their top item, which stays in progress. Nothing while the
+ * team is paused or a card of theirs from the last 12 hours waits for his Run or Send (queueHolds). Lines for the log:
+ * what started, came back or failed, and why one waits each time that reason changes, as this runs every tick.
  */
 export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Date.now() } = {}) {
   q.looked = now
+  const lines = settleQueue(now)
   const all = readQueue()
   const said = {}
-  const lines = []
+  let started = false
   for (const [agent, why] of Object.entries(queueHolds({ all, busy, now }))) {
     if (isStopped(agent)) continue // his Stop (lib/stop.mjs): what he queued waits for Start
     said[agent] = why
@@ -182,10 +288,11 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
       lines.push(`${agent}: ${err.message}`)
       continue
     }
-    all[agent] = all[agent].filter((x) => x.id !== item.id)
-    lines.push(`${agent}: ${item.when ? 'scheduled' : 'queue'} item started`)
+    all[agent] = all[agent].map((x) => (x.id === item.id ? { ...x, sent: sentIn(brain) } : x))
+    started = true
+    lines.push(`${agent}: ${item.when ? 'scheduled' : 'queue'} item started${item.back ? ' again' : ''}`)
   }
   q.said = said
-  if (lines.some((l) => l.endsWith('started'))) save(all)
+  if (started) save(all)
   return lines
 }

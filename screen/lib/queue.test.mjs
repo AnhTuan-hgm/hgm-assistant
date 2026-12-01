@@ -15,8 +15,9 @@ process.env.ORDER_FILE = path.join(dir, 'order.json')
 process.env.REPORTS_FILE = path.join(dir, 'reports.json')
 process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
 process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
+process.env.STOP_FILE = path.join(dir, 'stopped.json')
 process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
-const { addToQueue, dueItem, orderQueue, queueHolds, queueOf, removeFromQueue, takeQueue } = await import('./queue.mjs')
+const { addToQueue, dueItem, orderQueue, queueHolds, queueOf, queueSent, removeFromQueue, settleQueue, takeQueue } = await import('./queue.mjs')
 const { pauseTeam } = await import('./pause.mjs')
 const { saveChat } = await import('./chats.mjs')
 const { startWork } = await import('./work.mjs')
@@ -24,6 +25,28 @@ const { startWork } = await import('./work.mjs')
 const file = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf'
 fs.mkdirSync(process.env.SCREEN_UPLOADS, { recursive: true })
 fs.writeFileSync(path.join(process.env.SCREEN_UPLOADS, file), 'x')
+
+let tick = 0
+/** A stand-in for an agent's brain on a chat: ask() puts the line in the chat, stamped, as Brain.ask does; nothing saved. */
+const fakeBrain = (chat, asked = []) => ({
+  busy: false,
+  chat,
+  ask(text, opts) {
+    asked.push({ text, ...opts })
+    chat.turns.push({ role: 'you', text, at: new Date(Date.UTC(2026, 11, 1, 19) + tick++).toISOString() })
+  },
+})
+const newChat = (id, agent) => ({ id, agent, title: 'Queue', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), claudeSessionId: '', turns: [] })
+/** A turn of the agent's that ended, saved as Brain.#save leaves it (a reply, a card, a job's end, an error). */
+const reply = (chat, turn = {}) => {
+  chat.turns.push({ role: 'assistant', text: 'Done.', at: new Date().toISOString(), ...turn })
+  chat.updatedAt = new Date().toISOString()
+  saveChat(chat)
+}
+/** A live brain on a chat (lib/brain.mjs keeps them on globalThis): the one a turn or a job runs in. */
+const live = (id, brain) => (brain ? globalThis.__hgmBrains.set(id, { subscribers: 1, ...brain }) : globalThis.__hgmBrains.delete(id))
+/** An agent's own lines of the log, without the other agents' leftovers from the tests before. */
+const of = (agent) => (lines) => lines.filter((l) => l.startsWith(`${agent}:`))
 
 test('he adds, reorders and removes items, kept on disk', () => {
   addToQueue('leo', { text: 'Fix the SOP sidebar', chat: 'c1' })
@@ -43,9 +66,10 @@ test('he adds, reorders and removes items, kept on disk', () => {
   assert.throws(() => removeFromQueue('nobody', 'x'), /unknown agent/)
 })
 
-test('the agent takes the top item only when idle, one at a time, as a scheduled turn', () => {
+test('the agent takes the top item only when idle, one at a time, as a scheduled turn; in progress until its turn ends with a reply', () => {
   const asked = []
-  const brain = { busy: false, ask: (text, opts) => asked.push({ text, ...opts }) }
+  const chat = newChat('11111111-1111-4111-8111-111111111111', 'leo')
+  const brain = fakeBrain(chat, asked)
   const [top, next] = queueOf('leo')
   assert.deepEqual(queueHolds({ busy: new Set() }), { leo: 'The loop has not run since the server started.' })
   const busy = ['leo waits: Leo is busy in another chat.']
@@ -55,7 +79,13 @@ test('the agent takes the top item only when idle, one at a time, as a scheduled
   assert.deepEqual(takeQueue({ brainFor: () => ({ busy: true, ask: () => assert.fail() }), busy: new Set() }), [], 'its chat mid-turn')
   assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), ['leo: queue item started'])
   assert.deepEqual(asked, [{ text: top.text, media: [file], scheduled: true, why: 'your Queue' }])
-  assert.deepEqual(queueOf('leo').map((x) => x.id), [next.id], 'taken off the queue')
+  assert.deepEqual(queueOf('leo').map((x) => [x.id, x.sent]), [[top.id, { chat: chat.id, at: chat.turns[0].at }], [next.id, undefined]], 'in progress in its chat')
+  live('leo-chat', { chat, busy: true })
+  assert.deepEqual(takeQueue({ brainFor: () => assert.fail('one at a time'), busy: new Set(['leo']) }), ['leo waits: Leo is busy in "Queue".'], 'its turn runs: nothing changes')
+  live('leo-chat')
+  reply(chat)
+  assert.deepEqual(takeQueue({ brainFor: () => ({ busy: true }), busy: new Set() }), ['leo: queue item done'], 'its turn ended with a reply: it leaves the queue')
+  assert.deepEqual(queueOf('leo').map((x) => x.id), [next.id])
 })
 
 test('a refused turn stays queued; nothing starts while paused or while a card of theirs waits for his tap', () => {
@@ -92,13 +122,95 @@ test('a task set for a time waits for it; one with no time goes first meanwhile'
   assert.equal(dueItem(queueOf('mike'), now), null)
   assert.equal(queueHolds({ busy: new Set(), now }).mike, 'Set for Mon 5:30 PM.')
   const asked = []
-  const brain = { busy: false, ask: (text, opts) => asked.push([text, opts.why]) } // its why, for the AI page (lib/brain.mjs doingOf)
-  assert.ok(takeQueue({ brainFor: (a) => (a === 'mike' ? brain : { busy: true }), busy: new Set(), now }).includes('mike waits: Set for Mon 5:30 PM.'))
+  const chat = newChat('22222222-2222-4222-8222-222222222222', 'mike')
+  const whys = () => asked.map((a) => [a.text, a.why]) // its why, for the AI page (lib/brain.mjs doingOf)
+  const only = (a) => (a === 'mike' ? fakeBrain(chat, asked) : { busy: true }) // the other agents' leftovers from the tests above stay put
+  assert.ok(takeQueue({ brainFor: only, busy: new Set(), now }).includes('mike waits: Set for Mon 5:30 PM.'))
   addToQueue('mike', { text: 'Now please' }, now)
-  const only = (a) => (a === 'mike' ? brain : { busy: true }) // the other agents' leftovers from the tests above stay put
   takeQueue({ brainFor: only, busy: new Set(), now })
-  assert.deepEqual(asked, [['Now please', 'your Queue']], 'the one with no time goes, the 5:30 one stays')
+  assert.deepEqual(whys(), [['Now please', 'your Queue']], 'the one with no time goes, the 5:30 one stays')
+  reply(chat)
   assert.ok(takeQueue({ brainFor: only, busy: new Set(), now: Date.parse(at530) }).includes('mike: scheduled item started'))
-  assert.deepEqual(asked, [['Now please', 'your Queue'], ['Deck pricing slide at 5:30', 'scheduled by you']])
+  assert.deepEqual(whys(), [['Now please', 'your Queue'], ['Deck pricing slide at 5:30', 'scheduled by you']])
+  reply(chat)
+  assert.deepEqual(settleQueue(), ['mike: queue item done'])
   assert.deepEqual(queueOf('mike'), [])
+})
+
+test('a code change job that stops sends its item back to the top, files and all, with when and why; sent once more and cut off by a restart, it waits for him, marked', () => {
+  const asked = []
+  const chat = newChat('33333333-3333-4333-8333-333333333333', 'luke')
+  const only = (a) => (a === 'luke' ? fakeBrain(chat, asked) : { busy: true })
+  const take = () => of('luke')(takeQueue({ brainFor: only, busy: new Set() }))
+  addToQueue('luke', { files: [{ id: file, name: 'header.png' }], chat: chat.id })
+  addToQueue('luke', { text: 'Footer links' })
+  const [item, footer] = queueOf('luke')
+  assert.deepEqual(take(), ['luke: queue item started'])
+  // its turn ends with a code change card: tied to it, and in progress while the card waits for his Run and its job runs
+  const card = { id: 'header-card', kind: 'fix', repo: 'HiddenGem-Media', ask: 'Site header hides on scroll down.' }
+  reply(chat, { text: 'One card.', proposal: card })
+  assert.deepEqual(settleQueue(), [])
+  assert.equal(queueOf('luke')[0].sent.card, 'header-card')
+  card.ran = new Date().toISOString()
+  saveChat(chat)
+  live('luke-chat', { chat, busy: true, fix: card })
+  assert.deepEqual(settleQueue(), [])
+  live('luke-chat')
+  // the job stops with nothing live (Mike's header card, 2:23 PM on 2026-12-01)
+  card.done = new Date().toISOString()
+  reply(chat, { text: 'Stopped.', job: 'stopped', failed: 'Stopped.' })
+  assert.deepEqual(of('luke')(settleQueue()), ['luke: queue item came back, the code change for HiddenGem-Media stopped'])
+  const [back] = queueOf('luke')
+  assert.equal(back.id, item.id, 'at the top')
+  assert.deepEqual(back.files, [{ id: file, name: 'header.png' }])
+  assert.match(back.back, /^Came back \w{3} \d{1,2}:\d\d\s[AP]M: the code change for HiddenGem-Media stopped\.$/)
+  assert.equal(back.sent, undefined)
+  assert.equal(back.held, undefined)
+  // the loop sends it once more, with its files; this time a restart cuts its turn off before it is saved
+  assert.deepEqual(take(), ['luke: queue item started again'])
+  assert.deepEqual(asked.map((a) => a.media), [[file], [file]])
+  assert.deepEqual(of('luke')(settleQueue()), ['luke: queue item came back, the screen restarted before Luke answered; it waits for AnhTuan'])
+  const [held] = queueOf('luke')
+  assert.equal(held.held, true)
+  assert.equal(held.tries, 2)
+  assert.match(held.back, /: the screen restarted before Luke answered\.$/)
+  // the loop leaves it for him and takes the next one
+  assert.deepEqual(take(), ['luke: queue item started'])
+  assert.equal(asked.at(-1).text, footer.text)
+  assert.deepEqual(queueOf('luke').map((x) => [x.id, Boolean(x.sent)]), [[item.id, false], [footer.id, true]])
+  assert.equal(queueHolds({ busy: new Set() }).luke, 'What is left came back twice and waits for you: send it yourself or take it off.')
+})
+
+test('one he sends himself is in progress by the same rule: a failed turn, a job a restart cut off or one with no PR sends it back; a PR or a cancelled card lets it go', () => {
+  const chat = newChat('44444444-4444-4444-8444-444444444444', 'noah')
+  const brain = fakeBrain(chat)
+  const iso = new Date().toISOString()
+  // his drag or arrow: his message in that chat (app/api/say), then in progress there
+  const send = (text) => {
+    const { id } = addToQueue('noah', { text }).at(-1)
+    brain.ask(text, {})
+    assert.equal(queueSent('noah', id, brain).find((x) => x.id === id).sent.chat, chat.id)
+    return id
+  }
+  const settled = () => of('noah')(settleQueue())
+  const a = send('Mood board for Aranya')
+  reply(chat, { text: 'Half', failed: 'brain exited (1)' }) // Brain.#save keeps the error on what it said
+  assert.deepEqual(settled(), ["noah: queue item came back, Noah's turn failed (brain exited (1))"])
+  removeFromQueue('noah', a)
+  const b = send('Hero copy')
+  reply(chat, { text: 'One card.', proposal: { id: 'hero', kind: 'fix', repo: 'Aranya-Stays', ask: 'Hero copy.', ran: iso } })
+  assert.deepEqual(settled(), ['noah: queue item came back, the screen restarted while the code change for Aranya-Stays ran'], 'ran, never ended, and no brain runs it')
+  removeFromQueue('noah', b)
+  const c = send('Footer')
+  reply(chat, { text: 'One card.', proposal: { id: 'footer', kind: 'fix', repo: 'Aranya-Stays', ask: 'Footer.', ran: iso, done: iso } })
+  reply(chat, { text: 'Done: nothing to change.', job: 'done' })
+  assert.deepEqual(settled(), ['noah: queue item came back, the code change for Aranya-Stays ended without a PR'])
+  removeFromQueue('noah', c)
+  send('Gallery')
+  reply(chat, { text: 'One card.', proposal: { id: 'gallery', kind: 'fix', repo: 'Aranya-Stays', ask: 'Gallery.', ran: iso, done: iso } })
+  reply(chat, { text: 'Done. https://github.com/hgmwebteam/Aranya-Stays/pull/80', job: 'done' })
+  send('Map')
+  reply(chat, { text: 'One card.', proposal: { id: 'map', kind: 'fix', repo: 'Aranya-Stays', ask: 'Map.', cancelled: iso } })
+  assert.deepEqual(settled(), ['noah: queue item done', 'noah: queue item done'])
+  assert.deepEqual(queueOf('noah'), [])
 })

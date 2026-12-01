@@ -81,7 +81,7 @@ export function calendarItems(groups, reports, today, queues = {}) {
   }
   // what he scheduled for an agent at a time (lib/queue.mjs `when`), on its day, until it runs
   for (const [agent, items] of Object.entries(queues ?? {}))
-    for (const x of Array.isArray(items) ? items : []) if (x.when) put(dayOf(x.when), { key: `queue:${x.id}`, kind: 'scheduled', agent, title: x.text, at: x.when })
+    for (const x of Array.isArray(items) ? items : []) if (x.when && !x.sent) put(dayOf(x.when), { key: `queue:${x.id}`, kind: 'scheduled', agent, title: x.text, at: x.when })
   const RANK = { due: 0, scheduled: 1, done: 2 }
   for (const list of Object.values(days)) list.sort((a, b) => RANK[a.kind] - RANK[b.kind] || (a.at ?? '').localeCompare(b.at ?? ''))
   const undated = (groups?.none ?? []).map((t) => ({ key: `asana:${t.gid}`, kind: 'due', agent: ownerOf(t), title: t.name, url: t.url }))
