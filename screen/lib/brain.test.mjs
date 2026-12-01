@@ -429,6 +429,45 @@ test("Figma edits and the import only in Noah's and Lucy's own chats, never in a
   assert.match(hook.hooks[0].command, /tool-guard\.mjs" "" figma$/, 'argv[2] stays the (empty) step folder')
 })
 
+// AnhTuan in Olivia's chat, 2026-12-01: Felix works in wp-admin, hands-on, from Kyle's Web Developer kit.
+test("Felix's own chat: his own browser (his sign-ins, Kyle's blocked origins and pin), his wp-admin tools, every browser call past the guard; never in a handoff, @Name or one-shot", async (t) => {
+  const { brainArgs, handoffArgs, streamArgs, askOnceArgs, browserMcp, FELIX_BLOCKED } = await load(ok)
+  const felixState = path.join(dir, 'felix-state.json')
+  const teamState = path.join(dir, 'team-state.json')
+  fs.writeFileSync(teamState, '{"cookies":[],"origins":[]}', { mode: 0o600 })
+  process.env.FELIX_STATE_FILE = felixState
+  process.env.BROWSER_STATE_FILE = teamState
+  t.after(() => delete process.env.FELIX_STATE_FILE)
+  t.after(() => delete process.env.BROWSER_STATE_FILE)
+  const flag = (args, name) => args[args.indexOf(name) + 1]
+  const server = (args) => JSON.parse(flag(args, '--mcp-config')).mcpServers.playwright.args
+  const after = (args, name) => server(args)[server(args).indexOf(name) + 1]
+  const hook = (args) => JSON.parse(flag(args, '--settings')).hooks.PreToolUse[0]
+  const WP = ['type', 'fill_form', 'select_option', 'press_key', 'hover', 'handle_dialog', 'file_upload', 'resize'].map((x) => `mcp__playwright__browser_${x}`)
+
+  const own = brainArgs('', 'felix')
+  assert.equal(server(own)[1], '@playwright/mcp@0.0.86', "pinned as Kyle's kit pins it")
+  for (const f of ['--isolated', '--headless', '--no-webmcp']) assert.ok(server(own).includes(f), f)
+  assert.equal(after(own, '--blocked-origins'), FELIX_BLOCKED)
+  for (const o of ['127.0.0.1:{1,2,4,5,6,7,8,9}*', 'localhost:{1,2,4,5,6,7,8,9}*', 'accounts.google.com', 'mail.google.com', 'claude.ai', 'my.1password.com'])
+    assert.ok(FELIX_BLOCKED.split(';').includes(o), `${o} blocked (the live screen on 2222 among them)`)
+  assert.equal(after(own, '--output-dir'), process.env.SCREEN_UPLOADS, 'a file AnhTuan dropped is one Playwright may upload')
+  assert.ok(!server(own).includes('--storage-state'), "not signed in yet, and never with the team's sign-ins")
+  fs.writeFileSync(felixState, '{"cookies":[],"origins":[]}', { mode: 0o600 })
+  assert.equal(after(brainArgs('old-session', 'felix'), '--storage-state'), felixState, 'his own, from his next turn')
+  for (const tool of WP) assert.ok(flag(own, '--allowedTools').split(',').includes(tool), tool)
+  assert.ok(!flag(own, '--allowedTools').includes('browser_network_requests'), 'no network tool, as the guard says')
+  assert.ok(flag(brainArgs('', 'lucas'), '--allowedTools').includes('browser_network_requests'), "the team's list keeps it")
+  assert.deepEqual(hook(own).matcher.split('|').slice(-2), ['Bash', 'mcp__playwright__.*'], 'every browser call goes past the guard')
+  assert.match(hook(own).hooks[0].command, /tool-guard\.mjs" "" felix$/, 'argv[3] tells it this is his chat')
+
+  for (const args of [handoffArgs('lucas', 'felix', 'plan the Starlight Haven header'), streamArgs('felix', 'one line each'), askOnceArgs('felix', 'hi'), brainArgs('', 'lucas')]) {
+    assert.equal(flag(args, '--mcp-config'), browserMcp(), "the team's browser")
+    assert.ok(!WP.some((tool) => flag(args, '--allowedTools').split(',').includes(tool)), 'no typing, forms or uploads')
+    assert.ok(!hook(args).matcher.includes('mcp__playwright__') && !hook(args).hooks[0].command.endsWith(' felix'))
+  }
+})
+
 // Olivia's daily review, 2026-11-02: at 3:01 PM Lucas could not read stay-on-30a #9, guessed and sent AnhTuan to the page.
 test('every agent runs on its own model: chats, handoffs, room turns, one-shots and a fix job pass --model; no agent keeps the default', async () => {
   const { brainArgs, handoffArgs, askOnceArgs, streamArgs, fixArgs } = await load(ok)

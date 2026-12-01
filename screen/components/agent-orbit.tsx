@@ -45,6 +45,8 @@ const LOOK: Record<string, string> = {
   noah: FOLDER_HEX.slate,
   // all eight folder colours were taken; sage, as ivy is green. It shows on her until she has a face, and Leo's face covers his
   ivy: FOLDER_HEX.sage,
+  // no face yet (2026-12-01): his letter on WordPress's blue, Lucas's sky, which Lucas's face covers
+  felix: FOLDER_HEX.sky,
 }
 
 /**
@@ -2159,6 +2161,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                             </div>
                           ))}
                         </div>
+                      </>
+                    )}
+                    {/* Felix, the WordPress developer on Lucas's team (AnhTuan in Olivia's chat, 2026-12-01), on a line long
+                        enough that he sits below Luke and Mike, whose faces and roles spread into Lucas's column */}
+                    {id === 'lucas' && byId.felix && (
+                      <>
+                        <Link className={side ? 'h-3' : 'h-24 sm:h-32'} />
+                        {seat(byId.felix)}
                       </>
                     )}
                   </div>

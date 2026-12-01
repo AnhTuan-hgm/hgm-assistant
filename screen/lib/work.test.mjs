@@ -44,6 +44,9 @@ test('each agent picks the next item of their own, skips what was tried this wee
   assert.match(emma.ask, /do the next step: Reply\./)
   assert.equal(pickWork('olivia', { tasks: tasks.slice(0, 5), inbox, now }), null, 'no hub task: nothing of hers')
   assert.ok(!WORKERS.includes('ivy'), 'Ivy takes no turn unasked (AnhTuan in Olivia\'s chat, 2026-11-24)')
+  // Felix is a developer, with his to-do, but hands-on: he works only when AnhTuan asks him (Olivia's chat, 2026-12-01)
+  assert.ok(!WORKERS.includes('felix'), 'Felix takes no turn unasked')
+  assert.deepEqual(WORKERS, ['lucas', 'leo', 'luke', 'mike', 'olivia', 'emma'])
 })
 
 test('a work slot starts one turn per idle agent, skips a busy one, and the next slot moves on', async () => {

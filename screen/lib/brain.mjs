@@ -143,6 +143,12 @@ export const ALLOWED_TOOLS = [
 // in as layers (AnhTuan, 2026-11-02): html_to_figma gives a one-time upload URL and scripts/figma-import.mjs posts the page
 // there, their one shell command; the tool guard refuses any other (lib/steps.mjs FIGMA_IMPORT).
 const FIGMA_EDIT = ['mcp__figma__use_figma', 'mcp__figma__html_to_figma', 'Bash(node screen/scripts/figma-import.mjs *)'].join(',')
+// Felix works in a WordPress site's wp-admin, hands-on (AnhTuan in Olivia's chat, 2026-12-01), with the browser tools of
+// Kyle's Web Developer kit (claude/hooks/web-guard.mjs BROWSER_TOOLS): in his own chats only he also types, fills forms,
+// picks options, presses keys, hovers, answers dialogs, uploads and resizes, in his own browser (felixMcp). Never in a
+// handoff, an @Name or a one-shot, where nothing is his yes. Every browser call there goes past the tool guard first
+// (lib/steps.mjs wpRefusal): no page scripts or network tools, no password field, uploads only from the uploads folder.
+const WP_TOOLS = ['type', 'fill_form', 'select_option', 'press_key', 'hover', 'handle_dialog', 'file_upload', 'resize'].map((t) => `mcp__playwright__browser_${t}`).join(',')
 // Outside the hub root the brain may read only what the hub CLAUDE.md ("Where things are") sends it to: the client
 // memory, and the hub's own memory. Change this list together with that section.
 /** The AI client sites folder (registry/projects.md canonical paths). The brain reads it; a /fix job may write in it. */
@@ -197,11 +203,36 @@ const browserState = () => process.env.BROWSER_STATE_FILE ?? dataPath('browser-s
  * over his screen (AnhTuan's Loom, 2026-10-30); browser-login stays headed. Its own config, so it no longer leans on the
  * user-scope entry or on its env reaching the server. Checked at every start, so no restart is needed.
  */
-export function browserMcp() {
-  const args = ['-y', '@playwright/mcp@latest', '--isolated', '--headless']
-  if (fs.existsSync(browserState())) args.push('--storage-state', browserState())
+export function browserMcp({ state = browserState(), pkg = '@playwright/mcp@latest', extra = [] } = {}) {
+  const args = ['-y', pkg, '--isolated', '--headless', ...extra]
+  if (fs.existsSync(state)) args.push('--storage-state', state)
   return JSON.stringify({ mcpServers: { playwright: { type: 'stdio', command: 'npx', args } } })
 }
+
+// Where scripts/felix-login.mjs keeps the sign-ins AnhTuan makes for Felix (cookies and local storage): 0600, outside git.
+export const felixState = () => process.env.FELIX_STATE_FILE ?? dataPath('felix-state.json')
+// Kyle's blocked origins, as his kit's mcp.json has them (2026-12-01): this Mac but ports 3100 to 3199 (so never the live
+// screen on 2222), 0.0.0.0, AnhTuan's Google account pages, Claude, Clockify and 1Password. Playwright reads each as a
+// glob on that host (`{1,2}` either, `*` any run); its docs say it is no wall against a redirect.
+export const FELIX_BLOCKED = [
+  '127.0.0.1:{1,2,4,5,6,7,8,9}*', '127.0.0.1:3{0,2,3,4,5,6,7,8,9}*', '127.0.0.1:3', '127.0.0.1:31', '127.0.0.1:31{0,1,2,3,4,5,6,7,8,9}',
+  '127.0.0.1:31{0,1,2,3,4,5,6,7,8,9}{0,1,2,3,4,5,6,7,8,9}{0,1,2,3,4,5,6,7,8,9}', '127.0.0.1',
+  'localhost:{1,2,4,5,6,7,8,9}*', 'localhost:3{0,2,3,4,5,6,7,8,9}*', 'localhost:3', 'localhost:31', 'localhost:31{0,1,2,3,4,5,6,7,8,9}',
+  'localhost:31{0,1,2,3,4,5,6,7,8,9}{0,1,2,3,4,5,6,7,8,9}{0,1,2,3,4,5,6,7,8,9}', 'localhost',
+  'http://0.0.0.0:*', '0.0.0.0',
+  'mail.google.com', 'chat.google.com', 'calendar.google.com', 'contacts.google.com', 'myaccount.google.com', 'admin.google.com',
+  'takeout.google.com', 'passwords.google.com', 'accounts.google.com',
+  'claude.ai', 'console.anthropic.com', 'app.clockify.me', 'my.1password.com', 'my.1password.ca', 'my.1password.eu',
+].join(';')
+/**
+ * Felix's Playwright in his own chats (AnhTuan in Olivia's chat, 2026-12-01): headless and isolated like everyone's, but
+ * starting from his own sign-ins (felixState, never browserState) with Kyle's blocked origins, on the version his kit pins,
+ * whose blocked-origin globs and file roots these were read against. Its output folder is the uploads folder: Playwright
+ * uploads only from its workspace or output folder, so a file AnhTuan dropped in Felix's chat can go up (the guard allows
+ * no other, lib/steps.mjs wpRefusal), and his screenshots land there. That version evicts no output files unless told to.
+ */
+export const felixMcp = () =>
+  browserMcp({ state: felixState(), pkg: '@playwright/mcp@0.0.86', extra: ['--blocked-origins', FELIX_BLOCKED, '--output-dir', uploadDir(), '--no-webmcp', '--codegen', 'none'] })
 
 /**
  * The environment of every claude this server starts, on the Claude account he picked beside Pause team (lib/account.mjs
@@ -437,24 +468,30 @@ const PR_READ = 'Bash(gh pr view *)'
 export const BRAIN_TOOLS = 'Read,Grep,Glob,Skill,ToolSearch,Bash'
 /**
  * The tools an agent's claude is allowed, before lib/account.mjs takes the claude.ai ones off another account: the
- * brain's, its one shell rule, and in Noah's or Lucy's own chat (own) the Figma edit. Their Tools tab lists the same,
- * with BRAIN_TOOLS (app/api/agents/tools).
+ * brain's, its one shell rule, in Noah's or Lucy's own chat (own) the Figma edit, and in Felix's his wp-admin browser
+ * tools. Their Tools tab lists the same, with BRAIN_TOOLS (app/api/agents/tools).
  */
-export const agentAllowed = (agent, own = true) => `${ALLOWED_TOOLS},${PR_READ}${own && FIGMA_EDITORS.includes(agent) ? `,${FIGMA_EDIT}` : ''}`
+export const agentAllowed = (agent, own = true) => {
+  const wp = own && agent === 'felix'
+  // no network tool in Felix's own chat, where the guard refuses it too (lib/steps.mjs wpRefusal)
+  const base = wp ? ALLOWED_TOOLS.split(',').filter((t) => t !== 'mcp__playwright__browser_network_requests').join(',') : ALLOWED_TOOLS
+  return `${base},${PR_READ}${own && FIGMA_EDITORS.includes(agent) ? `,${FIGMA_EDIT}` : ''}${wp ? `,${WP_TOOLS}` : ''}`
+}
 function brainRules(agent, own = false, extra = '') {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   const edits = own && FIGMA_EDITORS.includes(agent)
+  const wp = own && agent === 'felix' // his own chat: his browser, and every browser call past the guard
   return [
     '--tools', BRAIN_TOOLS, '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
-    '--mcp-config', browserMcp(),
+    '--mcp-config', wp ? felixMcp() : browserMcp(),
     '--add-dir', ...ADD_DIRS,
     // on any Claude account but his own, no claude.ai connector tool (lib/account.mjs)
     '--allowedTools', accountTools(agentAllowed(agent, own)),
     '--disallowedTools', SECRET_READS,
-    // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, or in Noah's or Lucy's own chat runs the
-    // Figma import (lib/steps.mjs toolRefusal)
-    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash`, '', edits),
+    // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, in Noah's or Lucy's own chat runs the
+    // Figma import, and in Felix's his browser keeps to wp-admin work (lib/steps.mjs toolRefusal)
+    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash${wp ? '|mcp__playwright__.*' : ''}`, '', edits ? 'figma' : wp ? 'felix' : ''),
   ]
 }
 

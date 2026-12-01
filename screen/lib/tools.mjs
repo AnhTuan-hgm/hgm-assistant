@@ -9,7 +9,7 @@
 // The tools that change something or make something; every other one the brain gets reads (lib/brain.mjs ALLOWED_TOOLS
 // and FIGMA_EDIT, and their comments). tools.test.mjs fails on a new tool whose name does not read as a read until it is
 // placed here.
-const EDITS = new Set(['create_event', 'update_event', 'delete_event', 'respond_to_event', 'create_tasks', 'update_tasks', 'add_comment', 'use_figma', 'html_to_figma', 'node screen/scripts/figma-import.mjs *'])
+const EDITS = new Set(['create_event', 'update_event', 'delete_event', 'respond_to_event', 'create_tasks', 'update_tasks', 'add_comment', 'use_figma', 'html_to_figma', 'node screen/scripts/figma-import.mjs *', 'browser_type', 'browser_fill_form', 'browser_select_option', 'browser_file_upload'])
 const MAKES = new Set(['generate_image', 'generate_image_batch'])
 // The local MCP servers by the name in their tools', and Claude Code's own tools.
 const SERVERS = { 'google-chat': 'Google Chat', figma: 'Figma', 'figma-local': 'Figma desktop app', mobbin: 'Mobbin', playwright: 'Browser' }
@@ -27,8 +27,11 @@ const NOTES = {
   Browser: 'Its own hidden browser: no typing or forms, and a click acts as you where you signed in.',
   Shell: 'gh pr view reads one PR on AnhTuan-hgm or hgmwebteam, --json fields only; the tool guard refuses any other command.',
 }
-// Noah's and Lucy's, whose Figma edit and import come only in their own chat (lib/brain.mjs FIGMA_EDIT)
+// Noah's and Lucy's, whose Figma edit and import come only in their own chat (lib/brain.mjs FIGMA_EDIT), and Felix's,
+// whose wp-admin browser does too (lib/brain.mjs WP_TOOLS, felixMcp)
 const EDIT_NOTES = {
+  Browser:
+    "In his own chat, his own hidden browser, signed in only where you signed him in (felix-login), types and fills a site's wp-admin and saves only on your yes there; the tool guard refuses page scripts, network tools, a password field and uploads from outside the uploads folder.",
   Figma: 'Edits your file only in their own chat, when you ask.',
   Shell: 'gh pr view reads one PR on AnhTuan-hgm or hgmwebteam, --json fields only, and in their own chat the Figma import sends a mockup to your Figma file only; the tool guard refuses any other command.',
 }
