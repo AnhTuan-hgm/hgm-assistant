@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-export type ChatItem = { id: string; title: string; updatedAt: string; agent?: string }
+export type ChatItem = { id: string; title: string; updatedAt: string; agent?: string; pinned?: boolean }
 export type Group = { id: string; name: string; starred?: boolean; color?: string; chatIds: string[] }
 
 /** Window events that tell every list and the sidebar to load again after a change made anywhere on the page. */

@@ -51,21 +51,28 @@ test('titleFor collapses whitespace and cuts at 60 characters', () => {
   assert.ok(long.endsWith('…'))
 })
 
-test('updateChat renames, and changes nothing else', () => {
+test('updateChat renames and pins, and changes nothing else', () => {
   fresh('update')
   const c = chat({ title: 'old title', turns: [{ role: 'you', text: 'hi' }] })
   saveChat(c)
-  const after = updateChat(c.id, { title: '  New\n name ', pinned: true, turns: [], updatedAt: 'x' })
+  const after = updateChat(c.id, { title: '  New\n name ', agent: 'lucas', turns: [], updatedAt: 'x' })
   assert.equal(after.title, 'New name')
-  assert.equal(after.pinned, undefined)
+  assert.equal(after.agent, undefined)
   assert.deepEqual(getChat(c.id).turns, c.turns)
   assert.equal(getChat(c.id).updatedAt, c.updatedAt)
   assert.equal(updateChat(newChatId(), { title: 'x' }), null)
+  // pinned to the top of its agent's chats, then unpinned; its place by time stays
+  updateChat(c.id, { pinned: true })
+  assert.deepEqual(listChats(), [{ id: c.id, title: 'New name', updatedAt: c.updatedAt, pinned: true }])
+  updateChat(c.id, { pinned: false })
+  assert.deepEqual(listChats(), [{ id: c.id, title: 'New name', updatedAt: c.updatedAt }])
 })
 
-test('cleanPatch keeps only a non-empty title', () => {
-  assert.deepEqual(cleanPatch({ title: '   ', pinned: true, claudeSessionId: 'x' }), {})
+test('cleanPatch keeps only a non-empty title and a pin', () => {
+  assert.deepEqual(cleanPatch({ title: '   ', pinned: 'yes', claudeSessionId: 'x' }), {})
   assert.equal(cleanPatch({ title: 'a'.repeat(80) }).title.length, 60)
+  assert.deepEqual(cleanPatch({ pinned: true }), { pinned: true })
+  assert.deepEqual(cleanPatch(cleanPatch({ pinned: false })), { pinned: false }, 'the route cleans it, then updateChat again')
 })
 
 test('deleteChat removes the file, and only a uuid ever names one', () => {

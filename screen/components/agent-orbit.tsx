@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { Calendar, Check, ChevronRight, Hash01, HomeLine, LayoutLeft, PauseCircle, Pin02, PlayCircle, Plus, SearchSm, XClose } from '@untitledui/icons'
 import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentSchedule, AgentTools, Panel, cardAction } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { RenameChat } from '@/components/chat-menu'
@@ -26,8 +26,8 @@ import { faceLoaded, retryFace } from '@/lib/face.mjs'
 import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
-import { chatDays, oneLine } from '@/lib/team-calendar.mjs'
-import { ago, send, type ChatItem, type Group } from '@/lib/use-library'
+import { chatSections, oneLine } from '@/lib/team-calendar.mjs'
+import { ago, announce as libraryChanged, send, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
 
@@ -698,6 +698,8 @@ const CHART_MIN = 360
 // 2026-11-11: "I want to see chat history, can we do claude style, the side bar will be a part of second column of the
 // screen"); its button in the chat's header hides or shows it, '1' or '0' in this browser, shown at first.
 const CHATS_KEY = 'hgm-ai-chats'
+// The team's own runs in an agent's chats (lib/team-calendar.mjs chatSections): shown ('1') or folded, as he left them.
+const OWN_KEY = 'hgm-ai-own-runs'
 // An open agent's screen is one tab at a time, picked at its top (AnhTuan in Olivia's chat, 2026-12-01: "tab up top:
 // Conversation with job queue, Job description, calendar, summary of what they holding, what link should I know"), in
 // place of their page, their chat and their right column side by side (2026-11-10 to 2026-11-30). His last pick stays in
@@ -884,6 +886,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const tab: Tab = tabs.find((t) => t.id === keptTab)?.id ?? 'conversation'
   const history = open ? chatsOf(open, chats) : []
   const [renaming, setRenaming] = useState<ChatItem | null>(null) // the chat of theirs he double-clicked to rename
+  // his search of their chats, for the agent it was typed on, so another agent's list opens whole
+  const [finding, setFinding] = useState({ agent: '', text: '' })
+  const find = finding.agent === open?.id ? finding.text : ''
+  const ownShown = useStored(OWN_KEY, '0') === '1'
   const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
 
   // His photo, from the TEAM orbit's last Chat read; his initial until then, or for good if Chat is down. The same read
@@ -2298,7 +2304,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   stands (Pill's dot while it needs him or works, a check once done, the row dimmed, an empty ring
                   otherwise), the title, its time. A click opens a chat; a double-click opens it and renames it, as its ⋯
                   menu's Rename… does elsewhere (AnhTuan in Olivia's chat, 2026-11-13, with four chats all "Daily
-                  review"); the double-click's second click does not load it again. */}
+                  review"); the double-click's second click does not load it again. Smart history (AnhTuan, 2026-12-01: "can
+                  we add more feature for chat history. like group, or pin....be smart"; lib/team-calendar.mjs chatSections):
+                  his pins on top, his own chats by day, then the team's own runs (Work chats, daily reviews) folded into a
+                  group of their own, whose heading carries the dot of the one most in need of him; a search over the titles
+                  that ignores Vietnamese accents opens every group it finds in. */}
               <nav
                 id="agent-chats"
                 hidden={!chatsShown}
@@ -2309,46 +2319,117 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   Chats <span className="font-normal">· {history.length}</span>
                 </h2>
                 {history.length === 0 && <p className="mt-2 px-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-                {chatDays(history).map((d) => (
-                  <div key={d.day} className="mt-3">
-                    <h3 className="px-2 text-xs font-medium text-quaternary">{d.label}</h3>
-                    <ul className="mt-1 flex flex-col gap-0.5">
-                      {d.chats.map((c) => {
-                        const state = chatState(open.id, c.id)
-                        const here = frame.chat === c.id
-                        return (
-                          <li key={c.id} className={cx(state === 'done' && 'opacity-60')}>
-                            <button
-                              type="button"
-                              onClick={(e) => e.detail < 2 && show(`/?chat=${c.id}`, c.id, open.id)}
-                              onDoubleClick={() => setRenaming(c)}
-                              aria-current={here ? 'true' : undefined}
-                              title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}, double-click to rename`}
-                              className={cx(
-                                'flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
-                                here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
+                {history.length > 0 &&
+                  (() => {
+                    const { pinned, days, own } = chatSections(history, find)
+                    const row = (c: ChatItem & { time: string }) => {
+                      const state = chatState(open.id, c.id)
+                      const here = frame.chat === c.id
+                      const title = c.title || 'Untitled'
+                      return (
+                        <li key={c.id} className={cx('group/row relative', state === 'done' && 'opacity-60')}>
+                          <button
+                            type="button"
+                            onClick={(e) => e.detail < 2 && show(`/?chat=${c.id}`, c.id, open.id)}
+                            onDoubleClick={() => setRenaming(c)}
+                            aria-current={here ? 'true' : undefined}
+                            title={`${title}, ${ago(c.updatedAt)}, double-click to rename`}
+                            className={cx(
+                              'flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
+                              here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
+                            )}
+                          >
+                            <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
+                              {state === 'done' ? (
+                                <Check className="size-3 text-fg-quaternary" />
+                              ) : (
+                                <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
                               )}
-                            >
-                              <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
-                                {state === 'done' ? (
-                                  <Check className="size-3 text-fg-quaternary" />
-                                ) : (
-                                  <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
-                                )}
-                              </span>
-                              <span className="min-w-0 flex-1 truncate">{c.title || 'Untitled'}</span>
-                              <span className="shrink-0 text-xs text-quaternary tabular-nums">
-                                <span className="sr-only">, </span>
-                                {c.time}
-                              </span>
-                              {state && <span className="sr-only">, {PILL[state].label}</span>}
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                ))}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">{title}</span>
+                            {/* its pin takes the time's place on hover or keyboard focus */}
+                            <span className="shrink-0 text-xs text-quaternary tabular-nums group-hover/row:invisible group-has-[:focus-visible]/row:invisible">
+                              <span className="sr-only">, </span>
+                              {c.time}
+                            </span>
+                            {state && <span className="sr-only">, {PILL[state].label}</span>}
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={Boolean(c.pinned)}
+                            aria-label={`Pin ${title}`}
+                            title={c.pinned ? 'Unpin' : 'Pin to the top'}
+                            onClick={() =>
+                              send('/api/chats', 'PATCH', { id: c.id, pinned: !c.pinned })
+                                .then(libraryChanged)
+                                .catch(() => {})
+                            }
+                            className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-md text-fg-quaternary opacity-0 outline-focus-ring group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 hover:bg-primary_hover hover:text-fg-secondary focus-visible:outline-2 aria-pressed:text-fg-brand-secondary"
+                          >
+                            <Pin02 aria-hidden="true" className="size-3.5" />
+                          </button>
+                        </li>
+                      )
+                    }
+                    // the group's heading carries the dot of the run most in need of him, so folding it hides no card
+                    const ownState = (['needs', 'working'] as const).find((s) => own.some((c) => chatState(open.id, c.id) === s))
+                    const ownOpen = ownShown || Boolean(find.trim())
+                    const found = pinned.length + days.length + own.length > 0
+                    return (
+                      <>
+                        <label className="relative mt-2 block">
+                          <span className="sr-only">Search the chats with {open.name}</span>
+                          <SearchSm aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-quaternary" />
+                          <input
+                            type="search"
+                            value={find}
+                            onChange={(e) => setFinding({ agent: open.id, text: e.target.value })}
+                            onKeyDown={(e) => e.key === 'Escape' && setFinding({ agent: open.id, text: '' })}
+                            placeholder="Search"
+                            className="h-8 w-full rounded-lg bg-primary pr-2 pl-8 text-sm text-primary shadow-xs ring-1 ring-secondary outline-hidden ring-inset placeholder:text-placeholder focus:ring-2 focus:ring-brand"
+                          />
+                        </label>
+                        {!found && <p className="mt-3 px-2 text-sm text-tertiary">No chat title has “{find.trim()}”.</p>}
+                        {pinned.length > 0 && (
+                          <div className="mt-3">
+                            <h3 className="flex items-center gap-1 px-2 text-xs font-medium text-quaternary">
+                              <Pin02 aria-hidden="true" className="size-3" />
+                              Pinned
+                            </h3>
+                            <ul className="mt-1 flex flex-col gap-0.5">{pinned.map(row)}</ul>
+                          </div>
+                        )}
+                        {days.map((d) => (
+                          <div key={d.day} className="mt-3">
+                            <h3 className="px-2 text-xs font-medium text-quaternary">{d.label}</h3>
+                            <ul className="mt-1 flex flex-col gap-0.5">{d.chats.map(row)}</ul>
+                          </div>
+                        ))}
+                        {own.length > 0 && (
+                          <div className="mt-3">
+                            <h3>
+                              <button
+                                type="button"
+                                onClick={() => store(OWN_KEY, ownShown ? '0' : '1')}
+                                aria-expanded={ownOpen}
+                                aria-controls="agent-own-runs"
+                                title={`Work chats and reviews ${open.name} started without you`}
+                                className="flex h-6 w-full cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-quaternary outline-focus-ring hover:bg-primary_hover hover:text-secondary focus-visible:outline-2"
+                              >
+                                <ChevronRight aria-hidden="true" className={cx('size-3.5 transition-transform duration-150 motion-reduce:transition-none', ownOpen && 'rotate-90')} />
+                                Their own work <span className="font-normal">· {own.length}</span>
+                                {ownState && <span aria-hidden="true" className={cx('ml-auto size-2 rounded-full', PILL[ownState].dot)} />}
+                                {ownState && <span className="sr-only">, {PILL[ownState].label}</span>}
+                              </button>
+                            </h3>
+                            <ul id="agent-own-runs" hidden={!ownOpen} className="mt-1 flex flex-col gap-0.5">
+                              {own.map(row)}
+                            </ul>
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()}
               </nav>
               {renaming && <RenameChat chat={renaming} onClose={() => setRenaming(null)} />}
               <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-w-0 flex-1 bg-primary" />

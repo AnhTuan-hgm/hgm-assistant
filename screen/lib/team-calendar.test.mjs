@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import test from 'node:test'
-import { addDays, calendarItems, chatDays, finished, oneLine, prOf, weekOf, whatDone } from './team-calendar.mjs'
+import { OWN_RUNS, addDays, calendarItems, chatDays, chatSections, finished, oneLine, prOf, weekOf, whatDone } from './team-calendar.mjs'
 
 test('a week runs Sunday to Saturday around the day', () => {
   assert.deepEqual(weekOf('2026-11-09'), ['2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14'])
@@ -34,6 +35,35 @@ test("an agent's chats newest first under Toronto day headings, each with its ti
   const sunday = Date.parse('2026-11-29T21:00:00Z')
   assert.deepEqual(chatDays(chats.filter((c) => Date.parse(c.updatedAt) < sunday), sunday).map((d) => d.label), ['Today', 'Yesterday', 'Dec 31, 2025'])
   assert.deepEqual(chatDays([], now), [])
+})
+
+test("an agent's chat list: his pins on top, his own chats by day, the team's own runs in a group of their own; search ignores accents", () => {
+  const now = Date.parse('2026-12-01T21:00:00Z') // Tuesday, 4 PM in Toronto
+  const chats = [
+    { id: 'w1', title: 'Work', updatedAt: '2026-12-01T20:30:00Z' },
+    { id: 'pad', title: 'Padding quá to', updatedAt: '2026-12-01T20:13:00Z' },
+    { id: 'pin-old', title: 'Đổi màu header', updatedAt: '2026-11-28T15:00:00Z', pinned: true },
+    { id: 'w2', title: 'Work', updatedAt: '2026-11-30T15:00:00Z' },
+    { id: 'rev', title: 'Daily review', updatedAt: '2026-11-30T21:00:00Z' },
+    { id: 'pin-new', title: 'Aranya landing page', updatedAt: '2026-12-01T19:00:00Z', pinned: true },
+    { id: 'pin-work', title: 'Work', updatedAt: '2026-11-29T15:00:00Z', pinned: true },
+    { id: 'sun', title: 'Sunday plan', updatedAt: '2026-11-29T16:00:00Z' },
+  ]
+  const s = chatSections(chats, '', now)
+  assert.deepEqual(s.pinned.map((c) => `${c.id} ${c.time}`), ['pin-new 2:00 PM', 'pin-work Sunday', 'pin-old Nov 28'], 'pinned first, newest first, a pinned Work chat too')
+  assert.deepEqual(s.days.map((d) => [d.label, d.chats.map((c) => c.id)]), [['Today', ['pad']], ['Sunday', ['sun']]])
+  assert.deepEqual(s.own.map((c) => `${c.id} ${c.time}`), ['w1 3:30 PM', 'rev Yesterday', 'w2 Yesterday'])
+  // his search: every word, any case, with or without accents
+  assert.deepEqual(chatSections(chats, 'padding QUA', now).days.flatMap((d) => d.chats.map((c) => c.id)), ['pad'])
+  assert.deepEqual(chatSections(chats, 'doi mau', now).pinned.map((c) => c.id), ['pin-old'])
+  const work = chatSections(chats, 'work', now)
+  assert.deepEqual([work.pinned.map((c) => c.id), work.days, work.own.map((c) => c.id)], [['pin-work'], [], ['w1', 'w2']])
+  assert.deepEqual(chatSections(chats, 'nothing like it', now), { pinned: [], days: [], own: [] })
+  // the titles the team's own runs get, read from the code that gives them (importing it would start a server's worth)
+  const source = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8')
+  assert.match(source('./work.mjs'), /brain\.chat\.title = 'Work'/)
+  assert.match(source('./daily-review.mjs'), new RegExp(`REVIEW_TITLE = '${OWN_RUNS[1]}'`))
+  assert.match(source('./leshan.mjs'), new RegExp(`LESHAN_TITLE = '${OWN_RUNS[2]}'`))
 })
 
 test("each due task sits on its day on its agent's list, each report on the Toronto day it came", () => {

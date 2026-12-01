@@ -31,11 +31,20 @@ export function addDays(day, n) {
 
 const clock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
 
+/** A Toronto day as the chats list heads it: Today, Yesterday, the weekday this week (Sunday first, as weekOf), then the date, with its year once that is not this one. */
+function dayLabel(day, today) {
+  if (day === today) return 'Today'
+  if (day === addDays(today, -1)) return 'Yesterday'
+  const date = weekOf(today).includes(day) ? { weekday: 'long' } : { month: 'short', day: 'numeric', ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) }
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...date })
+}
+
+const newest = (a, b) => b.updatedAt.localeCompare(a.updatedAt)
+
 /**
  * An agent's chats by time (AnhTuan in Olivia's chat, 2026-12-01: "Review and arrange conversation history by time"):
- * newest first by their last activity (updatedAt), under the Toronto day each falls on, headed Today, Yesterday, the
- * weekday for the rest of this week (Sunday first, as weekOf), then the date, with its year once that is not this one.
- * Each chat carries its time, "4:13 PM".
+ * newest first by their last activity (updatedAt), under the Toronto day each falls on (dayLabel). Each chat carries its
+ * time, "4:13 PM".
  * @template {{ updatedAt: string }} T
  * @param {T[]} chats
  * @param {number} [now]
@@ -43,19 +52,44 @@ const clock = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', 
  */
 export function chatDays(chats, now = Date.now()) {
   const today = dayOf(new Date(now).toISOString())
-  const label = (day) => {
-    if (day === today) return 'Today'
-    if (day === addDays(today, -1)) return 'Yesterday'
-    const date = weekOf(today).includes(day) ? { weekday: 'long' } : { month: 'short', day: 'numeric', ...(day.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) }
-    return new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', ...date })
-  }
   const days = []
-  for (const chat of [...chats].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))) {
+  for (const chat of [...chats].sort(newest)) {
     const day = dayOf(chat.updatedAt)
-    if (days.at(-1)?.day !== day) days.push({ day, label: label(day), chats: [] })
+    if (days.at(-1)?.day !== day) days.push({ day, label: dayLabel(day, today), chats: [] })
     days.at(-1).chats.push({ ...chat, time: clock.format(new Date(chat.updatedAt)) })
   }
   return days
+}
+
+/** The titles the team's own runs get (lib/work.mjs "Work", lib/daily-review.mjs REVIEW_TITLE, lib/leshan.mjs LESHAN_TITLE). */
+export const OWN_RUNS = ['Work', 'Daily review', 'Leshan update']
+
+/** Lower case with no accents, so "padding qua" finds "Padding quá to" and "do" finds "Đổi". */
+const plain = (s = '') =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+
+/**
+ * An agent's chats as their list shows them (AnhTuan, 2026-12-01: "can we add more feature for chat history. like group,
+ * or pin....be smart"): the ones he pinned on top, then his own by day (chatDays), then the team's own runs (OWN_RUNS) as
+ * a group of their own, so a day of Work chats never buries his. A pinned chat or own run carries its time today, else
+ * its day as the headings say it. `find` keeps the chats whose title has each of its words, accents aside.
+ * @template {{ title: string, updatedAt: string, pinned?: boolean }} T
+ * @param {T[]} chats
+ * @param {string} [find]
+ * @param {number} [now]
+ */
+export function chatSections(chats, find = '', now = Date.now()) {
+  const words = plain(find).split(/\s+/).filter(Boolean)
+  const shown = chats.filter((c) => words.every((w) => plain(c.title).includes(w)))
+  const today = dayOf(new Date(now).toISOString())
+  const listed = (list) =>
+    [...list].sort(newest).map((c) => ({ ...c, time: dayOf(c.updatedAt) === today ? clock.format(new Date(c.updatedAt)) : dayLabel(dayOf(c.updatedAt), today) }))
+  const own = (c) => !c.pinned && OWN_RUNS.includes(c.title)
+  return { pinned: listed(shown.filter((c) => c.pinned)), days: chatDays(shown.filter((c) => !c.pinned && !own(c)), now), own: listed(shown.filter(own)) }
 }
 
 /**
