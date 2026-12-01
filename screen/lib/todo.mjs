@@ -1,9 +1,10 @@
 import { AGENTS, agentOf, emmaAsk, emmaKey, emmaLine, makerOf, projectOf } from './agents.mjs'
 import { getChat, listChats } from './chats.mjs'
-import { dismissedKeys, doneLines } from './dismissed.mjs'
+import { dismissedKeys, doneLines, timeOf } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { PR_LINK, commandTitle, fixTitle, stepTitle } from './proposal.mjs'
 import { roomOf } from './rooms.mjs'
+import { stoppedAgents } from './stop.mjs'
 
 /**
  * His to-do from the AI team, one list (AnhTuan's Loom, 2026-10-28: "if somebody is waiting for something from me, I
@@ -21,9 +22,10 @@ const settled = (p) => Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled 
 /**
  * Whether a line of his to-do holds its agent: a card waiting for his tap that showed less than 12 hours ago. While one
  * does, they take nothing of their own (lib/work.mjs) or from his Queue (lib/queue.mjs), and for Cooper, Lucy or Noah the
- * Design sync waits (lib/design-sync.mjs), so their cards do not pile up on him (his ask to Olivia, 2026-10-28). Past
- * that they work again, and the card stays here for its 3 days (Olivia's daily review, 2026-11-24: three cards from
- * Sunday and Monday kept Lucas, Emma and the Design sync idle all of Tuesday).
+ * Design sync waits (lib/design-sync.mjs), so their cards do not pile up on him (his ask to Olivia, 2026-10-28), and its
+ * line carries `holds`, which puts it first on Needs you (myTodo, below). Past that they work again, and the card stays
+ * here for its 3 days (Olivia's daily review, 2026-11-24: three cards from Sunday and Monday kept Lucas, Emma and the
+ * Design sync idle all of Tuesday).
  */
 export const HOLD_MS = 12 * 3600_000
 export const holds = (item, now = Date.now()) => Boolean(item.card) && now - Date.parse(item.at) < HOLD_MS
@@ -78,7 +80,17 @@ export function myTodo(now = Date.now()) {
     items.push({ key: emmaKey(x), agent: 'emma', name: 'Emma', chat: '', at: x.when || inbox.checked || '', text, focus: x.next || x.what, ask: emmaAsk(x), project: projectOf(text) || x.where })
   }
   const gone = dismissedKeys() // what he ticked or removed (lib/dismissed.mjs)
-  return items.filter((i) => !gone.has(i.key)).sort((a, b) => b.at.localeCompare(a.at))
+  // `holds`: why a card that holds its agent goes first on Needs you, on /todo and the AI page (lib/needs-you.mjs), not
+  // for an agent he stopped, who takes nothing until Start anyway (lib/stop.mjs) (Olivia's daily review, 2026-11-16:
+  // Lucas's stay-saluda card held him from 10:00 AM, Emma's 10:00 AM Chat draft held her, and nothing said so); its
+  // time in no-break spaces, so a phone never leaves "AM" alone on a line
+  const stopped = stoppedAgents()
+  const since = (i) => timeOf(i.at, now).replaceAll(' ', ' ')
+  const why = (i) => (holds(i, now) && !stopped[i.agent] ? { ...i, holds: `${i.name} takes no new work until you tap or × this, since ${since(i)}` } : i)
+  return items
+    .filter((i) => !gone.has(i.key))
+    .map(why)
+    .sort((a, b) => b.at.localeCompare(a.at))
 }
 
 /**

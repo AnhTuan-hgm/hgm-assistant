@@ -11,8 +11,11 @@ import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ago } from '@/lib/use-library'
 
-/** A line of his to-do (lib/todo.mjs); `proposal`: a card waiting for his Run or Send, shown under its line on /todo. */
-export type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; proposal?: FixProposal | ChatProposal | PushProposal | StepProposal }
+/**
+ * A line of his to-do (lib/todo.mjs); `proposal`: a card waiting for his Run or Send, shown under its line on /todo;
+ * `holds`: why that card goes first, as it holds its agent's own work.
+ */
+export type Item = { key: string; agent: string; name: string; chat: string; at: string; text: string; focus: string; ask?: string; project?: string; holds?: string; proposal?: FixProposal | ChatProposal | PushProposal | StepProposal }
 /** A line he ticked done lately (lib/todo.mjs myDone); `note` "Already done …" on one that went with no tick. */
 type Done = { key: string; agent: string; name: string; at: string; text: string; note?: string }
 /** Sophia's order (lib/priorities.mjs): groups of lines that are one job, the first thing to do first. */
@@ -57,6 +60,15 @@ export function Line({ i }: { i: Item }) {
       )}
     </span>
   )
+}
+
+/**
+ * Under a card that holds its agent's own work, first on Needs you here and on the AI page (lib/todo.mjs `holds`): "Lucas
+ * takes no new work until you tap or × this, since 10:00 AM", in the waits' yellow (components/needs-you.tsx waitCell).
+ */
+export function HoldLine({ text, className }: { text?: string; className?: string }) {
+  if (!text) return null
+  return <span className={cx('block text-xs font-medium text-utility-yellow-700', className)}>{text}</span>
 }
 
 /**

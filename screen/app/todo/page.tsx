@@ -10,7 +10,7 @@ import { StepCard } from '@/components/step-card'
 import { CommandCard, type CommandProposal } from '@/components/command-card'
 import { groupLabel, isAgents } from '@/components/group-icon'
 import { useWide } from '@/components/team-orbit'
-import { AutoStatus, DoneFold, Line, RefreshButton, autoItem, useTodo, type Auto, type Item } from '@/components/todo-column'
+import { AutoStatus, DoneFold, HoldLine, Line, RefreshButton, autoItem, useTodo, type Auto, type Item } from '@/components/todo-column'
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
@@ -187,6 +187,7 @@ export default function TodoPage() {
           {i.at && <span className="text-xs text-tertiary">{ago(i.at)}</span>}
         </span>
         <Line i={i} />
+        <HoldLine text={i.holds} className="mt-1" />
       </>
     )
     return (
@@ -217,18 +218,22 @@ export default function TodoPage() {
     )
   }
   const speaking = voice.status === 'speaking' && !voice.paused
+  // A card that holds its agent's own work goes first, with why under it (lib/todo.mjs `holds`; Olivia's daily review,
+  // 2026-11-16), out of Sophia's order and the rest.
+  const free = (items ?? []).filter((i) => !i.holds)
   // Sophia's groups with the lines still on the list, in her order; lines that came after her order go below them.
-  const byKey = new Map((items ?? []).map((i) => [i.key, i]))
+  const byKey = new Map(free.map((i) => [i.key, i]))
   const ranked = (order?.groups ?? [])
     .map((g) => ({ ...g, items: g.keys.map((k) => byKey.get(k)).filter((i): i is Item => !!i) }))
     .filter((g) => g.items.length)
   const placed = new Set(ranked.flatMap((g) => g.items.map((i) => i.key)))
-  const rest = (items ?? []).filter((i) => !placed.has(i.key))
+  const rest = free.filter((i) => !placed.has(i.key))
   // One tab per agent with lines here, his order first (AnhTuan's Loom, 2026-10-28: "group everything of Leo in one tab
   // ... if you have a new one, just add it to the Lucas group"). A tab whose lines are all gone falls back to the order.
   const people = AGENTS.filter((a) => (items ?? []).some((i) => i.agent === a.id))
   const whose = people.some((a) => a.id === who) ? who : 'all'
-  const shown = whose === 'all' ? rest : (items ?? []).filter((i) => i.agent === whose)
+  const held = (items ?? []).filter((i) => i.holds && (whose === 'all' || i.agent === whose))
+  const shown = whose === 'all' ? rest : free.filter((i) => i.agent === whose)
   const autoShown = whose === 'all' ? auto : auto.filter((a) => a.agent === whose)
   // A code change that ran on its own: its maker, what it changed, its status and PR; a tap opens the chat it ran in.
   const autoRow = (x: Auto) => {
@@ -297,10 +302,11 @@ export default function TodoPage() {
           {/* two groups (AnhTuan's Loom, 2026-11-02): what waits for his Run, Push live or Send, then what ran on its own */}
           {items && (
             <h2 className="px-3 pt-1 pb-2 text-sm font-semibold text-primary">
-              Needs you <span className="font-normal text-tertiary">· {whose === 'all' ? items.length : shown.length}</span>
+              Needs you <span className="font-normal text-tertiary">· {whose === 'all' ? items.length : held.length + shown.length}</span>
             </h2>
           )}
           {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
+          {held.length > 0 && <ul className="mb-2 flex flex-col gap-0.5">{held.map(row)}</ul>}
           {whose === 'all' && order?.working && (
             <p role="status" className="px-3 pb-2 text-sm text-tertiary">
               Sophia is putting these in order…

@@ -5,12 +5,13 @@ import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
 import { needsYou, needsYouList } from '@/lib/needs-you.mjs'
-import type { Item } from '@/components/todo-column'
+import { HoldLine, type Item } from '@/components/todo-column'
 import { ago } from '@/lib/use-library'
 
-// An item of /api/todo (lib/todo.mjs); `proposal` is the card waiting for his tap, whatever its kind.
+// An item of /api/todo (lib/todo.mjs); `proposal` is the card waiting for his tap, whatever its kind; `holds` why it is
+// first: it holds its agent's own work.
 type Proposal = { id: string; kind?: string; text?: string; space?: string; refused?: string }
-type Ask = { key: string; agent: string; name: string; chat: string; at: string; text: string; ask?: string; proposal?: Proposal; kind: string; group: string }
+type Ask = { key: string; agent: string; name: string; chat: string; at: string; text: string; ask?: string; holds?: string; proposal?: Proposal; kind: string; group: string }
 type Row = { agent: string; name: string; at: string; asks: Ask[] }
 type Send = { label: string; sendable: boolean }
 
@@ -161,6 +162,7 @@ function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send
           </button>
         )}
       </span>
+      <HoldLine text={ask.holds} className="col-span-2 col-start-2 mt-0.5" />
       <Action ask={ask} send={send} onOpen={onOpen} onDone={onDone} small cut={draft !== null && cut} />
     </li>
   )
@@ -180,6 +182,7 @@ function AskText({ ask, send }: { ask: Ask; send: Send | null }) {
       ) : (
         <span className="line-clamp-2 break-words">{ask.text}</span>
       )}
+      <HoldLine text={ask.holds} className="mt-1" />
     </span>
   )
 }
@@ -204,7 +207,8 @@ export const waitCell = (at: string, now: number, size = 'text-sm') => {
 
 /**
  * The Needs you table (AnhTuan's Loom 16dc0b0d; designs/hub/needs-you-table.html) at the top of the AI page's whole-team
- * view: what /api/todo already returns, one row per agent in Ready to ship, Approvals, then Questions (lib/needs-you.mjs).
+ * view: what /api/todo already returns, one row per agent in Holding their work (a card that holds its agent, with why
+ * under it), Ready to ship, Approvals, then Questions (lib/needs-you.mjs).
  * A row with several asks has a chevron and a sub-row for each, each with its own buttons. A handled ask fades out (not
  * under prefers-reduced-motion), and the row goes with its last one. Hear plays the agent's saved report, as Hear from does.
  * `compact`: the AI page's right column from 1024 px (AnhTuan's Loom of 2026-11-27), a list in place of the table, each
@@ -369,6 +373,7 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
                             <span className="mt-1 inline-block rounded-full bg-utility-brand-50 px-2 py-px text-xs font-semibold text-utility-brand-700 ring-1 ring-utility-brand-200 ring-inset">
                               {r.asks.length} asks
                             </span>
+                            <HoldLine text={top.holds} className="mt-1" />
                           </span>
                         ) : (
                           <AskText ask={top} send={sendOf(top)} />

@@ -2,8 +2,12 @@
 // /api/todo already returns (lib/todo.mjs: cards, needs lines, Emma items), grouped one row per agent. Pure: no store,
 // no clock but `now`, nothing read or written here.
 
-/** The three groups, most urgent first; a row sits in the group of its most urgent ask. */
+/**
+ * The groups, most urgent first; a row sits in the group of its most urgent ask. First, a card that holds its agent's own
+ * work (lib/todo.mjs `holds`, its why), whatever it asks (Olivia's daily review, 2026-11-16).
+ */
 export const GROUPS = [
+  { id: 'hold', label: 'Holding their work' },
   { id: 'ship', label: 'Ready to ship' },
   { id: 'approve', label: 'Approvals' },
   { id: 'question', label: 'Questions' },
@@ -33,7 +37,7 @@ export function needsYou(items, gone = new Set()) {
   for (const item of items ?? []) {
     if (gone.has(item.key)) continue
     const kind = askKind(item)
-    const ask = { ...item, kind, group: GROUP_OF[kind] }
+    const ask = { ...item, kind, group: item.holds ? 'hold' : GROUP_OF[kind] }
     const row = rows.get(item.agent) ?? { agent: item.agent, name: item.name, at: item.at, asks: [] }
     row.asks.push(ask)
     rows.set(item.agent, row)

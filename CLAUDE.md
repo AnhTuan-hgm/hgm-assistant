@@ -584,6 +584,10 @@ one button; a Send's draft shows whole before its Send is on) under Ready to shi
 under its count, the first open (`compact` in `screen/components/needs-you.tsx`, `needsYouList` in
 `screen/lib/needs-you.mjs`). The team list with each one's job sat there; each agent's Job description tab keeps their job. Below 1024 px
 both stay under the chart, the table as before, and the team list stays at the foot, as a phone has no agent page.
+A card that holds its agent's own work (its first 12 hours, `holds` in `screen/lib/todo.mjs`) goes first on Needs you, in
+the list, the table and on /todo, whatever it asks: Holding their work, with "<Agent> takes no new work until you tap or × this,
+since <time>" under it (`holds` on its line, `myTodo`; none for an agent he stopped, `screen/lib/stop.mjs`; Olivia's daily
+review, 2026-11-16: Lucas's stay-saluda card held him from 10:00 AM, Emma's 10:00 AM Chat draft held her).
 An agent opens their own screen, one tab at a time picked at its top (AnhTuan in Olivia's chat, 2026-12-01: "tab up top:
 Conversation with job queue, Job description, calendar, summary of what they holding, what link should I know"; `TABS`
 in `screen/components/agent-orbit.tsx`), in place of their page, their chat and their right column side by side
