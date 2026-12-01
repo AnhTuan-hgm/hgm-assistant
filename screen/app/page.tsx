@@ -450,7 +450,11 @@ export default function Page() {
     }
   }, [])
 
-  // Session and event stream.
+  // Session and event stream, the stream only while this page's tab is in front (hgm-active, lib/frame.ts): every open
+  // chat page held one, and Chrome keeps six connections to http://localhost:2222, so with six chat tabs loaded the AI
+  // page's faces and reads waited for good (AnhTuan's screenshot, 2026-12-01: "no avatar display"). Behind, the stream
+  // closes; in front again, the page opens its chat's session again with its turns, as a brain closes a minute after its
+  // last stream (lib/brain.mjs IDLE_MS): a reply that ended meanwhile shows, and one still coming carries on (its hello).
   useEffect(() => {
     let es: EventSource | null = null
     let cancelled = false
@@ -472,200 +476,254 @@ export default function Page() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(chat ? { chat } : { ...(agent && { agent }), ...(group && { group }) }),
       })
-    const wanted = new URLSearchParams(window.location.search).get('chat')
+    const params = new URLSearchParams(window.location.search)
+    const agentParam = params.get('agent')
+    let chat = params.get('chat') ?? '' // this page's chat: its address's, then its session's
     // `?group=<id>` (a group's New chat): the new chat joins that group once its first reply is saved.
-    let joinGroup = wanted ? null : new URLSearchParams(window.location.search).get('group')
+    let joinGroup = chat ? null : params.get('group')
     let joined = false // the first hello came: later ones are reconnects of this page's own stream
-    open(wanted, new URLSearchParams(window.location.search).get('agent'), joinGroup)
-      .then((r) => {
-        if (r.status !== 404 || !wanted) return r
-        // A chat that is gone, or a mistyped link: say so and start fresh at the plain address.
-        setBanner('That chat was not found. This is a new one.')
-        window.history.replaceState(null, '', '/')
-        return open(null)
-      })
-      .then((r) => {
-        if (!r.ok) throw new Error(`session ${r.status}`)
-        return r.json()
-      })
-      .then(({ session: id, chat, turns: saved, agent, room }: { session: string; chat: string; turns: Turn[]; agent?: string; room?: boolean }) => {
-        if (cancelled) {
-          // This run was torn down before its session came back (strict mode runs the effect twice in dev). Nobody
-          // will use that session, so close its brain now instead of leaving it to the idle timer.
-          fetch('/api/session', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: id }) }).catch(() => {})
-          return
+    let away = false // the tab is behind (hgm-active): no stream then
+    let opening = false // a session is on its way
+    let poll: ReturnType<typeof setInterval> | undefined
+    // The stream dropped; its banner goes once a reconnect works, its own or the next one in front, any other banner stays.
+    let lost = false
+    const stream = (id: string) => {
+      joined = false // the turns were just set: a turn under way shows again from its hello
+      es = new EventSource(`/api/events?session=${id}`)
+      // The brain joins the stream only when the GET handler runs, so sending waits until the stream is open.
+      es.onopen = () => {
+        setSession(id)
+        if (lost) setBanner('') // a reconnect that worked should not keep saying "Reload the page"
+        lost = false
+      }
+      es.onmessage = (m) => {
+        const ev = JSON.parse(m.data) as {
+          type: string
+          text?: string
+          result?: string
+          message?: string
+          proposal?: Proposal
+          busy?: boolean
+          reply?: string
+          more?: boolean
+          steps?: number
+          run?: Run | null
+          job?: 'done' | 'stopped'
+          title?: string
+          replies?: string[]
+          fix?: FixProposal
         }
-        setTurns(saved)
-        chatAgent.current = agent ?? ''
-        setInRoom(Boolean(room))
-        setFace(chatAgent.current)
-        if (speaker.current) speaker.current.agent = chatAgent.current
-        toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
-        let lost = false // the stream dropped; its banner goes once a reconnect works, any other banner stays
-        es = new EventSource(`/api/events?session=${id}`)
-        // The brain joins the stream only when the GET handler runs, so sending waits until the stream is open.
-        es.onopen = () => {
-          setSession(id)
-          if (lost) setBanner('') // a reconnect that worked should not keep saying "Reload the page"
-          lost = false
+        const job = ev.job
+        // a code change job that ended: its card as the server has it now, done, and why nothing went live when he
+        // pre-approved it and no PR came (lib/brain.mjs handle), so Push live when done goes
+        const fix = ev.fix
+        if (fix) setTurns((t) => t.map((x) => (x.proposal?.id === fix.id ? { ...x, proposal: fix } : x)))
+        // the reply that asks him for a short answer gets its buttons (lib/brain.mjs, turn_end), a teammate's to come or not
+        const replies = ev.type === 'turn_end' ? ev.replies : undefined
+        if (replies?.length) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, replies } : x)))
+        if (job) {
+          // A fix job or work turn ended (turn_end or error): its bubble becomes one Done line, and Done is all that is
+          // said of it (AnhTuan's Loom, 2026-10-30); a work turn nobody asked for stays unsaid (lib/quiet.mjs).
+          running.current = null
+          setTurns((t) => {
+            const i = t.findLastIndex((y) => y.role === 'assistant')
+            return t.map((x, j) => (j === i || x.run ? { ...x, run: undefined, ...(j === i && { job, title: ev.title }) } : x))
+          })
+          if (job === 'done' && !muted.current && rowFront.current && owner.current) speaker.current?.push('Done.')
         }
-        es.onmessage = (m) => {
-          const ev = JSON.parse(m.data) as {
-            type: string
-            text?: string
-            result?: string
-            message?: string
-            proposal?: Proposal
-            busy?: boolean
-            reply?: string
-            more?: boolean
-            steps?: number
-            run?: Run | null
-            job?: 'done' | 'stopped'
-            title?: string
-            replies?: string[]
-            fix?: FixProposal
-          }
-          const job = ev.job
-          // a code change job that ended: its card as the server has it now, done, and why nothing went live when he
-          // pre-approved it and no PR came (lib/brain.mjs handle), so Push live when done goes
-          const fix = ev.fix
-          if (fix) setTurns((t) => t.map((x) => (x.proposal?.id === fix.id ? { ...x, proposal: fix } : x)))
-          // the reply that asks him for a short answer gets its buttons (lib/brain.mjs, turn_end), a teammate's to come or not
-          const replies = ev.type === 'turn_end' ? ev.replies : undefined
-          if (replies?.length) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, replies } : x)))
-          if (job) {
-            // A fix job or work turn ended (turn_end or error): its bubble becomes one Done line, and Done is all that is
-            // said of it (AnhTuan's Loom, 2026-10-30); a work turn nobody asked for stays unsaid (lib/quiet.mjs).
-            running.current = null
-            setTurns((t) => {
-              const i = t.findLastIndex((y) => y.role === 'assistant')
-              return t.map((x, j) => (j === i || x.run ? { ...x, run: undefined, ...(j === i && { job, title: ev.title }) } : x))
-            })
-            if (job === 'done' && !muted.current && rowFront.current && owner.current) speaker.current?.push('Done.')
-          }
-          if (ev.type === 'hello') {
-            // This chat is mid-turn: another tab asked, the daily loop is running in it, or this page was reloaded. Show
-            // the reply so far and wait for its end. The rest of a reply joined halfway is shown, not spoken from mid-sentence.
-            const first = !joined
-            joined = true
-            if (ev.busy) {
-              setOpen(turnOpen, true)
-              const reply = ev.reply
-              const run = ev.run ?? undefined // a job under way: its bar (Job)
-              if (first && (reply || run)) {
-                muted.current = true
-                running.current = run ?? null
-                setTurns((t) => [...t, { role: 'assistant', text: reply ?? '', at: new Date().toISOString(), run }])
-              }
-              setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
-            } else if (turnOpen.current) {
-              // The turn ended while the stream was down: nothing is coming, so do not stay on "thinking".
-              setOpen(turnOpen, false)
-              if (!speaker.current?.busy) setStatus(keepListening('idle'))
-            }
-          } else if (ev.type === 'job_start') {
-            // a code change job he ran: its own bubble, a progress bar until it ends, under its developer's name and voice
-            const run = ev.run ?? undefined
-            running.current = run ?? null
-            nextBubble.current = false // its text goes into this bubble
-            setTurns((t) => [...t, { role: 'assistant', text: '', at: new Date().toISOString(), run }])
-          } else if (ev.type === 'later_start') {
-            // his first line that waited for the reply to end goes now (lib/brain.mjs ask)
-            setTurns((t) => {
-              const i = t.findIndex((x) => x.later)
-              return i < 0 ? t : t.map((x, j) => (j === i ? { ...x, later: false } : x))
-            })
-          } else if (ev.type === 'status' && ev.text) {
-            setNote(ev.text)
-          } else if (ev.type === 'delta' && ev.text) {
-            setNote('')
-            const own = nextBubble.current
-            nextBubble.current = false
-            // A bubble of its own is in its speaker's voice: a teammate answering a handoff opens with "**Emma:**"
-            // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent). In a
-            // meeting room the first answer to his line can be a member's (an @Name, Go round): its name counts too.
-            const who = speakerOf(ev.text)?.id
-            if (speaker.current && (own || who)) speaker.current.agent = who ?? chatAgent.current
-            const run = running.current ?? undefined
-            setTurns((t) => {
-              const last = t[t.length - 1]
-              if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { ...last, text: last.text + ev.text }]
-              // a job's text after a line of his: the bar moves down to the new bubble
-              const rest = run ? t.map((x) => (x.run ? { ...x, run: undefined } : x)) : t
-              return [...rest, { role: 'assistant', text: ev.text!, at: new Date().toISOString(), run }]
-            })
-            // a job under way says nothing until it ends, then only Done (above)
-            if (!muted.current && !run && rowFront.current && owner.current) speaker.current?.push(ev.text)
-          } else if (ev.type === 'proposal' && ev.proposal) {
-            // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
-            const proposal = ev.proposal
-            // In the TEAM orbit a Chat draft also lands in that person's reply box, for him to Send (AnhTuan's Loom, 2026-10-23).
-            if ('space' in proposal) toRow({ type: 'hgm-draft', space: proposal.space, text: proposal.text })
-            setTurns((t) => {
-              const last = t[t.length - 1]
-              if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
-              return [...t, { role: 'assistant', text: '', proposal, at: new Date().toISOString() }]
-            })
-          } else if (ev.type === 'turn_start' && ev.text) {
-            // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
-            setBanner('')
-            // Nobody asked for it, so the reply shows without being said, day (lib/quiet.mjs) and night; a line he sends
-            // meanwhile lifts this, as for a barge-in.
-            muted.current = true
-            // a turn the team takes on its own (lib/work.mjs) shows as a progress bar until it ends (Job)
-            const run = ev.run ?? undefined
-            running.current = run ?? null
-            const at = new Date().toISOString()
-            setTurns((t) => [...t, { role: 'you', text: ev.text!, at }, ...(run ? [{ role: 'assistant' as const, text: '', at, run }] : [])])
+        if (ev.type === 'hello') {
+          // This chat is mid-turn: another tab asked, the daily loop is running in it, or this page was reloaded or came
+          // back in front. Show the reply so far and wait for its end. The rest of a reply joined halfway is shown, not
+          // spoken from mid-sentence.
+          const first = !joined
+          joined = true
+          if (ev.busy) {
             setOpen(turnOpen, true)
+            const reply = ev.reply
+            const run = ev.run ?? undefined // a job under way: its bar (Job)
+            if (first && (reply || run)) {
+              muted.current = true
+              running.current = run ?? null
+              setTurns((t) => [...t, { role: 'assistant', text: reply ?? '', at: new Date().toISOString(), run }])
+            }
             setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
-          } else if (ev.type === 'turn_end' && ev.more) {
-            // He sent a line mid-reply and claude answers it as a turn of its own, right after this one: still thinking.
-            setNote('')
-            speaker.current?.flush()
-            nextBubble.current = true
-          } else if (ev.type === 'turn_end') {
-            setNote('')
-            // a code change job's working notes fold now that its summary is in (Steps)
-            const steps = ev.steps
-            if (steps) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, steps } : x)))
-            setOpen(turnOpen, false)
-            muted.current = false
-            speaker.current?.flush()
-            // A turn with nothing speakable never fires onStart or onEnd, so nothing else would clear "thinking".
-            if (!speaker.current?.busy) setStatus(keepListening('idle'))
-            // The chat is on disk now: keep its address, so a refresh reopens it, and tell the sidebar.
-            window.history.replaceState(null, '', `/?chat=${chat}`)
-            toRow({ type: 'hgm-reply', chat }) // the tab row keeps this chat in the tab, and marks it if hidden
-            if (!inTab() && document.hidden && !document.title.startsWith(DONE)) document.title = DONE + document.title
-            if (joinGroup) sendJson('/api/groups', 'PUT', { chat, group: joinGroup }).catch(() => {}).finally(announce)
-            else announce()
-            joinGroup = null
-          } else if (ev.type === 'error' && ev.more) {
-            setNote('')
-            setBanner(ev.message ?? 'Something went wrong')
-            nextBubble.current = true // the answer to his line sent mid-reply is still coming
-          } else if (ev.type === 'error') {
-            setNote('')
-            nextBubble.current = false
-            setOpen(turnOpen, false)
-            muted.current = false
-            setBanner(ev.message ?? 'Something went wrong')
-            // Like turn_end: a clip that is still playing keeps the orb on speaking, and its onEnd settles it.
+          } else {
+            // The turn ended while the stream was down or the tab behind (whose check may have closed it already):
+            // nothing is coming, so do not stay on "thinking".
+            if (turnOpen.current) setOpen(turnOpen, false)
             if (!speaker.current?.busy) setStatus(keepListening('idle'))
           }
+        } else if (ev.type === 'job_start') {
+          // a code change job he ran: its own bubble, a progress bar until it ends, under its developer's name and voice
+          const run = ev.run ?? undefined
+          running.current = run ?? null
+          nextBubble.current = false // its text goes into this bubble
+          setTurns((t) => [...t, { role: 'assistant', text: '', at: new Date().toISOString(), run }])
+        } else if (ev.type === 'later_start') {
+          // his first line that waited for the reply to end goes now (lib/brain.mjs ask)
+          setTurns((t) => {
+            const i = t.findIndex((x) => x.later)
+            return i < 0 ? t : t.map((x, j) => (j === i ? { ...x, later: false } : x))
+          })
+        } else if (ev.type === 'status' && ev.text) {
+          setNote(ev.text)
+        } else if (ev.type === 'delta' && ev.text) {
+          setNote('')
+          const own = nextBubble.current
+          nextBubble.current = false
+          // A bubble of its own is in its speaker's voice: a teammate answering a handoff opens with "**Emma:**"
+          // (lib/brain.mjs), anything else is this chat's agent (AnhTuan's Loom, 2026-10-28: a voice per agent). In a
+          // meeting room the first answer to his line can be a member's (an @Name, Go round): its name counts too.
+          const who = speakerOf(ev.text)?.id
+          if (speaker.current && (own || who)) speaker.current.agent = who ?? chatAgent.current
+          const run = running.current ?? undefined
+          setTurns((t) => {
+            const last = t[t.length - 1]
+            if (last?.role === 'assistant' && !own) return [...t.slice(0, -1), { ...last, text: last.text + ev.text }]
+            // a job's text after a line of his: the bar moves down to the new bubble
+            const rest = run ? t.map((x) => (x.run ? { ...x, run: undefined } : x)) : t
+            return [...rest, { role: 'assistant', text: ev.text!, at: new Date().toISOString(), run }]
+          })
+          // a job under way says nothing until it ends, then only Done (above)
+          if (!muted.current && !run && rowFront.current && owner.current) speaker.current?.push(ev.text)
+        } else if (ev.type === 'proposal' && ev.proposal) {
+          // A Google Chat draft or a code change: a card under this reply. Its block never came through as text, so nothing speaks it.
+          const proposal = ev.proposal
+          // In the TEAM orbit a Chat draft also lands in that person's reply box, for him to Send (AnhTuan's Loom, 2026-10-23).
+          if ('space' in proposal) toRow({ type: 'hgm-draft', space: proposal.space, text: proposal.text })
+          setTurns((t) => {
+            const last = t[t.length - 1]
+            if (last?.role === 'assistant') return [...t.slice(0, -1), { ...last, proposal }]
+            return [...t, { role: 'assistant', text: '', proposal, at: new Date().toISOString() }]
+          })
+        } else if (ev.type === 'turn_start' && ev.text) {
+          // The daily loop (lib/loop.mjs) sent this brain a turn on its own: a You line like a typed one, then the reply streams as usual.
+          setBanner('')
+          // Nobody asked for it, so the reply shows without being said, day (lib/quiet.mjs) and night; a line he sends
+          // meanwhile lifts this, as for a barge-in.
+          muted.current = true
+          // a turn the team takes on its own (lib/work.mjs) shows as a progress bar until it ends (Job)
+          const run = ev.run ?? undefined
+          running.current = run ?? null
+          const at = new Date().toISOString()
+          setTurns((t) => [...t, { role: 'you', text: ev.text!, at }, ...(run ? [{ role: 'assistant' as const, text: '', at, run }] : [])])
+          setOpen(turnOpen, true)
+          setStatus(keepListening(speaker.current?.busy ? 'speaking' : 'thinking'))
+        } else if (ev.type === 'turn_end' && ev.more) {
+          // He sent a line mid-reply and claude answers it as a turn of its own, right after this one: still thinking.
+          setNote('')
+          speaker.current?.flush()
+          nextBubble.current = true
+        } else if (ev.type === 'turn_end') {
+          setNote('')
+          // a code change job's working notes fold now that its summary is in (Steps)
+          const steps = ev.steps
+          if (steps) setTurns((t) => t.map((x, j) => (j === t.findLastIndex((y) => y.role === 'assistant') ? { ...x, steps } : x)))
+          setOpen(turnOpen, false)
+          muted.current = false
+          speaker.current?.flush()
+          // A turn with nothing speakable never fires onStart or onEnd, so nothing else would clear "thinking".
+          if (!speaker.current?.busy) setStatus(keepListening('idle'))
+          // The chat is on disk now: keep its address, so a refresh reopens it, and tell the sidebar.
+          window.history.replaceState(null, '', `/?chat=${chat}`)
+          toRow({ type: 'hgm-reply', chat }) // the tab row keeps this chat in the tab, and marks it if hidden
+          if (!inTab() && document.hidden && !document.title.startsWith(DONE)) document.title = DONE + document.title
+          if (joinGroup) sendJson('/api/groups', 'PUT', { chat, group: joinGroup }).catch(() => {}).finally(announce)
+          else announce()
+          joinGroup = null
+        } else if (ev.type === 'error' && ev.more) {
+          setNote('')
+          setBanner(ev.message ?? 'Something went wrong')
+          nextBubble.current = true // the answer to his line sent mid-reply is still coming
+        } else if (ev.type === 'error') {
+          setNote('')
+          nextBubble.current = false
+          setOpen(turnOpen, false)
+          muted.current = false
+          setBanner(ev.message ?? 'Something went wrong')
+          // Like turn_end: a clip that is still playing keeps the orb on speaking, and its onEnd settles it.
+          if (!speaker.current?.busy) setStatus(keepListening('idle'))
         }
-        es.onerror = () => {
-          lost = true
-          setBanner('Lost the event stream. Reload the page.')
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setBanner('Could not start a session. Reload the page.')
-      })
+      }
+      es.onerror = () => {
+        lost = true
+        setBanner('Lost the event stream. Reload the page.')
+      }
+    }
+    const connect = () => {
+      opening = true
+      const wanted = chat || null
+      open(wanted, agentParam, joinGroup)
+        .then((r) => {
+          if (r.status !== 404 || !wanted) return r
+          // A chat that is gone, or a mistyped link: say so and start fresh at the plain address. A new chat nobody wrote
+          // in is gone too once its tab was behind a minute: a fresh one for the same agent, with nothing to say.
+          if (new URLSearchParams(window.location.search).has('chat')) {
+            setBanner('That chat was not found. This is a new one.')
+            window.history.replaceState(null, '', '/')
+          }
+          return open(null, agentParam, joinGroup)
+        })
+        .then((r) => {
+          if (!r.ok) throw new Error(`session ${r.status}`)
+          return r.json()
+        })
+        .then(({ session: id, chat: c, turns: saved, agent, room }: { session: string; chat: string; turns: Turn[]; agent?: string; room?: boolean }) => {
+          opening = false
+          if (cancelled) {
+            // This run was torn down before its session came back (strict mode runs the effect twice in dev). Nobody
+            // will use that session, so close its brain now instead of leaving it to the idle timer.
+            fetch('/api/session', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ session: id }) }).catch(() => {})
+            return
+          }
+          chat = c
+          setTurns(saved)
+          chatAgent.current = agent ?? ''
+          setInRoom(Boolean(room))
+          setFace(chatAgent.current)
+          if (speaker.current) speaker.current.agent = chatAgent.current
+          toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
+          // Back in front, these turns hold what the last stream said, and its hello says what is still coming.
+          running.current = null
+          nextBubble.current = false
+          muted.current = false
+          setNote('')
+          if (!away) stream(id)
+        })
+        .catch(() => {
+          opening = false
+          if (!cancelled) setBanner('Could not start a session. Reload the page.')
+        })
+    }
+    // Behind, the tab row still learns when this chat starts or ends a turn, as the stream told it: its working dot, and
+    // a reply ready marked (components/tabs-shell.tsx).
+    const check = () =>
+      fetch(`/api/session?chat=${encodeURIComponent(chat)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { busy: boolean } | null) => {
+          if (!j || !away || j.busy === turnOpen.current) return
+          setOpen(turnOpen, j.busy)
+          if (!j.busy) toRow({ type: 'hgm-reply', chat })
+        })
+        .catch(() => {})
+    const offRow = fromRow((m) => {
+      if (m.type !== 'hgm-active' || m.active !== away) return
+      away = !m.active
+      if (away) {
+        es?.close()
+        es = null
+        setSession('') // nothing goes to it now: its brain may be gone before he is back
+        poll = setInterval(check, 15_000)
+      } else {
+        clearInterval(poll)
+        if (!es && !opening) connect()
+      }
+    })
+    connect()
     return () => {
       cancelled = true
+      offRow()
+      clearInterval(poll)
       es?.close()
       speaker.current?.stop()
     }

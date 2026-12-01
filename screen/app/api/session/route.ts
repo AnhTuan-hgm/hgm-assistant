@@ -5,6 +5,17 @@ import { rejectForeign } from '@/lib/guard.mjs'
 import { roomOf } from '@/lib/rooms.mjs'
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+/**
+ * `?chat=<id>`: whether a turn is under way in that chat now, for a page whose tab is behind and so has no event stream
+ * (app/page.tsx): the tab row still shows its working dot, and marks it when the reply is ready.
+ */
+export async function GET(req: Request) {
+  const denied = await rejectForeign(req)
+  if (denied) return denied
+  return NextResponse.json({ busy: Boolean(brainForChat(new URL(req.url).searchParams.get('chat') ?? '')?.busy) })
+}
 
 /**
  * Body `{ chat }` reopens that chat, joining its live brain when it has one; no body starts a new one, `{ agent }` a new

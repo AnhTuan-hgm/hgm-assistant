@@ -11,7 +11,8 @@
  *               { type: 'hgm-draft', space, text }  a Chat draft came; the TEAM orbit puts it in that reply box
  *               { type: 'hgm-voice', status, paused, canPlay }  the voice's state, for the TEAM orbit's Play button
  *               { type: 'hgm-queue', agent, items }  a queue item was sent here; the AI page's Queue box shows what is left
- *   row → tab   { type: 'hgm-active', active }  only the tab in front speaks and listens
+ *   row → tab   { type: 'hgm-active', active }  only the tab in front speaks, listens and holds an event stream; a page
+ *                                               passes it on to the chat pages framed in it (components/frame-bridge.tsx)
  *               { type: 'hgm-play' }  the TEAM orbit's Play/Pause, as if pressed on the page
  *               { type: 'hgm-listen', on }  the AI page's double-click on an agent: start listening, or stop and send
  *               { type: 'hgm-queue-send', agent, id }  the AI page's Send now on a queue item: send it here, as his message
