@@ -3,7 +3,8 @@ import path from 'node:path'
 import { dataPath } from './settings.mjs'
 
 /**
- * Pause team (AnhTuan, 2026-10-28): an hour from his press in the tab row (on the AI page until 2026-11-05) in which the
+ * Pause team (AnhTuan, 2026-10-28): an hour from his press (on the AI page until 2026-11-05, then in the tab row until his
+ * Loom of 2026-12-02 took the button off; nothing in the screen starts one now) in which the
  * team's own work (lib/work.mjs), Emma's Chat checks (lib/emma.mjs) and the /midday runs (lib/loop.mjs) skip their
  * turns, and no agent is heard (app/api/tts). Kept on disk, so a server restart keeps it; Resume ends it early.
  */

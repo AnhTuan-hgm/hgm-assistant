@@ -13,7 +13,7 @@ export async function GET(req: Request) {
 }
 
 /**
- * His pick in the menu beside Pause team (AnhTuan in Olivia's chat, 2026-11-24): `{ id }`, an account of settings.json
+ * His pick in the tab row's Claude menu (AnhTuan in Olivia's chat, 2026-11-24): `{ id }`, an account of settings.json
  * `claudeAccounts` whose token is in the Keychain; kept in his data folder's account.json, settings.json never written. JSON
  * only, like the other writes.
  */

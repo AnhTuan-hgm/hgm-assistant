@@ -235,7 +235,7 @@ export const felixMcp = () =>
   browserMcp({ state: felixState(), pkg: '@playwright/mcp@0.0.86', extra: ['--blocked-origins', FELIX_BLOCKED, '--output-dir', uploadDir(), '--no-webmcp', '--codegen', 'none'] })
 
 /**
- * The environment of every claude this server starts, on the Claude account he picked beside Pause team (lib/account.mjs
+ * The environment of every claude this server starts, on the Claude account he picked in the tab row (lib/account.mjs
  * accountEnv). `onAccount` false keeps this Mac's own login: a /fix job runs node and could print its env, token and all.
  */
 export function claudeEnv(extra = {}, onAccount = true) {

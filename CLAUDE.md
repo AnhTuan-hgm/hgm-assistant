@@ -427,9 +427,11 @@ in `screen/app/page.tsx`, with the speaker's name as what is playing; when nothi
 the key goes back to his music (AnhTuan's Loom, 2026-10-30).
 
 A group whose name has the word "AI" shows AnhTuan's AI team instead of its chats
-(`screen/lib/agents.mjs`, 2026-10-24), with Sophia's chat open on a wide screen. A reload
+(`screen/lib/agents.mjs`, 2026-10-24), on its Home view on a wide screen (AnhTuan's Loom,
+2026-12-02: the screen opens there; Sophia's chat opened from 2026-10-24). A reload
 there opens again the room, or the agent and chat, he had open in that browser tab when it
-still exists (`OPEN_KEY`, sessionStorage, AnhTuan's Loom 2026-10-31), else Sophia.
+still exists (`OPEN_KEY`, sessionStorage, AnhTuan's Loom 2026-10-31), else Home (`greeted`
+in `screen/components/agent-orbit.tsx`).
 He talks mostly to Sophia (his calendar and Asana), who runs the team: Lucas
 leads the developers (client websites) with Leo on his team; Leo leads Luke
 (hgm-doc, the portal with its SOPs) and Mike (hiddengem.media and
@@ -529,17 +531,23 @@ or overrides Kyle's picks, and changes its code only through fix cards. She is n
 so she takes no turn unasked. Her face is his Gemini portrait of her (`screen/public/agents/ivy.webp`; AnhTuan in
 Olivia's chat, 2026-11-26).
 
-In the tab row, Home is the HiddenGem gem, then five fixed tabs that never close:
-AI team, Web team, My to-do (with its count), Summary and Review (AnhTuan's Loom "UI Update Request for Summary and
-Review", 2026-11-05: its open-PR count, read from `/api/review` every 5 minutes; `/review` is the Review list on a page
-of its own). At its right end sit Pause team 1 hr (Resume and the minutes left while paused; same Loom, it sat under the
-AI page's chart before), then a bell (AnhTuan's Loom of 2026-11-10, 9:34 AM: "anyone want to talk to me here, want me to
-hear from them? Can I have the bell notification? Put it up top"): Sophia's "just finished" offers, each agent who finished
-a job in their own chat since he last heard one, oldest first with the count (`Bell` in `screen/components/tabs-shell.tsx`,
-the latest reports every 30 s and this browser's `hgm-report-told` and `hgm-agent-seen` marks, shared with the AI page through
-`screen/lib/frame.ts`); Hear brings the AI team tab forward and plays that report there in the agent's voice (`hgm-hear`), its
-card at the top of the page, and Later or All heard moves the mark on. Inside the app the AI page no longer shows that offer
-card; on its own (a phone) it still does. Then Calendar, Google Chat and Asana as icons, and the light or dark switch (a moon
+The tab row holds only what he uses (AnhTuan's Loom of 2026-12-02, `screen/components/tabs-shell.tsx`). First the
+HiddenGem gem, Home: the AI team tab on its Home view (`teamHome`, as Shift+R; a house icon at the right end did it from
+2026-11-10), the row's one fixed tab, which never closes. The screen opens there, not on Recents: a saved front of Recents
+or of a fixed tab that left the row is the AI team at load, a chat whose tab was in front stays there, and `?home=` still
+shows a page in the Home frame (Recents, a group), which a chat's link to one opens too. Then pinned and open chats and +
+New chat. My to-do, Summary, Review and Cloudbeds Template were fixed tabs until then; their pages keep their addresses
+(`/todo`, `/summary`, `/review`, `/cloudbeds`), Needs you and the Review list sit in the AI Home's right column, and the
+Summary page's table is Sophia's Team summary tab. At its right end sit the Claude account menu, Google Chat, Asana and the
+light or dark switch. Pause team 1 hr (there from 2026-11-05, under the AI page's chart before), the bell (Sophia's "just
+finished" offers, from his Loom of 2026-11-10; inside the app the AI page shows no offer card, on its own (a phone) it still
+does) and the Calendar icon (the page is at `/calendar`, ⌃⌥5) left it. Google Chat opens Google Chat itself, not the
+screen's /gchat view (still at its address and ⌃⌥3): a window of its own beside the screen (`openGoogleChat`; popup,
+960 px wide, the screen's height, right of the screen, which Chrome keeps on the display), as chat.google.com answers with
+`X-Frame-Options: SAMEORIGIN` (its sign-in page `DENY`), so no frame of the screen can show it. That window is not reused:
+Google's `Cross-Origin-Opener-Policy: same-origin-allow-popups` cuts the screen's hold on it and clears its name once Chat
+loads (checked in headless Chrome, 2026-12-02), so a later tap opens another; the Dock or ⌘` brings the first back. Then the
+light or dark switch (a moon
 in light, a sun in dark; AnhTuan's Looms, 2026-11-09), his pick kept in this browser's localStorage `hgm-theme` ('light' or
 'dark') and read by every page before it paints (`app/layout.tsx`); with no pick a page follows the Mac's light or dark, as it
 changes (his Sorbet spec, 2026-11-16; dark always before; `lib/theme.test.mjs`). The screen wears the AI Team look
@@ -570,8 +578,8 @@ up and the big numbers at 600, those of 18px and up and the big numbers drawn in
 tabular figures on counts. Corners: 4 to 8px small, 10px inputs and rows, 18px cards and popovers (`rounded-xl`), 20px
 composer and dialogs (`rounded-2xl`), pills full. Focus is a 2px brand outline 2px out; selected text is violet-200 with
 violet-950. The tab row is 52px of surface: 34px pill tabs, muted until hovered, the open one inverted (the text colour
-behind, the surface colour on it), an icon-only 34px Home, a dashed + pill, and 34px round bordered icon buttons on the
-right, the bell's count an 18px count pill with a 2px surface ring. A page inside the app has no sidebar (in-tab,
+behind, the surface colour on it), an icon-only 34px Home (the gem), a dashed + pill, and 34px round bordered icon buttons
+on the right (the bell's count was an 18px count pill with a 2px surface ring). A page inside the app has no sidebar (in-tab,
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia with Ivy on her right on a line through both faces (2026-11-24),
@@ -615,15 +623,18 @@ review, 2026-11-16: Lucas's stay-saluda card held him from 10:00 AM, Emma's 10:0
 An agent opens their own screen, one tab at a time picked at its top (AnhTuan in Olivia's chat, 2026-12-01: "tab up top:
 Conversation with job queue, Job description, calendar, summary of what they holding, what link should I know"; `TABS`
 in `screen/components/agent-orbit.tsx`), in place of their page, their chat and their right column side by side
-(2026-11-10 to 2026-11-30): Conversation, Job description, Documents, Tools, Calendar, Summary, Daily update (Sophia's
-only, `ONLY`) and Links (Documents, Tools and Daily update the same day: "need a document tab", "add different tabs for
-each agent ... documents, tools they use", "this should be in Sophia tab now"). Conversation opens first, every
+(2026-11-10 to 2026-11-30): Conversation, Job description, Documents, Tools, Calendar, Summary, Team summary and Daily
+update (Sophia's only, `ONLY`) and Links (Documents, Tools and Daily update the same day: "need a document tab", "add
+different tabs for each agent ... documents, tools they use", "this should be in Sophia tab now"; Team summary from
+AnhTuan's Loom of 2026-12-02, as the Summary tab left the tab row). Conversation opens first, every
 Open chat lands there (a card's, Working now's, a calendar day's, a channel line's, a work row's ask, "Chats with"), and
 the tab he picked last stays in this browser for every agent (localStorage `hgm-agent-tab`; a tab the open agent lacks
 shows Conversation and stays kept); under another tab the chat
 is hidden, never unloaded, so its voice goes on. Conversation is their chat, with their chats' sidebar and their Queue,
 beside the chat from 1280 px and under it below. Job description is who they are, their Model and Thinking and the lines
-they are told; Documents their Documents (below). Tools (`AgentTools`) is what their claude gets in their own chat, from
+they are told; Documents their Documents (below). Team summary is the Summary page's table (`DaySummary` in
+`components/day-summary.tsx`, who did what yesterday and today, with Refresh, Copy and a Done tick per row) as a card; the
+page keeps it at `/summary`. Tools (`AgentTools`) is what their claude gets in their own chat, from
 the lists the brain passes it (`BRAIN_TOOLS` and `agentAllowed` in `screen/lib/brain.mjs`, through
 `app/api/agents/tools`): one row per connector (`toolGroups` in `screen/lib/tools.mjs`) with what it may do (Read,
 Draft for Google Chat's cards, Edit, Make for Higgsfield's images), Figma's Edit and the import only for Noah and Lucy,
@@ -672,13 +683,14 @@ off the list only. A room opens its Decisions in the middle. Calendar is the tea
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
 the agent whose list has it (`taskOwner`, else Sophia), red once late, each task he scheduled for an agent at its time
 (purple), and each finished job (a report that opens with Done) on its day, one
-agent or everyone, tasks with no date beside it. The Calendar tab is his own schedule alone (AnhTuan's Loom of
+agent or everyone, tasks with no date beside it. The Calendar page (`/calendar`, ⌃⌥5; its icon left the tab row on
+2026-12-02) is his own schedule alone (AnhTuan's Loom of
 2026-11-10, 9:39 AM: "I just want to see my schedule only for today ... I don't want to see any other people calendar"):
 Google's embed of his calendar only, in its Schedule view from today, the same as his to-do panel (`embedUrl` in
 `screen/lib/calendar.mjs`; the embed has no single-day view, so "Open today in Google Calendar" opens Google's Day view;
 the team calendars in settings.json are no longer shown). Too narrow for seven columns, the week
 reads as a list of days. My to-do sat in that left column from 2026-10-29 and the open agent's work from 2026-11-06. My
-to-do is its own tab, /todo: the lines in
+to-do is its own page, /todo (a fixed tab of the row from 2026-10-28 to 2026-12-02): the lines in
 Sophia's order with each agent's face, a tab per agent to filter, what he ticked done folded
 at the bottom (`screen/components/todo-column.tsx`). It shows two
 groups (2026-11-02): Needs you (his Run, Push live, Send and the team's needs) and Done on
@@ -737,7 +749,8 @@ on both; `.chat-tint` in `app/globals.css`). Cards and the reply box stay surfac
 chat, `room` from `/api/session`) and a chat with no agent keep the surface. A new face needs its tint added there.
 Keyboard shortcuts open a part of the screen in its tab (`screen/lib/shortcuts.ts`, keys in
 `screen/lib/shortcut-keys.mjs`, 2026-10-28): ⌃⌥1 AI team, ⌃⌥2 TEAM, ⌃⌥3 Google Chat, ⌃⌥4 Asana,
-⌃⌥5 Calendar, ⌃⌥N new chat. Shift+R is the tab row's Home icon at its right end (AnhTuan, 2026-11-11),
+⌃⌥5 Calendar, ⌃⌥N new chat; ⌃⌥3 still opens the screen's /gchat view, where the row's icon opens Google Chat
+itself. Shift+R is the tab row's Home, the gem since 2026-12-02 (its house icon at the right end from 2026-11-11),
 except while typing in an input, textarea, select or contenteditable, so a capital R still types and
 ⌘⇧R stays Chrome's reload: both bring the AI team tab forward on its Home view, the open agent or room
 closed as the AI page's own Home does, where ⌃⌥1 keeps them (AnhTuan's Loom, 2026-11-26: on Sophia's and
@@ -746,8 +759,9 @@ kept in sessionStorage and `OPEN_DM_MESSAGE` posted to that frame, so a page loa
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
-After Review sits a sixth fixed tab, Cloudbeds Template (AnhTuan in Olivia's chat, 2026-11-18: "add 1 tab call:
-Cloudbed Template ... Need a todo list, progress, what done and what not. Booking flow"): `/cloudbeds`
+Cloudbeds Template (AnhTuan in Olivia's chat, 2026-11-18: "add 1 tab call: Cloudbed Template ... Need a todo list,
+progress, what done and what not. Booking flow"; a fixed tab after Review until his Loom of 2026-12-02, a page at its
+address since): `/cloudbeds`
 (`screen/app/cloudbeds/page.tsx`), the build of `hgmwebteam/Template---Cloudbeds` on one page, read from
 `/api/cloudbeds` when it opens and every 5 minutes. `screen/lib/cloudbeds.mjs` reads GitHub with the server's gh as the
 Review list does, kept a minute, one read at a time: PROGRESS.md on the repo's main (`gh api` raw) and its last 30 PRs.
@@ -956,14 +970,14 @@ instead. Its tile shows it in the right column in place of Needs you and Review 
 the chat it came from. A fix job now reports its last message (the Done line and PR) to Sophia, not
 its narration cut at 1500 characters.
 
-Pause team 1 hr in the tab row (`screen/lib/pause.mjs`, 2026-10-28; on the AI page until 2026-11-05) skips this work,
+Pause team 1 hr (`screen/lib/pause.mjs`, 2026-10-28; on the AI page until 2026-11-05, then in the tab row until
+AnhTuan's Loom of 2026-12-02 took the button off, so nothing in the screen starts one now) skips this work,
 Emma's own Chat checks, the `/midday` and re-plan runs and Olivia's daily review for an hour, counting down, and no
-agent is heard meanwhile (`/api/tts` answers 204 for an agent voice); the voice speaking as he taps it is held, as
-Pause under a reply holds it (`hold` on the `hgm-voice` channel, which every chat page and the AI page hear). `/morning`,
-`/eod` and his Check now still run. The end time is kept in `~/.hgm-screen/pause.json`,
-so a restart keeps it; Resume ends it early.
+agent is heard meanwhile (`/api/tts` answers 204 for an agent voice). `/morning`, `/eod` and his Check now still run.
+The end time is kept in `~/.hgm-screen/pause.json`, so a restart keeps it; `app/api/agents/pause` still sets it (POST)
+and ends it (DELETE).
 
-Beside it, the Claude account menu (AnhTuan in Olivia's chat, 2026-11-24) picks the Claude account the team runs on, from
+At the tab row's right end, the Claude account menu (AnhTuan in Olivia's chat, 2026-11-24) picks the Claude account the team runs on, from
 `claudeAccounts` in `screen/settings.json`: AnhTuan first, this Mac's own login; Lily second, a `claude setup-token` token
 in Keychain service `hgm-claude-lily`; Web team third, the web team's account Gillian set up (AnhTuan's Loom, 2026-11-30),
 its token in `hgm-claude-webteam`. The pick is kept in `~/.hgm-screen/account.json` (`screen/lib/account.mjs`,

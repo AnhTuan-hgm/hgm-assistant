@@ -417,8 +417,6 @@ export default function Page() {
     if (channel)
       channel.onmessage = (e) => {
         if (e.data === me) return
-        // the tab row's Pause team (components/tabs-shell.tsx): hold the reply where it is, as Pause does; Play goes on
-        if (e.data === 'hold') return speaker.current?.pause()
         owner.current = false
         speaker.current?.stop()
       }
@@ -436,7 +434,7 @@ export default function Page() {
       if (m.type === 'hgm-play') return play.current()
       if (m.type === 'hgm-listen') return listen.current(m.on)
       if (m.type === 'hgm-queue-send') return void queueSend.current(m)
-      if (m.type !== 'hgm-active') return // the bell's hgm-hear is the AI page's (components/agent-orbit.tsx)
+      if (m.type !== 'hgm-active') return
       const active = m.active
       const was = rowFront.current
       rowFront.current = active

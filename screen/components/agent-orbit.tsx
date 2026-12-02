@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
-import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentSchedule, AgentTools, Panel, cardAction } from '@/components/agent-page'
+import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentSchedule, AgentTools, Panel, cardAction, cardLook } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { RenameChat } from '@/components/chat-menu'
 import { store, useStored } from '@/components/chat-sidebar'
 import { DailyUpdate } from '@/components/daily-update'
+import { DaySummary } from '@/components/day-summary'
 import { Frame, button, quiet } from '@/components/dialogs'
 import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
@@ -23,7 +24,7 @@ import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { faceLoaded, retryFace } from '@/lib/face.mjs'
-import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, fromRow, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
 import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
 import { chatDays, oneLine } from '@/lib/team-calendar.mjs'
@@ -703,7 +704,8 @@ const CHATS_KEY = 'hgm-ai-chats'
 // place of their page, their chat and their right column side by side (2026-11-10 to 2026-11-30). His last pick stays in
 // this browser for every agent; Conversation unset, and every Open chat lands there (show). Documents and Tools came the
 // same day ("need a document tab", "add different tabs for each agent ... documents, tools they use"), and Sophia's
-// Daily update, off the Summary page ("this should be in Sophia tab now").
+// Daily update, off the Summary page ("this should be in Sophia tab now"). Her Team summary is that page's table, since
+// its tab left the tab row (AnhTuan's Loom, 2026-12-02).
 const TAB_KEY = 'hgm-agent-tab'
 const TABS = [
   { id: 'conversation', label: 'Conversation' },
@@ -712,12 +714,13 @@ const TABS = [
   { id: 'tools', label: 'Tools' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'summary', label: 'Summary' },
+  { id: 'team', label: 'Team summary' },
   { id: 'daily', label: 'Daily update' },
   { id: 'links', label: 'Links' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 /** A tab only one agent's screen has; on anyone else's, his pick of it shows Conversation and stays kept. */
-const ONLY: Partial<Record<Tab, string>> = { daily: 'sophia' }
+const ONLY: Partial<Record<Tab, string>> = { team: 'sophia', daily: 'sophia' }
 const tabsOf = (agent: string) => TABS.filter((t) => (ONLY[t.id] ?? agent) === agent)
 const toChat = () => store(TAB_KEY, 'conversation')
 const TEAM_ORDER = 'hgm-team-order'
@@ -1362,25 +1365,6 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     pickAgent(heard.agent)
     show(src, heard.chat, heard.agent)
   }
-  // The tab row's bell (components/tabs-shell.tsx): his Hear on a report there plays it here, as Hear from does.
-  const hearRef = useRef(hear)
-  useEffect(() => {
-    hearRef.current = hear
-  })
-  useEffect(
-    () =>
-      fromRow((m) => {
-        if (m.type !== 'hgm-hear') return
-        fetch('/api/agents/reports')
-          .then((r) => (r.ok ? r.json() : { reports: [] }))
-          .then((j: { reports: Report[] }) => {
-            const r = j.reports.find((x) => x.id === m.id)
-            if (r) hearRef.current(r)
-          })
-          .catch(() => {})
-      }),
-    [],
-  )
   // One voice at a time (AnhTuan's Loom, 2026-10-28: "Lucas speaking and Sophia speaking at the same time"): a report
   // said here stops when the open chat speaks or listens, or any screen page takes the voice (app/page.tsx, the hgm-voice
   // channel).
@@ -1419,21 +1403,22 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // Her "just finished" card waits on the page unsaid, day and night (lib/quiet.mjs; AnhTuan, 2026-10-28), and she says
   // nothing else unasked: her half-hour "Break." and "Back to work" went on 2026-11-13.
 
-  // He talks mostly to Sophia (AnhTuan, 2026-10-24), so a wide screen opens her chat once the chats are known, unless a
-  // reload finds the room or agent he had open in this tab still there (OPEN_KEY); pressing his own photo still shows the
-  // whole team. Never inside a chat frame: this page loaded there would open a frame of its own, again and again.
+  // A wide screen opens on the whole team, his Home (AnhTuan's Loom, 2026-12-02: the screen opens there; Sophia's chat
+  // from 2026-10-24, as he talks mostly to her), unless a reload finds the room or agent he had open in this tab still
+  // there (OPEN_KEY). Never inside a chat frame: this page loaded there would open a frame of its own, again and again.
   const greeted = useRef(false)
   useEffect(() => {
-    if (!loaded || !rooms || !wide || greeted.current || window.name === ORBIT_FRAME) return // rooms: her latest chat is not a room's
+    if (!loaded || !rooms || !wide || greeted.current || window.name === ORBIT_FRAME) return // rooms: a room may be what was open
     greeted.current = true
-    if (peekOpenDm()?.home) return void takeOpenDm() // his Home in the tab row or Shift+R (applyOpenDm): the whole team
+    if (peekOpenDm()?.home) return void takeOpenDm() // his gem in the tab row or Shift+R (applyOpenDm): the whole team
     const was = readOpen()
     if (was.channel) return openChannel()
     const r = rooms.find((x) => x.id === was.room)
     if (r) return openRoom(r)
-    const a = AGENTS.find((x) => x.id === was.agent) ?? AGENTS[0]
+    const a = AGENTS.find((x) => x.id === was.agent)
+    if (!a) return
     const chat = chats.find((c) => c.id === was.chat)?.id
-    if (a.id === was.agent && chat) kept.current[a.id] = chat
+    if (chat) kept.current[a.id] = chat
     choose(a)
   }) // every render until it has run once: loaded and wide can each come late
   // what is open, kept from the greeting on: before it, this would wipe what the reload is to open
@@ -1558,8 +1543,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const applyOpenDm = () => {
     const d = peekOpenDm()
     if (!d) return
-    // his Home (the tab row's Home icon, Shift+R): the whole team, as this page's own Home; a wide page not yet greeted
-    // takes it in the greeting instead, which would open Sophia after it
+    // his Home (the tab row's gem, Shift+R): the whole team, as this page's own Home; a wide page not yet greeted takes it
+    // in the greeting instead, which would open what a reload found after it
     if (d.home) {
       if (wide && !greeted.current) return
       takeOpenDm()
@@ -1925,7 +1910,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           // One tab of theirs (TABS), each part a card 12px apart, as his AI Team app's are (AnhTuan's Loom, 2026-11-26):
           // Job description (who they are, Model, Thinking, the lines they are told), Documents, Tools (what they can use,
           // read and never do), Calendar (Schedule and their week), Summary (what they hold, Working now, numbers, the jobs
-          // chart, Websites, the work table), Sophia's Daily update, or Links. The lists read narrower than the boards.
+          // chart, Websites, the work table), Sophia's Team summary and Daily update, or Links. The lists read narrower than
+          // the boards.
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
           // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02).
           <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'documents', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
@@ -1933,6 +1919,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             {tab === 'documents' && <AgentDocs key={`docs-${open.id}`} agent={open} />}
             {tab === 'tools' && <AgentTools key={`tools-${open.id}`} agent={open} />}
             {tab === 'daily' && <DailyUpdate />}
+            {/* the Summary page's table (app/summary) as a card, its rows' own inset taken back to the card's */}
+            {tab === 'team' && (
+              <div className={cardLook}>
+                <div className="-mx-3">
+                  <DaySummary page title="Team summary" />
+                </div>
+              </div>
+            )}
             {tab === 'calendar' && <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />}
             {tab === 'links' && <AgentLinks key={`links-${open.id}`} agent={open} prs={reviewList.review?.items ?? []} />}
             {tab === 'summary' && (
@@ -2188,8 +2182,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
           </>
         )}
-        {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05: they are in the tab row now. Needs
-            you and Review sit in the right column from 1024 px (AnhTuan's Loom of 2026-11-27), here under the chart below it. */}
+        {/* Pause team and the Review button sat here until AnhTuan's Loom of 2026-11-05, then in the tab row until his Loom
+            of 2026-12-02. Needs you and Review sit in the right column from 1024 px (AnhTuan's Loom of 2026-11-27), here
+            under the chart below it. */}
         {page === 'home' && notes}
         {page === 'home' && !wide && <NeedsYou onHear={hearAsk} onOpen={openAsk} className="mb-6 w-full shrink-0" />}
         {page === 'home' && !wide && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}

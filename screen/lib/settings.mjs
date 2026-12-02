@@ -31,7 +31,7 @@ export const MEET_HEADED = Boolean(S.meetBot?.headed)
  */
 export const LESHAN_UPDATE = S.leshanUpdate === true
 /**
- * The Claude accounts the team can run on, picked beside Pause team (lib/account.mjs; AnhTuan in Olivia's chat,
+ * The Claude accounts the team can run on, picked in the tab row (lib/account.mjs; AnhTuan in Olivia's chat,
  * 2026-11-24): the first is this Mac's own login, each other one names the Keychain service that holds its token.
  */
 export const CLAUDE_ACCOUNTS = S.claudeAccounts ?? []
