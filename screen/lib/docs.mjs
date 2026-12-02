@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { agentOf } from './agents.mjs'
 import { uploadPath } from './media.mjs'
+import { pagesFor } from './notebooks.mjs'
 import { dataPath } from './settings.mjs'
 
 /**
@@ -51,7 +52,8 @@ export function removeDoc(agent, id) {
 
 /**
  * What an agent's turn is told about their documents (lib/brain.mjs), '' with none: each by name and path, an Office file
- * by its text twin (lib/convert.mjs), which is what the brain can read.
+ * by its text twin (lib/convert.mjs), which is what the brain can read; then the notebook pages they follow
+ * (lib/notebooks.mjs: Team's, their own notebook's and those he added for them), each as Notebook › Section › Page.
  */
 export function docsNote(agent) {
   const docs = docsOf(agent).flatMap((d) => {
@@ -59,6 +61,8 @@ export function docsNote(agent) {
     if (!at || !fs.existsSync(at)) return []
     return [`- ${d.name}: ${fs.existsSync(`${at}.txt`) ? `${at}.txt` : at}`]
   })
-  if (!docs.length) return ''
-  return `[Your documents]\nAnhTuan gave you these to follow. Read the ones that bear on what he asks before you answer:\n${docs.join('\n')}`
+  const pages = pagesFor(agent).map((p) => `- ${p.trail}: ${p.file}`)
+  if (!docs.length && !pages.length) return ''
+  const how = pages.length ? ' (a notebook page shows as Notebook › Section › Page, its body an HTML file)' : ''
+  return `[Your documents]\nAnhTuan gave you these to follow. Read the ones that bear on what he asks before you answer${how}:\n${[...docs, ...pages].join('\n')}`
 }

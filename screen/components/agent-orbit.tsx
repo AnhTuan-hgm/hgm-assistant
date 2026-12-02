@@ -13,6 +13,7 @@ import { Progress, useMinutes, type Usual } from '@/components/fix-card'
 import { FOLDER_HEX } from '@/components/group-icon'
 import { ChannelFeed, Decisions, RoomHeader, RoomTiles, useRooms, type ChannelLine, type Room } from '@/components/meeting-rooms'
 import { NeedsYou } from '@/components/needs-you'
+import { Notebooks } from '@/components/notebooks'
 import { ReviewList, useReview } from '@/components/review-list'
 import { reportFor } from '@/lib/needs-you.mjs'
 import { DesignFolder } from '@/components/design-folder'
@@ -1914,8 +1915,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           // the boards.
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
           // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02).
-          <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'documents', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
+          <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
             {tab === 'job' && <JobPanel agent={open} />}
+            {/* his notebooks, OneNote's way, opened on theirs (AnhTuan's Loom of 2026-12-02), over the files he gave them */}
+            {tab === 'documents' && <Notebooks key={`notebooks-${open.id}`} agent={open} />}
             {tab === 'documents' && <AgentDocs key={`docs-${open.id}`} agent={open} />}
             {tab === 'tools' && <AgentTools key={`tools-${open.id}`} agent={open} />}
             {tab === 'daily' && <DailyUpdate />}

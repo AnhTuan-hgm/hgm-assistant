@@ -6,6 +6,7 @@ import path from 'node:path'
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-docs-'))
 process.env.DOCS_FILE = path.join(dir, 'docs.json')
+process.env.NOTEBOOKS_FILE = path.join(dir, 'notebooks.json')
 process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
 fs.mkdirSync(process.env.SCREEN_UPLOADS)
 const { addDoc, docsNote, docsOf, removeDoc } = await import('./docs.mjs')
