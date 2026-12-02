@@ -890,7 +890,11 @@ what stayed, with why, is Leo's report to Sophia. The hub's own
 The team also works its own to-do unasked, around the clock (`screen/lib/work.mjs`,
 2026-10-28): every 5 minutes 09:00 to 17:00 on weekdays and every 15 minutes otherwise
 (the daily loop keeps its daytime schedule), an idle developer (Lucas, Leo, Luke, Mike, or Olivia for the hub) takes the next
-of his Asana web tasks that is theirs (`taskOwner`), and an idle Emma the next Chat
+of his Asana web tasks that is theirs (`taskOwner`; its ask carries the task's projects, due
+day and notes as `myTasks` read them with the server's token, the notes quoted as content
+and cut near 1,500 characters, so an agent on another Claude account, with no Asana tools,
+still has the task: `taskAsk` in `screen/lib/agents.mjs`, Olivia's daily review,
+2026-12-02), and an idle Emma the next Chat
 item she listed that is not only for the team, one turn at a time in their own chat
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
 past the Write policy; an item comes up again a week after it was tried
