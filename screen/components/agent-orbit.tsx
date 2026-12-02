@@ -1930,8 +1930,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02).
           <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
             {tab === 'job' && <JobPanel agent={open} />}
-            {/* his notebooks, OneNote's way, opened on theirs (AnhTuan's Loom of 2026-12-02), over the files he gave them */}
+            {/* his notebooks, OneNote's way, opened on theirs (AnhTuan's Loom of 2026-12-02), over the files he gave them:
+                the team's, the same on every tab, then theirs */}
             {tab === 'documents' && <Notebooks key={`notebooks-${open.id}`} agent={open} fresh={fresh} />}
+            {tab === 'documents' && <AgentDocs key={`team-docs-${fresh}`} team agent={open} />}
             {tab === 'documents' && <AgentDocs key={`docs-${open.id}-${fresh}`} agent={open} />}
             {tab === 'tools' && <AgentTools key={`tools-${open.id}-${fresh}`} agent={open} />}
             {tab === 'daily' && <DailyUpdate />}

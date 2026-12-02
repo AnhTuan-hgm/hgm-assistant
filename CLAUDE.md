@@ -680,7 +680,10 @@ Schedule, on their Calendar tab, is a task he gives them for a set time
 it off. Documents, their own tab (on their Job description tab before 2026-12-01), are his files for that agent to follow
 (`screen/lib/docs.mjs`, `~/.hgm-screen/docs.json`): he drops or adds them, they go up as any upload, and every turn of
 that agent's lists each one's name and path (`docsNote`, with the Team channel in `screen/lib/brain.mjs`); × takes one
-off the list only, and that card is called Files since his notebooks sit above it. The notebooks are OneNote's way
+off the list only, and that card is called Files since his notebooks sit above it. Team files, a card above Files and
+the same list on every agent's tab (AnhTuan, 2026-12-02, with Aranya's UAT checklist .xlsx: "Upload XLX and everyone can
+read docs file"), works the same way, kept under `all` (`TEAM_FILES`), and every agent's `docsNote` lists them before
+their own files, an Office file by its text twin (`screen/lib/convert.mjs`). The notebooks are OneNote's way
 (AnhTuan's urgent Loom of 2026-12-02, his OneNote from 0:19; `screen/components/notebooks.tsx`, `screen/lib/notebooks.mjs`):
 down the left every notebook, Team (every agent follows it), Me (his only), one per agent, then any he adds and names,
 each for everyone, one agent or only him (`for`: `all`, an agent id or `me`); then the open notebook's sections with Add

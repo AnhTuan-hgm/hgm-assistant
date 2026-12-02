@@ -29,12 +29,21 @@ function save(all) {
   fs.renameSync(tmp, file())
 }
 
-/** An agent's documents, newest first: `{ id, name, at }`, `id` the upload's. */
+/**
+ * The team files, kept under this key beside the agents' own: one upload every agent reads (AnhTuan, 2026-12-02, with
+ * Aranya's UAT checklist .xlsx: "Upload XLX and everyone can read docs file").
+ */
+export const TEAM_FILES = 'all'
+
+/** Whose documents `who` names: an agent's id, or TEAM_FILES. */
+export const hasDocs = (who) => who === TEAM_FILES || !!agentOf(who)
+
+/** An agent's documents, or with TEAM_FILES the team's, newest first: `{ id, name, at }`, `id` the upload's. */
 export const docsOf = (agent) => read()[agent] ?? []
 
-/** Gives an agent an upload of his, under the name he gave it. Null for an unknown agent or anything not an upload id. */
+/** Gives an agent, or the team, an upload of his, under the name he gave it. Null for anyone else or anything not an upload id. */
 export function addDoc(agent, { id, name }, now = new Date()) {
-  if (!agentOf(agent) || !uploadPath(id)) return null
+  if (!hasDocs(agent) || !uploadPath(id)) return null
   const all = read()
   const doc = { id, name: String(name || id).slice(0, 200), at: now.toISOString() }
   all[agent] = [doc, ...(all[agent] ?? []).filter((d) => d.id !== id)]
@@ -51,13 +60,14 @@ export function removeDoc(agent, id) {
 }
 
 /**
- * What an agent's turn is told about their documents (lib/brain.mjs), '' with none: each by name and path, an Office file
- * by its text twin (lib/convert.mjs), which is what the brain can read; then the notebook pages they follow
- * (lib/notebooks.mjs: Team's, their own notebook's and those he added for them), each as Notebook › Section › Page. The
- * pages they wrote themselves (a page block, lib/links.mjs keepOwn) come after, as their own notes, not as his.
+ * What an agent's turn is told about their documents (lib/brain.mjs), '' with none: the team files, then their own, each
+ * by name and path, an Office file by its text twin (lib/convert.mjs), which is what the brain can read; then the notebook
+ * pages they follow (lib/notebooks.mjs: Team's, their own notebook's and those he added for them), each as Notebook ›
+ * Section › Page. The pages they wrote themselves (a page block, lib/links.mjs keepOwn) come after, as their own notes,
+ * not as his.
  */
 export function docsNote(agent) {
-  const docs = docsOf(agent).flatMap((d) => {
+  const docs = [...docsOf(TEAM_FILES), ...docsOf(agent)].flatMap((d) => {
     const at = uploadPath(d.id)
     if (!at || !fs.existsSync(at)) return []
     return [`- ${d.name}: ${fs.existsSync(`${at}.txt`) ? `${at}.txt` : at}`]
