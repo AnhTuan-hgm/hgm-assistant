@@ -64,6 +64,13 @@ part of it that carries them.
   untouched (2026-11-02).
 - Every hand-off link opens the latest version, checked first, and says when
   Figma is behind the HTML (2026-11-02).
+- AnhTuan's edits in Figma travel back into the HTML; Figma never updates the
+  files by itself. He names the frames he changed, with their links, and the
+  change goes into the pages' source (the build script or shared stylesheet when
+  the pages are generated, else the HTML file), then is checked at desktop and
+  390 px. Only then do those pages go into Figma again: an import adds new
+  frames and never merges into his, and his old frames go only when he says (his
+  Loom in Cooper's chat, 2026-11-20; his yes there, 2026-12-02).
 - Lucy's references must reach the page: each brief ends in a Noah round, and his
   reply names which references made it in (2026-11-02).
 - For two weeks from 2026-11-03, AnhTuan trains Cooper: Cooper starts no design work
