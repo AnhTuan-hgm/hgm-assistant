@@ -660,7 +660,8 @@ live site and its Netlify admin (`app.netlify.com/projects/<site>`, the site nam
 client site (clients.json's `supabase_id` is the client's row in the portal) and `registry/ai-sites.md` adds no Netlify
 site for any of them. Then their own links from settings.json, `links` on each agent (`{ name, url }`, https only, a
 `${key}` filled as in job lines; Mike Sanity Studio, Ivy Content Studio's repo, Luke the portal's Supabase from
-`registry/connectors.md`, Emma the portal requests in Asana; hgmportal.com is Luke's website already). Then each
+`registry/connectors.md`, Emma the portal requests in Asana; hgmportal.com is Luke's website already), then the ones
+they kept themselves with a links block (below), each with an × that takes it off for good. Then each
 website's code on GitHub with its open PRs from the Review list, then any open PR of theirs no website names; an agent
 with none says so in one line, never sample rows. Their chats, History at the foot of the page
 until AnhTuan's screenshots of 2026-11-11 ("I want to see chat history, can we do claude style, the side bar will be a
@@ -700,7 +701,27 @@ a new tab. The tree is `~/.hgm-screen/notebooks.json` and each page's body `~/.h
 which nothing serves back as HTML (`app/api/notebooks`: GET the tree or `?page=` as JSON, POST one change, PUT a body of
 at most 1 MB). `docsNote` also lists, after his files, the pages each agent follows, Team's, their own notebook's and
 those of any he added for everyone or for them, as Notebook › Section › Page (a sub-page after its page) with the file;
-empty pages are left out. Below 1024 px there are no agent screens, so no notebooks. A room opens its Decisions in the
+empty pages are left out. Below 1024 px there are no agent screens, so no notebooks.
+Refresh sits at the right end of an agent's tab row (AnhTuan's Figma frame of 2026-12-02, Frame 24; `AgentRefresh` in
+`screen/components/agent-page.tsx`). His tap reads every tab of theirs again (their work table and Queue, Summary,
+Calendar, Documents, Tools and Links; their chat stays as it is) and starts their refresh (`screen/lib/refresh.mjs`,
+`app/api/agents/refresh`): one turn of theirs as a one-shot, as `lib/ideas.mjs` runs Olivia (their model, the brain's
+read tools and tool guard, unspoken), handed their chats, reports, open PRs, websites and the Team channel since their
+last refresh (a week back for a first one) and the links and notes they keep now. Its ↻ spins while it runs (their face
+shows it as their work, `lib/agent-status.mjs`; a restart waits for it, `ONE_SHOTS` in `lib/restart.mjs`); then two short
+lines by it say when it ran and what changed ("2 links, 3 pages" or "Nothing new"), or why it stopped, kept in
+`~/.hgm-screen/refresh.json`, and every tab is read again. The lines take only the room the tabs leave, so on Sophia's
+nine tabs they show from about 1460 px. An agent keeps content only through two reply blocks, which `takeNeeds`
+(`screen/lib/proposal.mjs`) takes out of any reply of theirs (their own chat, a handoff, a room, a work turn, a refresh;
+never a code change job's) and `keepOwn` (`screen/lib/links.mjs`) applies, so "save X into your links" needs no code
+change (Mike's #324, Luke's #327). A links block holds one "name | https URL" per line: https only, no user name or
+password, one per URL, none settings.json gives them or he took off, the last 20 kept newest first, in
+`~/.hgm-screen/links.json`. A page block holds "Section › Title", then the page as simple HTML, written only into their
+own notebook (`agentPage` in `screen/lib/notebooks.mjs`), marked `by` them (their face in the page list, "Written by
+<name>, yours once you edit it" on the page), replacing only a page of theirs with that section and title: never a page
+he wrote, never Team, Me or another notebook, never a delete, and his first edit makes their page his. `docsNote` lists
+their pages apart, under [Your own notes], as their notes and not his instructions. The `TEAM` rules tell every agent
+both blocks. A room opens its Decisions in the
 middle. Calendar is the team's week
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
 the agent whose list has it (`taskOwner`, else Sophia), red once late, each task he scheduled for an agent at its time

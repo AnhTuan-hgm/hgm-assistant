@@ -68,7 +68,16 @@ export const DECISIONS_MARK = '```decisions'
 // it as his message in that chat (AnhTuan's Loom of Emma's chat, 2026-11-02: "say 'accept'"). Taken out the same way.
 export const REPLIES_MARK = '```replies'
 export const MAX_REPLIES = 3
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, COMMAND_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK]
+// What an agent keeps for themself (AnhTuan's Figma frame of 2026-12-02, Refresh on their screen; lib/links.mjs keepOwn):
+// links for their Links tab, one "name | https URL" per line, and pages in their own notebook, "Section › Title" on the
+// first line and the page under it as simple HTML (lib/page-html.mjs keeps only its allowlist when the page shows it).
+// Any reply of theirs may carry any number of either, anywhere; taken out with the needs block, never shown or spoken.
+export const LINKS_MARK = '```links'
+export const PAGE_MARK = '```page'
+export const MAX_LINKS = 20 // read from one reply, and kept per agent (lib/links.mjs)
+const MAX_PAGES = 10 // read from one reply
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, COMMAND_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK, LINKS_MARK, PAGE_MARK]
+const LIST = /^\s*(?:[-*•]|\d+[.)])\s+/ // a list marker, not a number that starts the line
 export const MAX_COMMAND = 500 // one line of shell, not a script
 
 /** The reply without the block that opens with `mark`, and the block's lines. */
@@ -81,7 +90,7 @@ function takeBlock(raw, mark) {
   const lines = body
     .split('\n')
     .slice(1) // the rest of the marker line
-    .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()) // a list marker, not a number that starts the line
+    .map((l) => l.replace(LIST, '').trim())
     .filter(Boolean)
     .slice(0, 8)
     .map((l) => l.slice(0, 300))
@@ -89,15 +98,63 @@ function takeBlock(raw, mark) {
   return { rest, lines }
 }
 
+/** The reply without every block that opens with `mark`, and what each holds after the mark, as written. */
+function takeAll(raw, mark) {
+  const bodies = []
+  let rest = raw
+  for (let at = rest.indexOf(mark); at >= 0; at = rest.indexOf(mark)) {
+    const after = rest.slice(at + mark.length)
+    const close = after.indexOf('```')
+    bodies.push(close >= 0 ? after.slice(0, close) : after)
+    rest = (rest.slice(0, at).trimEnd() + (close >= 0 ? '\n' + after.slice(close + 3).trimStart() : '')).trimEnd()
+  }
+  return { rest, bodies }
+}
+
 /**
- * The reply without its needs, decisions and replies blocks, and their lines: what the agent waits on him for, what was
- * agreed, and the short answers he can send with one tap.
+ * One line of a links block, "name | https URL", as `{ name, url }`; a URL alone takes its host as the name. Null for any
+ * other line: a link that is not https, or that carries a user name or password.
+ */
+export function linkOf(line) {
+  const s = String(line).replace(LIST, '').trim()
+  const bar = s.lastIndexOf('|')
+  const raw = s.slice(bar + 1).trim()
+  try {
+    const u = new URL(raw)
+    if (u.protocol !== 'https:' || u.username || u.password || raw.length > 2000) return null
+    return { name: s.slice(0, Math.max(bar, 0)).replace(/\s+/g, ' ').trim().slice(0, 120) || u.host, url: u.href }
+  } catch {
+    return null
+  }
+}
+
+/** A page block as `{ section, title, html }`: "Section › Title" (or "Section > Title") first, then the page. Else null. */
+export function pageOf(body) {
+  const lines = String(body).split('\n')
+  if (!lines[0].trim()) lines.shift() // the rest of the marker line, when the head is on the next
+  const head = /^([^<>›]+?)\s*(?:›|\s>\s)\s*([^<]+)$/.exec((lines.shift() ?? '').trim())
+  const html = lines.join('\n').trim()
+  return head && html ? { section: head[1].trim(), title: head[2].trim(), html } : null
+}
+
+/**
+ * The reply without its needs, decisions, replies, links and page blocks, and what they hold: what the agent waits on him
+ * for, what was agreed, the short answers he can send with one tap, and the links and pages the agent keeps (linkOf, pageOf).
  */
 export function takeNeeds(raw) {
-  const n = takeBlock(raw, NEEDS_MARK)
+  const l = takeAll(raw, LINKS_MARK)
+  const p = takeAll(l.rest, PAGE_MARK)
+  const n = takeBlock(p.rest, NEEDS_MARK)
   const d = takeBlock(n.rest, DECISIONS_MARK)
   const r = takeBlock(d.rest, REPLIES_MARK)
-  return { rest: r.rest, needs: n.lines, decisions: d.lines, replies: r.lines.slice(0, MAX_REPLIES).map((l) => l.slice(0, 80)) }
+  return {
+    rest: r.rest,
+    needs: n.lines,
+    decisions: d.lines,
+    replies: r.lines.slice(0, MAX_REPLIES).map((x) => x.slice(0, 80)),
+    links: l.bodies.flatMap((b) => b.split('\n').map(linkOf)).filter(Boolean).slice(0, MAX_LINKS),
+    pages: p.bodies.map(pageOf).filter(Boolean).slice(0, MAX_PAGES),
+  }
 }
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's
 // A fix ask can be long: a detailed ask makes a better fix (AnhTuan, 2026-10-16, after a 1000 cap silently dropped a

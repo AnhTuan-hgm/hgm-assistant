@@ -61,5 +61,11 @@ export function agentStatus(now = Date.now()) {
     status.olivia.busy = true
     status.olivia.doing ??= { what: 'Writing new portal ideas', why: "Olivia's portal ideas", since: ideas.since ?? '', chat: null }
   }
+  // an agent keeping their own links and notes current after his Refresh (lib/refresh.mjs)
+  for (const [id, since] of Object.entries(globalThis.__hgmRefresh?.agents ?? {})) {
+    if (!status[id]) continue
+    status[id].busy = true
+    status[id].doing ??= { what: 'Keeping their links and notes current', why: 'you tapped Refresh', since, chat: null }
+  }
   return status
 }

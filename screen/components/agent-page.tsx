@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from 'react'
-import { File06, Upload01, XClose } from '@untitledui/icons'
+import { File06, RefreshCw01, Upload01, XClose } from '@untitledui/icons'
 import { Mark, SiteCell, type Agent, type Doing } from '@/components/agent-orbit'
 import { uploadOne } from '@/components/attachments'
 import { TeamCalendar } from '@/components/team-calendar'
@@ -562,18 +562,35 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
   )
 }
 
-/** One link on the Links tab: what it is (a short label, when it has one), where it goes, and when for a PR. */
-function LinkRow({ what, href, text, sub }: { what?: string; href: string; text: string; sub?: string }) {
+/**
+ * One link on the Links tab: what it is (a short label, when it has one), where it goes, and when for a PR; one the agent
+ * kept for themself has his × (`onRemove`).
+ */
+function LinkRow({ what, href, text, sub, onRemove }: { what?: string; href: string; text: string; sub?: string; onRemove?: () => void }) {
   return (
-    <li className="flex min-w-0 items-baseline gap-3">
+    <li className="group flex min-w-0 items-baseline gap-3">
       {what && <span className="w-16 shrink-0 text-xs text-tertiary">{what}</span>}
       <a href={href} target="_blank" rel="noreferrer" title={text} className="min-w-0 truncate rounded text-sm font-medium text-primary outline-focus-ring hover:underline focus-visible:outline-2">
         {text}
       </a>
       {sub && <span className="shrink-0 text-xs text-tertiary">{sub}</span>}
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Take off: ${text}`}
+          title="Take it off for good"
+          className="-my-1 ml-auto flex size-6 shrink-0 cursor-pointer items-center justify-center self-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-primary_hover hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
+        >
+          <XClose aria-hidden="true" className="size-4" />
+        </button>
+      )}
     </li>
   )
 }
+
+type OwnLink = { name: string; url: string; at: string }
+const hostOf = (url: string) => url.replace(/^https:\/\//, '').split('/')[0]
 
 /** A card's title with its count after it, as the tabs' cards show one. */
 const counted = (title: string, n: number) => (
@@ -591,18 +608,37 @@ const netlifyAdmin = (site: string) => `https://app.netlify.com/projects/${site}
  * Supabase link, Content Studio link"). First each website they look after (lib/sites.mjs sitesOf; Leo's are Luke's and
  * Mike's) with its live site and Netlify admin, only as the registry has them and never a guessed URL (it names no
  * Supabase project for a client site: clients.json's supabase_id is the client's row in the portal). Then their own
- * links from settings.json (`links`: Sanity Studio, Content Studio, the portal's Supabase, the portal requests), then
- * each website's code on GitHub with its open PRs from the Review list, and any open PR of theirs no website names. An
- * agent with none says so in one line, never sample rows.
+ * links from settings.json (`links`: Sanity Studio, Content Studio, the portal's Supabase, the portal requests) and the
+ * ones they kept for themselves with a links block (lib/links.mjs, AnhTuan's Figma frame of 2026-12-02), each of those
+ * with his × that takes it off for good, then each website's code on GitHub with its open PRs from the Review list, and
+ * any open PR of theirs no website names. An agent with none says so in one line, never sample rows.
  */
 export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
   const sites = useSites(agent.id)
+  const [own, setOwn] = useState<OwnLink[]>([])
+  const [error, setError] = useState('')
+  useEffect(() => {
+    fetch(`/api/agents/links?agent=${agent.id}`)
+      .then((r) => (r.ok ? r.json() : { links: [] }))
+      .then((j) => setOwn(j.links))
+      .catch(() => setOwn([]))
+  }, [agent.id])
+  const takeOff = (l: OwnLink) =>
+    fetch('/api/agents/links', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, url: l.url }) })
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(j.error ?? 'Not taken off. Try again.')
+        setOwn(j.links)
+        setError('')
+      })
+      .catch((err: Error) => setError(err.message))
   if (!sites) return <p className="text-sm text-tertiary">Loading…</p>
   const theirs = prs.filter((p) => teamOf(agent.id).includes(p.dev))
   const rest = theirs.filter((p) => !sites.some((s) => onSite(s, [p]).length))
   const live = sites.filter((s) => s.domain || s.netlify.length)
+  const links = agent.links.length + own.length
   const prRow = (p: PR) => <LinkRow key={p.url} what={`PR #${p.number}`} href={p.url} text={p.title} sub={`opened ${ago(p.createdAt)}`} />
-  if (!sites.length && !agent.links.length && !rest.length) return <p className="text-sm text-tertiary">{agent.name} has no websites, links or open PRs.</p>
+  if (!sites.length && !links && !rest.length) return <p className="text-sm text-tertiary">{agent.name} has no websites, links or open PRs.</p>
   const grid = 'mt-2 grid grid-cols-1 gap-2 @min-[48rem]:grid-cols-2'
   return (
     <>
@@ -623,13 +659,21 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
           </ul>
         </Panel>
       )}
-      {!!agent.links.length && (
-        <Panel title={counted('Links', agent.links.length)}>
+      {!!links && (
+        <Panel title={counted('Links', links)}>
           <ul aria-label={`${agent.name}'s links`} className="mt-2 flex flex-col gap-2">
             {agent.links.map((l) => (
-              <LinkRow key={l.url} href={l.url} text={l.name} sub={l.url.replace(/^https:\/\//, '').split('/')[0]} />
+              <LinkRow key={l.url} href={l.url} text={l.name} sub={hostOf(l.url)} />
+            ))}
+            {own.map((l) => (
+              <LinkRow key={l.url} href={l.url} text={l.name} sub={hostOf(l.url)} onRemove={() => takeOff(l)} />
             ))}
           </ul>
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-error-primary">
+              {error}
+            </p>
+          )}
         </Panel>
       )}
       {!!sites.length && (
@@ -656,6 +700,97 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
         </Panel>
       )}
     </>
+  )
+}
+
+/** lib/refresh.mjs refreshState: the last refresh's time and what changed or why it stopped, and since when one runs. */
+type RefreshState = { at: string | null; changed: string; error: string; running: boolean; since: string }
+/** "2:14 PM" today, else "Tue 2:14 PM". */
+const clockOf = (iso: string) => {
+  const d = new Date(iso)
+  const today = d.toDateString() === new Date().toDateString()
+  return d.toLocaleString('en-US', { ...(!today && { weekday: 'short' }), hour: 'numeric', minute: '2-digit' })
+}
+
+/**
+ * Refresh at the right end of an agent's tab row (AnhTuan's Figma frame of 2026-12-02, Frame 24). His tap reads every tab
+ * of theirs again (`onReload`) and starts their refresh (lib/refresh.mjs): one turn of theirs that keeps their own links
+ * and notes current. Its ↻ spins while that runs; then the line by it says when it ran and what changed ("2 links, 3
+ * pages" or "Nothing new"), or why it stopped, and every tab is read again so what they wrote shows. Keyed by agent.
+ */
+export function AgentRefresh({ agent, onReload }: { agent: Agent; onReload: () => void }) {
+  const [state, setState] = useState<RefreshState | null>(null)
+  const [error, setError] = useState('')
+  const [tapped, setTapped] = useState(0)
+  const reload = useRef(onReload)
+  useEffect(() => {
+    reload.current = onReload
+  })
+  // where theirs stands, read again every 3 s while it runs; once it ends after running here, every tab is read again
+  useEffect(() => {
+    let live = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let running = tapped > 0
+    const read = () =>
+      fetch(`/api/agents/refresh?agent=${agent.id}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: RefreshState | null) => {
+          if (!live || !j) return
+          setState(j)
+          if (running && !j.running) reload.current()
+          running = j.running
+          if (j.running) timer = setTimeout(read, 3000)
+        })
+        .catch(() => {})
+    read()
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [agent.id, tapped])
+  const tap = () => {
+    reload.current()
+    setError('')
+    fetch('/api/agents/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id }) })
+      .then(async (r) => {
+        const j = await r.json().catch(() => null)
+        if (!r.ok || !j) throw new Error(j?.error ?? 'Refresh did not start. Is the screen running?')
+        setState(j)
+        setTapped((n) => n + 1)
+      })
+      .catch((err: Error) => setError(err.message))
+  }
+  const running = Boolean(state?.running)
+  const bad = Boolean(error || (!running && state?.at && state.error))
+  // two short lines, when and what, so the row keeps room for their tabs
+  const [when, what] = error
+    ? ['Refresh did not start', error]
+    : running && state
+      ? [`Started ${clockOf(state.since)}`, 'Updating links and notes…']
+      : state?.at
+        ? state.error
+          ? [`Refresh stopped ${clockOf(state.at)}`, state.error]
+          : [`Refreshed ${clockOf(state.at)}`, state.changed]
+        : ['', '']
+  return (
+    // the line takes only the room their tabs leave (no width of its own), so it never pushes a tab out of view
+    <div className="flex grow items-center gap-3 py-2">
+      <p role="status" title={when && `${when}: ${what}`} className={cx('w-0 grow text-right text-xs leading-4', bad ? 'text-error-primary' : 'text-tertiary')}>
+        <span className="block truncate">{when}</span>
+        <span className={cx('block truncate font-medium', !bad && 'text-secondary')}>{what}</span>
+      </p>
+      <button
+        type="button"
+        disabled={running}
+        aria-busy={running}
+        onClick={tap}
+        title={running ? `${agent.name} is updating their links and notes` : `Read every tab again, and have ${agent.name} bring their links and notes up to date`}
+        className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-progress disabled:hover:bg-transparent disabled:hover:text-secondary"
+      >
+        <RefreshCw01 aria-hidden="true" className={cx('size-4', running && 'motion-safe:animate-spin')} />
+        Refresh
+      </button>
+    </div>
   )
 }
 
@@ -761,8 +896,9 @@ function nextHalfHour(now = new Date()) {
  * work at 5:30 ... as long as my laptop is open he will be able to do at that time"): what, and when; each goes into their
  * queue with that time (lib/queue.mjs `when`) and starts then as a turn in their latest chat, once they are free, unless
  * the team is paused or a card of theirs from the last 12 hours waits for his tap. Their week follows, with these on it.
+ * His Refresh (AgentRefresh) reads it again (`fresh`), keeping a task he is typing.
  */
-export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat: (agent: string, chat: string) => void }) {
+export function AgentSchedule({ agent, fresh = 0, onOpenChat }: { agent: Agent; fresh?: number; onOpenChat: (agent: string, chat: string) => void }) {
   const [items, setItems] = useState<{ id: string; text: string; when?: string }[] | null>(null)
   const [text, setText] = useState('')
   const [when, setWhen] = useState(nextHalfHour)
@@ -778,7 +914,7 @@ export function AgentSchedule({ agent, onOpenChat }: { agent: Agent; onOpenChat:
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then(take)
       .catch(() => setItems([]))
-  }, [agent.id])
+  }, [agent.id, fresh])
   const send = (method: 'POST' | 'DELETE', body: object) =>
     fetch('/api/agents/queue', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, ...body }) }).then(async (r) => {
       const j = await r.json().catch(() => ({}))

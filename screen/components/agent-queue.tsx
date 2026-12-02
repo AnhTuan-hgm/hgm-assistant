@@ -19,7 +19,8 @@ import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/fr
  * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue). A file dropped
  * here is the queue's. A sent item stays, in progress and unnumbered, until its work ends; one whose work failed is back
  * at the top with the line saying when and why, marked once it came back twice and waits for him (lib/queue.mjs). While
- * one is in progress the box reads the queue again every 15 s, as its end changes no count.
+ * one is in progress the box reads the queue again every 15 s, as its end changes no count. His Refresh on their screen
+ * (agent-page.tsx AgentRefresh) reads it again too (`fresh`), keeping what he is typing.
  */
 export function AgentQueue({
   agent,
@@ -28,6 +29,7 @@ export function AgentQueue({
   count,
   why,
   onSend,
+  fresh = 0,
   className,
 }: {
   agent: string
@@ -36,6 +38,7 @@ export function AgentQueue({
   count: number
   why: string
   onSend: (q: QueuedRef) => void
+  fresh?: number
   className?: string
 }) {
   const [items, setItems] = useState<QueueItem[]>([])
@@ -58,7 +61,7 @@ export function AgentQueue({
     return () => {
       live = false
     }
-  }, [agent, count, beat])
+  }, [agent, count, beat, fresh])
 
   useEffect(() => {
     if (!working) return

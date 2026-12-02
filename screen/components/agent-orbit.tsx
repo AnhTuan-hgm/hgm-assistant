@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
-import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentSchedule, AgentTools, Panel, cardAction, cardLook } from '@/components/agent-page'
+import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentRefresh, AgentSchedule, AgentTools, Panel, cardAction, cardLook } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { RenameChat } from '@/components/chat-menu'
 import { store, useStored } from '@/components/chat-sidebar'
@@ -846,6 +846,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   // minutes on (doingLine).
   const [reports, setReports] = useState<Report[]>([])
   const [clock, setClock] = useState(Date.now)
+  const loadStatus = useRef(() => {}) // read now, for his Refresh on an agent's screen (reloadTabs)
   useEffect(() => {
     const load = () => {
       setClock(Date.now())
@@ -866,6 +867,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         .then((j) => j && setStoppedAgents(j.stopped))
         .catch(() => {})
     }
+    loadStatus.current = load
     load()
     const t = setInterval(load, 15_000)
     return () => clearInterval(t)
@@ -935,6 +937,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     lastBeat.current = beat
     if (was && was !== beat && pick) loadTodo(pick, false, true)
   }, [beat, pick])
+  // His Refresh on an agent's screen (AgentRefresh; AnhTuan's Figma frame of 2026-12-02): their work table and Queue,
+  // Summary, Calendar, Documents, Tools and Links read again, at his tap and once their refresh ends; their chat stays as it
+  // is. `fresh` is in those tabs' keys, or tells the ones holding what he types to read again.
+  const [fresh, setFresh] = useState(0)
+  const reloadTabs = () => {
+    setFresh((n) => n + 1)
+    loadStatus.current()
+    reviewList.load(true)
+    if (pick) loadTodo(pick, false, true)
+  }
 
   // The chat each agent last had open here, as the frame reports it (hgm-chat): a new chat is not in the library until
   // its first reply is saved, so coming back to an agent mid-answer still finds it (AnhTuan's Loom, 2026-10-28).
@@ -1873,6 +1885,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               </button>
             ))}
           </div>
+          <AgentRefresh key={agentPage.id} agent={agentPage} onReload={reloadTabs} />
         </div>
       )}
       {/* Sophia's card and a report he asked to hear, over whichever tab is open */}
@@ -1918,9 +1931,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
             {tab === 'job' && <JobPanel agent={open} />}
             {/* his notebooks, OneNote's way, opened on theirs (AnhTuan's Loom of 2026-12-02), over the files he gave them */}
-            {tab === 'documents' && <Notebooks key={`notebooks-${open.id}`} agent={open} />}
-            {tab === 'documents' && <AgentDocs key={`docs-${open.id}`} agent={open} />}
-            {tab === 'tools' && <AgentTools key={`tools-${open.id}`} agent={open} />}
+            {tab === 'documents' && <Notebooks key={`notebooks-${open.id}`} agent={open} fresh={fresh} />}
+            {tab === 'documents' && <AgentDocs key={`docs-${open.id}-${fresh}`} agent={open} />}
+            {tab === 'tools' && <AgentTools key={`tools-${open.id}-${fresh}`} agent={open} />}
             {tab === 'daily' && <DailyUpdate />}
             {/* the Summary page's table (app/summary) as a card, its rows' own inset taken back to the card's */}
             {tab === 'team' && (
@@ -1930,12 +1943,12 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 </div>
               </div>
             )}
-            {tab === 'calendar' && <AgentSchedule key={`schedule-${open.id}`} agent={open} onOpenChat={openReportChat} />}
-            {tab === 'links' && <AgentLinks key={`links-${open.id}`} agent={open} prs={reviewList.review?.items ?? []} />}
+            {tab === 'calendar' && <AgentSchedule key={`schedule-${open.id}`} agent={open} fresh={fresh} onOpenChat={openReportChat} />}
+            {tab === 'links' && <AgentLinks key={`links-${open.id}-${fresh}`} agent={open} prs={reviewList.review?.items ?? []} />}
             {tab === 'summary' && (
           <>
             <AgentHolding
-              key={`holding-${open.id}`}
+              key={`holding-${open.id}-${fresh}`}
               agent={open}
               now={clock}
               beat={status?.[open.id]?.review ?? 0}
@@ -1944,7 +1957,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               onOpenChat={openReportChat}
             />
             <AgentOverview
-              key={open.id}
+              key={`${open.id}-${fresh}`}
               agent={open}
               lines={items?.list ? [...(items.list.handed ?? []), ...items.list.items].map((t) => ({ status: t.status, late: t.late })) : null}
               prs={reviewList.review?.items ?? []}
@@ -2356,6 +2369,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               <div className="shrink-0 overflow-y-auto overscroll-contain border-t border-secondary bg-zinc-100/60 p-3 max-xl:max-h-[40%] xl:w-80 xl:border-t-0 xl:border-l dark:bg-zinc-950">
                 <AgentQueue
                   key={`queue-${open.id}`}
+                  fresh={fresh}
                   agent={open.id}
                   name={open.name}
                   chat={frame.chat}

@@ -21,7 +21,7 @@ test('takeNeeds takes the needs block out, before a card, and keeps numbers that
   const { rest, needs } = takeNeeds('Four things.\n```needs\n- Pick a direction\n1. Set the Netlify vars\n2 PRs to review\n```\n```fix-run\nhgm-doc\ndo x\n```')
   assert.deepEqual(needs, ['Pick a direction', 'Set the Netlify vars', '2 PRs to review'])
   assert.equal(rest, 'Four things.\n```fix-run\nhgm-doc\ndo x\n```')
-  assert.deepEqual(takeNeeds('No block.'), { rest: 'No block.', needs: [], decisions: [], replies: [] })
+  assert.deepEqual(takeNeeds('No block.'), { rest: 'No block.', needs: [], decisions: [], replies: [], links: [], pages: [] })
 })
 
 test('takeNeeds takes the replies block out too: at most three, each cut at 80', () => {
