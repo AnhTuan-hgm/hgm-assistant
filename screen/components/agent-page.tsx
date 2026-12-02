@@ -904,7 +904,7 @@ export function AgentDocs({ agent, className }: { agent: Agent; className?: stri
       <Panel
         title={
           <>
-            Documents <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
+            Files <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
           </>
         }
         action={
@@ -932,7 +932,7 @@ export function AgentDocs({ agent, className }: { agent: Agent; className?: stri
             {error}
           </p>
         )}
-        {docs && docs.length === 0 && !busy && <p className="mt-1 py-2 text-sm text-tertiary">No documents for {agent.name} yet.</p>}
+        {docs && docs.length === 0 && !busy && <p className="mt-1 py-2 text-sm text-tertiary">No files for {agent.name} yet.</p>}
         {!!docs?.length && (
           <ul className="mt-1 divide-y divide-secondary">
             {docs.map((d) => (

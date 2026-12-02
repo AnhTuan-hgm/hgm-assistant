@@ -679,7 +679,29 @@ Schedule, on their Calendar tab, is a task he gives them for a set time
 it off. Documents, their own tab (on their Job description tab before 2026-12-01), are his files for that agent to follow
 (`screen/lib/docs.mjs`, `~/.hgm-screen/docs.json`): he drops or adds them, they go up as any upload, and every turn of
 that agent's lists each one's name and path (`docsNote`, with the Team channel in `screen/lib/brain.mjs`); × takes one
-off the list only. A room opens its Decisions in the middle. Calendar is the team's week
+off the list only, and that card is called Files since his notebooks sit above it. The notebooks are OneNote's way
+(AnhTuan's urgent Loom of 2026-12-02, his OneNote from 0:19; `screen/components/notebooks.tsx`, `screen/lib/notebooks.mjs`):
+down the left every notebook, Team (every agent follows it), Me (his only), one per agent, then any he adds and names,
+each for everyone, one agent or only him (`for`: `all`, an agent id or `me`); then the open notebook's sections with Add
+section, that section's pages with Add page (a page a sub-page of the one above it, indented, and back), then the page.
+Each section, page and notebook of his has a ⋯ menu: Rename…, Move up, Move down (a page with its sub-pages, never out
+from under its own page), Make sub-page or Promote sub-page, and Delete…, which asks first and says what goes with it (a
+section's pages; a page's sub-pages stay, as pages); Team, Me and the agents' own are never renamed, moved or deleted.
+The tab opens on that agent's own notebook, and where he was in each notebook and section stays while the screen is open.
+A page is its title and a body he types into (contenteditable, no editor package), kept 0.6 s after he stops typing, when
+he leaves the page and as the window closes; a title 0.5 s after. Pasted or dropped HTML, and a stored body each time it
+is shown, is rebuilt in the browser from an allowlist (`screen/lib/page-html.mjs`, tested in `page-html.test.mjs`):
+DOMParser parses it inert, and out come only p, div, br, hr, b, i, u, s, ul, ol, li, h1 to h3, blockquote, pre, code, an
+a with an http, https or mailto href and an img whose src is one of the screen's own uploads (`/api/upload?id=`), with no
+other attribute; script, style, iframe, svg and their like go with what is in them, any other tag is unwrapped, and a
+Google Docs bold or italic span becomes b or i. A pasted or dropped image (PNG, JPEG, GIF, WebP) goes up as any upload
+and shows inline; a web address he types becomes a link at the space or Enter after it, and a click on a link opens it in
+a new tab. The tree is `~/.hgm-screen/notebooks.json` and each page's body `~/.hgm-screen/uploads/notebooks/<page>.html`,
+which nothing serves back as HTML (`app/api/notebooks`: GET the tree or `?page=` as JSON, POST one change, PUT a body of
+at most 1 MB). `docsNote` also lists, after his files, the pages each agent follows, Team's, their own notebook's and
+those of any he added for everyone or for them, as Notebook › Section › Page (a sub-page after its page) with the file;
+empty pages are left out. Below 1024 px there are no agent screens, so no notebooks. A room opens its Decisions in the
+middle. Calendar is the team's week
 (`screen/components/team-calendar.tsx`, `screen/lib/team-calendar.mjs`): his open Asana tasks on their due day, each on
 the agent whose list has it (`taskOwner`, else Sophia), red once late, each task he scheduled for an agent at its time
 (purple), and each finished job (a report that opens with Done) on its day, one
