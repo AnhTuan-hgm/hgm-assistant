@@ -47,7 +47,7 @@ const LOOK: Record<string, string> = {
   noah: FOLDER_HEX.slate,
   // all eight folder colours were taken; sage, as ivy is green. It shows on her until she has a face, and Leo's face covers his
   ivy: FOLDER_HEX.sage,
-  // no face yet (2026-12-01): his letter on WordPress's blue, Lucas's sky, which Lucas's face covers
+  // WordPress's blue, Lucas's sky: his letter shows on it until his face (2026-12-02) loads, and Lucas's face covers his
   felix: FOLDER_HEX.sky,
 }
 
