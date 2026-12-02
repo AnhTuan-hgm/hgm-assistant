@@ -583,7 +583,7 @@ on the right (the bell's count was an 18px count pill with a 2px surface ring). 
 2026-10-28); a phone, with no tab row, keeps the sidebar links. The AI page draws the team as an org chart: Olivia, him
 with Cooper on his left on a line through his face and Lucy and Noah under Cooper (2026-11-02; the designers sat on
 that line from his Figma sketch, 2026-10-30), Sophia with Ivy on her right on a line through both faces (2026-11-24),
-then Emma, Leo and Lucas, with Luke and Mike under Leo and Felix under Lucas (2026-12-01; his letter until he has a face), each with a status dot (`screen/lib/agent-status.mjs`): red
+then Emma, Leo and Lucas, with Luke and Mike under Leo and Felix under Lucas (2026-12-01; his face, AnhTuan's 3D portrait of him, since 2026-12-02), each with a status dot (`screen/lib/agent-status.mjs`): red
 cards waiting for his Run or Send, yellow Emma's messages for him, green a reply he
 has not opened, violet at work (orange in the Sorbet look from 2026-11-16, blue before it). A working agent's row in the left menu says on hover what they are at work on, why and for how
 long, "<what> · <why> · N min", and their Summary tab shows the same as a Working now line with Open chat (AnhTuan's Loom,
