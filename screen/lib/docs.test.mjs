@@ -36,3 +36,17 @@ test('only a known agent and a real upload id; removing takes it off the list an
   assert.deepEqual(docsOf('lucas').map((d) => d.name), ['Brief.docx'])
   assert.ok(fs.existsSync(path.join(dir, 'uploads', pdf)))
 })
+
+test('team files ("all") go to every agent, before their own, a spreadsheet by its text twin', () => {
+  const sheet = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.xlsx'
+  fs.writeFileSync(path.join(dir, 'uploads', sheet), 'x')
+  fs.writeFileSync(path.join(dir, 'uploads', `${sheet}.txt`), 'x')
+  assert.deepEqual(addDoc('all', { id: sheet, name: 'UAT checklist.xlsx' }).map((d) => d.name), ['UAT checklist.xlsx'])
+  assert.deepEqual(docsOf('lucas').map((d) => d.name), ['Brief.docx'], "on nobody's own list")
+  const lucas = docsNote('lucas')
+  assert.ok(lucas.includes(`- UAT checklist.xlsx: ${path.join(dir, 'uploads', sheet)}.txt\n- Brief.docx: `))
+  assert.match(docsNote('emma'), /^\[Your documents\]\n.*\n- UAT checklist\.xlsx: /)
+  removeDoc('all', sheet)
+  assert.equal(docsNote('emma'), '')
+  assert.ok(fs.existsSync(path.join(dir, 'uploads', sheet)))
+})

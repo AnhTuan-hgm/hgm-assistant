@@ -992,21 +992,24 @@ type Doc = { id: string; name: string; at: string }
  * turn the agent is told each one's name and where to read it (lib/brain.mjs). × takes a file off their list; the file
  * stays in the uploads folder. Their Documents tab, a card (Panel) as in his AI Team app (AnhTuan's Loom, 2026-11-26),
  * a tab of its own since AnhTuan in Olivia's chat, 2026-12-01: "need a document tab" (under their Job description before).
+ * With `team` it is the Team files card above it (AnhTuan, 2026-12-02: "Upload XLX and everyone can read docs file"): the
+ * same list on every agent's tab, kept under "all" (lib/docs.mjs TEAM_FILES), which every agent is told before their own.
  */
-export function AgentDocs({ agent, className }: { agent: Agent; className?: string }) {
+export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boolean; className?: string }) {
+  const owner = team ? 'all' : agent.id
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState('')
   const [over, setOver] = useState(false)
   const pick = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    fetch(`/api/agents/docs?agent=${agent.id}`)
+    fetch(`/api/agents/docs?agent=${owner}`)
       .then((r) => (r.ok ? r.json() : { docs: [] }))
       .then((j) => setDocs(j.docs))
       .catch(() => setDocs([]))
-  }, [agent.id])
+  }, [owner])
   const change = (method: 'POST' | 'DELETE', body: object) =>
-    fetch('/api/agents/docs', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, ...body }) }).then(async (r) => {
+    fetch('/api/agents/docs', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: owner, ...body }) }).then(async (r) => {
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(j.error ?? 'not saved')
       setDocs(j.docs)
@@ -1040,7 +1043,7 @@ export function AgentDocs({ agent, className }: { agent: Agent; className?: stri
       <Panel
         title={
           <>
-            Files <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
+            {team ? 'Team files' : 'Files'} <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
           </>
         }
         action={
@@ -1061,14 +1064,16 @@ export function AgentDocs({ agent, className }: { agent: Agent; className?: stri
           }}
         />
         <p className="mt-1 text-xs text-tertiary">
-          {agent.name} reads these before answering you. Drop files here or use Add file. Cover ID, card and account numbers first.
+          {team ? 'Every agent' : agent.name} reads these before answering you. Drop files here or use Add file. Cover ID, card and account numbers first.
         </p>
         {error && (
           <p role="alert" className="mt-2 text-sm text-error-primary">
             {error}
           </p>
         )}
-        {docs && docs.length === 0 && !busy && <p className="mt-1 py-2 text-sm text-tertiary">No files for {agent.name} yet.</p>}
+        {docs && docs.length === 0 && !busy && (
+          <p className="mt-1 py-2 text-sm text-tertiary">{team ? 'No team files yet.' : `No files for ${agent.name} yet.`}</p>
+        )}
         {!!docs?.length && (
           <ul className="mt-1 divide-y divide-secondary">
             {docs.map((d) => (
@@ -1085,7 +1090,7 @@ export function AgentDocs({ agent, className }: { agent: Agent; className?: stri
                 <span className="shrink-0 text-xs text-tertiary">{ago(d.at)}</span>
                 <button
                   type="button"
-                  aria-label={`Take ${d.name} off ${agent.name}'s documents`}
+                  aria-label={team ? `Take ${d.name} off the team files` : `Take ${d.name} off ${agent.name}'s documents`}
                   title="Take it off this list (the file stays)"
                   onClick={() => change('DELETE', { id: d.id }).catch((err: Error) => setError(err.message))}
                   className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
