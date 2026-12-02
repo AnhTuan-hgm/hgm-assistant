@@ -10,6 +10,7 @@ import { getChat, listChats, newChatId, saveChat, titleFor } from './chats.mjs'
 import { docsNote } from './docs.mjs'
 import { WORK_ASK, estimate, estimateFor, workTimes } from './estimate.mjs'
 import { listGroups, moveChat } from './groups.mjs'
+import { keepOwn } from './links.mjs'
 import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mjs'
 import { meetNote } from './meet-bot.mjs'
 import { parseLine } from './parse.mjs'
@@ -671,7 +672,16 @@ export class Brain {
     const room = ev.type === 'turn_end' ? roomOf(this.chat?.id) : null
     if (ev.type === 'turn_end') {
       // what the agent needs from him, kept on the turn (#save), and in a meeting room what its chair says was agreed
-      const { rest: body, needs, decisions, replies } = takeNeeds(this.raw)
+      const { rest: body, needs, decisions, replies, links, pages } = takeNeeds(this.raw)
+      // the links and pages whoever spoke keeps for themself (lib/links.mjs), never a code change job's; a write that
+      // fails must not cost the chat its save below
+      if (!fixBy && (links.length || pages.length)) {
+        try {
+          keepOwn(from, { links, pages })
+        } catch (err) {
+          console.error('[brain] could not keep their links or pages', err)
+        }
+      }
       this.needs = needs
       this.replies = replies // his one-tap answers, under this reply (app/page.tsx) and on its report (lib/reports.mjs)
       if (replies.length) ev = { ...ev, replies }

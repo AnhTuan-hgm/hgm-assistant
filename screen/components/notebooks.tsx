@@ -15,7 +15,8 @@ import { send } from '@/lib/use-library'
 
 type Notebook = { id: string; name: string; for: string; builtIn?: boolean }
 type Section = { id: string; notebook: string; name: string }
-type Page = { id: string; section: string; title: string; level: number; at: string }
+/** `by`: the agent who wrote it with a page block (lib/notebooks.mjs agentPage), until his first edit makes it his. */
+type Page = { id: string; section: string; title: string; level: number; at: string; by?: string }
 type Tree = { notebooks: Notebook[]; sections: Section[]; pages: Page[] }
 type Kind = 'notebook' | 'section' | 'page'
 /** One row of a list: its name as stored (a page's title may be empty) and as shown. */
@@ -65,14 +66,16 @@ function Lead({ book }: { book: Notebook }) {
  * page), then the page. Each section, page and notebook of his has rename, delete (asked first) and move up or down in
  * its ⋯ menu, a page also Make sub-page or Promote. It opens on this agent's own notebook. Four columns from 64rem of
  * tab, the three lists over the page from 36rem, one under another below that. The tree and bodies: lib/notebooks.mjs.
+ * A page an agent wrote shows their face; his Refresh on their screen reads the tree again (`fresh`), and an open page
+ * they wrote again shows its new body.
  */
-export function Notebooks({ agent }: { agent: Agent }) {
+export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }) {
   const [tree, setTree] = useState<Tree | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(agent.id)
   const [at, setAt] = useState(() => ({ ...kept }))
   const [ask, setAsk] = useState<Ask | null>(null)
-  const [fresh, setFresh] = useState('') // a page just added: its title takes the focus
+  const [added, setAdded] = useState('') // a page just added: its title takes the focus
   const titles = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; title: string }>()) // typed, not saved yet
 
   useEffect(() => {
@@ -83,7 +86,7 @@ export function Notebooks({ agent }: { agent: Agent }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j) => setTree(j.tree))
       .catch(() => setError('Could not load the notebooks. Is the screen running?'))
-  }, [])
+  }, [fresh])
 
   if (!tree)
     return (
@@ -137,7 +140,7 @@ export function Notebooks({ agent }: { agent: Agent }) {
     if (why) return setError(why)
     if (!id) return
     pick(section.id, id)
-    setFresh(id)
+    setAdded(id)
   }
   const choose = (it: Item) => (action: string) => {
     if (action === 'rename' || action === 'delete') return setAsk({ do: action, it })
@@ -197,12 +200,14 @@ export function Notebooks({ agent }: { agent: Agent }) {
       >
         {pages.map((p, i) => {
           const label = p.title.trim() || 'Untitled page'
+          const writer = p.by ? byId[p.by] : undefined
           return (
             <Row
               key={p.id}
               here={p.id === page?.id}
               sub={p.level > 0}
               label={label}
+              lead={writer && <Mark agent={writer} className="size-4 shrink-0" />}
               onPick={() => pick(p.section, p.id)}
               actions={[RENAME, ...(sibling(pages, i, -1) ? [UP] : []), ...(sibling(pages, i, 1) ? [DOWN] : []), ...(p.level ? [PROMOTE] : i > 0 ? [SUB] : [])]}
               onAction={choose({ kind: 'page', id: p.id, name: p.title, label })}
@@ -217,7 +222,8 @@ export function Notebooks({ agent }: { agent: Agent }) {
           </p>
         )}
         {page ? (
-          <PageView key={page.id} page={page} reads={reads(book)} fresh={page.id === fresh} onTitle={(title) => retitle(page.id, title)} />
+          // keyed by when it was written too, so a page its agent wrote again shows the new body
+          <PageView key={`${page.id}:${page.at}`} page={page} reads={reads(book)} fresh={page.id === added} onTitle={(title) => retitle(page.id, title)} />
         ) : (
           <p className="px-6 py-5 text-sm text-tertiary">
             {reads(book)} {section ? 'Add a page to start writing.' : 'Add a section, then a page.'}
@@ -580,6 +586,12 @@ function PageView({ page, reads: readers, fresh, onTitle }: { page: Page; reads:
         <span>{new Date(page.at).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
         <span aria-hidden="true">·</span>
         <span>{readers}</span>
+        {page.by && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>Written by {byId[page.by]?.name ?? page.by}, yours once you edit it</span>
+          </>
+        )}
         <span role="status" className={cx('ml-auto', saved === 'failed' && 'text-error-primary')}>
           {SAVED[saved]}
         </span>

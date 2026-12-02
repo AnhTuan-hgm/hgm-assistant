@@ -192,10 +192,41 @@ export function pageHtml(id) {
   }
 }
 
-/** Keeps a page's body as he types; false for no such page, or a body over 1 MB. */
+/**
+ * Keeps a page's body as he types; false for no such page, or a body over 1 MB. A page an agent wrote (agentPage) is his
+ * from his first edit, so they never write over it again.
+ */
 export function savePage(id, html) {
-  if (!pageOf(id) || typeof html !== 'string' || html.length > MAX_HTML) return false
+  const page = pageOf(id)
+  if (!page || typeof html !== 'string' || html.length > MAX_HTML) return false
   write(pageFile(id), html)
+  if (page.by) {
+    const all = read()
+    delete all.pages.find((p) => p.id === id).by
+    save(all)
+  }
+  return true
+}
+
+/**
+ * A page an agent writes from a page block in a reply of theirs (lib/proposal.mjs PAGE_MARK, lib/links.mjs keepOwn;
+ * AnhTuan's Figma frame of 2026-12-02): only in their own notebook, in the section of that name (made when there is none),
+ * marked `by` them. It replaces only a page of theirs with that section and title; a page he wrote or edited, Team, Me and
+ * every other notebook stay as they are, and nothing is deleted. True when it wrote something new.
+ */
+export function agentPage(agent, { section, title, html } = {}, now = new Date()) {
+  const [s, t] = [named(section, 80), named(title, 200)]
+  if (!agentOf(agent) || !s || !t || typeof html !== 'string' || !html.trim() || html.length > MAX_HTML) return false
+  const all = read()
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+  let sec = all.sections.find((x) => x.notebook === agent && same(x.name, s))
+  let page = sec && all.pages.find((p) => p.section === sec.id && p.by === agent && same(p.title, t))
+  if (page && pageHtml(page.id) === html) return false
+  if (!sec) all.sections.push((sec = { id: crypto.randomUUID(), notebook: agent, name: s, at: now.toISOString() }))
+  if (!page) all.pages.push((page = { id: crypto.randomUUID(), section: sec.id, title: t, level: 0, by: agent }))
+  page.at = now.toISOString() // when they last wrote it, which the page shows
+  write(pageFile(page.id), html)
+  save(all)
   return true
 }
 
@@ -210,7 +241,8 @@ export function change({ op, kind, id, name, for: who, notebook, section, dir, l
 
 /**
  * The pages an agent follows, for docsNote: those of Team, of their own notebook and of any he added for everyone or for
- * them, as Notebook › Section › Page (a sub-page after its page) with the file to read; empty ones left out.
+ * them, as Notebook › Section › Page (a sub-page after its page) with the file to read; empty ones left out. `own`: a page
+ * they wrote themselves (agentPage), their note rather than his.
  */
 // ponytail: every page each turn; a cap or a per-notebook summary once he keeps hundreds.
 export function pagesFor(agent) {
@@ -223,7 +255,8 @@ export function pagesFor(agent) {
         const title = p.title || 'Untitled page'
         if (!p.level) above = title
         const at = pageFile(p.id)
-        if (fs.statSync(at, { throwIfNoEntry: false })?.size) out.push({ trail: [b.name, s.name, ...(p.level ? [above] : []), title].join(' › '), file: at })
+        const trail = [b.name, s.name, ...(p.level ? [above] : []), title].join(' › ')
+        if (fs.statSync(at, { throwIfNoEntry: false })?.size) out.push({ trail, file: at, own: p.by === agent })
       }
     }
   return out

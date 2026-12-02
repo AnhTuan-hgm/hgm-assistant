@@ -50,6 +50,7 @@ const ONE_SHOTS = [
   ['__hgmEmma', "Emma's Chat check"],
   ['__hgmIdeas', "Olivia's portal ideas"],
   ['__hgmPriorities', "Sophia's to-do order"],
+  ['__hgmRefresh', "an agent's Refresh"], // lib/refresh.mjs: `running` counts the runs
   ['__hgmSummary', 'the Summary'],
 ]
 

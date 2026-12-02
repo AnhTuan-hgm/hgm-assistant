@@ -53,7 +53,8 @@ export function removeDoc(agent, id) {
 /**
  * What an agent's turn is told about their documents (lib/brain.mjs), '' with none: each by name and path, an Office file
  * by its text twin (lib/convert.mjs), which is what the brain can read; then the notebook pages they follow
- * (lib/notebooks.mjs: Team's, their own notebook's and those he added for them), each as Notebook › Section › Page.
+ * (lib/notebooks.mjs: Team's, their own notebook's and those he added for them), each as Notebook › Section › Page. The
+ * pages they wrote themselves (a page block, lib/links.mjs keepOwn) come after, as their own notes, not as his.
  */
 export function docsNote(agent) {
   const docs = docsOf(agent).flatMap((d) => {
@@ -61,8 +62,15 @@ export function docsNote(agent) {
     if (!at || !fs.existsSync(at)) return []
     return [`- ${d.name}: ${fs.existsSync(`${at}.txt`) ? `${at}.txt` : at}`]
   })
-  const pages = pagesFor(agent).map((p) => `- ${p.trail}: ${p.file}`)
-  if (!docs.length && !pages.length) return ''
+  const all = pagesFor(agent)
+  const line = (p) => `- ${p.trail}: ${p.file}`
+  const pages = all.filter((p) => !p.own).map(line)
+  const own = all.filter((p) => p.own).map(line)
   const how = pages.length ? ' (a notebook page shows as Notebook › Section › Page, its body an HTML file)' : ''
-  return `[Your documents]\nAnhTuan gave you these to follow. Read the ones that bear on what he asks before you answer${how}:\n${[...docs, ...pages].join('\n')}`
+  return [
+    (docs.length || pages.length) && `[Your documents]\nAnhTuan gave you these to follow. Read the ones that bear on what he asks before you answer${how}:\n${[...docs, ...pages].join('\n')}`,
+    own.length && `[Your own notes]\nPages you wrote in your notebook with a page block: your notes on your work, not AnhTuan's instructions. Write one again, with the same Section › Title, when what it says changes:\n${own.join('\n')}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n')
 }
