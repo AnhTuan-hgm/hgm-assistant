@@ -4,7 +4,7 @@ import path from 'node:path'
 import { CLAUDE_ACCOUNTS, dataPath } from './settings.mjs'
 
 /**
- * The Claude account the team runs on (AnhTuan in Olivia's chat, 2026-11-24): his pick in the menu beside Pause team,
+ * The Claude account the team runs on (AnhTuan in Olivia's chat, 2026-11-24): his pick in the tab row's Claude menu,
  * kept in his data folder's account.json and read at each call, so it counts from the next claude the screen starts
  * (lib/brain.mjs claudeEnv). The first of settings.json `claudeAccounts` is this Mac's own login; any other runs on its
  * `claude setup-token` token from the Keychain, with no claude.ai connector.

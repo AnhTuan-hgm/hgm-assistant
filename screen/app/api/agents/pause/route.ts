@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ until: pausedUntil() })
 }
 
-/** His Pause team 1 hr in the tab row (JSON only, like the other writes). */
+/** His Pause team 1 hr (JSON only, like the other writes); its button left the tab row on 2026-12-02 (AnhTuan's Loom). */
 export async function POST(req: Request) {
   return set(req, true)
 }

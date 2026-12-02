@@ -23,10 +23,11 @@ const asText = (s: Summary, status: (r: Row) => string) =>
 /**
  * His work summary (lib/summary.mjs; AnhTuan's Loom, 2026-10-28: "a type of summary ... when I click on it it will show a
  * table display"): a table per day of who did what and where it stands, with Copy for telling the team himself. Nothing
- * is sent from here. Its own page under My to-do in the sidebar (app/summary, `page`: open, no toggle); else closed
+ * is sent from here. Its own page under My to-do in the sidebar (app/summary) and Sophia's Team summary tab on the AI page
+ * (components/agent-orbit.tsx, AnhTuan's Loom, 2026-12-02), both `page`: open, no toggle; else closed
  * until he opens it.
  */
-export function DaySummary({ page = false }: { page?: boolean }) {
+export function DaySummary({ page = false, title }: { page?: boolean; title?: string }) {
   const [open, setOpen] = useState(page)
   const [sum, setSum] = useState<Summary | null>(null)
   const [fresh, setFresh] = useState(0) // his Refresh taps
@@ -151,8 +152,10 @@ export function DaySummary({ page = false }: { page?: boolean }) {
   const button =
     'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40'
   return (
-    <section aria-label="Summary" className={cx(!page && 'mt-6 border-t border-secondary pt-3')}>
+    <section aria-label={title ?? 'Summary'} className={cx(!page && 'mt-6 border-t border-secondary pt-3')}>
       <div className="flex flex-wrap items-center gap-2 px-3">
+        {/* a card's title, its Refresh and Copy on the same row (Sophia's Team summary tab) */}
+        {title && <h2 className="text-sm font-semibold text-primary">{title}</h2>}
         {!page && (
           <button
             type="button"

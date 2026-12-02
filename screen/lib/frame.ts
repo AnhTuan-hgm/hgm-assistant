@@ -3,7 +3,7 @@
  * Same origin only, both ways.
  *
  *   tab → row   { type: 'hgm-open', url }    open a chat (or a new one) in its own tab, or switch to it
- *               { type: 'hgm-open', url, home: true }  Shift+R: the AI team tab on its Home view, as the Home icon
+ *               { type: 'hgm-open', url, home: true }  Shift+R: the AI team tab on its Home view, as the gem
  *               { type: 'hgm-home', url }    show this page in the Home tab
  *               { type: 'hgm-reply', chat }  a reply finished; the tab's chat is this one now
  *               { type: 'hgm-chat', chat }   the page's session is open on this chat (the AI team orbit keeps it)
@@ -29,7 +29,6 @@ export type ToTab =
   | { type: 'hgm-play' }
   | { type: 'hgm-listen'; on: boolean }
   | ({ type: 'hgm-queue-send' } & QueuedRef)
-  | { type: 'hgm-hear'; id: string } // his Hear in the tab row's bell: the AI page plays that report (components/agent-orbit.tsx)
 
 /**
  * One item of his queue for an agent (lib/queue.mjs): `sent` while its work is under way, `back` the line saying when and
@@ -63,8 +62,9 @@ export type ShareWindow = Window & { hgmShareFrame?: () => Promise<Blob | null> 
 export const ORBIT_FRAME = 'orbit-claude'
 
 /**
- * This browser's marks on the team's reports (lib/reports.mjs), shared by the AI page and the tab row's bell: when he
- * last opened each agent (a reply after it is new) and the last report he heard or put off (one after it is news).
+ * This browser's marks on the team's reports (lib/reports.mjs), the AI page's (the tab row's bell read them too until
+ * 2026-12-02): when he last opened each agent (a reply after it is new) and the last report he heard or put off (one
+ * after it is news).
  */
 export const SEEN_KEY = 'hgm-agent-seen'
 export const TOLD_KEY = 'hgm-report-told'
@@ -86,7 +86,7 @@ export function toRow(msg: ToRow) {
 export function fromRow(handle: (msg: ToTab) => void) {
   const listen = (e: MessageEvent) => {
     if (e.origin !== window.location.origin || e.source !== window.parent) return
-    if (['hgm-active', 'hgm-play', 'hgm-listen', 'hgm-queue-send', 'hgm-hear'].includes(e.data?.type)) handle(e.data as ToTab)
+    if (['hgm-active', 'hgm-play', 'hgm-listen', 'hgm-queue-send'].includes(e.data?.type)) handle(e.data as ToTab)
   }
   window.addEventListener('message', listen)
   return () => window.removeEventListener('message', listen)

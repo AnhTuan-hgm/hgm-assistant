@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   // An env value or SQL goes through a claude.ai connector, which only his own Claude account has (lib/account.mjs); the
   // card stays unrun, so he can switch back and tap Run again.
   if (['netlify-env', 'supabase-sql'].includes(p.step) && !onOwnAccount())
-    return NextResponse.json({ error: `The team runs on ${account()?.name}'s Claude account, which has no Netlify or Supabase: pick ${CLAUDE_ACCOUNTS[0]?.name} beside Pause team, then Run again.` }, { status: 409 })
+    return NextResponse.json({ error: `The team runs on ${account()?.name}'s Claude account, which has no Netlify or Supabase: pick ${CLAUDE_ACCOUNTS[0]?.name} in the Claude menu at the tab row's right end, then Run again.` }, { status: 409 })
   p.ran = new Date().toISOString()
   saveChat(chat)
   let result: { ok: boolean; said: string }

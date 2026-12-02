@@ -16,7 +16,7 @@ const typing = (t) => Boolean(t && (t.isContentEditable || ['INPUT', 'TEXTAREA',
 
 /**
  * The page a key press asks for, or null. By `code`, since Option changes `key` on a Mac (⌥1 is "¡").
- * Shift+R is 'home', the tab row's Home icon (AnhTuan, 2026-11-11): the AI team on its Home view, the open agent or room
+ * Shift+R is 'home', the tab row's gem (AnhTuan, 2026-11-11; its house icon until 2026-12-02): the AI team on its Home view, the open agent or room
  * closed (AnhTuan's Loom, 2026-11-26), where ⌃⌥1 keeps them. Not where it types a capital R; ⌘⇧R stays Chrome's reload.
  * @param {KeyboardEvent} e
  * @returns {string | null}
