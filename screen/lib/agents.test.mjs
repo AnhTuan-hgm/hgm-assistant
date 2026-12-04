@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { AGENTS, EFFORTS, JARVIS, NOTES_MAX, WORK_ASK, agentOf, agentPrompt, canDirect, chatTint, devFor, effortFor, emmaAsk, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskAsk, taskOwner, teamEfforts, teamModels, voiceFor, voiceboxFor, workLine } from './agents.mjs'
+import { AGENTS, EFFORTS, JARVIS, NOTES_MAX, WORK_ASK, agentOf, agentPrompt, canDirect, chatTint, devFor, effortFor, emmaAsk, faceOf, makerFor, makerOf, macVoiceFor, modelFor, pickEffort, pickModel, taskAsk, taskOwner, teamEfforts, teamModels, todoAsk, voiceFor, voiceboxFor, workLine } from './agents.mjs'
 
 // modelFor reads his picks at each call: a scratch file, never the real ~/.hgm-screen/models.json.
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hgm-models-'))
@@ -338,6 +338,12 @@ test("a work turn's ask is one line naming whose to-do and what it works on; any
   assert.equal(workLine(WORK_ASK + taskAsk({ name: 'CRM sync', url }), ''), "From the team's to-do: CRM sync", 'a chat with no agent')
   assert.equal(workLine('Work on my Asana task "CRM sync" (x): read it', 'luke'), '', 'his own words, typed')
   assert.equal(workLine('', 'luke'), '')
+  // an item they put on their own To-do (lib/queue.mjs), as the loop sends it: theirs, not his words
+  const own = todoAsk('2026-12-04T17:40:00Z', 'Check the Cloudbeds sandbox (rates): high season')
+  assert.equal(own, 'From your to-do (you added it Fri 12:40 PM): Check the Cloudbeds sandbox (rates): high season')
+  assert.equal(workLine(own, 'lucas'), "From Lucas's to-do: Check the Cloudbeds sandbox (rates): high season")
+  assert.equal(workLine('From your to-do, please: check it', 'lucas'), '', 'his own words, typed')
+  for (const a of AGENTS) assert.match(agentPrompt(a.id), /```todo on one line, then one "high \| what" or "low \| what" per line/)
 })
 
 // Olivia's daily review, 2026-12-02: Lucas's work turns on the other Claude account could not open their Asana tasks.

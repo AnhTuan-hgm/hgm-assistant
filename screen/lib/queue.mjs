@@ -1,13 +1,13 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { agentOf } from './agents.mjs'
+import { agentOf, todoAsk } from './agents.mjs'
 import { brainForChat, busyAgents, busyChat, createBrain, getBrain } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
 import { listGroups } from './groups.mjs'
 import { uploadPath } from './media.mjs'
 import { pausedUntil } from './pause.mjs'
-import { PR_LINK } from './proposal.mjs'
+import { MAX_TODOS, PR_LINK, fixTitle } from './proposal.mjs'
 import { roomOf } from './rooms.mjs'
 import { TZ, dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
@@ -29,6 +29,14 @@ import { holds, myTodo } from './todo.mjs'
  * files with it and one line saying when and why (`back`), when the turn fails or a restart cuts it off, or the job stops,
  * is cut off or ends without a PR (AnhTuan's Loom in Olivia's chat, 2026-12-01: "if no action from an agent, it should go
  * back to the queue"). The loop sends one that came back once more; back a second time, it stays for him, `held`.
+ *
+ * It is the agent's To-do list, by that name everywhere he sees it (AnhTuan's Loom "Thêm To-Do List cho Lucas",
+ * 2026-12-04): their To-do tab shows it whole and their Conversation tab beside the chat. Each item is High or Low
+ * (`priority`; his drops and items with none are High, his tap on its pill flips it), kept High before Low and in his drag
+ * order within each (ordered, on every save). The agent adds to it too (addTodos): a todo block in a reply to his own
+ * message in their chat, or in the chat one of his calls went to, puts its items on it marked `by` them, and the loop
+ * sends those as theirs (lib/agents.mjs todoAsk), not as his words. A call's handover to chat puts his request on it
+ * already in progress there (queueHandover).
  */
 const file = () => process.env.QUEUE_FILE ?? dataPath('queue.json')
 const MAX_ITEMS = 50
@@ -50,17 +58,23 @@ export function queueOf(agent) {
   return Array.isArray(items) ? items : []
 }
 
+/** High before Low, each in the order they had: a Low item is one marked so, anything else is High. */
+const isLow = (x) => x.priority === 'low'
+export const ordered = (items) => [...items.filter((x) => !isLow(x)), ...items.filter(isLow)]
+
+/** Every agent's list as saved, each High before Low (ordered), so whatever reads it next takes them in that order. */
 function save(all) {
+  const kept = Object.fromEntries(Object.entries(all).map(([a, items]) => [a, Array.isArray(items) ? ordered(items) : items]))
   fs.mkdirSync(path.dirname(file()), { recursive: true, mode: 0o700 })
   const tmp = `${file()}.${process.pid}.tmp`
-  fs.writeFileSync(tmp, JSON.stringify(all, null, 2), { mode: 0o600 })
+  fs.writeFileSync(tmp, JSON.stringify(kept, null, 2), { mode: 0o600 })
   fs.renameSync(tmp, file())
+  return kept
 }
 
 function put(agent, items) {
   if (!agentOf(agent)) throw new Error('unknown agent')
-  save({ ...readQueue(), [agent]: items })
-  return items
+  return save({ ...readQueue(), [agent]: items })[agent]
 }
 
 /**
@@ -92,6 +106,36 @@ export function addToQueue(agent, { text = '', files = [], chat = '', when = '' 
     ...(when && { when: new Date(at).toISOString() }),
   }
   return put(agent, [...items, item])
+}
+
+/** Words as compared for a copy of an item: case, spaces and end marks aside. */
+const same = (text) => String(text).toLowerCase().replace(/[\s.!?…]+/g, ' ').trim()
+
+/**
+ * What an agent put on their own To-do from a todo block (lib/proposal.mjs takeNeeds, `{ priority, text }` each), in a
+ * reply to his own words in their chat `chat`, the chat a call of his continues in among them (lib/brain.mjs): at most
+ * MAX_TODOS, at the bottom of their High or Low, marked `by` them. One with the words of an item already on it (waiting,
+ * in progress or held) or of one before it in the block is left out, and none goes past MAX_ITEMS. How many went on.
+ */
+export function addTodos(agent, todos, { chat = '' } = {}, now = Date.now()) {
+  if (!agentOf(agent) || !Array.isArray(todos)) return 0
+  const items = queueOf(agent)
+  const have = new Set(items.map((x) => same(x.text)))
+  const fresh = []
+  for (const t of todos.slice(0, MAX_TODOS)) {
+    const text = String(t?.text ?? '').trim().slice(0, 300)
+    if (!text || have.has(same(text)) || items.length + fresh.length >= MAX_ITEMS) continue
+    have.add(same(text))
+    fresh.push({ id: crypto.randomUUID(), text, files: [], chat: typeof chat === 'string' ? chat.slice(0, 100) : '', at: new Date(now).toISOString(), by: agent, priority: t.priority === 'low' ? 'low' : 'high' })
+  }
+  if (fresh.length) put(agent, [...items, ...fresh])
+  return fresh.length
+}
+
+/** His tap on an item's pill: High or Low. It moves to the bottom of the High ones or the top of the Low ones (ordered). */
+export function setPriority(agent, id, priority) {
+  if (priority !== 'high' && priority !== 'low') throw new Error('priority: high or low')
+  return put(agent, queueOf(agent).map((x) => (x.id === id ? { ...x, priority } : x)))
 }
 
 /** His cross on an item. */
@@ -126,6 +170,17 @@ export function queueSent(agent, id, brain) {
   const items = queueOf(agent)
   if (!brain?.chat || !items.some((x) => x.id === id)) return items
   return put(agent, items.map((x) => (x.id === id ? { ...x, sent: sentIn(brain) } : x)))
+}
+
+/**
+ * A call's handover to chat (lib/call.mjs deferCall): his spoken request goes on the agent's To-do, High and already in
+ * progress in `brain`'s chat, which it was just asked in, so settleQueue tracks it as any item sent: it leaves once
+ * answered, and comes back to the top if that turn fails (AnhTuan in Olivia's chat, 2026-12-04).
+ */
+export function queueHandover(agent, text, brain) {
+  const words = String(text ?? '').trim().slice(0, MAX_TEXT)
+  if (!brain?.chat || !words) return
+  put(agent, [...queueOf(agent), { id: crypto.randomUUID(), text: words, files: [], chat: brain.chat.id, at: new Date().toISOString(), priority: 'high', sent: sentIn(brain) }])
 }
 
 const CARD_MS = 3 * 24 * 3600_000 // a card not run stays on his to-do for 3 days (lib/todo.mjs)
@@ -282,8 +337,10 @@ export function takeQueue({ brainFor = queueBrain, busy = busyAgents(), now = Da
     const item = dueItem(all[agent], now)
     const brain = brainFor(agent, item.chat)
     if (brain.busy) continue
+    // one the agent added goes as theirs, with when they added it (lib/agents.mjs todoAsk), not as his words
+    const ask = item.by ? todoAsk(item.at, item.text) : item.text
     try {
-      brain.ask(item.text, { media: (item.files ?? []).map((f) => f.id), scheduled: true, why: item.when ? 'scheduled by you' : 'your Queue' })
+      brain.ask(ask, { media: (item.files ?? []).map((f) => f.id), scheduled: true, what: fixTitle(item.text), why: item.when ? 'scheduled by you' : 'their To-do list' })
     } catch (err) {
       lines.push(`${agent}: ${err.message}`)
       continue

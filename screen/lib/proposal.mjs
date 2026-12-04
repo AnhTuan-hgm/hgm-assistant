@@ -76,7 +76,12 @@ export const LINKS_MARK = '```links'
 export const PAGE_MARK = '```page'
 export const MAX_LINKS = 20 // read from one reply, and kept per agent (lib/links.mjs)
 const MAX_PAGES = 10 // read from one reply
-const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, COMMAND_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK, LINKS_MARK, PAGE_MARK]
+// What an agent puts on their own To-do list (AnhTuan's Loom "Thêm To-Do List cho Lucas", 2026-12-04; lib/queue.mjs
+// addTodos): one "high | what" or "low | what" per line, at most MAX_TODOS a reply. Taken out of every reply like the links
+// block, but kept only from a reply to his own message in their own chat, or on his call (lib/brain.mjs, lib/call.mjs).
+export const TODO_MARK = '```todo'
+export const MAX_TODOS = 5
+const MARKS = [MARK, FIX_MARK, HANDOFF_MARK, PUSH_MARK, STEP_MARK, COMMAND_MARK, NEEDS_MARK, DECISIONS_MARK, REPLIES_MARK, LINKS_MARK, PAGE_MARK, TODO_MARK]
 const LIST = /^\s*(?:[-*•]|\d+[.)])\s+/ // a list marker, not a number that starts the line
 export const MAX_COMMAND = 500 // one line of shell, not a script
 
@@ -137,14 +142,24 @@ export function pageOf(body) {
   return head && html ? { section: head[1].trim(), title: head[2].trim(), html } : null
 }
 
+/** One line of a todo block as `{ priority, text }`: "high | what" or "low | what"; a line with neither is High. Else null. */
+export function todoOf(line) {
+  const s = String(line).replace(LIST, '').trim()
+  const m = /^(high|low)\s*[|:]\s*(.*)$/i.exec(s)
+  const text = (m ? m[2] : s).replace(/\s+/g, ' ').trim().slice(0, 300)
+  return text ? { priority: m?.[1].toLowerCase() === 'low' ? 'low' : 'high', text } : null
+}
+
 /**
- * The reply without its needs, decisions, replies, links and page blocks, and what they hold: what the agent waits on him
- * for, what was agreed, the short answers he can send with one tap, and the links and pages the agent keeps (linkOf, pageOf).
+ * The reply without its needs, decisions, replies, links, page and todo blocks, and what they hold: what the agent waits
+ * on him for, what was agreed, the short answers he can send with one tap, the links and pages the agent keeps (linkOf,
+ * pageOf) and what they put on their To-do list (todoOf).
  */
 export function takeNeeds(raw) {
   const l = takeAll(raw, LINKS_MARK)
   const p = takeAll(l.rest, PAGE_MARK)
-  const n = takeBlock(p.rest, NEEDS_MARK)
+  const t = takeAll(p.rest, TODO_MARK)
+  const n = takeBlock(t.rest, NEEDS_MARK)
   const d = takeBlock(n.rest, DECISIONS_MARK)
   const r = takeBlock(d.rest, REPLIES_MARK)
   return {
@@ -154,6 +169,8 @@ export function takeNeeds(raw) {
     replies: r.lines.slice(0, MAX_REPLIES).map((x) => x.slice(0, 80)),
     links: l.bodies.flatMap((b) => b.split('\n').map(linkOf)).filter(Boolean).slice(0, MAX_LINKS),
     pages: p.bodies.map(pageOf).filter(Boolean).slice(0, MAX_PAGES),
+    // the rest of the marker line is no item: a block's lines start on the next
+    todos: t.bodies.flatMap((b) => b.split('\n').slice(1).map(todoOf)).filter(Boolean).slice(0, MAX_TODOS),
   }
 }
 export const MAX_TEXT = 4096 // well under Chat's 32,000-byte message limit; a spoken-length cap, not the API's

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, extractProposal, findProposal, fixTitle, minutesOver, minutesSince, newestLine, planOf, visibleText } from './proposal.mjs'
+import { FIX_MARK, HANDOFF_MARK, MARK, MAX_ASK, MAX_TODOS, TODO_MARK, extractProposal, findProposal, fixTitle, minutesOver, minutesSince, newestLine, planOf, takeNeeds, todoOf, visibleText } from './proposal.mjs'
 
 test("a job's minutes are whole minutes since Run, never below 0, and over only past the top of its usual range", () => {
   const ran = '2026-10-30T23:00:00.000Z'
@@ -108,4 +108,20 @@ test('a handoff block is hidden while streaming and read as a handoff; a bad age
   assert.deepEqual(extractProposal(raw), { text: 'Asking Emma.', draft: { kind: 'handoff', agent: 'emma', ask: 'what did clients ask\nthis week?' } })
   for (const head of ['Emma', '--flag', 'emma lucas']) assert.equal(extractProposal(`x\n${HANDOFF_MARK}\n${head}\ndo it\n\`\`\``).draft, null, head)
   assert.equal(extractProposal(`x\n${HANDOFF_MARK}\nemma\n\`\`\``).draft, null)
+})
+
+test('a todo block is hidden while streaming and taken out whole: at most five items, each High unless it says low', () => {
+  const reply = `Added two.\n${TODO_MARK}\n- high | Check the Cloudbeds sandbox rates\nLOW: Tidy the footer\nFix the menu\n\n${'low | x\n'.repeat(5)}\`\`\`\nAnything else?`
+  for (let i = 1; i < reply.length; i++) assert.ok(!visibleText(reply.slice(0, i)).includes('`'), `cut at ${i}`)
+  const { rest, todos } = takeNeeds(reply)
+  assert.equal(rest, 'Added two.\nAnything else?')
+  assert.equal(todos.length, MAX_TODOS)
+  assert.deepEqual(todos.slice(0, 3), [
+    { priority: 'high', text: 'Check the Cloudbeds sandbox rates' },
+    { priority: 'low', text: 'Tidy the footer' },
+    { priority: 'high', text: 'Fix the menu' },
+  ])
+  assert.equal(todoOf('low |   '), null, 'no words, no item')
+  assert.equal(todoOf('x'.repeat(400)).text.length, 300)
+  assert.deepEqual(takeNeeds('No block.').todos, [])
 })

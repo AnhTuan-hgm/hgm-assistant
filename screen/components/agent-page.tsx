@@ -511,7 +511,7 @@ type Held = { key: string; agent: string; chat: string; at: string; text: string
 /**
  * What an agent holds, at the top of their Summary tab (AnhTuan in Olivia's chat, 2026-12-01: "summary of what they
  * holding"): each card of theirs waiting for his tap (his to-do, app/api/todo), how long it has waited and how much longer
- * it holds their own work (lib/todo.mjs holds), with Open chat; then their Queue and why its top item waits (lib/queue.mjs
+ * it holds their own work (lib/todo.mjs holds), with Open chat; then their To-do list and why its top item waits (lib/queue.mjs
  * queueHolds, from the status read). `beat`, their card count from that read, reads the cards again when it moves.
  */
 export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { agent: Agent; now: number; beat: number; queued: number; why: string; onOpenChat: (agent: string, chat: string) => void }) {
@@ -556,7 +556,7 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
         </ul>
       )}
       <p className="mt-3 border-t border-secondary pt-3 text-sm text-secondary">
-        <span className="font-semibold text-primary">Queue · {queued}</span> {!queued ? 'Nothing waiting.' : why || 'The top one goes at the next look.'}
+        <span className="font-semibold text-primary">To-do · {queued}</span> {!queued ? 'Nothing waiting.' : why || 'The top one goes at the next look.'}
       </p>
     </Panel>
   )
@@ -893,8 +893,8 @@ function nextHalfHour(now = new Date()) {
 
 /**
  * His tasks for an agent at a set time (AnhTuan's Loom of 2026-11-09, 8:40 PM: "add the task to this agent ... he do a
- * work at 5:30 ... as long as my laptop is open he will be able to do at that time"): what, and when; each goes into their
- * queue with that time (lib/queue.mjs `when`) and starts then as a turn in their latest chat, once they are free, unless
+ * work at 5:30 ... as long as my laptop is open he will be able to do at that time"): what, and when; each goes on their
+ * To-do list with that time (lib/queue.mjs `when`) and starts then as a turn in their latest chat, once they are free, unless
  * the team is paused or a card of theirs from the last 12 hours waits for his tap. Their week follows, with these on it.
  * His Refresh (AgentRefresh) reads it again (`fresh`), keeping a task he is typing.
  */

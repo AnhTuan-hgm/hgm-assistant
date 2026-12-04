@@ -1,9 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { REFRESH_ASK, agentOf } from './agents.mjs'
+import { REFRESH_ASK, agentOf, workLine } from './agents.mjs'
 import { brainForChat, busyAgents, createBrain, getBrain, streamArgs } from './brain.mjs'
 import { getChat, listChats } from './chats.mjs'
-import { WORK_ASK } from './estimate.mjs'
 import { pausedUntil } from './pause.mjs'
 import { fixTitle } from './proposal.mjs'
 import { report } from './reports.mjs'
@@ -53,8 +52,11 @@ function save(state) {
   fs.renameSync(tmp, file())
 }
 
-/** One of his own messages, not a turn the screen started (this sync, a work turn, his Refresh tap). */
-const his = (t) => t.role === 'you' && (t.text?.trim() || t.media?.length) && t.text !== SYNC_ASK && t.text !== REFRESH_ASK && !t.text?.startsWith(WORK_ASK)
+/**
+ * One of his own messages, not a turn the screen started (this sync, a work turn or an item the agent put on their own
+ * To-do, lib/agents.mjs workLine; his Refresh tap).
+ */
+const his = (t) => t.role === 'you' && (t.text?.trim() || t.media?.length) && t.text !== SYNC_ASK && t.text !== REFRESH_ASK && !workLine(t.text)
 
 /**
  * The design work in the last 3 days, from Cooper's, Lucy's and Noah's chats and the Design room: `lines`, each code change

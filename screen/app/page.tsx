@@ -13,7 +13,7 @@ import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
 import { inlineParts } from '@/lib/inline.mjs'
-import { AGENTS, REFRESH_ASK, chatTint, faceOf, speakerOf, workLine } from '@/lib/agents.mjs'
+import { AGENTS, REFRESH_ASK, chatTint, faceOf, speakerOf, todoAsk, workLine } from '@/lib/agents.mjs'
 import { newestLine, planOf } from '@/lib/proposal.mjs'
 import { Speaker } from '@/lib/speaker'
 import { Recognizer } from '@/lib/recognizer'
@@ -825,13 +825,15 @@ export default function Page() {
       const items = await read()
       const item = items.find((x) => x.id === id)
       if (!item || item.sent) {
-        setBanner(item ? 'That one is in progress already.' : 'That one has left the queue already.')
+        setBanner(item ? 'That one is in progress already.' : 'That one has left the to-do list already.')
         return toRow({ type: 'hgm-queue', agent, items })
       }
-      if (await send(item.text, item.files.map((f) => f.id), { agent, id })) return toRow({ type: 'hgm-queue', agent, items: await read() })
+      // one the agent put on their own To-do goes as theirs, as the loop sends it (lib/agents.mjs todoAsk), not as his words
+      const text = item.by ? todoAsk(item.at, item.text) : item.text
+      if (await send(text, item.files.map((f) => f.id), { agent, id })) return toRow({ type: 'hgm-queue', agent, items: await read() })
       const r = await sendJson('/api/agents/queue', 'PUT', { agent, ids: [id] }).catch(() => null)
       const left = await r?.json().catch(() => null)
-      if (left?.items) toRow({ type: 'hgm-queue', agent, items: left.items }) // the Queue box shows what is left
+      if (left?.items) toRow({ type: 'hgm-queue', agent, items: left.items }) // the To-do list shows what is left
     },
     [session, send],
   )

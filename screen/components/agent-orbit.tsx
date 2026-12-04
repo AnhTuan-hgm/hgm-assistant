@@ -645,15 +645,15 @@ const doingLine = (d: Doing, now: number) => [d.what, d.why, d.since && `${minut
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
  * Reviews"): red waits for his review (a card to Run or Send), yellow is messages Emma found for him to answer, blue with
- * a number what waits in his queue for them (components/agent-queue.tsx), green a reply he has not seen, blue at work
- * now. Red, yellow and the queue carry their count.
+ * a number what waits on their To-do list (components/agent-queue.tsx), green a reply he has not seen, blue at work
+ * now. Red, yellow and the To-do list carry their count.
  */
 const DOTS = [
   { key: 'review', color: 'bg-error-solid', label: 'Waiting for your review' },
   { key: 'waiting', color: 'bg-warning-solid', label: 'Messages waiting on you' },
   { key: 'new', color: 'bg-success-solid', label: 'New reply' },
   { key: 'busy', color: 'bg-fg-brand-primary', label: 'Working' },
-  { key: 'queued', color: 'bg-fg-brand-primary', label: 'In their queue' },
+  { key: 'queued', color: 'bg-fg-brand-primary', label: 'On their To-do list' },
 ] as const
 
 // When he last opened each agent here, this browser's own: a reply after it is new. The first visit starts from now, so
@@ -707,10 +707,12 @@ const CHATS_KEY = 'hgm-ai-chats'
 // this browser for every agent; Conversation unset, and every Open chat lands there (show). Documents and Tools came the
 // same day ("need a document tab", "add different tabs for each agent ... documents, tools they use"), and Sophia's
 // Daily update, off the Summary page ("this should be in Sophia tab now"). Her Team summary is that page's table, since
-// its tab left the tab row (AnhTuan's Loom, 2026-12-02).
+// its tab left the tab row (AnhTuan's Loom, 2026-12-02). To-do is their To-do list whole, which their Conversation tab
+// shows beside the chat (AnhTuan's Loom "Thêm To-Do List cho Lucas", 2026-12-04; components/agent-queue.tsx).
 const TAB_KEY = 'hgm-agent-tab'
 const TABS = [
   { id: 'conversation', label: 'Conversation' },
+  { id: 'todo', label: 'To-do' },
   { id: 'job', label: 'Job description' },
   { id: 'documents', label: 'Documents' },
   { id: 'tools', label: 'Tools' },
@@ -1936,7 +1938,24 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           // the boards.
           // relative: each row's sr-only "Handed by" name is absolute, and with no positioned box inside it escaped its
           // scroll and made the page taller than the window (AnhTuan's Loom, 2026-11-02).
-          <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['job', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
+          <div className={cx('relative mx-auto flex w-full flex-col gap-3 pt-6', ['todo', 'job', 'tools', 'daily'].includes(tab) ? 'max-w-3xl' : 'max-w-6xl')}>
+            {/* their To-do list whole; an item sent now goes in the chat, which their Conversation tab then shows */}
+            {tab === 'todo' && (
+              <AgentQueue
+                key={`todo-${open.id}`}
+                whole
+                fresh={fresh}
+                agent={open.id}
+                name={open.name}
+                chat={frame.chat}
+                count={status?.[open.id]?.queued ?? 0}
+                why={status?.[open.id]?.why ?? ''}
+                onSend={(q) => {
+                  toChat()
+                  frameRef.current?.contentWindow?.postMessage({ type: 'hgm-queue-send', ...q } satisfies ToTab, window.location.origin)
+                }}
+              />
+            )}
             {tab === 'job' && <JobPanel agent={open} />}
             {/* his notebooks, OneNote's way, opened on theirs (AnhTuan's Loom of 2026-12-02), over the files he gave them:
                 the team's, the same on every tab, then theirs */}
@@ -2310,8 +2329,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 New chat
               </button>
             </div>
-            {/* on their own screen their Queue sits beside the chat from 1280 px, under it below (AnhTuan in Olivia's chat,
-                2026-12-01: "Conversation with job queue") */}
+            {/* on their own screen their To-do list sits beside the chat from 1280 px, under it below (AnhTuan in Olivia's
+                chat, 2026-12-01: "Conversation with job queue"; his Queue until 2026-12-04), and whole on their To-do tab */}
             <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
             <div className="flex min-h-0 min-w-0 flex-1">
               {/* Their chats (CHATS_KEY), History at the foot of their page until then, newest first by last activity under

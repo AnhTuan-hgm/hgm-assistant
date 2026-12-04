@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, effortFor, makerFor, makerOf, modelFor } from './agents.mjs'
+import { DEVELOPERS, FIGMA_EDITORS, JOB_REPLY, REFRESH_ASK, agentOf, agentPrompt, canDirect, effortFor, makerFor, makerOf, modelFor, workLine } from './agents.mjs'
 import { channelNote, firstUrl, gist, post } from './channel.mjs'
 import { getChat, listChats, newChatId, saveChat, titleFor } from './chats.mjs'
 import { docsNote } from './docs.mjs'
@@ -17,6 +17,7 @@ import { kindOf, mediaNote, uploadDir, uploadPath, videoLinks } from './media.mj
 import { meetNote } from './meet-bot.mjs'
 import { parseLine } from './parse.mjs'
 import { PR_LINK, extractProposal, findProposal, fixTitle, replaceCards, takeNeeds, visibleText } from './proposal.mjs'
+import { addTodos } from './queue.mjs'
 import { recentReports, report, reportLine, takeReports } from './reports.mjs'
 import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } from './rooms.mjs'
 import { HIDDEN, listSections } from './sections.mjs'
@@ -579,6 +580,7 @@ export class Brain {
     this.handing = null
     this.waiting = null // a fix he tapped Run on mid-reply, started by handle() once the reply ends (runFix)
     this.his = false // the turns in flight answer his own message (ask), not a scheduled turn or a job (lib/push.mjs runsOnItsOwn)
+    this.ownWords = false // and his own words: not his Refresh tap, nor an item off the agent's own To-do (ask, handle)
     this.asked = [] // teammates handed to since his last message or work turn (runHandoff): at most MAX_HOPS, each once
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
     this.later = [] // his messages that wait for this reply to end, each { text, media }, then go as turns of their own (ask)
@@ -688,7 +690,7 @@ export class Brain {
     const room = ev.type === 'turn_end' ? roomOf(this.chat?.id) : null
     if (ev.type === 'turn_end') {
       // what the agent needs from him, kept on the turn (#save), and in a meeting room what its chair says was agreed
-      const { rest: body, needs, decisions, replies, links, pages } = takeNeeds(this.raw)
+      const { rest: body, needs, decisions, replies, links, pages, todos } = takeNeeds(this.raw)
       // the links and pages whoever spoke keeps for themself (lib/links.mjs), never a code change job's; a write that
       // fails must not cost the chat its save below
       if (!fixBy && (links.length || pages.length)) {
@@ -696,6 +698,17 @@ export class Brain {
           keepOwn(from, { links, pages })
         } catch (err) {
           console.error('[brain] could not keep their links or pages', err)
+        }
+      }
+      // what the chat's agent puts on their own To-do (lib/queue.mjs addTodos), only in a reply to his own words in their
+      // chat (`ownWords`), a call's continuation chat among them (lib/call.mjs deferCall asks with his words): never a
+      // work, loop or To-do turn's, his Refresh tap's, a teammate's answering a handoff, a meeting room's or a code change
+      // job's (AnhTuan's Loom "Thêm To-Do List cho Lucas", 2026-12-04)
+      if (todos.length && this.ownWords && !this.speaking && !fixBy && !room && this.chat?.agent) {
+        try {
+          addTodos(this.chat.agent, todos, { chat: this.chat.id })
+        } catch (err) {
+          console.error('[brain] could not keep their to-do', err)
         }
       }
       this.needs = needs
@@ -833,7 +846,7 @@ export class Brain {
   #deliver(lines) {
     if (!this.proc) this.start()
     this.asked = []
-    this.his = true // his own lines
+    this.his = this.ownWords = true // his own lines
     this.#newTurn()
     this.doing = { what: fixTitle(lines[0]), why: 'you asked', since: new Date().toISOString() }
     this.reply = ''
@@ -993,6 +1006,8 @@ export class Brain {
     this.busy = true
     this.asked = []
     this.his = !scheduled // and so do the handoffs that follow it; a loop run, work turn or queue item does not
+    // an item the agent put on their own To-do comes as theirs (lib/agents.mjs todoAsk), from the loop or his arrow on it
+    this.ownWords = this.his && text !== REFRESH_ASK && !workLine(text)
     this.#newTurn() // after the busy check: a rejected ask() must leave the turn in flight alone
     this.doing = { what, why, since: new Date().toISOString() }
     // A turn the team takes on its own (lib/work.mjs) shows as a progress bar against their past ones (lib/estimate.mjs).
@@ -1067,7 +1082,7 @@ export class Brain {
 
   #startFix(proposal) {
     this.busy = true
-    this.his = false // a card the job itself ends with is no answer to him
+    this.his = this.ownWords = false // a card the job itself ends with is no answer to him
     this.#newTurn()
     this.reply = ''
     this.dirty = true

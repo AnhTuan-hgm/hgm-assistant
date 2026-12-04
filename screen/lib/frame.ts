@@ -10,7 +10,7 @@
  *               { type: 'hgm-busy', busy }   a turn opened or closed; the row shows a working dot meanwhile
  *               { type: 'hgm-draft', space, text }  a Chat draft came; the TEAM orbit puts it in that reply box
  *               { type: 'hgm-voice', status, paused, canPlay }  the voice's state, for the TEAM orbit's Play button
- *               { type: 'hgm-queue', agent, items }  a queue item was sent here; the AI page's Queue box shows what is left
+ *               { type: 'hgm-queue', agent, items }  a To-do item was sent here; the AI page's To-do list shows what is left
  *   row → tab   { type: 'hgm-active', active }  only the tab in front speaks, listens and holds an event stream; a page
  *                                               passes it on to the chat pages framed in it (components/frame-bridge.tsx)
  *               { type: 'hgm-play' }  the TEAM orbit's Play/Pause, as if pressed on the page
@@ -31,8 +31,9 @@ export type ToTab =
   | ({ type: 'hgm-queue-send' } & QueuedRef)
 
 /**
- * One item of his queue for an agent (lib/queue.mjs): `sent` while its work is under way, `back` the line saying when and
- * why it came back, `held` once it came back twice and waits for him.
+ * One item of an agent's To-do list, his queue for them until 2026-12-04 (lib/queue.mjs): `sent` while its work is under
+ * way, `back` the line saying when and why it came back, `held` once it came back twice and waits for him; `priority`
+ * Low or High (none is High) and `by` the agent who added it themself (none: he did).
  */
 export type QueueItem = {
   id: string
@@ -40,6 +41,8 @@ export type QueueItem = {
   files: { id: string; name: string }[]
   chat: string
   at: string
+  priority?: 'high' | 'low'
+  by?: string
   when?: string
   sent?: { chat: string; at: string; card?: string }
   back?: string
