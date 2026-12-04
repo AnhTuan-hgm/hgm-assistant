@@ -884,7 +884,11 @@ and at the next run): each run carries her job, her standing yes, the Team
 channel and the reports since her last run, shows on her face, is skipped while
 she is stopped, and spends none of her daily turn cap (`counted: false` on
 `Brain.ask`, as when the chat had no agent: 17 runs a weekday would leave her
-3). Its asks and cards reach his Needs you as hers. Her job lines and the spec
+3). Its asks and cards reach his Needs you as hers, but its card holds nobody: a
+plain Send line, never first as "Sophia takes no new work", and never keeping
+her To-do list from starting (`daily` on its line in `myTodo`, `holds` in
+`screen/lib/todo.mjs`; Olivia's daily review, 2026-12-04: each run's draft held
+her 12 hours from that run). Her job lines and the spec
 say what a run does: a task is done only when he said so, its PR merged on any
 day and is live, or a teammate's report links that proof, which she opens
 before she comments and ticks it; `/morning` sweeps all his open tasks (ticks
