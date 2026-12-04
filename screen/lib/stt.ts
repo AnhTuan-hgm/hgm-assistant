@@ -22,14 +22,17 @@ export function groqKey(): string | null {
 
 export const STT_MODEL = process.env.STT_MODEL ?? 'whisper-large-v3'
 
-/** One clip through Groq Whisper. English is forced: auto-detect hears AnhTuan as Malay (see the Loom lesson in memory). */
-export async function transcribe(audio: Blob): Promise<Response> {
+/**
+ * One clip through Groq Whisper. The language is forced, English unless a call is in Vietnamese (components/agent-call.tsx):
+ * auto-detect hears AnhTuan as Malay (see the Loom lesson in memory).
+ */
+export async function transcribe(audio: Blob, language: 'en' | 'vi' = 'en'): Promise<Response> {
   const key = groqKey()
   if (!key) return new Response('no Groq key', { status: 503 })
   const form = new FormData()
   form.append('file', audio, 'clip.webm')
   form.append('model', STT_MODEL)
-  form.append('language', 'en')
+  form.append('language', language)
   form.append('response_format', 'json')
   form.append('prompt', 'HiddenGem Media, AnhTuan, Dustin, Gillian, Leshan, Makenna, Pooja, Charlotte, Kyle, Brandon, Alicia, Google Chat message, Asana, Netlify, Supabase, Sanity, Loom, VSL.') // spelling hints for names Whisper would otherwise guess
   let upstream: Response

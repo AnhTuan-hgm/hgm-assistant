@@ -30,6 +30,8 @@ export const MEET_HEADED = Boolean(S.meetBot?.headed)
  * 2026-12-01: Leshan left the Cloudbeds template on 2026-11-18 (Asana task 1220207457804838).
  */
 export const LESHAN_UPDATE = S.leshanUpdate === true
+/** The agents he can call by voice from their screen (lib/call.mjs; AnhTuan, 2026-12-04: Lucas and Sophia first). */
+export const CALL_AGENTS = S.callAgents ?? []
 /**
  * The Claude accounts the team can run on, picked in the tab row (lib/account.mjs; AnhTuan in Olivia's chat,
  * 2026-11-24): the first is this Mac's own login, each other one names the Keychain service that holds its token.

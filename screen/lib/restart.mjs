@@ -70,6 +70,7 @@ export function restartHolds(g = globalThis) {
   if (g.__hgmPushing?.size) return 'a pre-approved Push live is running' // lib/brain.mjs pushWhenDone
   for (const [key, what] of ONE_SHOTS) if (g[key]?.running) return `${what} is running`
   if (g.__hgmMeetBot?.bot?.child) return `${agentOf(g.__hgmMeetBot.bot.agent)?.name ?? 'An agent'} is in a Google Meet`
+  if (g.__hgmCall?.proc) return `${agentOf(g.__hgmCall.agent)?.name ?? 'An agent'} is on a call with him` // lib/call.mjs
   return ''
 }
 

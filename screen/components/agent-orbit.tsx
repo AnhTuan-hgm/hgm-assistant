@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { AgentCall } from '@/components/agent-call'
 import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentRefresh, AgentSchedule, AgentTools, Panel, cardAction, cardLook } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
 import { RenameChat } from '@/components/chat-menu'
@@ -1886,6 +1887,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             ))}
           </div>
           <AgentRefresh key={agentPage.id} agent={agentPage} onReload={reloadTabs} />
+          {/* a voice call with them (lib/call.mjs): only the agents settings.json callAgents names */}
+          <AgentCall key={`call-${agentPage.id}`} agent={agentPage} />
         </div>
       )}
       {/* Sophia's card and a report he asked to hear, over whichever tab is open */}

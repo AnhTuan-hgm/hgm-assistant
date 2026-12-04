@@ -19,6 +19,7 @@
   "portalAsanaProject": "1211787699775340",
   "meetBot": { "headed": false },
   "leshanUpdate": false,
+  "callAgents": ["lucas", "sophia"],
   "claudeAccounts": [
     { "id": "anhtuan", "name": "AnhTuan" },
     { "id": "lily", "name": "Lily", "keychain": "hgm-claude-lily" },
