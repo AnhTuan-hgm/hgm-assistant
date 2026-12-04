@@ -1,0 +1,246 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { Microphone01, MicrophoneOff01, Phone } from '@untitledui/icons'
+import { Mark, type Agent } from '@/components/agent-orbit'
+import { cx } from '@/lib/cx'
+import { CALL_AGENTS } from '@/lib/settings.mjs'
+import { Speaker } from '@/lib/speaker'
+
+const MIME = 'audio/webm;codecs=opus'
+const LANG_KEY = 'hgm-call-lang'
+// When he counts as speaking. Tune these on his own mic and room: a real room is never the one on paper.
+const TICK_MS = 50
+const LOUD = 0.02 // mic level (RMS, 0 to 1) that counts as his voice
+const LOUD_OVER_VOICE = 0.06 // higher while the agent speaks, so their own voice from the speakers does not cut them off
+const SPEECH_MS = 150 // this long loud is speech, not a click
+const PAUSE_MS = 700 // this long quiet after speech and his turn is over
+const DROP_MS = 8000 // a recording with no speech in it is thrown away and begun again
+
+type Status = 'connecting' | 'listening' | 'thinking' | 'speaking'
+const LABEL: Record<Status, string> = { connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking' }
+type Lang = 'en' | 'vi'
+
+/**
+ * Call an agent by voice (lib/call.mjs; AnhTuan, 2026-12-04). The mic stays open: once he stops speaking for PAUSE_MS
+ * the clip goes to /api/stt, its text to /api/call, and the reply is spoken sentence by sentence as it streams
+ * (lib/speaker.ts). Speaking over the agent stops them. Nothing said here taps a card.
+ */
+export function AgentCall({ agent }: { agent: Agent }) {
+  const [on, setOn] = useState(false)
+  const [status, setStatus] = useState<Status>('connecting')
+  const [muted, setMuted] = useState(false)
+  const [lang, setLang] = useState<Lang>('en')
+  const [heard, setHeard] = useState('')
+  const [said, setSaid] = useState('')
+  const [error, setError] = useState('')
+  const mutedRef = useRef(muted)
+  const langRef = useRef(lang)
+  useEffect(() => {
+    mutedRef.current = muted
+    langRef.current = lang
+  })
+
+  useEffect(() => {
+    if (!on) return
+    let live = true
+    let stream: MediaStream | undefined
+    let ctx: AudioContext | undefined
+    let rec: MediaRecorder | undefined
+    let timer: ReturnType<typeof setInterval> | undefined
+    let reply: AbortController | undefined
+    let asked = false // his words reached the agent, so speaking again talks over a reply and not over the transcription
+    let keep = false
+    let spoke = false
+    let since = 0
+    const speaker = new Speaker({
+      onStart: () => live && setStatus('speaking'),
+      onEnd: () => live && setStatus((s) => (s === 'speaking' ? 'listening' : s)),
+    })
+    speaker.agent = agent.id
+    const post = (body: object, signal?: AbortSignal) =>
+      fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, ...body }), signal })
+
+    const answer = async (clip: Blob) => {
+      if (clip.size < 2000) return
+      reply?.abort()
+      speaker.stop()
+      const mine = (reply = new AbortController())
+      asked = false
+      setStatus('thinking')
+      try {
+        const res = await fetch(`/api/stt?lang=${langRef.current}`, { method: 'POST', body: clip, headers: { 'content-type': clip.type }, signal: mine.signal })
+        if (!res.ok) throw new Error((await res.text()) || 'Could not hear that.')
+        const { text } = (await res.json()) as { text: string }
+        if (!text) return setStatus('listening')
+        setHeard(text)
+        setSaid('')
+        setError('')
+        asked = true
+        const out = await post({ text }, mine.signal)
+        if (!out.ok || !out.body) throw new Error(((await out.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The call dropped.')
+        const reader = out.body.pipeThrough(new TextDecoderStream()).getReader()
+        for (;;) {
+          const { value, done } = await reader.read()
+          if (done) break
+          speaker.push(value)
+          setSaid((s) => s + value)
+        }
+        speaker.flush()
+        if (!speaker.busy) setStatus('listening')
+      } catch (e) {
+        if (mine.signal.aborted || !live) return
+        setError((e as Error).message)
+        setStatus('listening')
+      }
+    }
+
+    // One recording per turn of his; a new one begins the moment the last ends, so the start of a sentence is never lost.
+    const begin = () => {
+      if (!live || !stream) return
+      const chunks: Blob[] = []
+      const r = new MediaRecorder(stream, MediaRecorder.isTypeSupported(MIME) ? { mimeType: MIME } : undefined)
+      r.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data)
+      }
+      r.onstop = () => {
+        if (live && keep) void answer(new Blob(chunks, { type: r.mimeType }))
+        begin()
+      }
+      keep = false
+      spoke = false
+      since = performance.now()
+      rec = r
+      r.start()
+    }
+    const end = (kept: boolean) => {
+      if (rec?.state !== 'recording') return
+      keep = kept
+      rec.stop()
+    }
+
+    void (async () => {
+      post({}).catch(() => {}) // their claude starts now, so it is warm by his first words
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      } catch (e) {
+        if (live) setError((e as DOMException).name === 'NotAllowedError' ? 'The microphone is blocked for this page.' : (e as Error).message)
+        return
+      }
+      if (!live) return stream.getTracks().forEach((t) => t.stop())
+      ctx = new AudioContext()
+      const meter = ctx.createAnalyser()
+      meter.fftSize = 1024
+      ctx.createMediaStreamSource(stream).connect(meter)
+      const wave = new Float32Array(meter.fftSize)
+      let loudFor = 0
+      let lastLoud = 0
+      setStatus('listening')
+      begin()
+      // ponytail: a level meter, not a speech model; a loud room reads as speech. Swap in a VAD model if it mishears turns.
+      timer = setInterval(() => {
+        meter.getFloatTimeDomainData(wave)
+        let sum = 0
+        for (const v of wave) sum += v * v
+        const now = performance.now()
+        const loud = !mutedRef.current && Math.sqrt(sum / wave.length) > (speaker.busy ? LOUD_OVER_VOICE : LOUD)
+        loudFor = loud ? loudFor + TICK_MS : 0
+        if (loud) lastLoud = now
+        if (!spoke && loudFor >= SPEECH_MS) {
+          spoke = true
+          if (asked) {
+            // he talks over the reply: the agent stops at once
+            reply?.abort()
+            speaker.stop()
+            setStatus('listening')
+          }
+        } else if (spoke && now - lastLoud > PAUSE_MS) end(true)
+        else if (!spoke && !loudFor && now - since > DROP_MS) end(false)
+      }, TICK_MS)
+    })()
+
+    return () => {
+      live = false
+      clearInterval(timer)
+      end(false)
+      stream?.getTracks().forEach((t) => t.stop())
+      void ctx?.close()
+      reply?.abort()
+      speaker.stop()
+      void fetch('/api/call', { method: 'DELETE', keepalive: true }).catch(() => {})
+    }
+  }, [on, agent.id])
+
+  if (!CALL_AGENTS.includes(agent.id)) return null
+  const call = () => {
+    const kept = localStorage.getItem(LANG_KEY)
+    setLang(kept === 'vi' ? 'vi' : 'en')
+    setStatus('connecting')
+    setMuted(false)
+    setHeard('')
+    setSaid('')
+    setError('')
+    setOn(true)
+  }
+  const pick = (l: Lang) => {
+    localStorage.setItem(LANG_KEY, l)
+    setLang(l)
+  }
+  const pill = 'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold outline-focus-ring focus-visible:outline-2'
+  return (
+    <div className="relative ml-3 shrink-0 py-2">
+      <button
+        type="button"
+        onClick={on ? () => setOn(false) : call}
+        title={on ? `End the call with ${agent.name}` : `Call ${agent.name} and talk`}
+        className={cx(pill, on ? 'bg-error-solid text-white hover:bg-error-solid_hover' : 'text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-primary')}
+      >
+        <Phone aria-hidden="true" className="size-4" />
+        {on ? 'End call' : 'Call'}
+      </button>
+      {on && (
+        <section aria-label={`Call with ${agent.name}`} className="absolute top-full right-0 z-50 flex w-80 flex-col gap-3 rounded-xl border border-secondary bg-primary p-4 shadow-lg">
+          <div className="flex items-center gap-3">
+            <Mark agent={agent} className="size-12 shrink-0" state={status === 'speaking' ? 'speaking' : status === 'listening' && !muted ? 'listening' : undefined} />
+            <div className="min-w-0">
+              <p className="truncate text-md font-semibold text-primary">{agent.name}</p>
+              <p role="status" className="text-sm text-tertiary">
+                {muted && status === 'listening' ? 'Muted' : LABEL[status]}
+              </p>
+            </div>
+          </div>
+          {heard && (
+            <p className="text-sm text-tertiary">
+              <span className="font-semibold">You:</span> {heard}
+            </p>
+          )}
+          {said && <p className="text-sm text-primary">{said}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-error-primary">
+              {error}
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={muted}
+              onClick={() => setMuted((m) => !m)}
+              className={cx(pill, 'ring-1 ring-primary ring-inset', muted ? 'bg-secondary text-primary' : 'text-secondary hover:bg-primary_hover')}
+            >
+              {muted ? <MicrophoneOff01 aria-hidden="true" className="size-4" /> : <Microphone01 aria-hidden="true" className="size-4" />}
+              {muted ? 'Unmute' : 'Mute'}
+            </button>
+            {/* the language he speaks: Whisper is told it, since auto-detect hears him as Malay (lib/stt.ts) */}
+            <div role="group" aria-label="Language you speak" className="ml-auto flex rounded-lg ring-1 ring-primary ring-inset">
+              {(['en', 'vi'] as const).map((l) => (
+                <button key={l} type="button" aria-pressed={lang === l} onClick={() => pick(l)} className={cx(pill, 'px-2.5 uppercase', lang === l ? 'bg-secondary text-primary' : 'text-tertiary hover:text-secondary')}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

@@ -809,6 +809,21 @@ kept in sessionStorage and `OPEN_DM_MESSAGE` posted to that frame, so a page loa
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
+Call (AnhTuan, 2026-12-04: "gọi điện cho agent ... trả lời phải nhanh gọn, gần như tức thì"; part 1 of 2): a Call button
+at the right end of an agent's tab row, only for the agents `callAgents` in `screen/settings.json` names (Lucas and
+Sophia first), opens a voice call with them (`screen/components/agent-call.tsx`). The mic stays open: once he has been
+quiet for 0.7 s his words go to `/api/stt` (Groq Whisper, told English or Vietnamese by the panel's EN / VI pick, kept in
+this browser's localStorage `hgm-call-lang`; auto-detect hears him as Malay) and their text to `/api/call`, whose reply is
+spoken sentence by sentence as it streams, in the agent's voice. Speaking over the agent stops them at once; Mute closes
+his side, End call or leaving their screen hangs up. `screen/lib/call.mjs` keeps one claude running for the call, one
+call at a time, on Haiku 5.5 whatever the agent's model, with no tools and no MCP servers, told their job and the Team
+channel, so its first words come in about half a second (measured 2026-12-04: 0.36 to 0.49 s warm, 1.6 s for the first
+message). It answers in one or two spoken sentences in the language he speaks, and says to ask in their chat when an
+answer needs a check. Nothing said on a call is his yes to a Run, a Send or a Push live, and a call keeps nothing: hanging
+up ends its claude, as do 5 minutes with nothing said. A call holds a screen restart (`restartHolds`). The mic levels that
+count as his voice are constants at the top of `agent-call.tsx`, to tune on his own mic. Part 2, not built: a "wait a
+moment" answer with a 5 second look-up, longer work handed to their chat, and the call saved as a chat.
+
 Cloudbeds Template (AnhTuan in Olivia's chat, 2026-11-18: "add 1 tab call: Cloudbed Template ... Need a todo list,
 progress, what done and what not. Booking flow"; a fixed tab after Review until his Loom of 2026-12-02, a page at its
 address since): `/cloudbeds`

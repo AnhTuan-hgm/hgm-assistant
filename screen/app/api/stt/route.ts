@@ -9,5 +9,5 @@ export async function POST(req: Request) {
   if (denied) return denied
   const audio = await req.blob()
   if (!audio.size || audio.size > 10_000_000) return NextResponse.json({ error: 'audio must be 1 byte to 10 MB' }, { status: 400 })
-  return transcribe(audio)
+  return transcribe(audio, new URL(req.url).searchParams.get('lang') === 'vi' ? 'vi' : 'en')
 }
