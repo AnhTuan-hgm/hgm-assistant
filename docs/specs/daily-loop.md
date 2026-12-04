@@ -11,15 +11,19 @@ development himself. Three skills run his day the way he would: `/morning`
 plans it, `/midday` catches what came in, `/eod` closes it out. Each run is a
 one-shot `claude` session from this folder, either typed by him or scheduled.
 Nothing here depends on the screen, but the standup and update drafts use the
-screen's `chat-send` block so they become Send cards there.
+screen's `chat-send` block so they become Send cards there. On the screen every
+run is Sophia's: the Daily chat is hers (AnhTuan in Olivia's chat,
+2026-12-04), so she runs his daily Asana check with her job, her standing yes
+and the Team channel. Each run reads this spec first; where a skill file says
+otherwise, this spec wins.
 
 ## Rhythm (America/Toronto)
 
 | When | Skill | Does |
 | --- | --- | --- |
-| Morning, before 09:00 | `/morning` | Overview, intake, calendar blocks, standup draft |
-| Every 30 minutes, 09:30 to 16:30 | `/midday` | Intake only; a draft only when something new came in |
-| On the hour, 10:00 to 16:00 | Re-plan (screen) | Midday's intake, then the rest of today planned again in plan order; `/midday` instead when nothing changed |
+| Morning, before 09:00 | `/morning` | Sweep of all his open tasks, overview, intake, calendar blocks, standup draft |
+| Every 30 minutes, 09:30 to 16:30 | `/midday` | Ticks what new reports prove done, then intake; a draft only when something new came in |
+| On the hour, 10:00 to 16:00 | Re-plan (screen) | Ticks what new reports prove done, midday's intake, then the rest of today planned again in plan order; `/midday` instead when nothing changed |
 | 17:00 | `/eod` | Complete finished tasks with a comment, team update draft |
 
 Work hours are 09:00 to 17:00. Breaks are 11:30 to 12:00 and 14:00 to 14:30.
@@ -35,7 +39,12 @@ itself.
   1207045074636326, workspace gid 1207045074636337.
 - Netlify: `netlify-deploy-services-reader`, latest deploy per site listed in
   `registry/clients.md`.
-- GitHub: `gh search prs --state open --involves @me`.
+- GitHub: `gh search prs --state open --involves @me`. A PR a task or report
+  names: `gh pr view <its https URL> --json title,state,mergedAt,url`, the one
+  shell command a run has on the screen.
+- Team channel and reports (screen): each run starts with the Team channel,
+  the last 48 hours, and the reports the team sent since her last run, under
+  `[Since your last reply]`.
 - Google Chat: the local `google-chat` server (`search_messages`,
   `get_messages`). Read only; the server has `send_message` disabled. Space
   ids are in `registry/people.md`.
@@ -61,7 +70,8 @@ Sources, every run:
 Judge each kept message the way a person reading it would:
 
 - A request (wants work from him or the web team): exactly one Asana task
-  plus one calendar block.
+  plus one calendar block, unless it is done or a task already ("Each task",
+  below).
 - A status update (tells him something, asks nothing): one FYI line in the
   draft, no task.
 - Chatter (thanks, greetings, banter): ignored, not in the draft.
@@ -81,8 +91,14 @@ Priority, applied to Chat and client Gmail alike:
 
 Each task:
 
-- Search Asana first (`search_tasks` by a few words of the ask). An existing
-  task is reused, never duplicated.
+- Look first, make last (AnhTuan, 2026-12-04). First the Team channel and
+  reports at the top of the run: an ask a line shows finished, sent or live
+  gets no task, only an FYI line, "already done", with when and by whom. Then
+  Asana: `search_tasks` with a few words of the ask in `text`, leaving out
+  `completed` and `is_subtask`, so open and finished tasks and subtasks all
+  come back. An open task or subtask for the ask is reused, never duplicated;
+  a finished one means the work is done, so no task. Work already finished
+  never becomes a task.
 - Project: the client's Asana project from `registry/clients.md` when the ask
   belongs to a client, otherwise his My Tasks (no project).
 - Assignee: AnhTuan.
@@ -116,6 +132,57 @@ When he tells Sophia an order, she sets the Priority field to match. The
 screen works the order out for the re-plan (`screen/lib/loop.mjs`,
 `planOrder`) and hands it to the turn.
 
+## Done tasks (every run)
+
+A task of his counts as done when one of these is true, and only then
+(AnhTuan, 2026-12-04):
+
+1. He said so: in the chat she is working in (a run's text included), or in
+   a Chat message or Asana comment of his that she read.
+2. Its PR (linked in the task, its comments, or a report that names the
+   task) merged, on any day, and is live: `gh pr view` shows it `MERGED`, and
+   the site's production deploy after its `mergedAt` finished
+   (`netlify-deploy-services-reader`), or for this hub the Team channel says
+   it was pulled into the live screen. Merged but not live yet is not done.
+3. A teammate's report or Team channel line links that proof, a PR or the
+   live page. The link is checked as in 2 and must match the task; a report
+   with no link that checks out is not proof.
+
+Before she writes, she opens the proof herself. Then `add_comment` with
+`Shipped: <what, the proof link>` (at `/eod` followed by
+`. Actual time: <sum of its blocks today>`), then `update_tasks` completed,
+then one line in the reply: `Changed: completed <task> (<the proof>)`. No
+proof: the task stays open. Nothing is completed on a guess.
+
+Every run starts here: what the reports and Team channel lines since the last
+run prove done is ticked first. The reports reach only the run that comes
+next (each run takes them), so `/midday` does this too, not only the re-plan.
+
+## Morning sweep
+
+`/morning` starts with all his open tasks, not only today's:
+
+1. `get_my_tasks` with `completed_since` `now` and opt_fields
+   `name,due_on,notes,parent.name,projects.name,permalink_url`, every page.
+2. Done ones are ticked by "Done tasks".
+3. Duplicates (two open tasks for one ask: the same or nearly the same name,
+   or the same source link) and nameless tasks (an empty name, or one like
+   "Untitled" or "New task") are listed together, each with its link, under
+   one question for his one yes. On his yes a duplicate is completed with the
+   comment `Duplicate of <the kept task's link>`, keeping the older one or
+   the one with more on it; a nameless task with notes is named from them,
+   and one with nothing is completed with the comment
+   `Empty task, closed on AnhTuan's yes`. Never a delete.
+4. Late ones (due before today) are re-dated to the day the plan places
+   them, unless the date was promised to a client. One late two weeks or
+   more goes on the same list instead, asking whether to drop it; on his yes
+   it is completed with the comment `Dropped on AnhTuan's yes`.
+5. The list's question goes in the reply's `needs` block, with a `replies`
+   block (for example "Yes, all of them", "Not now"), before the standup's
+   `chat-send` block. His to-do shows only the Daily chat's last reply, so
+   until he answers, each later run that day ends with the same question
+   again. The next morning makes a new list.
+
 ## Calendar blocks (morning)
 
 1. Read today's events on his calendar first. Her blocks are titled
@@ -142,9 +209,11 @@ them (the screen could not read Asana), read `get_my_tasks` with opt_fields
 `name,due_on,due_at,notes,custom_fields.name,custom_fields.display_value`
 and put them in plan order yourself. Then:
 
-1. Intake: step 1 of `.claude/skills/midday/SKILL.md`. A task it creates
-   joins the plan in its place.
-2. Calendar: `list_events` on `anhtuan@hiddengem.media` for the rest of
+1. Done: each report and Team channel line since the last run that proves a
+   task of his done is ticked by "Done tasks", and that task leaves the plan.
+2. Intake: step 1 of `.claude/skills/midday/SKILL.md`, by the intake rule
+   above. A task it creates joins the plan in its place.
+3. Calendar: `list_events` on `anhtuan@hiddengem.media` for the rest of
    today. Blocks already past stay as the record. Place the open tasks in
    plan order from the next quarter hour to 17:00, each by its `Est:` (line
    one of its notes; 2h when missing), around breaks and meetings; a block
@@ -153,10 +222,10 @@ and put them in plan order yourself. Then:
    longer fits today, `create_event` adds a new one (title
    `Work: <task name>`, description `hgm-assistant daily loop · task <gid>`,
    no attendees, no reminders).
-3. Due dates: a task due today or earlier that no longer fits before 17:00
+4. Due dates: a task due today or earlier that no longer fits before 17:00
    moves to the next weekday (`update_tasks`), unless its date was promised
    to a client; that one goes under "Did not fit" for him to decide.
-4. Reply: one line per change, `Changed: <what> (<why>)`, then "Did not fit"
+5. Reply: one line per change, `Changed: <what> (<why>)`, then "Did not fit"
    when anything is left; no change at all, one line saying the plan holds.
    Then midday's FYI lines and, only when intake created a task or found an
    FYI, midday's Testing draft (its step 4), with nothing after it.
@@ -200,22 +269,30 @@ Tomorrow
 
 ## Completing tasks (end of day)
 
-A task counts as finished when one of these is true: AnhTuan names it done in
-the invocation, a PR for it merged today, or the site it belongs to had a
-successful Netlify deploy after its block started. Each finished task gets a
-comment `Shipped: <what, link>. Actual time: <sum of its blocks today>` via
-`add_comment`, then `update_tasks` sets it completed. A task with a block but
-no evidence is listed as "Not confirmed" and left open; nothing is completed
-on a guess.
+Candidates: today's blocks, his open tasks due today or earlier, and any task
+a report since the morning names. Each one "Done tasks" proves done gets
+`Shipped: <what, link>. Actual time: <sum of its blocks today>` via
+`add_comment`, then `update_tasks` sets it completed. A deploy after its
+block started is no proof by itself. A task with a block but no proof is
+listed as "Not confirmed" and left open; nothing is completed on a guess.
+
+## A plan for the week
+
+A plan of the week (his ask, or Sophia's own) names each existing task by its
+link (`permalink_url`), in plan order, and leaves the task as it is. It never
+copies a task as a subtask of a plan task: that makes a second task for the
+same work, left open when the real one is ticked. Work with no task yet gets
+one by the intake rule, in its own project, never under the plan.
 
 ## Write policy: Sophia's standing yes
 
 AnhTuan gave Sophia a standing yes on his own Asana and calendar
-(2026-10-28). These skills run under it, and so does Sophia in her own chat.
-Without asking she may:
+(2026-10-28). These skills run under it as Sophia (on the screen the Daily
+chat is hers), and so does she in her own chat. Without asking she may:
 
-- complete a task of his when it is clearly done: he said so, its PR merged,
-  or it is live (the evidence in "Completing tasks" counts);
+- complete a task of his when "Done tasks" proves it done: he said so, its
+  PR merged on any day and is live, or a teammate's report links that proof,
+  which she opens before she comments and ticks it;
 - move a slipped due date, unless the date was promised to a client;
 - set the Priority field from his ranking;
 - create, move or delete his own `Work:` blocks (both markers above).
@@ -234,3 +311,9 @@ The screen server runs the skills by itself (`screen/lib/loop.mjs`), each as
 a turn in its Daily chat: `/morning` at 09:00, `/midday` every 30 minutes
 from 09:30 to 16:30 with the re-plan on the hour from 10:00 to 16:00, `/eod`
 at 17:00, weekdays America/Toronto. The skills also run when he types them.
+
+The Daily chat is Sophia's (`dailyBrain`; one made before 2026-12-04 becomes
+hers at the server's start and at the next run). Each run carries her job,
+her standing yes, the Team channel and the reports since her last run, shows
+on her face as "daily loop", is skipped while she is stopped, and spends none
+of her daily turn cap. Its asks and cards reach his Needs you as hers.

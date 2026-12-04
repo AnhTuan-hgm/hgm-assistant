@@ -930,9 +930,10 @@ export class Brain {
    * it now, its You line in the chat already. `then`: who answers after the chat's agent, one after another, as a room
    * member asked straight does, each `{ agent, args }` (lib/design-sync.mjs). `what` and `why`: the turn as the AI page
    * names it while it runs (doingOf), by default the line's first sentence and, for his own message, "you asked"; a
-   * scheduled turn's caller names its why (lib/queue.mjs, lib/work.mjs, ...).
+   * scheduled turn's caller names its why (lib/queue.mjs, lib/work.mjs, ...). `counted`: whether a scheduled turn spends
+   * the agent's daily turn cap; the daily loop's runs in Sophia's Daily chat do not (lib/loop.mjs).
    */
-  ask(text, { media = [], scheduled = false, waited = false, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked' } = {}) {
+  ask(text, { media = [], scheduled = false, waited = false, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked', counted = scheduled } = {}) {
     // His Claude account pick (lib/account.mjs) counts from this chat's next turn: a child started on another account makes
     // way for one on the pick, which resumes the same conversation (start passes chat.claudeSessionId).
     if (this.proc && !this.busy && this.accountId !== account()?.id) {
@@ -972,11 +973,11 @@ export class Brain {
       if (handing) return void this.held.push(text + mediaNote(images, [], docs))
       return this.#write(text + mediaNote(images, [], docs))
     }
-    // The daily turn cap (lib/turn-budget.mjs) holds unasked work only: a loop run, Work turn or queue item at the cap is
-    // skipped, as a busy one is. His own turns, typed, spoken or answered, are never capped and never counted, so
-    // Sophia answers mid-day after the cap is reached (AnhTuan's Loom, 2026-11-04).
+    // The daily turn cap (lib/turn-budget.mjs) holds unasked work only: a Work turn or queue item at the cap is skipped,
+    // as a busy one is. His own turns, typed, spoken or answered, are never capped and never counted, so Sophia answers
+    // mid-day after the cap is reached (AnhTuan's Loom, 2026-11-04); nor are the daily loop's runs (`counted`).
     const owner = this.chat?.agent ?? ''
-    if (scheduled && !spendTurn(owner)) throw new Error('busy')
+    if (counted && !spendTurn(owner)) throw new Error('busy')
     this.busy = true
     this.asked = []
     this.his = !scheduled // and so do the handoffs that follow it; a loop run, work turn or queue item does not

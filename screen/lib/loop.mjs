@@ -1,6 +1,6 @@
 import { myTasks, torontoDay } from './asana.mjs'
 import { FIX_ADD_DIRS, brainForChat, createBrain, fixRunning, getBrain } from './brain.mjs'
-import { dailyChatId, getChat, setDailyChatId } from './chats.mjs'
+import { dailyChatId, getChat, saveChat, setDailyChatId } from './chats.mjs'
 import { startReview } from './daily-review.mjs'
 import { startSync } from './design-sync.mjs'
 import { watchEmma } from './emma.mjs'
@@ -21,6 +21,9 @@ import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
 // the environment disables it.
 
 export const DAILY_TITLE = 'Daily'
+// Whose chat the Daily chat is (AnhTuan in Olivia's chat, 2026-12-04: Sophia runs the daily Asana check): each run carries
+// her job, her standing yes, the Team channel and the reports since her last run, as a turn in her own chat does (lib/brain.mjs).
+const DAILY_AGENT = 'sophia'
 const TICK_MS = 20_000
 const wall = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
@@ -89,13 +92,24 @@ export function workSlotAt(date) {
 }
 
 /**
- * The brain on the Daily chat: the live one when a page has that chat open (so the turn shows there), else the saved
- * chat resumed. A deleted Daily chat, or none yet, means a new one, remembered for the next slot.
+ * The saved Daily chat, Sophia's: one made before 2026-12-04 has no agent, so it gets hers on disk, and a page that opens
+ * it after that resumes it as her chat too. Null when there is none. Run at boot (startLoop), before a page can open it.
+ */
+function ownDaily() {
+  const saved = getChat(dailyChatId())
+  if (saved && saved.agent !== DAILY_AGENT) saveChat(Object.assign(saved, { agent: DAILY_AGENT }))
+  return saved
+}
+
+/**
+ * The brain on the Daily chat, Sophia's (ownDaily): the live one when a page has that chat open (so the turn shows
+ * there), else the saved chat resumed. A deleted Daily chat, or none yet, means a new one of hers, remembered for the
+ * next slot.
  */
 export function dailyBrain() {
-  const saved = getChat(dailyChatId())
+  const saved = ownDaily()
   if (saved) return brainForChat(saved.id) ?? getBrain(createBrain(saved).session)
-  const { session, chat } = createBrain()
+  const { session, chat } = createBrain(null, DAILY_AGENT)
   const brain = getBrain(session)
   brain.chat.title = DAILY_TITLE
   setDailyChatId(chat)
@@ -104,9 +118,11 @@ export function dailyBrain() {
 
 /**
  * One tick: start the slot due this minute, once per minute, unless the Daily brain is mid-turn (then that run is
- * skipped, not queued) or, for /midday and the re-plan, the team is paused (lib/pause.mjs). A re-plan when his tasks
- * are as they were at the last one runs /midday instead; Asana unreadable, it plans anyway and the brain reads Asana.
- * Resolves to a line for the log, or null when nothing was due.
+ * skipped, not queued), Sophia is stopped (lib/stop.mjs) or, for /midday and the re-plan, the team is paused
+ * (lib/pause.mjs). A re-plan when his tasks are as they were at the last one runs /midday instead; Asana unreadable, it
+ * plans anyway and the brain reads Asana. The run shows on her face as "daily loop" and spends none of her daily turn
+ * cap (lib/turn-budget.mjs), as when the Daily chat had no agent: 17 runs a weekday would leave her 3. Resolves to a line
+ * for the log, or null when nothing was due.
  */
 export async function tick(now = new Date(), state = g.__hgmLoop, brainFor = dailyBrain, tasksFor = myTasks) {
   const slot = slotAt(now)
@@ -114,6 +130,7 @@ export async function tick(now = new Date(), state = g.__hgmLoop, brainFor = dai
   if (!slot || state.last === minute) return null
   state.last = minute
   if ((slot === '/midday' || slot === 'replan') && pausedUntil(now.getTime())) return `${slot} skipped: the team is paused`
+  if (isStopped(DAILY_AGENT)) return `${slot} skipped: Sophia is stopped`
   let ask = slot
   let label = slot
   let key = ''
@@ -126,7 +143,7 @@ export async function tick(now = new Date(), state = g.__hgmLoop, brainFor = dai
   }
   const brain = brainFor()
   if (brain.busy) return `${label} skipped: a turn is in progress`
-  brain.ask(ask, { scheduled: true })
+  brain.ask(ask, { scheduled: true, counted: false, what: label === 'replan' ? 'Hourly re-plan' : ask, why: 'daily loop' })
   if (label === 'replan') state.plan = key
   return `${label} started`
 }
@@ -266,6 +283,11 @@ export function startLoop() {
     return
   }
   if (g.__hgmLoop.timer) return
+  try {
+    ownDaily() // before a page can open the Daily chat, so its claude starts as Sophia's
+  } catch (err) {
+    console.error('[loop] could not make the Daily chat Sophia\'s:', err.message)
+  }
   g.__hgmLoop.timer = setInterval(() => loopTick(), TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
