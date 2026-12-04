@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { listGroups } from '@/lib/groups.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { canCall, endCall, interruptCall, sayOnCall, startCall } from '@/lib/call.mjs'
 
@@ -8,11 +9,14 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
-  const { agent, text, id, lang, turnId, group } = ((await req.json().catch(() => null)) ?? {}) as {
-    agent?: unknown; text?: unknown; id?: unknown; lang?: unknown; turnId?: unknown; group?: unknown
+  const { agent, text, id, lang, turnId, group, chat } = ((await req.json().catch(() => null)) ?? {}) as {
+    agent?: unknown; text?: unknown; id?: unknown; lang?: unknown; turnId?: unknown; group?: unknown; chat?: unknown
   }
   if (typeof agent !== 'string' || !canCall(agent)) return NextResponse.json({ error: 'no call with that agent' }, { status: 400 })
-  if (text === undefined) return NextResponse.json({ ok: true, id: startCall(agent, undefined, typeof group === 'string' ? group : '') })
+  if (text === undefined) {
+    const groupId = (typeof group === 'string' && group) || (typeof chat === 'string' ? listGroups().find((g) => g.chatIds.includes(chat))?.id : '') || ''
+    return NextResponse.json({ ok: true, id: startCall(agent, undefined, groupId) })
+  }
   if (typeof text !== 'string' || !text.trim() || text.length > 2000) return NextResponse.json({ error: 'text must be 1 to 2000 characters' }, { status: 400 })
   if (typeof id !== 'string' || !id) return NextResponse.json({ error: 'call id required' }, { status: 400 })
   try {

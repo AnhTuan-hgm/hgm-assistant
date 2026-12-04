@@ -8,6 +8,7 @@ import { FixCard, Progress, type FixProposal, type Usual } from '@/components/fi
 import { PushCard, type PushProposal } from '@/components/push-card'
 import { StepCard, type StepProposal } from '@/components/step-card'
 import { CommandCard, type CommandProposal } from '@/components/command-card'
+import { AgentCall } from '@/components/agent-call'
 import { Tips } from '@/components/tips'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
@@ -403,6 +404,10 @@ export default function Page() {
   // An agent's chats, their Work chats too, in a light tint of their face; a meeting room (a chat of its chair's) and a
   // chat with no agent keep the surface (AnhTuan's Loom, 2026-11-26; lib/agents.mjs chatTint, app/globals.css .chat-tint).
   const [inRoom, setInRoom] = useState(false)
+  const callAgent = !inRoom && face ? AGENTS.find((a) => a.id === face) : undefined
+  const standalone = useSyncExternalStore(noSubscribe, () => !inTab(), () => false)
+  const [callChat, setCallChat] = useState('')
+  const [callGroup, setCallGroup] = useState('')
   const tint = face && !inRoom ? chatTint(face) : null
   const pinned = useRef(true) // the transcript is scrolled to within 80 px of its end, so new text follows
   const rowFront = useRef(true) // in the tab row (/tabs), only the tab in front speaks; a hidden one still finishes its reply
@@ -679,6 +684,8 @@ export default function Page() {
           chatAgent.current = agent ?? ''
           setInRoom(Boolean(room))
           setFace(chatAgent.current)
+          setCallChat(c)
+          setCallGroup(params.get('group') ?? '')
           if (speaker.current) speaker.current.agent = chatAgent.current
           toRow({ type: 'hgm-chat', chat }) // the AI team orbit remembers which chat this agent has open
           // Back in front, these turns hold what the last stream said, and its hello says what is still coming.
@@ -998,6 +1005,12 @@ export default function Page() {
         upload([...e.dataTransfer.files])
       }}
     >
+      {standalone && callAgent && (
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-secondary px-4 py-2">
+          <p className="min-w-0 truncate text-md font-semibold text-primary">{callAgent.name}</p>
+          <AgentCall key={callAgent.id} agent={callAgent} group={callGroup} sourceChat={callChat} onStart={() => { stopListening(); speaker.current?.stop() }} />
+        </header>
+      )}
       {/* Always in the page, so a screen reader announces the text when it appears. */}
       <div aria-live="polite" className={banner ? 'bg-warning-primary px-4 py-2.5 text-sm font-medium text-primary md:px-8' : undefined}>
         {banner}

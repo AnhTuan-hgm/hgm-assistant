@@ -18,8 +18,8 @@ const SPEECH_MS = 150 // this long loud is speech, not a click
 const PAUSE_MS = 700 // this long quiet after speech and his turn is over
 const DROP_MS = 8000 // a recording with no speech in it is thrown away and begun again
 
-type Status = 'connecting' | 'listening' | 'thinking' | 'speaking'
-const LABEL: Record<Status, string> = { connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking' }
+type Status = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'failed'
+const LABEL: Record<Status, string> = { connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking', failed: 'Call unavailable' }
 type Lang = 'en' | 'vi'
 
 /**
@@ -27,7 +27,7 @@ type Lang = 'en' | 'vi'
  * the clip goes to /api/stt, its text to /api/call, and the reply is spoken sentence by sentence as it streams
  * (lib/speaker.ts). Speaking over the agent stops them. Nothing said here taps a card.
  */
-export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
+export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent; group?: string; sourceChat?: string; onStart?: () => void }) {
   const [on, setOn] = useState(false)
   const [status, setStatus] = useState<Status>('connecting')
   const [muted, setMuted] = useState(false)
@@ -36,6 +36,7 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
   const [said, setSaid] = useState('')
   const [chat, setChat] = useState('')
   const [error, setError] = useState('')
+  const audioRef = useRef<AudioContext | null>(null)
   const mutedRef = useRef(muted)
   const langRef = useRef(lang)
   useEffect(() => {
@@ -47,7 +48,8 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
     if (!on) return
     let live = true
     let stream: MediaStream | undefined
-    let ctx: AudioContext | undefined
+    const ctx = audioRef.current
+    if (!ctx) return
     let rec: MediaRecorder | undefined
     let timer: ReturnType<typeof setInterval> | undefined
     let reply: AbortController | undefined
@@ -58,12 +60,13 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
     let spoke = false
     let since = 0
     const speaker = new Speaker({
+      context: ctx,
       onStart: () => live && setStatus('speaking'),
       onEnd: () => live && setStatus((s) => (s === 'speaking' ? 'listening' : s)),
     })
     speaker.agent = agent.id
     const post = (body: object, signal?: AbortSignal) =>
-      fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, id: callId, group, lang: langRef.current, ...body }), signal })
+      fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, id: callId, group, chat: sourceChat, lang: langRef.current, ...body }), signal })
 
     const answer = async (clip: Blob) => {
       if (clip.size < 2000) return
@@ -138,11 +141,14 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
         announce()
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       } catch (e) {
-        if (live) setError((e as DOMException).name === 'NotAllowedError' ? 'The microphone is blocked for this page.' : (e as Error).message)
+        if (live) {
+          setError((e as DOMException).name === 'NotAllowedError' ? 'The microphone is blocked for this page.' : (e as Error).message)
+          setStatus('failed')
+        }
+        if (callId) void fetch(`/api/call?id=${callId}`, { method: 'DELETE', keepalive: true }).catch(() => {})
         return
       }
       if (!live) return stream.getTracks().forEach((t) => t.stop())
-      ctx = new AudioContext()
       const meter = ctx.createAnalyser()
       meter.fftSize = 1024
       ctx.createMediaStreamSource(stream).connect(meter)
@@ -179,15 +185,21 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
       clearInterval(timer)
       end(false)
       stream?.getTracks().forEach((t) => t.stop())
-      void ctx?.close()
+      if (audioRef.current === ctx) audioRef.current = null
+      void ctx.close()
       reply?.abort()
       speaker.stop()
       if (callId) void fetch(`/api/call?id=${callId}`, { method: 'DELETE', keepalive: true }).then(announce).catch(() => {})
     }
-  }, [on, agent.id, group])
+  }, [on, agent.id, group, sourceChat])
 
   if (!CALL_AGENTS.includes(agent.id)) return null
   const call = () => {
+    onStart?.()
+    // Resume in his tap, before any network await, so iPhone Safari can play the later TTS chunks.
+    const context = new AudioContext()
+    audioRef.current = context
+    void context.resume().catch(() => {})
     const kept = localStorage.getItem(LANG_KEY)
     setLang(kept === 'vi' ? 'vi' : 'en')
     setStatus('connecting')
@@ -202,7 +214,7 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
     localStorage.setItem(LANG_KEY, l)
     setLang(l)
   }
-  const pill = 'flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold outline-focus-ring focus-visible:outline-2'
+  const pill = 'flex h-11 lg:h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold outline-focus-ring focus-visible:outline-2'
   return (
     <div className="relative ml-3 shrink-0 py-2">
       <button
@@ -215,7 +227,7 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
         {on ? 'End call' : 'Call'}
       </button>
       {on && (
-        <section aria-label={`Call with ${agent.name}`} className="absolute top-full right-0 z-50 flex w-80 flex-col gap-3 rounded-xl border border-secondary bg-primary p-4 shadow-lg">
+        <section aria-label={`Call with ${agent.name}`} className="fixed inset-x-4 bottom-4 z-50 flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-secondary bg-primary p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:w-80 lg:max-h-[calc(100dvh-6rem)] lg:pb-4">
           <div className="flex items-center gap-3">
             <Mark agent={agent} className="size-12 shrink-0" state={status === 'speaking' ? 'speaking' : status === 'listening' && !muted ? 'listening' : undefined} />
             <div className="min-w-0">
@@ -225,6 +237,9 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
               </p>
             </div>
           </div>
+          <button type="button" onClick={() => setOn(false)} className={cx(pill, 'justify-center bg-error-solid text-white hover:bg-error-solid_hover lg:hidden')}>
+            <Phone aria-hidden="true" className="size-4" /> End call
+          </button>
           {chat && <a href={`/?chat=${chat}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-secondary underline">Open saved Call</a>}
           {heard && (
             <p className="text-sm text-tertiary">
@@ -237,7 +252,7 @@ export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
               {error}
             </p>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               aria-pressed={muted}

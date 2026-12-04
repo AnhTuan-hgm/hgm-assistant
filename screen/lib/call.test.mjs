@@ -27,6 +27,7 @@ setTimeout(() => { delta('B:' + t); out({ type: 'result', result: '' }); done() 
 })
 }
 `, { mode: 0o755 })
+const { AGENTS } = await import('./agents.mjs')
 const { canCall, endCall, onCall, sayOnCall, startCall, interruptCall, deferCall, callArgs } = await import('./call.mjs')
 const { getChat } = await import('./chats.mjs')
 const { createGroup, listGroups } = await import('./groups.mjs')
@@ -38,7 +39,7 @@ const opts = { defer: (...args) => { deferred.push(args); return crypto.randomUU
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 test.after(() => { endCall(); fs.rmSync(dir, { recursive: true, force: true }) })
 test('warm replies stream without routing words; talk-over never leaks into the next reply', async () => {
-  assert.equal(canCall('lucas'), true)
+  for (const agent of AGENTS) assert.equal(canCall(agent.id), true, agent.name)
   assert.equal(canCall('nobody'), false)
   assert.throws(() => sayOnCall('nobody', 'hi', bin))
   assert.equal(await read(sayOnCall('lucas', 'one', bin)), 'A:one B:one')

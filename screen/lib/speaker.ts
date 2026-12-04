@@ -3,7 +3,7 @@ import { takeSentences } from './sentences.mjs'
 import { splitFences, splitLong, stripInline, stripListMarkers } from './strip.mjs'
 
 // onSentence: the agent whose voice the sentence now playing is in ('' for the screen's own), for the AI page's pulse.
-type Opts = { onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void; onSentence?: (agent: string) => void }
+type Opts = { context?: AudioContext; onStart: () => void; onEnd: () => void; onPause?: (paused: boolean) => void; onSentence?: (agent: string) => void }
 
 /** Cap on /api/tts requests in flight at once; the later sentences of a long reply wait for a slot, in order. */
 const MAX_IN_FLIGHT = 2
@@ -168,6 +168,7 @@ export class Speaker {
   }
 
   private playBlob(blob: Blob, signal: AbortSignal) {
+    if (this.opts.context) return this.playBuffer(blob, signal, this.opts.context)
     return new Promise<void>((resolve) => {
       const url = URL.createObjectURL(blob) // made at play time, so a clip that never plays leaves nothing to revoke
       const el = new Audio(url)
@@ -183,6 +184,28 @@ export class Speaker {
       el.onerror = done
       signal.addEventListener('abort', done, { once: true })
       el.play().catch(done)
+    })
+  }
+
+  /** Calls unlock this context in the Call tap; fresh HTMLAudio elements may be blocked on iPhone Safari. */
+  private async playBuffer(blob: Blob, signal: AbortSignal, context: AudioContext) {
+    const buffer = await context.decodeAudioData(await blob.arrayBuffer())
+    if (signal.aborted || context.state === 'closed') return
+    await context.resume()
+    if (signal.aborted) return
+    return new Promise<void>((resolve) => {
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.connect(context.destination)
+      const done = () => {
+        signal.removeEventListener('abort', stop)
+        source.disconnect()
+        resolve()
+      }
+      const stop = () => { try { source.stop() } catch {} done() }
+      source.onended = done
+      signal.addEventListener('abort', stop, { once: true })
+      source.start()
     })
   }
 
