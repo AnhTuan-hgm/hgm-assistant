@@ -17,7 +17,8 @@ process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
 process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
 process.env.STOP_FILE = path.join(dir, 'stopped.json')
 process.env.SCREEN_UPLOADS = path.join(dir, 'uploads')
-const { addToQueue, dueItem, orderQueue, queueHolds, queueOf, queueSent, removeFromQueue, settleQueue, takeQueue } = await import('./queue.mjs')
+const { addToQueue, addTodos, dueItem, orderQueue, queueHolds, queueOf, queueSent, removeFromQueue, setPriority, settleQueue, takeQueue } = await import('./queue.mjs')
+const { takeNeeds } = await import('./proposal.mjs')
 const { pauseTeam } = await import('./pause.mjs')
 const { saveChat } = await import('./chats.mjs')
 const { startWork } = await import('./work.mjs')
@@ -78,7 +79,7 @@ test('the agent takes the top item only when idle, one at a time, as a scheduled
   assert.deepEqual(queueHolds({ busy: new Set(['leo']) }), { leo: 'Leo is busy in another chat.' }, 'the line under his top item')
   assert.deepEqual(takeQueue({ brainFor: () => ({ busy: true, ask: () => assert.fail() }), busy: new Set() }), [], 'its chat mid-turn')
   assert.deepEqual(takeQueue({ brainFor: () => brain, busy: new Set() }), ['leo: queue item started'])
-  assert.deepEqual(asked, [{ text: top.text, media: [file], scheduled: true, why: 'your Queue' }])
+  assert.deepEqual(asked, [{ text: top.text, media: [file], scheduled: true, what: 'See what I attached', why: 'their To-do list' }])
   assert.deepEqual(queueOf('leo').map((x) => [x.id, x.sent]), [[top.id, { chat: chat.id, at: chat.turns[0].at }], [next.id, undefined]], 'in progress in its chat')
   live('leo-chat', { chat, busy: true })
   assert.deepEqual(takeQueue({ brainFor: () => assert.fail('one at a time'), busy: new Set(['leo']) }), ['leo waits: Leo is busy in "Queue".'], 'its turn runs: nothing changes')
@@ -128,10 +129,10 @@ test('a task set for a time waits for it; one with no time goes first meanwhile'
   assert.ok(takeQueue({ brainFor: only, busy: new Set(), now }).includes('mike waits: Set for Mon 5:30 PM.'))
   addToQueue('mike', { text: 'Now please' }, now)
   takeQueue({ brainFor: only, busy: new Set(), now })
-  assert.deepEqual(whys(), [['Now please', 'your Queue']], 'the one with no time goes, the 5:30 one stays')
+  assert.deepEqual(whys(), [['Now please', 'their To-do list']], 'the one with no time goes, the 5:30 one stays')
   reply(chat)
   assert.ok(takeQueue({ brainFor: only, busy: new Set(), now: Date.parse(at530) }).includes('mike: scheduled item started'))
-  assert.deepEqual(whys(), [['Now please', 'your Queue'], ['Deck pricing slide at 5:30', 'scheduled by you']])
+  assert.deepEqual(whys(), [['Now please', 'their To-do list'], ['Deck pricing slide at 5:30', 'scheduled by you']])
   reply(chat)
   assert.deepEqual(settleQueue(), ['mike: queue item done'])
   assert.deepEqual(queueOf('mike'), [])
@@ -213,4 +214,51 @@ test('one he sends himself is in progress by the same rule: a failed turn, a job
   reply(chat, { text: 'One card.', proposal: { id: 'map', kind: 'fix', repo: 'Aranya-Stays', ask: 'Map.', cancelled: iso } })
   assert.deepEqual(settled(), ['noah: queue item done', 'noah: queue item done'])
   assert.deepEqual(queueOf('noah'), [])
+})
+
+test('the To-do list runs High before Low, in his order within each; his tap on the pill flips one', () => {
+  for (const text of ['One', 'Two', 'Three']) addToQueue('ivy', { text })
+  const [one, two, three] = queueOf('ivy')
+  assert.equal(one.priority, undefined, 'his drops count as High')
+  const list = () => queueOf('ivy').map((x) => `${x.text} ${x.priority ?? 'high'}`)
+  setPriority('ivy', one.id, 'low')
+  assert.deepEqual(list(), ['Two high', 'Three high', 'One low'], 'a Low one goes under every High one')
+  setPriority('ivy', three.id, 'low')
+  assert.deepEqual(list(), ['Two high', 'Three low', 'One low'], 'at the top of the Low ones')
+  orderQueue('ivy', [one.id, three.id, two.id])
+  assert.deepEqual(list(), ['Two high', 'One low', 'Three low'], 'his drag orders each; a High one stays above')
+  setPriority('ivy', one.id, 'high')
+  assert.deepEqual(list(), ['Two high', 'One high', 'Three low'], 'at the bottom of the High ones')
+  assert.throws(() => setPriority('ivy', one.id, 'urgent'), /priority/)
+  assert.throws(() => setPriority('nobody', one.id, 'low'), /unknown agent/)
+  for (const x of queueOf('ivy')) removeFromQueue('ivy', x.id)
+})
+
+test('an agent adds to their own To-do: five a reply at most, no copy of an open item; the loop sends theirs as theirs', () => {
+  const now = Date.parse('2026-12-04T17:40:00Z') // Fri 12:40 PM in Toronto
+  pauseTeam(0, now)
+  addToQueue('felix', { text: 'Check the Black Friday banner.' }, now)
+  const block = '```todo\nhigh | check the black friday banner\nlow | Update the footer year\nFix the menu\nLOW | update the footer year.\nhigh | Tidy the alt text\nlow | A sixth\n```'
+  assert.equal(addTodos('felix', takeNeeds(`Added three.\n${block}`).todos, { chat: 'felix-chat' }, now), 3)
+  assert.deepEqual(
+    queueOf('felix').map((x) => [x.text, x.priority ?? 'high', x.by ?? 'him']),
+    [
+      ['Check the Black Friday banner.', 'high', 'him'],
+      ['Fix the menu', 'high', 'felix'],
+      ['Tidy the alt text', 'high', 'felix'],
+      ['Update the footer year', 'low', 'felix'],
+    ],
+  )
+  assert.equal(queueOf('felix')[1].chat, 'felix-chat')
+  assert.equal(addTodos('nobody', [{ priority: 'high', text: 'x' }]), 0)
+  // his own item goes as his words; then theirs, as theirs, with when they added it
+  removeFromQueue('felix', queueOf('felix')[0].id)
+  const asked = []
+  const chat = newChat('55555555-5555-4555-8555-555555555555', 'felix')
+  const only = (a) => (a === 'felix' ? fakeBrain(chat, asked) : { busy: true })
+  assert.deepEqual(of('felix')(takeQueue({ brainFor: only, busy: new Set(), now })), ['felix: queue item started'])
+  assert.deepEqual(asked, [{ text: 'From your to-do (you added it Fri 12:40 PM): Fix the menu', media: [], scheduled: true, what: 'Fix the menu', why: 'their To-do list' }])
+  reply(chat)
+  assert.deepEqual(of('felix')(settleQueue()), ['felix: queue item done'])
+  for (const x of queueOf('felix')) removeFromQueue('felix', x.id)
 })

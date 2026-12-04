@@ -36,7 +36,7 @@ test("a reply's links and page blocks come out wherever they are, never shown, a
   assert.deepEqual(pages, [{ section: 'Websites', title: 'hiddengem.media', html: '<h2>Live</h2>\n<p>The VSL page is v10.</p>' }])
   assert.deepEqual(needs, ['Check the hero'])
   assert.deepEqual(extractProposal(rest), { text: 'Saved both.\nBetween.', draft: { kind: 'fix', repo: 'HiddenGem-Media', ask: 'Fix the footer', size: 'simple' } })
-  assert.deepEqual(takeNeeds('No block.'), { rest: 'No block.', needs: [], decisions: [], replies: [], links: [], pages: [] })
+  assert.deepEqual(takeNeeds('No block.'), { rest: 'No block.', needs: [], decisions: [], replies: [], links: [], pages: [], todos: [] })
 
   // at most MAX_LINKS links and 10 pages from one reply
   const many = takeNeeds(block(LINKS_MARK, ...Array.from({ length: 30 }, (_, i) => `L${i} | https://x.example/${i}`)) + '\n' + Array.from({ length: 12 }, (_, i) => block(PAGE_MARK, `S › P${i}`, '<p>x</p>')).join('\n'))

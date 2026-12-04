@@ -4,23 +4,60 @@ import { useEffect, useRef, useState } from 'react'
 import { File04, Paperclip, Send01, XClose } from '@untitledui/icons'
 import { Panel } from '@/components/agent-page'
 import { Tray, useUploads } from '@/components/attachments'
+import { store, useStored } from '@/components/chat-sidebar'
+import { agentOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/frame'
 
+// When he last opened each agent's To-do tab, agent id to ISO time, in this browser: what they added after it is New.
+const SEEN_KEY = 'hgm-todo-seen'
+const seenMap = (raw: string): Record<string, string> => {
+  try {
+    const map = JSON.parse(raw)
+    return map && typeof map === 'object' ? map : {}
+  } catch {
+    return {}
+  }
+}
+const readSeen = (): Record<string, string> => {
+  try {
+    return seenMap(localStorage.getItem(SEEN_KEY) ?? '{}')
+  } catch {
+    return {} // no localStorage: the server's render, or a browser that refuses it
+  }
+}
+const isLow = (x: QueueItem) => x.priority === 'low'
+// The pill on each item, Untitled UI's badge colours; his tap flips it
+const PRIORITY = {
+  high: 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200',
+  low: 'bg-utility-neutral-50 text-utility-neutral-700 ring-utility-neutral-200',
+}
+// When an item was added: the time today, else its day too
+const added = (iso: string) => {
+  const d = new Date(iso)
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+}
+
 /**
- * His queue for an agent on the AI page (AnhTuan's Loom, 2026-10-29: "a queue box under Leo's chat"; in their page's right
- * column under the Job description from his screenshot of 2026-11-11, its own card there since his Loom of 2026-11-26,
- * agent-page.tsx Panel; beside their chat on their Conversation tab since AnhTuan in Olivia's chat, 2026-12-01:
- * "Conversation with job queue", under it below 1280 px): a message, Loom link or file dropped in while they
- * are busy, numbered, dragged (or Alt+arrow) into order, crossed out. The server sends the top one as a turn in the chat
- * open when it was added (`chat`) once they are free (lib/queue.mjs). `count` is the agent's queue length from the 15 s
- * status read, so a taken item drops off here too; `why`, from the same read, is why the top one waits (queueHolds).
- * An item dragged onto the chat's message box, or its arrow (`onSend`), sends it now as his message there (AnhTuan's Loom,
- * 2026-10-30); the chat page does that (app/page.tsx sendQueued) and answers what is left (hgm-queue). A file dropped
- * here is the queue's. A sent item stays, in progress and unnumbered, until its work ends; one whose work failed is back
- * at the top with the line saying when and why, marked once it came back twice and waits for him (lib/queue.mjs). While
- * one is in progress the box reads the queue again every 15 s, as its end changes no count. His Refresh on their screen
- * (agent-page.tsx AgentRefresh) reads it again too (`fresh`), keeping what he is typing.
+ * An agent's To-do list on the AI page, his queue for them until AnhTuan's Loom "Thêm To-Do List cho Lucas", 2026-12-04
+ * (his Loom, 2026-10-29: "a queue box under Leo's chat"; in their page's right column under the Job description from his
+ * screenshot of 2026-11-11, its own card there since his Loom of 2026-11-26, agent-page.tsx Panel; beside their chat on
+ * their Conversation tab since AnhTuan in Olivia's chat, 2026-12-01: "Conversation with job queue", under it below
+ * 1280 px; whole, `whole`, on their own To-do tab since 2026-12-04): a message, Loom link or file dropped in while they
+ * are busy, numbered, dragged (or Alt+arrow) into order, crossed out, and what the agent added themself from his chat or
+ * call (lib/queue.mjs addTodos), marked New until he opens the tab. Each is High or Low, a tap on its pill flips it, and
+ * the list runs High before Low, in his order within each; a drag or Alt+arrow moves one within its own. Each says who
+ * added it and when. The server sends the top one as a turn in the chat open when it was added (`chat`) once they are
+ * free (lib/queue.mjs). `count` is the agent's queue length from the 15 s status read, so a taken item drops off here too;
+ * `why`, from the same read, is why the top one waits (queueHolds). An item dragged onto the chat's message box, or its
+ * arrow (`onSend`), sends it now as his message there (AnhTuan's Loom, 2026-10-30); the chat page does that
+ * (app/page.tsx sendQueued) and answers what is left (hgm-queue), which each change here sends too, so the tab and the
+ * Conversation tab show the same list. A file dropped here is the queue's. A sent item stays, in progress and unnumbered,
+ * until its work ends; one whose work failed is back at the top with the line saying when and why, marked once it came
+ * back twice and waits for him (lib/queue.mjs). While one is in progress the box reads the queue again every 15 s, as its
+ * end changes no count. His Refresh on their screen (agent-page.tsx AgentRefresh) reads it again too (`fresh`), keeping
+ * what he is typing.
  */
 export function AgentQueue({
   agent,
@@ -30,6 +67,7 @@ export function AgentQueue({
   why,
   onSend,
   fresh = 0,
+  whole = false,
   className,
 }: {
   agent: string
@@ -39,6 +77,7 @@ export function AgentQueue({
   why: string
   onSend: (q: QueuedRef) => void
   fresh?: number
+  whole?: boolean
   className?: string
 }) {
   const [items, setItems] = useState<QueueItem[]>([])
@@ -51,6 +90,18 @@ export function AgentQueue({
   const { tray, setTray, uploading, upload, accept } = useUploads(setError)
   const [beat, setBeat] = useState(0)
   const working = items.some((x) => x.sent)
+  // High before Low, his order within each, as the server keeps it (lib/queue.mjs ordered), so a move shows at once
+  const list = [...items.filter((x) => !isLow(x)), ...items.filter(isLow)]
+
+  // New: an item the agent added after his last visit to their To-do tab. The tab marks this visit as it opens, and keeps
+  // showing what was New when he came, until he leaves it; the Conversation tab's list counts from his last visit.
+  const seen = seenMap(useStored(SEEN_KEY, '{}'))[agent] ?? ''
+  const [visit] = useState(() => readSeen()[agent] ?? '') // read as it mounts, before the visit below is kept
+  useEffect(() => {
+    if (whole) store(SEEN_KEY, JSON.stringify({ ...readSeen(), [agent]: new Date().toISOString() }))
+  }, [agent, whole])
+  const since = whole ? visit : seen
+  const isNew = (x: QueueItem) => Boolean(x.by) && x.at > since
 
   useEffect(() => {
     let live = true
@@ -70,8 +121,8 @@ export function AgentQueue({
   }, [working])
 
   // numbers for the items that wait, in order; the one the agent takes next, which the reason line goes under
-  const number = new Map(items.filter((x) => !x.sent).map((x, i) => [x.id, i + 1]))
-  const top = items.find((x) => !x.sent && !x.held)?.id
+  const number = new Map(list.filter((x) => !x.sent).map((x, i) => [x.id, i + 1]))
+  const top = list.find((x) => !x.sent && !x.held)?.id
 
   useEffect(() => {
     const listen = (e: MessageEvent<ToRow>) => {
@@ -81,14 +132,18 @@ export function AgentQueue({
     return () => window.removeEventListener('message', listen)
   }, [agent])
 
-  /** One change to the queue on the server; it answers the queue as it now stands. */
+  /**
+   * One change to the list on the server; it answers the list as it now stands, which goes to the other view of it on this
+   * page too (the To-do tab and the Conversation tab), as the chat page's hgm-queue does.
+   */
   const save = (method: string, body: object) =>
     fetch('/api/agents/queue', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent, ...body }) })
       .then(async (r) => {
         const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error ?? 'Could not save the queue. Try again.')
+        if (!r.ok) throw new Error(j.error ?? 'Could not save the to-do. Try again.')
         setItems(j.items)
         setError('')
+        window.postMessage({ type: 'hgm-queue', agent, items: j.items } satisfies ToRow, window.location.origin)
         return true
       })
       .catch((err: Error) => {
@@ -104,23 +159,29 @@ export function AgentQueue({
       setTray([])
     }
   }
+  // within High or within Low only: across them the list would put it back (the pill moves one across)
   const move = (id: string, to: string) => {
     if (id === to) return
-    const list = [...items]
-    const from = list.findIndex((x) => x.id === id)
-    const at = list.findIndex((x) => x.id === to)
-    if (from < 0 || at < 0) return
-    list.splice(at, 0, ...list.splice(from, 1))
-    setItems(list)
-    save('PUT', { ids: list.map((x) => x.id) })
+    const next = [...list]
+    const from = next.findIndex((x) => x.id === id)
+    const at = next.findIndex((x) => x.id === to)
+    if (from < 0 || at < 0 || isLow(next[from]) !== isLow(next[at])) return
+    next.splice(at, 0, ...next.splice(from, 1))
+    setItems(next)
+    save('PUT', { ids: next.map((x) => x.id) })
+  }
+  /** Whether the item being dragged may land on `x`: one of the same High or Low. */
+  const lands = (x: QueueItem) => {
+    const d = list.find((i) => i.id === dragging.current)
+    return Boolean(d) && isLow(d as QueueItem) === isLow(x)
   }
 
   return (
     <Panel
-      aria-label={`${name}'s queue`}
+      aria-label={`${name}'s to-do`}
       title={
         <>
-          Queue <span className="font-normal text-tertiary">· {items.length}</span>
+          To-do <span className="font-normal text-tertiary">· {items.length}</span>
         </>
       }
       onDragOver={(e) => {
@@ -138,11 +199,11 @@ export function AgentQueue({
       className={cx(className, dropping && 'outline-2 outline-offset-4 outline-brand')}
     >
       <p className="mt-1 text-xs text-tertiary">
-        {name} takes the next one when free, one at a time, in the open chat. Drag one onto the message box, or tap its arrow, to send it now. One whose work fails comes back to the top.
+        {name} takes the top one when free, High first, and adds what you give them in chat or on a call. Tap High or Low to flip one; drag one onto the message box, or tap its arrow, to send it now. Work that fails comes back to the top.
       </p>
-      {items.length > 0 && (
-        <ol className="mt-2 flex max-h-96 flex-col gap-0.5 overflow-y-auto overscroll-contain">
-          {items.map((x, i) => (
+      {list.length > 0 && (
+        <ol className={cx('mt-2 flex flex-col gap-0.5', !whole && 'max-h-96 overflow-y-auto overscroll-contain')}>
+          {list.map((x, i) => (
             <li
               key={x.id}
               data-queue={x.id}
@@ -154,12 +215,12 @@ export function AgentQueue({
                 e.dataTransfer.effectAllowed = 'move'
               }}
               onDragOver={(e) => {
-                if (!dragging.current || !e.dataTransfer.types.includes(QUEUE_DRAG)) return
+                if (!dragging.current || !e.dataTransfer.types.includes(QUEUE_DRAG) || !lands(x)) return
                 e.preventDefault()
                 if (over !== x.id) setOver(x.id)
               }}
               onDrop={(e) => {
-                if (!dragging.current) return
+                if (!dragging.current || !lands(x)) return
                 e.preventDefault()
                 e.stopPropagation()
                 setOver('')
@@ -172,8 +233,8 @@ export function AgentQueue({
               onKeyDown={(e) => {
                 if (x.sent || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
                 e.preventDefault()
-                const to = items[i + (e.key === 'ArrowUp' ? -1 : 1)]
-                if (!to) return
+                const to = list[i + (e.key === 'ArrowUp' ? -1 : 1)]
+                if (!to || isLow(to) !== isLow(x)) return
                 move(x.id, to.id)
                 requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-queue="${x.id}"]`)?.focus())
               }}
@@ -181,7 +242,7 @@ export function AgentQueue({
               title={
                 x.sent
                   ? 'In progress: it comes back to the top if its turn fails or its code change stops'
-                  : 'Drag it, or Alt+arrow, to change the order; drag it onto the message box to send it now'
+                  : `Drag it, or Alt+arrow, to change the order among the ${isLow(x) ? 'Low' : 'High'} ones; drag it onto the message box to send it now`
               }
               className={cx(
                 'group relative flex items-start gap-2 rounded-lg py-1.5 pr-16 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
@@ -194,7 +255,26 @@ export function AgentQueue({
                 {x.sent ? <span aria-hidden="true" className="mt-1 size-2 rounded-full bg-fg-brand-primary motion-safe:animate-pulse" /> : number.get(x.id)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-sm break-words text-primary">{x.text}</span>
+                <span className={cx('text-sm break-words text-primary', whole ? 'block whitespace-pre-wrap' : 'line-clamp-2')}>{x.text}</span>
+                {/* High or Low, his tap flips it; who added it and when; New until he opens their To-do tab */}
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tertiary">
+                  <button
+                    type="button"
+                    onClick={() => save('PATCH', { id: x.id, priority: isLow(x) ? 'high' : 'low' })}
+                    aria-label={`${isLow(x) ? 'Low' : 'High'}: make it ${isLow(x) ? 'High' : 'Low'}`}
+                    title={`Make it ${isLow(x) ? 'High' : 'Low'}`}
+                    className={cx(
+                      'inline-flex h-6 cursor-pointer items-center rounded-full px-2 text-xs font-semibold ring-1 ring-inset outline-focus-ring focus-visible:outline-2',
+                      PRIORITY[isLow(x) ? 'low' : 'high'],
+                    )}
+                  >
+                    {isLow(x) ? 'Low' : 'High'}
+                  </button>
+                  <span>
+                    <span className="sr-only">Added </span>By {x.by ? (agentOf(x.by)?.name ?? x.by) : 'you'} · {added(x.at)}
+                  </span>
+                  {isNew(x) && <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-primary_on-brand uppercase">New</span>}
+                </span>
                 {x.sent && (
                   <span className="mt-0.5 block text-xs font-medium text-brand-secondary">
                     In progress{x.sent.at && ` since ${new Date(x.sent.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
@@ -242,8 +322,8 @@ export function AgentQueue({
                 <button
                   type="button"
                   onClick={() => save('DELETE', { id: x.id })}
-                  aria-label={x.sent ? 'Take the one in progress off the queue' : `Remove ${number.get(x.id)} from the queue`}
-                  title={x.sent ? 'Take it off the queue: it will not come back if its work fails' : 'Remove from the queue'}
+                  aria-label={x.sent ? 'Take the one in progress off the to-do' : `Remove ${number.get(x.id)} from the to-do`}
+                  title={x.sent ? 'Take it off the to-do: it will not come back if its work fails' : 'Remove from the to-do'}
                   className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
                 >
                   <XClose aria-hidden="true" className="size-4" />
@@ -278,7 +358,7 @@ export function AgentQueue({
               e.preventDefault()
               upload(files)
             }}
-            aria-label={`Add to ${name}'s queue`}
+            aria-label={`Add to ${name}'s to-do`}
             placeholder={`A message, Loom link or file for ${name}`}
             className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-primary outline-hidden placeholder:text-tertiary"
           />

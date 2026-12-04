@@ -600,7 +600,7 @@ answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#de
 `doingOf` in `screen/lib/brain.mjs`), the status passes it as `doing`; what is a code change's title, the Asana task or
 Emma's item a work turn takes, else the line's first sentence; why is "you asked", "code change you ran" (with whose
 when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "nothing on their
-list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (the Daily chat's runs, and
+list" (research), "their To-do list" ("your Queue" until 2026-12-04), "scheduled by you", "from your call", "Design sync", "daily review", "daily loop" (the Daily chat's runs, and
 Emma's Leshan draft, off, below), "Emma's Chat check" or "Olivia's portal ideas". The Daily chat is Sophia's (2026-12-04),
 so the daily loop shows on her face, its re-plan as "Hourly re-plan". The
 Web team people (each person he has a Google Chat DM with, the Web team tab's people, `/api/gchat/team`, read each minute,
@@ -632,15 +632,16 @@ review, 2026-11-16: Lucas's stay-saluda card held him from 10:00 AM, Emma's 10:0
 An agent opens their own screen, one tab at a time picked at its top (AnhTuan in Olivia's chat, 2026-12-01: "tab up top:
 Conversation with job queue, Job description, calendar, summary of what they holding, what link should I know"; `TABS`
 in `screen/components/agent-orbit.tsx`), in place of their page, their chat and their right column side by side
-(2026-11-10 to 2026-11-30): Conversation, Job description, Documents, Tools, Calendar, Summary, Team summary and Daily
+(2026-11-10 to 2026-11-30): Conversation, To-do, Job description, Documents, Tools, Calendar, Summary, Team summary and Daily
 update (Sophia's only, `ONLY`) and Links (Documents, Tools and Daily update the same day: "need a document tab", "add
 different tabs for each agent ... documents, tools they use", "this should be in Sophia tab now"; Team summary from
-AnhTuan's Loom of 2026-12-02, as the Summary tab left the tab row). Conversation opens first, every
+AnhTuan's Loom of 2026-12-02, as the Summary tab left the tab row; To-do, their To-do list whole, from his Loom "Thêm
+To-Do List cho Lucas" in Olivia's chat, 2026-12-04, below). Conversation opens first, every
 Open chat lands there (a card's, Working now's, a calendar day's, a channel line's, a work row's ask, "Chats with"), and
 the tab he picked last stays in this browser for every agent (localStorage `hgm-agent-tab`; a tab the open agent lacks
 shows Conversation and stays kept); under another tab the chat
-is hidden, never unloaded, so its voice goes on. Conversation is their chat, with their chats' sidebar and their Queue,
-beside the chat from 1280 px and under it below. Job description is who they are, their Model and Thinking and the lines
+is hidden, never unloaded, so its voice goes on. Conversation is their chat, with their chats' sidebar and their To-do
+list, beside the chat from 1280 px and under it below. Job description is who they are, their Model and Thinking and the lines
 they are told; Documents their Documents (below). Team summary is the Summary page's table (`DaySummary` in
 `components/day-summary.tsx`, who did what yesterday and today, with Refresh, Copy and a Done tick per row) as a card; the
 page keeps it at `/summary`. Tools (`AgentTools`) is what their claude gets in their own chat, from
@@ -1003,8 +1004,22 @@ information"): the brain starts it "> [!warning]", "> [!success]", "> [!info]" o
 `screen/app/page.tsx`), and the mark is not read out (`screen/lib/strip.mjs`). Fix jobs and the team
 report a job as Done, what changed in one bold line, the link (`JOB_REPLY` in `screen/lib/agents.mjs`).
 
-Each agent's Conversation tab on the AI page has his Queue for them (`screen/lib/queue.mjs`,
-`screen/components/agent-queue.tsx`, 2026-10-29), beside their chat from 1280 px and under it below (AnhTuan in
+Each agent has a To-do list, his Queue for them until AnhTuan's Loom "Thêm To-Do List cho Lucas" in Olivia's chat,
+2026-12-04, one name wherever it shows: whole on their To-do tab, and on their Conversation tab beside the chat. Each item
+is High or Low (`priority`; his drops and items with none are High, his tap on its pill flips it), High before Low and in
+his drag order within each (`ordered` on every save; a drag or Alt+arrow moves one within its own), with who added it and
+when, and New on one the agent added until he opens their To-do tab (this browser's localStorage `hgm-todo-seen`). The
+agent adds items with a reply block, ```todo then one "high | what" or "low | what" per line (`TODO_MARK`, `todoOf`,
+`takeNeeds` in `screen/lib/proposal.mjs`; `addTodos` in `screen/lib/queue.mjs`): at most 5 a reply, none with the words of
+an open item, marked `by` them, and only from a turn answering his own words (`ownWords` in `screen/lib/brain.mjs`: his
+message, not his Refresh tap nor an item off their own list) in their own chat or the chat a call of his went to, never a
+work turn, handoff, room, refresh or To-do turn; the `TEAM` rule tells every agent the block. The loop sends one the agent
+added as "From your to-do (you added it <time>): <what>" (`todoAsk` in `screen/lib/agents.mjs`, which `workLine` shows as
+the agent's own line), never as his words, and so does his arrow on it. Each call's handover to chat (`deferCall` in
+`screen/lib/call.mjs`, whatever routed it there) puts his request on their list, High and already in progress in its
+`Call · <request>` chat (`queueHandover`), so it leaves once answered and comes back to the top if that turn fails.
+Its first form, his Queue (`screen/lib/queue.mjs`,
+`screen/components/agent-queue.tsx`, 2026-10-29), sat beside their chat from 1280 px and under it below (AnhTuan in
 Olivia's chat, 2026-12-01: "Conversation with job queue"; under their chat until his screenshot of 2026-11-11, then in
 their page's right column above Documents): a
 message, Loom link or file he drops there while they are busy (a file dropped on it is the

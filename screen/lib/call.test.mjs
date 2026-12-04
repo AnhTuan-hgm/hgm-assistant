@@ -114,14 +114,26 @@ test('interrupt, cancellation and hang-up stop lookup without scheduling; stale 
   }
 })
 test('deferred chat runs a normal agent Brain and saves the request before completion', async () => {
+  const { queueOf, settleQueue } = await import('./queue.mjs')
   const id = deferCall('lucas', 'long request', 'you: earlier context')
   try {
     const brain = brainForChat(id)
     assert.equal(brain.chat.callOrigin, true)
     assert.equal(getChat(id).turns[0].text, 'long request')
     assert.ok(brain.busy)
+    // on their To-do, High and already in progress in that chat, so it is tracked as any item sent
+    assert.deepEqual(queueOf('lucas').map((x) => [x.text, x.priority, x.by, x.chat, x.sent]), [['long request', 'high', undefined, id, { chat: id, at: getChat(id).turns[0].at }]])
+    assert.deepEqual(settleQueue(), [], 'under way')
     await wait(300)
     assert.equal(brain.busy, false)
+    assert.deepEqual(settleQueue(), ['lucas: queue item done'], 'answered, it leaves the list')
+    assert.deepEqual(queueOf('lucas'), [])
+    // that chat may add more with a todo block, as its turns answer his words
+    brain.raw = ''; brain.shown = 0; brain.busy = brain.dirty = true
+    brain.handle({ type: 'delta', text: 'On it.\n```todo\nlow | Check the footer links\n```' })
+    brain.handle({ type: 'turn_end', result: '' })
+    assert.deepEqual(queueOf('lucas').map((x) => [x.text, x.priority, x.by, x.chat]), [['Check the footer links', 'low', 'lucas', id]])
+    brain.raw = ''; brain.shown = 0
     assert.equal(getChat(id).agent, 'lucas')
     brain.handle({ type: 'delta', text: 'Ready.\n```fix-run\nhgm-assistant simple\nChange the heading.\n```' })
     brain.handle({ type: 'turn_end', result: '' })

@@ -203,6 +203,7 @@ before(() => {
   process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // turn-budget.mjs too (brain.ask reads the cap); never the real file
   process.env.MODELS_FILE = path.join(dir, 'models.json') // agents.mjs modelFor too (his picks); never the real file
   process.env.ACCOUNT_FILE = path.join(dir, 'account.json') // account.mjs too (his Claude account pick); never the real file
+  process.env.QUEUE_FILE = path.join(dir, 'queue.json') // queue.mjs too (a todo block in a reply, addTodos); never the real file
   // Fake claude that answers each message with the exact text it was sent, to see what the brain hands over.
   echo = path.join(dir, 'fake-echo')
   fs.writeFileSync(echo, `#!/usr/bin/env node
@@ -907,6 +908,51 @@ test('a handoff his message started may start a card on its own; one a scheduled
     assert.equal(proposal.ran, undefined)
     assert.equal(brain.fix, parked, 'the one he tapped is the one that started')
   })
+})
+
+test('a todo block goes on their To-do only from a reply to his own message in their own chat, and never shows', async (t) => {
+  const mod = await load(autoCard)
+  const { queueOf } = await import('./queue.mjs')
+  const block = 'Added two.\n```todo\nhigh | Check the Cloudbeds sandbox rates\nlow | Tidy the footer\n```'
+  const reply = (setup, chat = freshChat({ agent: 'lucas' }), fromJob = false) => {
+    const brain = new mod.Brain({ onIdle: () => {}, chat })
+    t.after(() => brain.close())
+    brain.busy = brain.dirty = true // a reply in flight, saved as it ends
+    setup(brain)
+    brain.handle({ type: 'delta', text: block }, fromJob)
+    brain.handle({ type: 'turn_end', result: '' }, fromJob)
+    return chat
+  }
+  reply((b) => (b.ownWords = false))
+  assert.deepEqual(queueOf('lucas'), [], 'a work, loop or To-do turn adds nothing')
+  reply((b) => ((b.ownWords = true), (b.speaking = 'leo')))
+  assert.deepEqual(queueOf('lucas'), [], 'nor a teammate answering a handoff his message started')
+  reply((b) => ((b.ownWords = true), (b.fixBy = 'Lucas')), freshChat({ agent: 'lucas' }), true)
+  assert.deepEqual(queueOf('lucas'), [], 'nor a code change job')
+  reply((b) => (b.ownWords = true), freshChat())
+  const chat = reply((b) => (b.ownWords = true))
+  assert.deepEqual(
+    queueOf('lucas').map((x) => [x.text, x.priority, x.by, x.chat]),
+    [['Check the Cloudbeds sandbox rates', 'high', 'lucas', chat.id], ['Tidy the footer', 'low', 'lucas', chat.id]],
+    'his own message in their chat; a chat with no agent keeps none',
+  )
+  assert.equal(chat.turns.at(-1).text, 'Added two.', 'the block never shows')
+  reply((b) => (b.ownWords = true))
+  assert.equal(queueOf('lucas').length, 2, 'no copy of an open item')
+
+  // which turns are his own words: his message is; a scheduled turn, his Refresh tap and an item off their own To-do are not
+  const { REFRESH_ASK, todoAsk } = await import('./agents.mjs')
+  const plain = await load(echo) // answers with what it was sent: no card, so nothing starts on its own
+  const words = (text, opts) => {
+    const brain = new plain.Brain({ onIdle: () => {}, chat: freshChat({ agent: 'lucas' }) })
+    t.after(() => brain.close())
+    brain.ask(text, opts)
+    return [brain.his, brain.ownWords]
+  }
+  assert.deepEqual(words('Fix the footer and check the rates'), [true, true])
+  assert.deepEqual(words('Fix the footer', { scheduled: true }), [false, false])
+  assert.deepEqual(words(REFRESH_ASK), [true, false])
+  assert.deepEqual(words(todoAsk('2026-12-04T17:40:00Z', 'Tidy the footer')), [true, false], 'his arrow on an item they added')
 })
 
 test('a second job for the same work is refused: the Nov 6 stay-on-30a pair (REQ-6018) while one runs, or one with a PR in the last hour', async (t) => {

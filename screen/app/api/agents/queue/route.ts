@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { rejectForeign } from '@/lib/guard.mjs'
-import { addToQueue, orderQueue, queueOf, readQueue, removeFromQueue } from '@/lib/queue.mjs'
+import { addToQueue, orderQueue, queueOf, readQueue, removeFromQueue, setPriority } from '@/lib/queue.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-/** `?agent=`: his queue for that agent (lib/queue.mjs), top first; `?all=1`: every agent's, for the team calendar. */
+/** `?agent=`: that agent's To-do list (lib/queue.mjs), top first; `?all=1`: every agent's, for the team calendar. */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
@@ -22,6 +22,11 @@ export async function POST(req: Request) {
 /** `{ agent, ids }`: his drag, the items in their new order. */
 export async function PUT(req: Request) {
   return write(req, (b) => orderQueue(b.agent, b.ids))
+}
+
+/** `{ agent, id, priority }`: his tap on an item's pill, 'high' or 'low'. */
+export async function PATCH(req: Request) {
+  return write(req, (b) => setPriority(b.agent, b.id, b.priority))
 }
 
 /** `{ agent, id }`: his cross on an item. */

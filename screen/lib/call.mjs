@@ -6,6 +6,7 @@ import { getChat, newChatId, saveChat } from './chats.mjs'
 import { callNote } from './call-history.mjs'
 import { channelNote } from './channel.mjs'
 import { parseLine } from './parse.mjs'
+import { queueHandover } from './queue.mjs'
 import { CALL_AGENTS } from './settings.mjs'
 
 export const CALL_MODEL = 'claude-haiku-5-5'
@@ -60,7 +61,10 @@ function arm() {
   call.idle.unref?.()
 }
 
-/** Separate chat for long work: its Brain owns its saves while the voice transcript keeps growing. */
+/**
+ * Separate chat for long work: its Brain owns its saves while the voice transcript keeps growing. The request goes on the
+ * agent's To-do, High and in progress there (lib/queue.mjs queueHandover), and that chat may add more with a todo block.
+ */
 export function deferCall(agent, text, context, group = '') {
   const now = new Date().toISOString()
   const chat = { id: newChatId(), agent, title: 'Call · ' + text.replace(/\s+/g, ' ').slice(0, 48), createdAt: now, updatedAt: now,
@@ -74,6 +78,7 @@ export function deferCall(agent, text, context, group = '') {
     brain.ask(text, { what: text.slice(0, 100), why: 'from your call' })
     // Keep the question durable even if the server goes down before the first reply.
     saveChat(brain.chat)
+    try { queueHandover(agent, text, brain) } catch (e) { console.error('[call] could not put it on their to-do:', e.message) }
   } finally { releaseBrain(session.session) }
   return chat.id
 }
