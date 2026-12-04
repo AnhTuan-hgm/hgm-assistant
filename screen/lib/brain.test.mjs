@@ -1748,22 +1748,28 @@ test('mid-reply is not for the daily loop', async (t) => {
   assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/)
 })
 
-test("the daily turn cap holds unasked turns only: at the cap a loop run waits, his own line still goes", async (t) => {
+test("the daily turn cap holds unasked turns only: at the cap a queue item waits, his own line and the daily loop's run still go", async (t) => {
   const mod = await load(ok)
-  const { setCap, spendTurn } = await import('./turn-budget.mjs')
+  const { budgetOf, setCap, spendTurn } = await import('./turn-budget.mjs')
   const chat = freshChat({ agent: 'sophia' })
   const brain = new mod.Brain({ onIdle: () => {}, chat })
   t.after(() => brain.close())
   t.after(() => fs.rmSync(process.env.TURN_BUDGET_FILE, { force: true }))
   setCap('sophia', 1)
   assert.equal(spendTurn('sophia'), true, 'the one turn the cap allows')
-  assert.throws(() => brain.ask('/midday', { scheduled: true }), /busy/, 'the loop waits at the cap')
+  assert.throws(() => brain.ask('Check the Aranya deploy', { scheduled: true }), /busy/, 'an unasked turn waits at the cap')
   assert.equal(brain.busy, false)
   const done = until(brain, 'turn_end')
   brain.ask('Sophia, are you there mid-day?')
   assert.equal(brain.busy, true, "his own turn runs past the cap, and is not counted")
   await done
   assert.equal(spendTurn('sophia'), false, 'still at the cap: his turn did not count')
+  // The Daily chat is hers from 2026-12-04, and its 17 runs a weekday would leave her 3 (lib/loop.mjs).
+  const ran = until(brain, 'turn_end')
+  brain.ask('/midday', { scheduled: true, counted: false })
+  assert.equal(brain.busy, true, "the daily loop's run goes past the cap")
+  await ran
+  assert.equal(budgetOf('sophia').used, 1, 'and is not counted')
 })
 
 test('a video, or a line a claude that never echoes cannot take mid-reply, waits for the reply to end and goes then, in order', async (t) => {

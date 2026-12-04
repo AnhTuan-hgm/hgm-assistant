@@ -18,6 +18,9 @@ before(async () => {
   process.env.REPORTS_FILE = path.join(dir, 'reports.json')
   process.env.CHANNEL_FILE = path.join(dir, 'channel.json')
   process.env.TURN_BUDGET_FILE = path.join(dir, 'turn-budget.json') // slots are scheduled turns (brain.ask spendTurn)
+  // and every other data file (lib/settings.mjs dataPath): a Daily turn is Sophia's, so it reads her Stop, model, docs,
+  // notebooks and Meet lines too
+  process.env.HOME = dir
   // Echoes each message back and resumes any session but "gone", which it cannot reopen (dies before ready).
   process.env.CLAUDE_BIN = path.join(dir, 'fake-claude')
   fs.writeFileSync(process.env.CLAUDE_BIN, `#!/usr/bin/env node
@@ -62,7 +65,8 @@ test('slotAt: weekdays Toronto time, /morning 09:00, /midday on the half hour 09
   assert.equal(at('2026-11-02T13:00:00Z'), null) // 08:00 EST, the EDT hour no longer
 })
 
-test('tick: one run per due minute, skipped when the brain is mid-turn', async () => {
+test('tick: one run per due minute, skipped when the brain is mid-turn or Sophia is stopped', async () => {
+  const { setStopped } = await import('./stop.mjs')
   const asked = []
   const brain = { busy: false, ask: (text, opts) => asked.push([text, opts]) }
   const state = { last: 0 }
@@ -74,7 +78,12 @@ test('tick: one run per due minute, skipped when the brain is mid-turn', async (
   assert.equal(await loop.tick(new Date('2026-10-16T13:30:00Z'), state, () => brain), '/midday skipped: a turn is in progress')
   brain.busy = false
   assert.equal(await loop.tick(new Date('2026-10-16T13:30:40Z'), state, () => brain), null) // skipped means skipped, not retried
-  assert.deepEqual(asked, [['/morning', { scheduled: true }]])
+  // The Daily chat is Sophia's (2026-12-04): her Stop holds every slot until Start.
+  setStopped('sophia', true)
+  assert.equal(await loop.tick(new Date('2026-10-16T21:00:00Z'), state, () => brain), '/eod skipped: Sophia is stopped')
+  setStopped('sophia', false)
+  // on her face as the daily loop's run, and none of her daily turn cap
+  assert.deepEqual(asked, [['/morning', { scheduled: true, counted: false, what: '/morning', why: 'daily loop' }]])
 })
 
 test('planOrder: his ranking #1 to #9 first, then High, then the rest; the due day next, overdue first, no date last', () => {
@@ -93,7 +102,7 @@ test('planOrder: his ranking #1 to #9 first, then High, then the rest; the due d
 
 test('the re-plan goes by his ranking, runs /midday instead when nothing changed, and plans anyway when Asana is unreadable', async () => {
   const asked = []
-  const brain = { busy: false, ask: (text) => asked.push(text) }
+  const brain = { busy: false, ask: (text, opts) => (asked.push(text), (brain.what = opts.what)) }
   const state = { last: 0, plan: '' }
   let tasks = [
     { gid: '1', name: 'Fix links', due: '2026-10-15', priority: null },
@@ -111,11 +120,12 @@ test('the re-plan goes by his ranking, runs /midday instead when nothing changed
     '2 | #2 | 2026-10-20 | CRM sync',
     '1 | - | 2026-10-15 | Fix links',
   ])
+  assert.equal(brain.what, 'Hourly re-plan') // what her face says it is at (lib/brain.mjs doingOf)
   assert.equal(await at('2026-10-16T14:30:00Z'), '/midday started') // the half hours are /midday as before, no Asana read
   assert.equal(reads, 1)
 
   assert.equal(await at('2026-10-16T15:00:00Z'), '/midday (nothing changed since the last plan) started')
-  assert.equal(asked.at(-1), '/midday') // intake still runs on the hour
+  assert.deepEqual([asked.at(-1), brain.what], ['/midday', '/midday']) // intake still runs on the hour
 
   tasks = [...tasks.slice(0, 2), { ...tasks[2], priority: '#3' }] // he ranked Portal email lower
   brain.busy = true
@@ -289,17 +299,25 @@ test('loopTick: while a restart is owed and something runs, no work slot, Chat c
 const until = (brain, type) => new Promise((resolve) => brain.emitter.on('event', (ev) => ev.type === type && resolve(ev)))
 const daily = () => brainMod.brainForChat(chats.dailyChatId())
 
-test('every slot lands in the one Daily chat: made once, reused live, reopened after a restart, remade when deleted', async (t) => {
+test("every slot lands in the one Daily chat, Sophia's: made once, reused live, reopened after a restart, remade when deleted", async (t) => {
   t.after(() => brainMod.closeChatBrains(chats.dailyChatId()))
+  const { report } = await import('./reports.mjs')
   const state = { last: 0 }
   assert.equal(chats.dailyChatId(), '')
+  report({ agent: 'lucas', asked: 'Stay on 30a holiday photos', said: 'Done: holiday photos live https://github.com/hgmwebteam/stay-on-30a/pull/7' })
 
-  // First slot ever: a new chat titled Daily, remembered.
+  // First slot ever: a new chat titled Daily, Sophia's (2026-12-04), remembered. Her face shows the run.
   assert.equal(await loop.tick(new Date('2026-10-16T13:00:00Z'), state), '/morning started')
   const id = chats.dailyChatId()
+  assert.deepEqual([brainMod.doingOf('sophia')?.what, brainMod.doingOf('sophia')?.why], ['/morning', 'daily loop'])
   await until(daily(), 'turn_end')
-  assert.equal(chats.getChat(id).title, loop.DAILY_TITLE)
-  assert.deepEqual(chats.getChat(id).turns.map((x) => x.text), ['/morning', '/morning'])
+  assert.deepEqual([chats.getChat(id).title, chats.getChat(id).agent], [loop.DAILY_TITLE, 'sophia'])
+  // The fake claude says back what it got: the Team channel and the report she had not had, then the slot.
+  const [you, said] = chats.getChat(id).turns
+  assert.equal(you.text, '/morning')
+  assert.match(said.text, /^\[Team channel, last 48 hours/)
+  assert.match(said.text, /\[Since your last reply\]\n(?:[\s\S]*\n)?Lucas \([^)]+\), on "Stay on 30a holiday photos": Done: holiday photos live https:\/\/github\.com\/hgmwebteam\/stay-on-30a\/pull\/7\n/)
+  assert.ok(said.text.endsWith('[AnhTuan]\n/morning'))
 
   // Next slot: same chat, same live brain, even though another chat has a page on it.
   const other = brainMod.getBrain(brainMod.createBrain().session)
@@ -351,5 +369,21 @@ test('every slot lands in the one Daily chat: made once, reused live, reopened a
   assert.equal(await loop.tick(new Date('2026-10-16T18:30:00Z'), state), '/midday started')
   assert.notEqual(chats.dailyChatId(), id)
   await until(daily(), 'turn_end')
-  assert.equal(chats.getChat(chats.dailyChatId()).title, loop.DAILY_TITLE)
+  assert.deepEqual([chats.getChat(chats.dailyChatId()).title, chats.getChat(chats.dailyChatId()).agent], [loop.DAILY_TITLE, 'sophia'])
+})
+
+test("a Daily chat made before it was Sophia's is hers from the next slot, on disk too, and her runs spend none of her turn cap", async (t) => {
+  t.after(() => brainMod.closeChatBrains(chats.dailyChatId()))
+  const { budgetOf } = await import('./turn-budget.mjs')
+  const at = '2026-11-03T14:00:00.000Z'
+  const old = { id: chats.newChatId(), title: loop.DAILY_TITLE, createdAt: at, updatedAt: at, claudeSessionId: '', turns: [] }
+  chats.saveChat(old)
+  chats.setDailyChatId(old.id)
+
+  assert.equal(await loop.tick(new Date('2026-10-19T13:00:00Z'), { last: 0 }), '/morning started')
+  // on disk before the turn ends, so a page that opens the chat now resumes it as hers
+  assert.deepEqual([chats.getChat(old.id).agent, daily().chat.agent], ['sophia', 'sophia'])
+  await until(daily(), 'turn_end')
+  assert.deepEqual([chats.getChat(old.id).agent, chats.getChat(old.id).turns.length], ['sophia', 2])
+  assert.equal(budgetOf('sophia').used, 0) // this run and every one before it in this file
 })

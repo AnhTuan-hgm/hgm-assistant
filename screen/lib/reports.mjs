@@ -6,8 +6,9 @@ import { TZ, dataPath } from './settings.mjs'
 /**
  * The AI team reports to Sophia (AnhTuan, 2026-10-27: "anyone in AI team, after finishing the job, will need to report to
  * Sophia"). A teammate's finished turn in their own chat (a fix job's too), Emma's Chat check when her list changes and
- * Olivia's new ideas each leave a report here. Sophia gets the ones she has not had with his next message to her
- * (brain.mjs ask), and the AI page lists the latest under her. Handoff answers in her own chat reach her already.
+ * Olivia's new ideas each leave a report here. Sophia gets the ones she has not had with her next turn (brain.mjs ask):
+ * his next message to her, or a run of the daily loop in her Daily chat (lib/loop.mjs), whichever comes first. The AI
+ * page lists the latest under her. Handoff answers in her own chat reach her already.
  */
 const file = () => process.env.REPORTS_FILE ?? dataPath('reports.json')
 // enough for yesterday and today in his work summary (lib/summary.mjs); 50 held about an hour of a busy afternoon

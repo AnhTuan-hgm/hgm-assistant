@@ -203,9 +203,11 @@ Read everything. Write only drafts:
   without asking. Web team tasks (Leshan, Brandon, Kyle) stay read-only, and
   meetings are never moved. Everything else above still holds.
 - Sophia's standing yes (2026-10-28): on AnhTuan's own Asana and calendar,
-  Sophia (in her chat, and the daily loop) does without asking: completes a
-  task of his when it is clearly done (he said so, its PR merged, or it is
-  live), moves a slipped due date (not one promised to a client), sets the
+  Sophia (in her chat, and the daily loop, whose Daily chat is hers since
+  2026-12-04) does without asking: completes a task of his when it is done
+  (he said so, its PR merged on any day and is live, or a teammate's report
+  links that proof, which she opens before she comments and ticks it; spec
+  "Done tasks"), moves a slipped due date (not one promised to a client), sets the
   Priority field from his ranking, and creates, moves or deletes his own
   `Work:` blocks (`hgm-assistant daily loop` or `Planned by Sophia` in the
   description). Never another person's task, never a task delete, never a
@@ -498,7 +500,9 @@ a change. Code changes still go through a fix card he taps. Every job a
 teammate finishes is reported to Sophia (`screen/lib/reports.mjs`, kept in
 `~/.hgm-screen/reports.json`): a turn in their own chat, a fix job, a Run step
 he ran in their chat, Emma's check when her list changes, Olivia's new ideas; she
-gets the unread ones with his next message to her, and the AI page lists them under
+gets the unread ones with her next turn, his next message to her or a Daily run
+(the Daily chat is hers since 2026-12-04, so in working hours a run mostly has them
+first and her own chat has them on the Team channel), and the AI page lists them under
 her. Every agent, and every /fix job, writes its plan as a short numbered to-do list
 first, then finishes every item in that turn, asking him only for a yes or a fact
 only he has, all at once (`TEAM` in `screen/lib/agents.mjs`, `FIX_PLAN` in
@@ -596,8 +600,9 @@ answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#de
 `doingOf` in `screen/lib/brain.mjs`), the status passes it as `doing`; what is a code change's title, the Asana task or
 Emma's item a work turn takes, else the line's first sentence; why is "you asked", "code change you ran" (with whose
 when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "nothing on their
-list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (Emma's Leshan draft, off, below),
-"Emma's Chat check" or "Olivia's portal ideas". The Daily chat has no agent, so the daily loop shows on no face. The
+list" (research), "your Queue", "scheduled by you", "Design sync", "daily review", "daily loop" (the Daily chat's runs, and
+Emma's Leshan draft, off, below), "Emma's Chat check" or "Olivia's portal ideas". The Daily chat is Sophia's (2026-12-04),
+so the daily loop shows on her face, its re-plan as "Hourly re-plan". The
 Web team people (each person he has a Google Chat DM with, the Web team tab's people, `/api/gchat/team`, read each minute,
 with a red count while they wait on him) sat on the AI page from AnhTuan's Loom of 2026-11-09, 9:20 PM ("the team member
 of everybody ... the icon rail on very left side ... so I can text them directly ... Emma will manage that icon rail"), as
@@ -857,7 +862,22 @@ and holds the team update for 09:00, since nothing goes out after 17:00. Each
 run is one brain turn in the one chat titled "Daily" (made once, its id kept in
 `~/.hgm-screen/chats/daily`, reused since; a fresh one if he deletes it), never
 in a chat he opened himself, so the reply and its chat-send card show there. A
-run is skipped, not queued, while a Daily turn is in progress. At 16:00 on weekdays
+run is skipped, not queued, while a Daily turn is in progress. The Daily chat
+is Sophia's (AnhTuan in Olivia's chat, 2026-12-04: she runs his daily Asana
+check; `dailyBrain`, and `ownDaily` gives a saved one her at the server's start
+and at the next run): each run carries her job, her standing yes, the Team
+channel and the reports since her last run, shows on her face, is skipped while
+she is stopped, and spends none of her daily turn cap (`counted: false` on
+`Brain.ask`, as when the chat had no agent: 17 runs a weekday would leave her
+3). Its asks and cards reach his Needs you as hers. Her job lines and the spec
+say what a run does: a task is done only when he said so, its PR merged on any
+day and is live, or a teammate's report links that proof, which she opens
+before she comments and ticks it; `/morning` sweeps all his open tasks (ticks
+the done ones, lists duplicates and nameless tasks for his one yes, re-dates
+late ones or asks whether to drop them); each re-plan, and each half-hour run,
+as every run takes the reports, ticks what new reports prove done; intake searches Asana, subtasks too, and the Team channel first
+and makes no task for finished work; a plan for the week links his tasks and
+never copies them as subtasks. At 16:00 on weekdays
 the loop also starts Olivia's daily review (`screen/lib/daily-review.mjs`,
 `reviewTick` in `loop.mjs`, 2026-10-30): one turn of hers in a new chat titled
 "Daily review" in the AI group, handed the day's reports and the code changes he
