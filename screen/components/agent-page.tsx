@@ -506,13 +506,14 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
 // lib/todo.mjs HOLD_MS, which this page cannot import (it reads the server's files): a card holds its agent's own work for
 // its first 12 hours
 const HOLD_MS = 12 * 3600_000
-type Held = { key: string; agent: string; chat: string; at: string; text: string; card?: boolean }
+type Held = { key: string; agent: string; chat: string; at: string; text: string; card?: boolean; daily?: boolean }
 
 /**
  * What an agent holds, at the top of their Summary tab (AnhTuan in Olivia's chat, 2026-12-01: "summary of what they
  * holding"): each card of theirs waiting for his tap (his to-do, app/api/todo), how long it has waited and how much longer
- * it holds their own work (lib/todo.mjs holds), with Open chat; then their To-do list and why its top item waits (lib/queue.mjs
- * queueHolds, from the status read). `beat`, their card count from that read, reads the cards again when it moves.
+ * it holds their own work (lib/todo.mjs holds; a Daily chat card, `daily`, holds nobody), with Open chat; then their
+ * To-do list and why its top item waits (lib/queue.mjs queueHolds, from the status read). `beat`, their card count from
+ * that read, reads the cards again when it moves.
  */
 export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { agent: Agent; now: number; beat: number; queued: number; why: string; onOpenChat: (agent: string, chat: string) => void }) {
   const [cards, setCards] = useState<Held[] | null>(null)
@@ -542,7 +543,7 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
                   <span className="block text-sm font-medium break-words text-primary">{c.text}</span>
                   <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-tertiary">
                     {waitCell(c.at, now, 'text-xs')}
-                    <span>{left > 0 ? `Holds ${agent.name}'s own work ${Math.ceil(left / 3600_000)}h more` : `Held ${agent.name}'s own work its first 12h`}</span>
+                    {!c.daily && <span>{left > 0 ? `Holds ${agent.name}'s own work ${Math.ceil(left / 3600_000)}h more` : `Held ${agent.name}'s own work its first 12h`}</span>}
                   </span>
                 </span>
                 {c.chat && (
