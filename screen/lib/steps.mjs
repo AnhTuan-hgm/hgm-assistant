@@ -61,15 +61,42 @@ export function readOnlySql(query) {
     : 'From the screen, SQL is SELECT only: one read statement, no write. A change goes on a run-step card for AnhTuan.'
 }
 
-/** Is this tool call exactly the step on the card? */
-function sameCall(step, name, input) {
-  if (step.step === 'supabase-sql') return name === SQL_TOOL && input.project_id === step.target && sql(input.query) === sql(step.value)
-  const s = input.selectSchema ?? {}
-  const p = s.params ?? {}
-  return (
-    step.step === 'netlify-env' && name === NETLIFY_ENV_TOOL && s.operation === 'manage-env-vars' && p.siteId === step.target &&
-    p.upsertEnvVar === true && !p.deleteEnvVar && !p.getAllEnvVars && p.envVarKey === step.key && p.envVarValue === step.value
-  )
+// The connector's selectSchema, and its params, may come as an object or as JSON text (Lucas's netlify-env card, Run at
+// 11:23 AM on 2026-12-04, came back "Not run"); text that does not parse, or is not an object, is no object at all.
+const obj = (v) => {
+  if (typeof v === 'string') {
+    try {
+      v = JSON.parse(v)
+    } catch {
+      return null
+    }
+  }
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : null
+}
+
+/** The fields of the step's own call that this input differs in, by name only, never a value; [] when it is the step. */
+function callDiff(step, input) {
+  if (step.step === 'supabase-sql')
+    return [input.project_id !== step.target && 'project_id', sql(input.query) !== sql(step.value) && 'query'].filter(Boolean)
+  const s = obj(input.selectSchema) ?? {}
+  const p = obj(s.params) ?? {}
+  return [
+    s.operation !== 'manage-env-vars' && 'operation',
+    p.siteId !== step.target && 'siteId',
+    p.envVarKey !== step.key && 'envVarKey',
+    p.envVarValue !== step.value && 'envVarValue',
+    p.upsertEnvVar !== true && 'upsertEnvVar',
+    !!p.deleteEnvVar && 'deleteEnvVar',
+    !!p.getAllEnvVars && 'getAllEnvVars',
+  ].filter(Boolean)
+}
+
+/** Why this call is not the step on the card, by name only (its tool or its fields), or '' when it is exactly the step. */
+function notTheStep(step, name, input) {
+  const unused = 'The step is still unused: make its call now, with the input exactly as given.'
+  if (name !== STEP_TOOLS[step.step]) return `Refused ${name}: it is not this step's tool. ${unused}`
+  const fields = callDiff(step, input)
+  return fields.length ? `Refused: this call differs from the step on the card in ${fields.join(', ')}. ${unused}` : ''
 }
 
 // Felix's browser in his own chats (lib/brain.mjs felixMcp, WP_TOOLS), from Kyle's Web Developer kit (claude/hooks/
@@ -133,7 +160,8 @@ export function toolRefusal(name, input = {}, dir = '', figma = false, felix = f
     return ''
   }
   const step = JSON.parse(fs.readFileSync(path.join(dir, 'step.json'), 'utf8'))
-  if (!sameCall(step, name, input)) return 'Only the exact step on the card may run, nothing else.'
+  const why = notTheStep(step, name, input)
+  if (why) return why
   try {
     fs.writeFileSync(path.join(dir, 'ran'), new Date().toISOString(), { flag: 'wx' })
   } catch {
@@ -153,14 +181,18 @@ export const guardSettings = (matcher, dir = '', mode = '') => {
 }
 
 const STEP_RULES = [
-  "This is AnhTuan's tap on Run for one live step. Make that one tool call, exactly as given, and nothing else:",
-  'a check refuses any other call and a second one, so do not retry.',
+  "This is AnhTuan's tap on Run for one live step. Make that one tool call, with the input exactly as given, and nothing else.",
+  'A check lets through only that call, and only once.',
+  "If it refuses a call that was not the step's (another tool, or an input that differs, which it names), the step is still unused: then make the step's call, exactly as given.",
+  'Never make the step\'s call twice: once it went through, or the check says it already ran, stop.',
   'Then answer in one line: "Done: " and what came back, or "Failed: " and the error.',
 ].join(' ')
-const stepAsk = (s) =>
+/** The step's one tool call's input, as the connector takes it. */
+const stepInput = (s) =>
   s.step === 'supabase-sql'
-    ? `Run this one SQL statement on Supabase project ${s.target} with ${SQL_TOOL}, project_id "${s.target}", the query exactly as below:\n${s.value}`
-    : `Set an environment variable with ${NETLIFY_ENV_TOOL}: operation "manage-env-vars", params ${JSON.stringify({ siteId: s.target, envVarKey: s.key, envVarValue: s.value, upsertEnvVar: true })}.`
+    ? { project_id: s.target, query: s.value }
+    : { selectSchema: { operation: 'manage-env-vars', params: { siteId: s.target, envVarKey: s.key, envVarValue: s.value, upsertEnvVar: true } } }
+const stepAsk = (s) => `Make one call to ${STEP_TOOLS[s.step]} with this input, passed verbatim as one JSON object:\n${JSON.stringify(stepInput(s))}`
 
 /** Arguments for the one-shot claude that makes a connector step's one call. */
 export function stepArgs(step, dir) {
