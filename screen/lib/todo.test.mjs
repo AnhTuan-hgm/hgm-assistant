@@ -10,10 +10,10 @@ process.env.EMMA_FILE = path.join(dir, 'emma.json')
 process.env.DISMISSED_FILE = path.join(dir, 'dismissed.json')
 process.env.ROOMS_FILE = path.join(dir, 'rooms.json')
 process.env.STOP_FILE = path.join(dir, 'stopped.json')
-const { saveChat } = await import('./chats.mjs')
+const { saveChat, setDailyChatId } = await import('./chats.mjs')
 const { dismiss, timeOf } = await import('./dismissed.mjs')
 const { setStopped } = await import('./stop.mjs')
-const { myAuto, myDone, myTodo } = await import('./todo.mjs')
+const { holds, myAuto, myDone, myTodo } = await import('./todo.mjs')
 const { takeNeeds } = await import('./proposal.mjs')
 const { needsYou, needsYouList } = await import('./needs-you.mjs')
 
@@ -207,4 +207,25 @@ test('a card that holds its agent says so and goes first on Needs you; not a nee
   assert.match(why()[`${ids.mike}-card-m`], /^Mike takes no new work until you tap or × this, since /)
   dismiss(`${ids.mike}-card-m`, 'Tap Push live on Deck')
   assert.equal(why()[`${ids.mike}-card-m`], undefined)
+})
+
+test("the Daily chat's card holds nobody: a plain Send line on Needs you, while a card in another chat of Sophia's holds her", () => {
+  // Olivia's daily review, 2026-12-04: since #340 the Daily chat is Sophia's, and each loop draft held her 12 hours from
+  // that run, first on Needs you as "Sophia takes no new work", and kept her To-do list from starting (lib/queue.mjs)
+  const now = new Date().toISOString()
+  const ids = { daily: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', own: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }
+  const chat = (id, title, proposal) => saveChat({ id, title, createdAt: now, updatedAt: now, claudeSessionId: '', agent: 'sophia', turns: [{ role: 'assistant', text: 'b', at: now, proposal }] })
+  chat(ids.daily, 'Daily', { id: 'd', space: 'spaces/A', text: 'Standup.' })
+  chat(ids.own, 'x', { id: 'o', space: 'spaces/A', text: 'On it.' })
+  setDailyChatId(ids.daily)
+  const mine = () => myTodo().filter((i) => Object.values(ids).includes(i.chat))
+  const [daily, own] = [`${ids.daily}-card-d`, `${ids.own}-card-o`].map((key) => mine().find((i) => i.key === key))
+  // still on his to-do, marked as the Daily chat's, holding nobody, so lib/queue.mjs, lib/work.mjs and the Design sync skip it
+  assert.deepEqual([daily.text, daily.daily, holds(daily), daily.holds], ['Check the Chat draft and tap Send', true, false, undefined])
+  assert.deepEqual([own.daily, holds(own)], [undefined, true])
+  assert.match(own.holds, /^Sophia takes no new work until you tap or × this, since /)
+  assert.deepEqual(needsYouList(mine()).map((g) => [g.id, g.asks.map((a) => a.key)]), [
+    ['hold', [own.key]],
+    ['ship', [daily.key]],
+  ])
 })

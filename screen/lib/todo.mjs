@@ -1,5 +1,5 @@
 import { AGENTS, agentOf, emmaAsk, emmaKey, emmaLine, makerOf, projectOf } from './agents.mjs'
-import { getChat, listChats } from './chats.mjs'
+import { dailyChatId, getChat, listChats } from './chats.mjs'
 import { dismissedKeys, doneLines, timeOf } from './dismissed.mjs'
 import { emmaInbox } from './emma.mjs'
 import { PR_LINK, commandTitle, fixTitle, stepTitle } from './proposal.mjs'
@@ -25,10 +25,12 @@ const settled = (p) => Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled 
  * Design sync waits (lib/design-sync.mjs), so their cards do not pile up on him (his ask to Olivia, 2026-10-28), and its
  * line carries `holds`, which puts it first on Needs you (myTodo, below). Past that they work again, and the card stays
  * here for its 3 days (Olivia's daily review, 2026-11-24: three cards from Sunday and Monday kept Lucas, Emma and the
- * Design sync idle all of Tuesday).
+ * Design sync idle all of Tuesday). A card of the Daily chat (`daily`, myTodo) holds nobody: that chat is Sophia's since
+ * #340, and its line's time is the chat's last run, so each loop draft held her 12 hours from every run, first on Needs you
+ * and keeping her To-do list from starting (Olivia's daily review, 2026-12-04). It stays a plain Send line.
  */
 export const HOLD_MS = 12 * 3600_000
-export const holds = (item, now = Date.now()) => Boolean(item.card) && now - Date.parse(item.at) < HOLD_MS
+export const holds = (item, now = Date.now()) => Boolean(item.card) && !item.daily && now - Date.parse(item.at) < HOLD_MS
 
 /**
  * The line of a card waiting for his tap, keyed by the card itself, so his × puts away that card and never a later one in
@@ -47,12 +49,14 @@ function cardItem(p, base) {
 
 export function myTodo(now = Date.now()) {
   const items = []
+  const daily = dailyChatId()
   for (const item of listChats()) {
     const agent = agentOf(item.agent)
     if (!agent) continue
     const chat = getChat(item.id)
     const last = chat?.turns.at(-1)
-    const base = { agent: agent.id, name: agent.name, chat: item.id, at: chat?.updatedAt ?? '' }
+    // `daily`: a line of the Daily chat (lib/loop.mjs), whose card holds nobody (holds, above)
+    const base = { agent: agent.id, name: agent.name, chat: item.id, at: chat?.updatedAt ?? '', ...(item.id === daily && { daily: true }) }
     // A meeting room's newest fix card that waits, on whichever turn it is: in the Design sync Lucy and Noah speak after
     // Cooper (lib/design-sync.mjs), and a later sync or a message of his comes after Noah, so it is seldom the last reply.
     const open = chat?.turns.findLast((t) => t.proposal?.kind === 'fix' && !settled(t.proposal))
