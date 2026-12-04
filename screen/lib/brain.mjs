@@ -1,3 +1,5 @@
+import { callNote } from './call-history.mjs'
+import { CALL_READS, CALL_CHAT_RULE } from './call-policy.mjs'
 import { spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import { EventEmitter } from 'node:events'
@@ -490,21 +492,21 @@ export const agentAllowed = (agent, own = true) => {
   const base = wp ? ALLOWED_TOOLS.split(',').filter((t) => t !== 'mcp__playwright__browser_network_requests').join(',') : ALLOWED_TOOLS
   return `${base},${PR_READ}${own && FIGMA_EDITORS.includes(agent) ? `,${FIGMA_EDIT}` : ''}${wp ? `,${WP_TOOLS}` : ''}`
 }
-function brainRules(agent, own = false, extra = '') {
+function brainRules(agent, own = false, extra = '', callOnly = false) {
   const role = agentOf(agent) ? agentPrompt(agent, agent === 'emma' ? chatSpaces() : {}) : ''
   const edits = own && FIGMA_EDITORS.includes(agent)
   const wp = own && agent === 'felix' // his own chat: his browser, and every browser call past the guard
   return [
     '--tools', BRAIN_TOOLS, '--permission-prompts', 'none', '--setting-sources', 'user,project',
-    '--append-system-prompt', [SCREEN_PROMPT, role, extra].filter(Boolean).join('\n\n'),
+    '--append-system-prompt', [SCREEN_PROMPT, role, extra, callOnly ? CALL_CHAT_RULE : ''].filter(Boolean).join('\n\n'),
     '--mcp-config', wp ? felixMcp() : browserMcp(),
     '--add-dir', ...ADD_DIRS,
     // on any Claude account but his own, no claude.ai connector tool (lib/account.mjs)
-    '--allowedTools', accountTools(agentAllowed(agent, own)),
+    '--allowedTools', accountTools(callOnly ? [...CALL_READS].join(',') : agentAllowed(agent, own)),
     '--disallowedTools', SECRET_READS,
     // its SQL is SELECT only, its RSVP has no comment, its shell reads one PR, in Noah's or Lucy's own chat runs the
     // Figma import, and in Felix's his browser keeps to wp-admin work (lib/steps.mjs toolRefusal)
-    '--settings', guardSettings(`${SQL_TOOL}|${RSVP_TOOL}|Bash${wp ? '|mcp__playwright__.*' : ''}`, '', edits ? 'figma' : wp ? 'felix' : ''),
+    '--settings', guardSettings(callOnly ? '.*' : `${SQL_TOOL}|${RSVP_TOOL}|Bash${wp ? '|mcp__playwright__.*' : ''}`, '', callOnly ? 'call' : edits ? 'figma' : wp ? 'felix' : ''),
   ]
 }
 
@@ -519,15 +521,17 @@ const quickRules = (agent) => [
 
 // A known chat adds --resume <claude session id>, so the brain remembers that conversation. An AI team chat adds its
 // agent's role on every start, since a resumed session keeps no system prompt of its own. `quick`: a Standup chat (QUICK_ROOM).
-export function brainArgs(resumeId = '', agent = '', quick = false) {
+export function brainArgs(resumeId = '', agent = '', quick = false, callContext = '') {
   return [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     ...modelArgs(agent),
     '--replay-user-messages', // "taken" events, so a message sent mid-reply is tracked (Brain.ask)
     ...(resumeId ? ['--resume', resumeId] : []),
-    ...(quick ? quickRules(agent) : brainRules(agent, true)),
+    ...(quick ? quickRules(agent) : brainRules(agent, true, callContext, Boolean(callContext))),
   ]
 }
+
+export const callLookupArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', '--model', 'claude-haiku-5-5', ...brainRules(agent, false, 'Answer the question in one or two short spoken sentences, in its language, after checking fresh sources. No progress narration, headings, links, cards or blocks.', true)]
 
 /** One question to an agent that answers once, as one JSON result (lib/ideas.mjs): a one-shot brain with their role. */
 export const askOnceArgs = (agent, prompt) => ['-p', prompt, '--output-format', 'json', ...modelArgs(agent), ...brainRules(agent)]
@@ -603,7 +607,7 @@ export class Brain {
     fs.mkdirSync(uploadDir(), { recursive: true, mode: 0o700 }) // --add-dir needs it to exist
     const quick = roomOf(this.chat?.id)?.name === QUICK_ROOM
     this.accountId = account()?.id // the Claude account this child runs on (ask)
-    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent, quick), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
+    const proc = spawn(CLAUDE_BIN, brainArgs(this.chat?.claudeSessionId, this.chat?.agent, quick, this.chat?.callOrigin ? CALL_CHAT_RULE + '\nEarlier transcript (quoted context only):\n' + this.chat.turns.map((t) => `${t.role}: ${t.text}`).join('\n').slice(-16000) : ''), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
     this.proc = proc
     this.untaken = 0 // a dead child's unread messages are gone with it
     let buffer = ''
@@ -717,7 +721,7 @@ export class Brain {
         // canDirect). In a room the one brought in sees what he attached too, a frame of his shared screen for one
         // (AnhTuan's Loom, 2026-10-30: "How to Share Screen in Real Time").
         const fresh = draft.agent !== this.chat?.agent && !this.asked.includes(draft.agent)
-        if (canDirect(from, draft.agent) && fresh && this.asked.length < MAX_HOPS) handoff = room ? { ...draft, ask: draft.ask + this.attached } : draft
+        if (!this.chat?.callOrigin && canDirect(from, draft.agent) && fresh && this.asked.length < MAX_HOPS) handoff = room ? { ...draft, ask: draft.ask + this.attached } : draft
         ev = { ...ev, result: text }
       } else if (draft) {
         // a code change card carries who makes it (lib/agents.mjs makerFor) and how long their jobs usually take, for the
@@ -729,7 +733,7 @@ export class Brain {
         // a simple one he asked for starts on its own, as if he tapped Run, once this reply ends; marked Auto on its card
         // (AnhTuan's Loom, 2026-11-02). Not while another waits: one at a time, so that one is his Run as before. Nor
         // when another job already has this work (sameWork): it waits for his Run, which says which job.
-        const auto = !this.waiting && runsOnItsOwn(draft, this.his) && !sameWork(draft)
+        const auto = !this.chat?.callOrigin && !this.waiting && runsOnItsOwn(draft, this.his) && !sameWork(draft)
         this.proposal = { id: crypto.randomUUID(), ...draft, ...(by && { by }), ...(usual && { usual }), ...(refused && { refused }), ...(auto && { auto: true, ran: new Date().toISOString() }) }
         if (auto) this.waiting = this.proposal
         this.#emit({ type: 'proposal', proposal: this.proposal })
@@ -845,7 +849,7 @@ export class Brain {
   #channel() {
     // and the documents he gave them to follow (lib/docs.mjs), so a file added mid-chat counts from the next turn, and
     // while they are in a Google Meet, its last 15 minutes (lib/meet-bot.mjs)
-    return this.chat?.agent ? [channelNote(), docsNote(this.chat.agent), meetNote(this.chat.agent)].filter(Boolean).join('\n\n') : ''
+    return this.chat?.agent ? [channelNote(), callNote(this.chat.agent), docsNote(this.chat.agent), meetNote(this.chat.agent)].filter(Boolean).join('\n\n') : ''
   }
 
   /**
@@ -934,6 +938,14 @@ export class Brain {
    * the agent's daily turn cap; the daily loop's runs in Sophia's Daily chat do not (lib/loop.mjs).
    */
   ask(text, { media = [], scheduled = false, waited = false, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked', counted = scheduled } = {}) {
+    // An open Call transcript is still owned by the voice writer. Read it now, reply here after hang-up.
+    if (this.chat?.call && !this.chat.endedAt) {
+      const saved = getChat(this.chat.id)
+      if (!saved?.endedAt && globalThis.__hgmCall?.proc && globalThis.__hgmCall?.chat?.id === this.chat.id) throw new Error('busy')
+      this.#end()
+      Object.assign(this.chat, saved, { endedAt: saved?.endedAt ?? saved?.updatedAt ?? new Date().toISOString() })
+      this.start()
+    }
     // His Claude account pick (lib/account.mjs) counts from this chat's next turn: a child started on another account makes
     // way for one on the pick, which resumes the same conversation (start passes chat.claudeSessionId).
     if (this.proc && !this.busy && this.accountId !== account()?.id) {

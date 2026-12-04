@@ -1,3 +1,4 @@
+import { CALL_READS } from './call-policy.mjs'
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -149,8 +150,9 @@ export function wpRefusal(name, input = {}) {
  * Lucy's own chat; when `felix` says this is Felix's, his browser calls keep to wpRefusal. With `dir`, a Run step job's:
  * only the call its card shows (dir/step.json), and only once, which the file dir/ran marks.
  */
-export function toolRefusal(name, input = {}, dir = '', figma = false, felix = false) {
+export function toolRefusal(name, input = {}, dir = '', figma = false, felix = false, callOnly = false) {
   if (!dir) {
+    if (callOnly && !CALL_READS.has(name)) return 'A call is read only. Changes wait for AnhTuan to tap a card in chat.'
     if (felix && name.startsWith('mcp__playwright__')) return wpRefusal(name, input)
     if (name === SQL_TOOL) return readOnlySql(input.query)
     if (name === RSVP_TOOL && input.responseComment) return 'An RSVP from the screen carries no comment: answer again without responseComment.'

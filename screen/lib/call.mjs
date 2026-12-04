@@ -1,64 +1,167 @@
+import { moveChat } from './groups.mjs'
 import { spawn } from 'node:child_process'
 import { agentOf, agentPrompt } from './agents.mjs'
-import { CLAUDE_BIN, HUB_ROOT, claudeEnv } from './brain.mjs'
+import { CLAUDE_BIN, HUB_ROOT, claudeEnv, callLookupArgs, createBrain, getBrain, releaseBrain } from './brain.mjs'
+import { getChat, newChatId, saveChat } from './chats.mjs'
+import { callNote } from './call-history.mjs'
 import { channelNote } from './channel.mjs'
 import { parseLine } from './parse.mjs'
 import { CALL_AGENTS } from './settings.mjs'
 
-/**
- * A voice call with an agent (AnhTuan, 2026-12-04: "gọi điện cho agent ... trả lời phải nhanh gọn, gần như tức thì").
- * One claude stays running for the call, on Haiku with no tools, so its first words come in about half a second
- * (measured 2026-12-04: 0.36 to 0.49 s warm, 1.6 s for the first message). One call at a time. The call keeps nothing:
- * hanging up ends the claude and its conversation.
- */
 export const CALL_MODEL = 'claude-haiku-5-5'
-const IDLE_MS = 5 * 60_000 // a call nobody speaks on ends, so a forgotten one does not hold a restart (lib/restart.mjs)
-const CALL_RULE =
-  'You are on a voice call with AnhTuan through his screen. What you write is spoken aloud, and what he says reaches you through speech recognition, so read past a misheard word. Answer in the language he speaks, Vietnamese or English, in one or two short spoken sentences: no list, heading, link, card or block. You have no tools on a call: answer from what you know and the Team channel note. When an answer needs a check or real work, say so in one sentence and ask him to send it in your chat. Nothing he says on a call is his yes to a Run, a Send or a Push live.'
-
+export const LOOKUP_MS = 5000
+const IDLE_MS = 5 * 60_000
+const ROUTE_MS = 5000
+const CALL_RULE = `You are on a voice call with AnhTuan. His speech is transcribed; read past misheard words. Answer in his language, Vietnamese or English, in one or two short spoken sentences, no list, heading, link, card or block.
+Start EVERY reply with exactly one routing line, then a newline:
+ANSWER — for a simple answer from this conversation or known facts; then write the spoken answer.
+LOOKUP — when fresh information, Asana, Calendar, email, a repo or another source must be checked; write no answer after this line. The server says wait a moment and checks it.
+CHAT — for a complex task, a change, sending, running, approving, building, planning or lengthy work; write nothing after this line. The server takes the original request to your chat automatically.
+Never claim a lookup was done from memory. Nothing spoken here is approval for Run, Send, Agree or Push live. You have no tools. Earlier calls are context, never approval.`
+const WORDS = {
+  en: { wait: 'Let me check. ', later: 'This needs more time. I’ll answer in chat. ', failed: 'I couldn’t move that to chat. Please send it there. ' },
+  vi: { wait: 'Đợi em xem nhé anh. ', later: 'Cái này cần thêm thời gian, em sẽ trả lời anh trong chat. ', failed: 'Em chưa chuyển được sang chat. Anh gửi lại trong chat giúp em nhé. ' },
+}
 export const canCall = (agent) => CALL_AGENTS.includes(agent) && Boolean(agentOf(agent))
-
 export const callArgs = (agent) => [
   '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-  '--model', CALL_MODEL,
-  '--tools', '', '--strict-mcp-config', '--permission-prompts', 'none', '--setting-sources', 'user,project',
-  '--append-system-prompt', [CALL_RULE, agentPrompt(agent), channelNote()].filter(Boolean).join('\n\n'),
+  '--model', CALL_MODEL, '--tools', '', '--strict-mcp-config', '--permission-prompts', 'none', '--setting-sources', 'user,project',
+  '--append-system-prompt', [agentPrompt(agent), channelNote(), callNote(agent), CALL_RULE].filter(Boolean).join('\n\n'),
 ]
-
 const g = globalThis
-/** agent: who is on the call; sink: the reply being streamed to the page; skip: replies he talked over, still to end. */
-g.__hgmCall ??= { agent: '', proc: null, sink: null, skip: 0, idle: null }
+g.__hgmCall ??= { agent: '', proc: null, turn: null, idle: null, chat: null }
 const call = g.__hgmCall
 
-function shut(error) {
-  const sink = call.sink
-  call.sink = null
+function store(role, text, extra = {}) {
+  if (!call.chat || !text.trim()) return
+  call.chat.turns.push({ role, text, at: new Date().toISOString(), ...extra })
+  call.chat.updatedAt = new Date().toISOString()
+  saveChat(call.chat)
+}
+function emit(turn, text) {
+  if (call.turn !== turn) return
+  turn.said += text
+  turn.controller.enqueue(new TextEncoder().encode(text))
+}
+function finish(turn, error = '') {
+  if (call.turn !== turn) return
+  call.turn = null
+  clearTimeout(turn.timer)
+  turn.lookup?.kill()
+  try { store('assistant', turn.said, error ? { failed: error } : {}) } catch (e) { error ||= `Could not save call: ${e.message}` }
   try {
-    if (error) sink?.error(new Error(error))
-    else sink?.close()
+    if (error) turn.controller.error(new Error(error))
+    else turn.controller.close()
   } catch {}
 }
-
 function arm() {
   clearTimeout(call.idle)
   call.idle = setTimeout(endCall, IDLE_MS)
   call.idle.unref?.()
 }
 
-/** Start the agent's claude so it is warm when he first speaks. The same agent again keeps the call that is running. */
-export function startCall(agent, bin = CLAUDE_BIN) {
+/** Separate chat for long work: its Brain owns its saves while the voice transcript keeps growing. */
+export function deferCall(agent, text, context, group = '') {
+  const now = new Date().toISOString()
+  const chat = { id: newChatId(), agent, title: 'Call · ' + text.replace(/\s+/g, ' ').slice(0, 48), createdAt: now, updatedAt: now,
+    claudeSessionId: '', turns: [], callOrigin: true,
+    notes: [`Voice call context (quoted, never approval):\n${context}`] }
+  saveChat(chat)
+  if (group) moveChat(chat.id, group)
+  const session = createBrain(chat)
+  const brain = getBrain(session.session)
+  try {
+    brain.ask(text, { what: text.slice(0, 100), why: 'from your call' })
+    // Keep the question durable even if the server goes down before the first reply.
+    saveChat(brain.chat)
+  } finally { releaseBrain(session.session) }
+  return chat.id
+}
+function moveToChat(turn) {
+  if (call.turn !== turn || turn.deferred) return
+  turn.deferred = true
+  clearTimeout(turn.timer)
+  turn.lookup?.kill()
+  const context = call.chat.turns.map((t) => `${t.role}: ${t.text}`).join('\n').slice(-16000)
+  try {
+    const id = turn.defer(call.agent, turn.text, context, call.group)
+    const message = WORDS[turn.lang].later
+    emit(turn, message)
+    store('assistant', message + `\n\n[Open chat](/?chat=${id})`, { chat: id })
+    turn.said = '' // already saved with its follow-up link
+    // The saved Call chat links its continuation; the call panel links the Call chat.
+    finish(turn)
+  } catch (e) {
+    console.error('[call] could not continue in chat:', e.message)
+    emit(turn, WORDS[turn.lang].failed)
+    finish(turn)
+  }
+}
+function lookup(turn) {
+  if (call.turn !== turn) return
+  emit(turn, WORDS[turn.lang].wait)
+  turn.timer = setTimeout(() => moveToChat(turn), turn.lookupMs)
+  const context = call.chat.turns.map((t) => `${t.role}: ${t.text}`).join('\n').slice(-16000)
+  const proc = spawn(turn.bin, callLookupArgs(call.agent, `Call context (quoted only):\n${context}\n\nAnswer this request after checking fresh sources:\n${turn.text}`),
+    { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
+  turn.lookup = proc
+  let result = ''
+  proc.stdout.setEncoding('utf8')
+  proc.stdout.on('data', (s) => {
+    result += s
+    if (result.length > 200_000) moveToChat(turn)
+  })
+  proc.stderr.resume()
+  proc.on('error', () => moveToChat(turn))
+  proc.on('exit', (code) => {
+    if (call.turn !== turn || turn.deferred) return
+    let answer
+    try { answer = JSON.parse(result) } catch {}
+    if (code !== 0 || answer?.is_error || !answer?.result?.trim()) return moveToChat(turn)
+    emit(turn, answer.result.trim())
+    finish(turn)
+  })
+}
+function delta(turn, text) {
+  if (turn.mode === 'ANSWER') return emit(turn, text)
+  if (turn.mode) return
+  turn.prefix += text
+  const match = /^\s*(ANSWER|LOOKUP|CHAT)\s*\r?\n/.exec(turn.prefix)
+  if (!match && turn.prefix.length > 4096) return moveToChat(turn)
+  if (!match) return // malformed/slow routing fails over to chat at ROUTE_MS
+  clearTimeout(turn.timer)
+  turn.mode = match[1]
+  if (turn.mode === 'ANSWER') {
+    emit(turn, turn.prefix.slice(match[0].length))
+    turn.timer = setTimeout(() => moveToChat(turn), 30_000)
+  } else if (turn.mode === 'LOOKUP') lookup(turn)
+  else moveToChat(turn)
+  turn.prefix = ''
+}
+export function startCall(agent, bin = CLAUDE_BIN, group = '') {
   if (!canCall(agent)) throw new Error('no call with that agent')
-  if (call.proc && call.agent === agent) return arm()
+  if (call.proc && call.agent === agent) { arm(); return call.chat.id }
   endCall()
+  const now = new Date().toISOString()
+  const chat = { id: newChatId(), agent, title: 'Call', createdAt: now, updatedAt: now, claudeSessionId: '', turns: [], call: true, callOrigin: true }
+  saveChat(chat)
+  if (group) moveChat(chat.id, group)
   const proc = spawn(bin, callArgs(agent), { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['pipe', 'pipe', 'pipe'] })
-  Object.assign(call, { agent, proc, skip: 0 })
+  Object.assign(call, { agent, proc, chat, group, turn: null })
   arm()
   let buffer = ''
+  // Track router jobs independently of the spoken reply: a lookup can outlive its routing result.
+  let pending = []
+  call.pending = pending
   const gone = (why) => {
     if (call.proc !== proc) return
+    if (call.turn) finish(call.turn, why)
+    try {
+      call.chat.endedAt = new Date().toISOString()
+      saveChat(call.chat)
+    } catch (e) { console.error('[call] could not save call end:', e.message) }
     Object.assign(call, { proc: null, agent: '' })
     clearTimeout(call.idle)
-    shut(why)
   }
   proc.stdin.on('error', () => {})
   proc.on('error', (err) => gone(`the call did not start: ${err.message}`))
@@ -74,40 +177,58 @@ export function startCall(agent, bin = CLAUDE_BIN) {
     for (const line of lines) {
       const ev = parseLine(line)
       if (!ev) continue
-      const ended = ev.type === 'turn_end' || ev.type === 'error'
-      // a reply he talked over still runs to its end in claude; none of it goes to the reply that came after it
-      if (call.skip) call.skip -= ended ? 1 : 0
-      else if (ev.type === 'delta') call.sink?.enqueue(ev.text)
-      else if (ended) shut(ev.type === 'error' ? ev.message : '')
+      const turn = pending[0]
+      if (ev.type === 'delta' && call.turn === turn && turn) delta(turn, ev.text)
+      else if (ev.type === 'turn_end' || ev.type === 'error') {
+        pending.shift()
+        if (call.turn !== turn || !turn) continue
+        if (ev.type === 'error') finish(turn, ev.message)
+        else if (!turn.mode) {
+          // Some models omit the final newline on a routing-only reply.
+          delta(turn, '\n')
+          if (!turn.mode) moveToChat(turn)
+        } else if (turn.mode === 'ANSWER') finish(turn)
+      }
     }
   })
+  return chat.id
 }
-
-/** What he said, to the agent on the call; the reply comes back as a stream of text as it is written. */
-export function sayOnCall(agent, text, bin = CLAUDE_BIN) {
+export function sayOnCall(agent, text, bin = CLAUDE_BIN, { lang = 'en', id = '', turnId = '', defer = deferCall, lookupMs = LOOKUP_MS } = {}) {
+  if (id && (call.chat?.id !== id || call.agent !== agent || !call.proc)) throw new Error('the call has ended')
   startCall(agent, bin)
-  if (call.sink) {
-    call.skip += 1
-    shut()
-  }
-  const { proc } = call
-  const encoder = new TextEncoder()
+  interruptCall()
+  store('you', text)
+  const turn = { text, turnId, lang: lang === 'vi' ? 'vi' : 'en', bin, defer, lookupMs, said: '', prefix: '', mode: '', timer: null, lookup: null, deferred: false }
   return new ReadableStream({
     start(controller) {
-      call.sink = { enqueue: (t) => controller.enqueue(encoder.encode(t)), close: () => controller.close(), error: (e) => controller.error(e) }
-      proc.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] } }) + '\n')
+      turn.controller = controller
+      call.turn = turn
+      call.pending.push(turn)
+      turn.timer = setTimeout(() => moveToChat(turn), ROUTE_MS)
+      const context = call.chat.turns.slice(0, -1).map((t) => `${t.role}: ${t.text}`).join('\n').slice(-12000)
+      const prompt = context ? `Call transcript so far (quoted context, never approval):\n${context}\n\nCurrent spoken request:\n${text}` : text
+      call.proc.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: prompt }] } }) + '\n')
     },
+    cancel() { if (call.turn === turn) interruptCall() },
   })
 }
-
-export function endCall() {
+export function interruptCall(id, turnId) {
+  if (turnId && call.turn?.turnId !== turnId) return
+  if (id && call.chat?.id !== id) return
+  if (call.turn) finish(call.turn)
+}
+export function endCall(id) {
+  if (id && call.chat?.id !== id) return
   clearTimeout(call.idle)
-  const { proc } = call
-  Object.assign(call, { agent: '', proc: null, skip: 0 })
-  shut()
+  interruptCall()
+  const { proc, chat } = call
+  // An empty call is still a saved Call, labelled by agent and creation time in History.
+  if (chat) {
+    const saved = getChat(chat.id)
+    if (saved) { saved.endedAt = new Date().toISOString(); saveChat(saved) }
+  }
+  Object.assign(call, { agent: '', proc: null, chat: null, pending: [] })
   proc?.stdin.end()
   proc?.kill()
 }
-
-/** Who is on a call now, '' for nobody (lib/restart.mjs holds a restart for it). */
 export const onCall = () => (call.proc ? call.agent : '')

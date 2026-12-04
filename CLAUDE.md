@@ -814,20 +814,24 @@ kept in sessionStorage and `OPEN_DM_MESSAGE` posted to that frame, so a page loa
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
-Call (AnhTuan, 2026-12-04: "gọi điện cho agent ... trả lời phải nhanh gọn, gần như tức thì"; part 1 of 2): a Call button
-at the right end of an agent's tab row, only for the agents `callAgents` in `screen/settings.json` names (Lucas and
-Sophia first), opens a voice call with them (`screen/components/agent-call.tsx`). The mic stays open: once he has been
-quiet for 0.7 s his words go to `/api/stt` (Groq Whisper, told English or Vietnamese by the panel's EN / VI pick, kept in
-this browser's localStorage `hgm-call-lang`; auto-detect hears him as Malay) and their text to `/api/call`, whose reply is
-spoken sentence by sentence as it streams, in the agent's voice. Speaking over the agent stops them at once; Mute closes
-his side, End call or leaving their screen hangs up. `screen/lib/call.mjs` keeps one claude running for the call, one
-call at a time, on Haiku 5.5 whatever the agent's model, with no tools and no MCP servers, told their job and the Team
-channel, so its first words come in about half a second (measured 2026-12-04: 0.36 to 0.49 s warm, 1.6 s for the first
-message). It answers in one or two spoken sentences in the language he speaks, and says to ask in their chat when an
-answer needs a check. Nothing said on a call is his yes to a Run, a Send or a Push live, and a call keeps nothing: hanging
-up ends its claude, as do 5 minutes with nothing said. A call holds a screen restart (`restartHolds`). The mic levels that
-count as his voice are constants at the top of `agent-call.tsx`, to tune on his own mic. Part 2, not built: a "wait a
-moment" answer with a 5 second look-up, longer work handed to their chat, and the call saved as a chat.
+Call (AnhTuan, 2026-12-04): Lucas and Sophia have a Call button (`callAgents` in settings.json). The mic stays
+open; 0.7 seconds of quiet sends his clip to Whisper in the selected EN/VI, then `/api/call` streams their spoken reply.
+Talking over them stops playback and a pending lookup. Mute closes his side; End call or leaving hangs up.
+A warm Haiku 5.5 process without tools routes each request: simple answers stream at once; a lookup says “Let me
+check” and starts a read-only Haiku job with a 5 second deadline; complex work or a missed deadline says it will
+answer in chat, then starts a normal Brain on the agent's selected model. The deadline includes startup and connector
+time: a handover deadline, never a promise of an answer. The separate continuation chat, `Call · <request>`, keeps the
+original request and call context. Its link is saved in the transcript. The whole call is a saved `Call` chat of that
+agent, updated each turn and stamped when ended; the panel links it, and empty calls are saved too. Transcripts live
+outside git with the other chats. `call-history.mjs` gives the same agent's last three calls, with bounded text, to
+later calls and chat turns as context only.
+Nothing spoken authorizes Run, Send, Agree or Push live. The lookup and continuation have an exact read-tool list
+(`call-policy.mjs`), checked for every tool by `tool-guard.mjs` in `call` mode: unknown tools and writes fail closed,
+SQL stays SELECT only, no browser actions or handoff. Call-origin chats never auto-run a simple fix card; cards await
+his tap. That read-only restriction stays when a Call chat is reopened. Requests carry the call id so late cleanup
+cannot end a newer call; talk-over also carries its turn id. A call ends after five idle minutes and holds a screen
+restart (`restartHolds`). Mic thresholds in `agent-call.tsx` still need his real-mic check. Before part 2, measured warm
+first text was 0.36–0.49 s; part 2's routing and real connector/voice latency have not been measured on his mic.
 
 Cloudbeds Template (AnhTuan in Olivia's chat, 2026-11-18: "add 1 tab call: Cloudbed Template ... Need a todo list,
 progress, what done and what not. Booking flow"; a fixed tab after Review until his Loom of 2026-12-02, a page at its

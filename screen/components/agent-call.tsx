@@ -5,6 +5,7 @@ import { Microphone01, MicrophoneOff01, Phone } from '@untitledui/icons'
 import { Mark, type Agent } from '@/components/agent-orbit'
 import { cx } from '@/lib/cx'
 import { CALL_AGENTS } from '@/lib/settings.mjs'
+import { announce } from '@/lib/use-library'
 import { Speaker } from '@/lib/speaker'
 
 const MIME = 'audio/webm;codecs=opus'
@@ -26,13 +27,14 @@ type Lang = 'en' | 'vi'
  * the clip goes to /api/stt, its text to /api/call, and the reply is spoken sentence by sentence as it streams
  * (lib/speaker.ts). Speaking over the agent stops them. Nothing said here taps a card.
  */
-export function AgentCall({ agent }: { agent: Agent }) {
+export function AgentCall({ agent, group }: { agent: Agent; group?: string }) {
   const [on, setOn] = useState(false)
   const [status, setStatus] = useState<Status>('connecting')
   const [muted, setMuted] = useState(false)
   const [lang, setLang] = useState<Lang>('en')
   const [heard, setHeard] = useState('')
   const [said, setSaid] = useState('')
+  const [chat, setChat] = useState('')
   const [error, setError] = useState('')
   const mutedRef = useRef(muted)
   const langRef = useRef(lang)
@@ -49,6 +51,8 @@ export function AgentCall({ agent }: { agent: Agent }) {
     let rec: MediaRecorder | undefined
     let timer: ReturnType<typeof setInterval> | undefined
     let reply: AbortController | undefined
+    let callId = ''
+    let turnId = ''
     let asked = false // his words reached the agent, so speaking again talks over a reply and not over the transcription
     let keep = false
     let spoke = false
@@ -59,7 +63,7 @@ export function AgentCall({ agent }: { agent: Agent }) {
     })
     speaker.agent = agent.id
     const post = (body: object, signal?: AbortSignal) =>
-      fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, ...body }), signal })
+      fetch('/api/call', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, id: callId, group, lang: langRef.current, ...body }), signal })
 
     const answer = async (clip: Blob) => {
       if (clip.size < 2000) return
@@ -77,7 +81,8 @@ export function AgentCall({ agent }: { agent: Agent }) {
         setSaid('')
         setError('')
         asked = true
-        const out = await post({ text }, mine.signal)
+        turnId = crypto.randomUUID()
+        const out = await post({ text, turnId }, mine.signal)
         if (!out.ok || !out.body) throw new Error(((await out.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The call dropped.')
         const reader = out.body.pipeThrough(new TextDecoderStream()).getReader()
         for (;;) {
@@ -87,6 +92,7 @@ export function AgentCall({ agent }: { agent: Agent }) {
           setSaid((s) => s + value)
         }
         speaker.flush()
+        announce()
         if (!speaker.busy) setStatus('listening')
       } catch (e) {
         if (mine.signal.aborted || !live) return
@@ -120,8 +126,16 @@ export function AgentCall({ agent }: { agent: Agent }) {
     }
 
     void (async () => {
-      post({}).catch(() => {}) // their claude starts now, so it is warm by his first words
       try {
+        const started = await post({})
+        if (!started.ok) throw new Error('Could not start the call.')
+        callId = ((await started.json()) as { id: string }).id
+        if (!live) {
+          void fetch(`/api/call?id=${callId}`, { method: 'DELETE', keepalive: true })
+          return
+        }
+        setChat(callId)
+        announce()
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       } catch (e) {
         if (live) setError((e as DOMException).name === 'NotAllowedError' ? 'The microphone is blocked for this page.' : (e as Error).message)
@@ -151,6 +165,7 @@ export function AgentCall({ agent }: { agent: Agent }) {
           if (asked) {
             // he talks over the reply: the agent stops at once
             reply?.abort()
+            void fetch('/api/call', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: callId, turnId }) }).catch(() => {})
             speaker.stop()
             setStatus('listening')
           }
@@ -167,9 +182,9 @@ export function AgentCall({ agent }: { agent: Agent }) {
       void ctx?.close()
       reply?.abort()
       speaker.stop()
-      void fetch('/api/call', { method: 'DELETE', keepalive: true }).catch(() => {})
+      if (callId) void fetch(`/api/call?id=${callId}`, { method: 'DELETE', keepalive: true }).then(announce).catch(() => {})
     }
-  }, [on, agent.id])
+  }, [on, agent.id, group])
 
   if (!CALL_AGENTS.includes(agent.id)) return null
   const call = () => {
@@ -180,6 +195,7 @@ export function AgentCall({ agent }: { agent: Agent }) {
     setHeard('')
     setSaid('')
     setError('')
+    setChat('')
     setOn(true)
   }
   const pick = (l: Lang) => {
@@ -209,6 +225,7 @@ export function AgentCall({ agent }: { agent: Agent }) {
               </p>
             </div>
           </div>
+          {chat && <a href={`/?chat=${chat}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-secondary underline">Open saved Call</a>}
           {heard && (
             <p className="text-sm text-tertiary">
               <span className="font-semibold">You:</span> {heard}

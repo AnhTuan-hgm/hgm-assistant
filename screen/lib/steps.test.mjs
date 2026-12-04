@@ -271,3 +271,15 @@ test('stepArgs: the job may use only its one write tool, every MCP call goes pas
   assert.equal(hook.matcher, 'mcp__.*')
   assert.match(hook.hooks[0].command, /^node ".*screen\/scripts\/tool-guard\.mjs" "\/tmp\/hgm-step-x"$/)
 })
+
+test('call guard blocks writes and unknown tools even if user settings allow them', () => {
+  const hook = (tool_name, tool_input = {}) => spawnSync(process.execPath, [GUARD, '', 'call'], {
+    input: JSON.stringify({ tool_name, tool_input }), encoding: 'utf8',
+  })
+  for (const name of ['mcp__claude_ai_Google_Calendar__create_event', 'mcp__claude_ai_Asana__update_tasks', 'mcp__google-chat__send_message', 'mcp__playwright__browser_click', 'mcp__figma__use_figma', 'Bash', 'Write', 'Edit', 'Skill', 'unknown'])
+    assert.equal(hook(name).status, 2, name)
+  for (const name of ['Read', 'ToolSearch', 'mcp__claude_ai_Asana__get_my_tasks', 'mcp__claude_ai_Google_Calendar__list_events'])
+    assert.equal(hook(name).status, 0, name)
+  assert.equal(hook(SQL_TOOL, { query: 'delete from tasks' }).status, 2)
+  assert.equal(hook(SQL_TOOL, { query: 'select * from tasks' }).status, 0)
+})
