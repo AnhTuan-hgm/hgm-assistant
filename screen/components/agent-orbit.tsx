@@ -1888,7 +1888,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
           <AgentRefresh key={agentPage.id} agent={agentPage} onReload={reloadTabs} />
           {/* a voice call with them (lib/call.mjs): only the agents settings.json callAgents names */}
-          <AgentCall key={`call-${agentPage.id}`} agent={agentPage} />
+          <AgentCall key={`call-${agentPage.id}`} agent={agentPage} group={group.id} />
         </div>
       )}
       {/* Sophia's card and a report he asked to hear, over whichever tab is open */}
