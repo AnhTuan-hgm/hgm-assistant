@@ -1,5 +1,6 @@
 'use client'
 
+import { useT, agoText, readLang } from '@/lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Check, CheckDone01, PauseCircle, PlayCircle, XClose } from '@untitledui/icons'
 import { Mark } from '@/components/agent-orbit'
@@ -14,7 +15,9 @@ import { AutoStatus, DoneFold, HoldLine, Line, RefreshButton, autoItem, useTodo,
 import { AGENTS, PROJECTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
-import { ago, useLibrary } from '@/lib/use-library'
+import { useLibrary } from '@/lib/use-library'
+
+const ago = (iso: string) => agoText(iso, readLang())
 
 const ROW = 'min-w-0 flex-1 cursor-pointer rounded-lg py-0.5 text-left outline-focus-ring focus-visible:outline-2'
 
@@ -44,6 +47,7 @@ const TABS = [
  * page. A phone opens the chat as its own page.
  */
 export default function TodoPage() {
+  const { t: ui } = useT()
   // `auto`: code changes that ran on their own (lib/todo.mjs myAuto); `order`: Sophia's (lib/priorities.mjs)
   const { items, setItems, done, auto, order, check, error, setError, refresh } = useTodo()
   const [who, setWho] = useState('all') // the tab: Sophia's order, or one agent's lines
@@ -148,8 +152,8 @@ export default function TodoPage() {
           key={label}
           type="button"
           onClick={() => putAway(keys, text, label === 'Done')}
-          aria-label={`${label}: ${text.slice(0, 80)}`}
-          title={label === 'Done' ? 'Done' : 'Remove from the list'}
+          aria-label={`${ui(label, label === "Remove" ? "Bỏ khỏi danh sách" : undefined)}: ${text.slice(0, 80)}`}
+          title={label === 'Done' ? ui('Done') : ui('Remove from the list', 'Bỏ khỏi danh sách')}
           className={cx('flex size-8 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 focus-visible:outline-2', hover)}
         >
           <Icon aria-hidden="true" className="size-4" />
@@ -207,7 +211,7 @@ export default function TodoPage() {
           <button
             type="button"
             onClick={() => read(i.key, i.text, i.agent)}
-            aria-label={reading === i.key ? 'Stop reading' : `Read it to me in ${i.name}'s voice`}
+            aria-label={reading === i.key ? ui('Stop reading', 'Dừng đọc') : ui(`Read it to me in ${i.name}'s voice`, `Đọc bằng giọng ${i.name}`)}
             className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
           >
             {reading === i.key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
@@ -271,15 +275,15 @@ export default function TodoPage() {
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         <header className="flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 px-6 pt-8 pb-4 md:px-10">
           <CheckDone01 aria-hidden="true" className="size-6 text-fg-quaternary" />
-          <h1 className="text-display-xs font-semibold text-primary">My to-do</h1>
+          <h1 className="text-display-xs font-semibold text-primary">{ui("My to-do")}</h1>
           {items && <span className="text-md text-tertiary">{items.length}</span>}
           <RefreshButton check={check} onTap={refresh} />
         </header>
         <div className="max-w-3xl px-3 pb-10 md:px-7">
-          {error && <p className="px-3 text-sm text-error-primary">{error}</p>}
-          {!items && !error && <p className="px-3 text-sm text-tertiary">Loading…</p>}
+          {error && <p className="px-3 text-sm text-error-primary">{ui(error)}</p>}
+          {!items && !error && <p className="px-3 text-sm text-tertiary">{ui("Loading…")}</p>}
           {people.length > 1 && (
-            <div role="tablist" aria-label="Whose lines" className="flex flex-wrap gap-1.5 px-3 pb-3">
+            <div role="tablist" aria-label={ui("Whose lines")} className="flex flex-wrap gap-1.5 px-3 pb-3">
               {[{ id: 'all', label: ranked.length ? "Sophia's order" : 'All', n: items?.length ?? 0 }, ...people.map((a) => ({ id: a.id, label: a.name, n: (items ?? []).filter((i) => i.agent === a.id).length, agent: a }))].map((t) => (
                 <button
                   key={t.id}
@@ -293,7 +297,7 @@ export default function TodoPage() {
                   )}
                 >
                   {'agent' in t && t.agent && <Mark agent={t.agent} className="size-5" />}
-                  {t.label}
+                  {ui(t.label)}
                   <span className="font-normal text-tertiary">{t.n}</span>
                 </button>
               ))}
@@ -302,14 +306,14 @@ export default function TodoPage() {
           {/* two groups (AnhTuan's Loom, 2026-11-02): what waits for his Run, Push live or Send, then what ran on its own */}
           {items && (
             <h2 className="px-3 pt-1 pb-2 text-sm font-semibold text-primary">
-              Needs you <span className="font-normal text-tertiary">· {whose === 'all' ? items.length : held.length + shown.length}</span>
+              {ui("Needs you")} <span className="font-normal text-tertiary">· {whose === 'all' ? items.length : held.length + shown.length}</span>
             </h2>
           )}
-          {items?.length === 0 && <p className="px-3 text-sm text-tertiary">Nobody on the AI team is waiting on you.</p>}
+          {items?.length === 0 && <p className="px-3 text-sm text-tertiary">{ui("Nobody on the AI team is waiting on you.")}</p>}
           {held.length > 0 && <ul className="mb-2 flex flex-col gap-0.5">{held.map(row)}</ul>}
           {whose === 'all' && order?.working && (
             <p role="status" className="px-3 pb-2 text-sm text-tertiary">
-              Sophia is putting these in order…
+              {ui("Sophia is putting these in order…")}
             </p>
           )}
           {whose === 'all' && order?.error && !order.working && <p className="px-3 pb-2 text-sm text-error-primary">{order.error}</p>}
@@ -333,14 +337,14 @@ export default function TodoPage() {
                     </span>
                     <span className="mt-0.5 block text-xs text-tertiary">
                       {g.why}
-                      {g.items.length > 1 && ` · ${g.items.length} lines, one job`}
+                      {g.items.length > 1 && ui(` · ${g.items.length} lines, one job`, ` · ${g.items.length} mục, một việc`)}
                     </span>
                   </>
                 )
                 return (
                   <li key={key}>
-                    {n === 0 && <h2 className="px-3 pt-1 pb-1 text-xs font-semibold text-tertiary">Sophia&apos;s order · do first</h2>}
-                    {n === 3 && <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-tertiary">After that</h2>}
+                    {n === 0 && <h2 className="px-3 pt-1 pb-1 text-xs font-semibold text-tertiary">{ui("Sophia's order · do first")}</h2>}
+                    {n === 3 && <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-tertiary">{ui("After that")}</h2>}
                     <div
                       className={cx(
                         'group flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-primary_hover',
@@ -369,7 +373,7 @@ export default function TodoPage() {
                       <button
                         type="button"
                         onClick={() => read(key, `${g.title}. ${g.why}`, 'sophia')}
-                        aria-label={reading === key ? 'Stop reading' : "Read it to me in Sophia's voice"}
+                        aria-label={reading === key ? ui('Stop reading', 'Dừng đọc') : ui("Read it to me in Sophia's voice", "Đọc bằng giọng Sophia")}
                         className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
                       >
                         {reading === key ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
@@ -382,22 +386,22 @@ export default function TodoPage() {
             </ol>
           )}
           {whose === 'all' && ranked.length > 0 && rest.length > 0 && (
-            <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-tertiary">Came in after Sophia&apos;s order</h2>
+            <h2 className="px-3 pt-4 pb-1 text-xs font-semibold text-tertiary">{ui("Came in after Sophia's order")}</h2>
           )}
           {(whose === 'all' ? ([['', shown]] as [string, Item[]][]) : byProject(shown)).map(([project, list]) => (
             <div key={project || 'all'}>
               {project && (
                 <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-tertiary">
-                  {project} <span className="font-normal">· {list.length}</span>
+                  {ui(project)} <span className="font-normal">· {list.length}</span>
                 </h2>
               )}
               <ul className="flex flex-col gap-0.5">{list.map(row)}</ul>
             </div>
           ))}
           {autoShown.length > 0 && (
-            <section aria-label="Done on its own" className="mt-6 border-t border-secondary pt-4">
+            <section aria-label={ui("Done on its own")} className="mt-6 border-t border-secondary pt-4">
               <h2 className="px-3 pb-2 text-sm font-semibold text-primary">
-                Done on its own <span className="font-normal text-tertiary">· {autoShown.length}</span>
+                {ui("Done on its own")} <span className="font-normal text-tertiary">· {autoShown.length}</span>
               </h2>
               <ul className="flex flex-col gap-0.5">{autoShown.map(autoRow)}</ul>
             </section>
@@ -406,7 +410,7 @@ export default function TodoPage() {
         </div>
       </main>
       {wide && (
-        <aside aria-label={open ? `${open.item.name}'s chat` : 'Today'} className="flex min-h-0 w-1/2 shrink-0 flex-col border-l border-secondary">
+        <aside aria-label={open ? `${open.item.name}'s chat` : ui("Today")} className="flex min-h-0 w-1/2 shrink-0 flex-col border-l border-secondary">
           {open && (
             <div key={open.n} className="hgm-slide-in flex min-h-0 flex-1 flex-col">
               <div className="flex items-center gap-3 border-b border-secondary px-4 py-3 md:px-6">
@@ -417,7 +421,7 @@ export default function TodoPage() {
                 {busy && (
                   <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
                     <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
-                    Thinking…
+                    {ui("Thinking…")}
                   </span>
                 )}
                 <button
@@ -427,23 +431,23 @@ export default function TodoPage() {
                   className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
                 >
                   {speaking ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
-                  {speaking ? 'Pause' : 'Play'}
+                  {speaking ? ui("Pause") : ui("Play")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOpen(null)}
-                  aria-label="Close the chat"
+                  aria-label={ui("Close the chat")}
                   className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
                 >
                   <XClose aria-hidden="true" className="size-5" />
                 </button>
               </div>
-              <iframe ref={chatFrame} name={ORBIT_FRAME} src={open.src} title={`Chat with ${open.item.name}`} className="min-h-0 w-full flex-1 bg-primary" />
+              <iframe ref={chatFrame} name={ORBIT_FRAME} src={open.src} title={ui(`Chat with ${open.item.name}`, `Chat với ${open.item.name}`)} className="min-h-0 w-full flex-1 bg-primary" />
             </div>
           )}
           {/* kept loaded under an open chat, so closing it is instant and Asana keeps its place */}
           <div className={cx('min-h-0 flex-1 flex-col', open ? 'hidden' : 'flex')}>
-            <div role="tablist" aria-label="Today" className="flex gap-1 border-b border-secondary px-4 py-2 md:px-6">
+            <div role="tablist" aria-label={ui("Today")} className="flex gap-1 border-b border-secondary px-4 py-2 md:px-6">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -456,7 +460,7 @@ export default function TodoPage() {
                     tab === t.id ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
                   )}
                 >
-                  {t.label}
+                  {ui(t.label)}
                 </button>
               ))}
             </div>
@@ -468,7 +472,7 @@ export default function TodoPage() {
                 }}
                 name={ORBIT_FRAME}
                 src={t.src}
-                title={t.label}
+                title={ui(t.label)}
                 role="tabpanel"
                 className={cx('min-h-0 w-full flex-1 bg-primary', tab !== t.id && 'hidden')}
               />

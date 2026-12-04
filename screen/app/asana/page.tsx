@@ -1,5 +1,6 @@
 'use client'
 
+import { useT, readLang, localeOf } from '@/lib/i18n'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle, LinkExternal01, Plus } from '@untitledui/icons'
@@ -28,8 +29,8 @@ const dueLabel = (t: { due: string | null; timed: boolean }) =>
   !t.due
     ? ''
     : t.timed
-      ? new Date(t.due).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ })
-      : new Date(`${t.due}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' })
+      ? new Date(t.due).toLocaleString(localeOf(readLang()), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ })
+      : new Date(`${t.due}T12:00:00`).toLocaleDateString(localeOf(readLang()), { month: 'short', day: 'numeric' })
 /** The due day as a date input wants it, in Toronto. */
 const dueDay = (t: { due: string | null; timed: boolean }) =>
   !t.due ? '' : t.timed ? new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(t.due)) : t.due
@@ -43,12 +44,13 @@ const input = 'rounded-lg bg-primary_hover px-3 text-sm text-primary outline-hid
 
 /** The round tick: done or not, at a tap (AnhTuan, 2026-10-16: "can I mark it done here as well"). */
 function Tick({ done, name, onToggle }: { done: boolean; name: string; onToggle: () => void }) {
+  const { t: ui } = useT()
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={done}
-      aria-label={`${done ? 'Mark not done' : 'Mark done'}: ${name}`}
+      aria-label={`${done ? ui('Mark not done', 'Đánh dấu chưa xong') : ui('Mark done', 'Đánh dấu đã xong')}: ${name}`}
       onClick={onToggle}
       className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full outline-focus-ring hover:bg-white/8 focus-visible:outline-2"
     >
@@ -72,6 +74,7 @@ export default function AsanaPage() {
 }
 
 function AsanaView() {
+  const { t: ui } = useT()
   const router = useRouter()
   const params = useSearchParams()
   const current = params.get('task')
@@ -128,14 +131,14 @@ function AsanaView() {
   return (
     <main className="flex min-h-0 min-w-0 flex-1">
       <nav
-        aria-label="Asana tasks"
+        aria-label={ui("Asana tasks")}
         className={cx('flex w-full min-w-0 flex-col border-secondary lg:w-96 lg:shrink-0 lg:border-r', current && 'hidden lg:flex')}
       >
         <header className="flex items-baseline gap-2 px-4 pt-6 pb-3">
           <h1 className="text-lg font-semibold text-primary">Asana</h1>
-          {groups && <span className="text-sm text-tertiary">{count} open</span>}
+          {groups && <span className="text-sm text-tertiary">{count} {ui("open")}</span>}
           <a href="/board" className="ml-auto text-sm text-brand-secondary hover:underline">
-            Team board
+            {ui("Team board")}
           </a>
         </header>
         <form
@@ -151,14 +154,14 @@ function AsanaView() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={500}
-              placeholder="Add a task, Enter to save"
-              aria-label="New task name"
+              placeholder={ui("Add a task, Enter to save")}
+              aria-label={ui("New task name")}
               className="min-w-0 flex-1 bg-transparent text-sm text-primary outline-hidden placeholder:text-tertiary"
             />
           </label>
-          <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="New task due date" className={cx(input, 'h-9 w-36')} />
+          <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label={ui("New task due date")} className={cx(input, 'h-9 w-36')} />
         </form>
-        <div role="group" aria-label="Show" className="mx-3 mb-2 flex flex-wrap gap-1.5">
+        <div role="group" aria-label={ui("Show")} className="mx-3 mb-2 flex flex-wrap gap-1.5">
           {FILTERS.map(([key, label, keys]) => (
             <button
               key={key}
@@ -170,20 +173,20 @@ function AsanaView() {
                 view === key ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
               )}
             >
-              {label}
+              {ui(label)}
               {groups && <span className="ml-1 font-normal">{keys.reduce((n, k) => n + groups[k].length, 0)}</span>}
             </button>
           ))}
         </div>
-        {error && <p className="px-4 py-2 text-sm text-error-primary">{error}</p>}
-        {!groups && !error && <p className="px-4 py-2 text-sm text-tertiary">Loading…</p>}
+        {error && <p className="px-4 py-2 text-sm text-error-primary">{ui(error)}</p>}
+        {!groups && !error && <p className="px-4 py-2 text-sm text-tertiary">{ui("Loading…")}</p>}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           {groups &&
             SECTIONS.filter(([key]) => shown.includes(key)).map(([key, title]) =>
               groups[key].length ? (
                 <section key={key} className="mb-3">
                   <h2 className={cx('px-3 pt-2 pb-1 text-xs font-semibold', key === 'overdue' ? 'text-error-primary' : 'text-quaternary')}>
-                    {title} · {groups[key].length}
+                    {ui(title)} · {groups[key].length}
                   </h2>
                   <ul>
                     {groups[key].map((t) => (
@@ -215,14 +218,14 @@ function AsanaView() {
                 </section>
               ) : null,
             )}
-          {groups && count === 0 && <p className="px-3 py-2 text-sm text-tertiary">Nothing open. Nice.</p>}
-          {groups && count > 0 && shown.every((k) => !groups[k].length) && <p className="px-3 py-2 text-sm text-tertiary">Nothing here.</p>}
+          {groups && count === 0 && <p className="px-3 py-2 text-sm text-tertiary">{ui("Nothing open. Nice.")}</p>}
+          {groups && count > 0 && shown.every((k) => !groups[k].length) && <p className="px-3 py-2 text-sm text-tertiary">{ui("Nothing here.")}</p>}
         </div>
       </nav>
       {current ? (
         <TaskPanel key={current} gid={current} ticked={ticked} onToggle={toggle} onChanged={load} onBack={() => choose(null)} />
       ) : (
-        <p className="hidden flex-1 items-center justify-center text-sm text-tertiary lg:flex">Pick a task on the left.</p>
+        <p className="hidden flex-1 items-center justify-center text-sm text-tertiary lg:flex">{ui("Pick a task on the left.")}</p>
       )}
     </main>
   )
@@ -242,6 +245,7 @@ function TaskPanel({
   onChanged: () => void
   onBack: () => void
 }) {
+  const { t: ui } = useT()
   const [task, setTask] = useState<Detail | null>(null)
   const [error, setError] = useState('')
   const [comment, setComment] = useState('')
@@ -279,11 +283,11 @@ function TaskPanel({
   }
 
   return (
-    <section aria-label={task?.name ?? 'Task'} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section aria-label={task?.name ?? ui("Task")} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-2 border-b border-secondary px-4 py-3 md:px-6">
         <button
           type="button"
-          aria-label="All tasks"
+          aria-label={ui("All tasks")}
           onClick={onBack}
           className="flex size-8 items-center justify-center rounded-md text-secondary hover:bg-primary_hover lg:hidden"
         >
@@ -303,7 +307,7 @@ function TaskPanel({
             )}
           >
             <CheckCircle aria-hidden="true" className="size-4" />
-            {isDone ? 'Done' : 'Mark done'}
+            {isDone ? ui("Done") : ui('Mark done', 'Đánh dấu đã xong')}
           </button>
         )}
         {task?.url && (
@@ -314,38 +318,38 @@ function TaskPanel({
             className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
           >
             <LinkExternal01 aria-hidden="true" className="size-4" />
-            Open in Asana
+            {ui("Open in Asana")}
           </a>
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
         <div className="mx-auto w-full max-w-180">
-          {error && <p className="mb-3 text-sm text-error-primary">{error}</p>}
-          {!task && !error && <p className="text-sm text-tertiary">Loading…</p>}
+          {error && <p className="mb-3 text-sm text-error-primary">{ui(error)}</p>}
+          {!task && !error && <p className="text-sm text-tertiary">{ui("Loading…")}</p>}
           {task && (
             <>
               <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 text-sm">
-                <dt className="text-tertiary">Due</dt>
+                <dt className="text-tertiary">{ui("Due")}</dt>
                 <dd className="flex items-center gap-2">
                   <input
                     type="date"
                     value={dueDay(task)}
                     onChange={(e) => setDue(e.target.value || null)}
-                    aria-label="Due date"
+                    aria-label={ui("Due date")}
                     className={cx(input, 'h-8 w-40')}
                   />
-                  {task.timed && <span className="text-xs text-tertiary">{dueLabel(task)} (a new day replaces the time)</span>}
+                  {task.timed && <span className="text-xs text-tertiary">{dueLabel(task)} {ui("(a new day replaces the time)")}</span>}
                   {task.due && (
                     <button type="button" onClick={() => setDue(null)} className="cursor-pointer text-xs text-tertiary hover:text-primary">
-                      Clear
+                      {ui("Clear")}
                     </button>
                   )}
                 </dd>
-                <dt className="text-tertiary">Project</dt>
-                <dd className="text-secondary">{task.projects.join(', ') || 'My tasks'}</dd>
+                <dt className="text-tertiary">{ui("Project")}</dt>
+                <dd className="text-secondary">{task.projects.join(', ') || ui('My tasks', 'Việc của anh')}</dd>
                 {task.assignee && (
                   <>
-                    <dt className="text-tertiary">Assignee</dt>
+                    <dt className="text-tertiary">{ui("Assignee")}</dt>
                     <dd className="text-secondary">{task.assignee}</dd>
                   </>
                 )}
@@ -355,7 +359,7 @@ function TaskPanel({
               {task.subtasks.length > 0 && (
                 <>
                   <h3 className="mt-6 text-xs font-semibold text-quaternary">
-                    Subtasks · {task.subtasks.filter((s) => ticked(s.gid, s.completed)).length} of {task.subtasks.length} done
+                    {ui("Subtasks ·")} {task.subtasks.filter((s) => ticked(s.gid, s.completed)).length} {ui("of")} {task.subtasks.length} {ui("done")}
                   </h3>
                   <ul className="mt-1">
                     {task.subtasks.map((s) => (
@@ -369,13 +373,13 @@ function TaskPanel({
                 </>
               )}
 
-              <h3 className="mt-6 text-xs font-semibold text-quaternary">Comments · {task.comments.length}</h3>
+              <h3 className="mt-6 text-xs font-semibold text-quaternary">{ui("Comments ·")} {task.comments.length}</h3>
               <ul className="mt-2 flex flex-col gap-3">
                 {task.comments.map((c, i) => (
                   <li key={i} className="text-sm">
                     <span className="font-semibold text-primary">{c.who}</span>
                     <span className="ml-2 text-xs text-quaternary">
-                      {new Date(c.time).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                      {new Date(c.time).toLocaleString(localeOf(readLang()), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </span>
                     <p className="mt-0.5 break-words whitespace-pre-wrap text-secondary">{c.text}</p>
                   </li>
@@ -399,8 +403,8 @@ function TaskPanel({
                   }}
                   rows={2}
                   maxLength={10_000}
-                  aria-label="Add a comment"
-                  placeholder="Add a comment. Cmd+Enter to post."
+                  aria-label={ui("Add a comment")}
+                  placeholder={ui("Add a comment. Cmd+Enter to post.")}
                   className={cx(input, 'min-h-10 min-w-0 flex-1 resize-y py-2')}
                 />
                 <button
@@ -408,7 +412,7 @@ function TaskPanel({
                   disabled={!comment.trim() || busy}
                   className="h-10 shrink-0 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Comment
+                  {ui("Comment")}
                 </button>
               </form>
             </>

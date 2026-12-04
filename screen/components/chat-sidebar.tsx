@@ -13,6 +13,7 @@ import { NavItemBase } from '@/components/nav-item'
 import { Wordmark } from '@/components/wordmark'
 import { cx } from '@/lib/cx'
 import { inTab } from '@/lib/frame'
+import { useT } from '@/lib/i18n'
 import { announce, chatsOf, placeChat, send, useLibrary, type ChatItem, type Group } from '@/lib/use-library'
 
 // In the tab row its own icons open New chat, Calendar, Google Chat and Asana, and Home is Recents, so the sidebar leaves
@@ -74,6 +75,7 @@ const divider = <div aria-hidden="true" className="-mx-2 my-3 h-px bg-border-sec
  * in the address (`?chat=`), which needs a Suspense boundary around this.
  */
 function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatItem[]; groups: Group[] }) {
+  const { t } = useT()
   const params = useSearchParams()
   const [line, setLine] = useState<{ id: string; after: boolean } | null>(null) // where a dragged chat would land
   const below = (e: DragEvent) => {
@@ -84,13 +86,13 @@ function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatIt
   // A new chat started from this group's menu (`/?group=`) shows at once, unnamed, until its first reply saves it and
   // the real row takes its place. Leaving before that leaves nothing behind.
   const pending = usePathname() === '/' && !current && params.get('group') === groupId
-  if (chats.length === 0 && !pending) return <p className="py-1.5 pl-14 text-xs text-quaternary">No chats yet</p>
+  if (chats.length === 0 && !pending) return <p className="py-1.5 pl-14 text-xs text-quaternary">{t('No chats yet', 'Chưa có đoạn chat nào')}</p>
   return (
     <ul className="flex flex-col">
       {pending && (
         <li className="py-px">
           <span aria-current="page" className="flex h-8 items-center rounded-md bg-secondary pr-9 pl-14 text-sm text-secondary_hover">
-            New chat
+            {t('New chat', 'Chat mới')}
           </span>
         </li>
       )}
@@ -126,7 +128,7 @@ function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatIt
               c.id === current && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
             )}
           >
-            <span className="truncate">{c.title || 'Untitled'}</span>
+            <span className="truncate">{c.title || t('Untitled', 'Chưa đặt tên')}</span>
           </a>
           <ChatMenu
             chat={c}
@@ -154,6 +156,7 @@ function GroupChats({ groupId, chats, groups }: { groupId: string; chats: ChatIt
  * double-click resets). Below lg it lives in the mobile header's drawer.
  */
 export function ChatSidebar() {
+  const { t } = useT()
   const path = usePathname()
   const router = useRouter()
   const { chats, groups } = useLibrary()
@@ -295,7 +298,7 @@ export function ChatSidebar() {
             type="button"
             hidden={team}
             aria-expanded={open}
-            aria-label={`${open ? 'Close' : 'Open'} ${label}`}
+            aria-label={`${open ? t('Close', 'Đóng') : t('Open', 'Mở')} ${label}`}
             onClick={() => toggle(g.id)}
             className="absolute top-1/2 left-1 z-10 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-secondary outline-focus-ring hover:text-primary focus-visible:outline-2"
           >
@@ -356,17 +359,17 @@ export function ChatSidebar() {
       <div className="px-4 lg:px-5">
         <Wordmark />
       </div>
-      <nav aria-label="Library" className="mt-5 flex flex-col px-2 pb-4 lg:px-4">
+      <nav aria-label={t('Library', 'Thư viện')} className="mt-5 flex flex-col px-2 pb-4 lg:px-4">
         {!tabbed && (
           <>
             <NavItemBase href="/" icon={Plus}>
-              New chat
+              {t('New chat', 'Chat mới')}
             </NavItemBase>
             <NavItemBase href="/recents" icon={Clock} current={path === '/recents'}>
-              Recents
+              {t('Recents', 'Gần đây')}
             </NavItemBase>
             <NavItemBase href="/calendar" icon={Calendar} current={path === '/calendar'}>
-              Calendar
+              {t('Calendar', 'Lịch')}
             </NavItemBase>
             <NavItemBase href="/gchat" icon={MessageChatCircle} current={path === '/gchat'}>
               Google Chat
@@ -379,41 +382,41 @@ export function ChatSidebar() {
         {/* The AI team, his web team and what they wait on him for, above the groups (AnhTuan's Loom, 2026-10-28). */}
         {aiGroup && (
           <NavItemBase href={`/groups/${aiGroup.id}`} icon={Stars02} current={path === `/groups/${aiGroup.id}`} ownTab>
-            AI team
+            {t('AI team', 'Đội ngũ AI')}
           </NavItemBase>
         )}
         {teamGroup && (
           <NavItemBase href={`/groups/${teamGroup.id}`} icon={Users01} current={path === `/groups/${teamGroup.id}`} ownTab>
-            Web team
+            {t('Web team', 'Đội ngũ Web')}
           </NavItemBase>
         )}
         <NavItemBase href="/todo" icon={CheckDone01} current={path === '/todo'} ownTab>
           <span className="flex flex-1 items-center justify-between gap-2">
-            My to-do
+            {t('My to-do', 'Việc của anh')}
             {todoCount > 0 && <span className="rounded-full bg-error-solid px-1.5 text-xs font-semibold text-white">{todoCount}</span>}
           </span>
         </NavItemBase>
         {/* What was done yesterday and today, its own page under My to-do (AnhTuan's Loom, 2026-10-28: "another tab
             underneath this ... summary ... the same font like the other one"). */}
         <NavItemBase href="/summary" icon={ClipboardCheck} current={path === '/summary'} ownTab>
-          Summary
+          {t('Summary', 'Tổng kết')}
         </NavItemBase>
         {starred.length > 0 && (
           <>
             {divider}
-            <p className={sectionLabel}>Starred</p>
+            <p className={sectionLabel}>{t('Starred', 'Đã gắn sao')}</p>
             <ul className="mt-1 flex flex-col">{starred.map(row)}</ul>
           </>
         )}
         {divider}
         <div className="flex items-center justify-between">
-          <p className={sectionLabel}>Groups</p>
-          <button type="button" aria-label="New group" onClick={newGroup} className={dotsButton}>
+          <p className={sectionLabel}>{t('Groups', 'Nhóm')}</p>
+          <button type="button" aria-label={t('New group', 'Tạo nhóm mới')} onClick={newGroup} className={dotsButton}>
             <Plus aria-hidden="true" className="size-4" />
           </button>
         </div>
         <ul className="mt-1 flex flex-col">{others.map(row)}</ul>
-        {groups.length === 0 && <p className="px-2 py-2 text-sm text-tertiary">No groups yet</p>}
+        {groups.length === 0 && <p className="px-2 py-2 text-sm text-tertiary">{t('No groups yet', 'Chưa có nhóm nào')}</p>}
       </nav>
     </aside>
   )
@@ -428,7 +431,7 @@ export function ChatSidebar() {
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize the sidebar"
+            aria-label={t('Resize the sidebar', 'Đổi kích thước thanh bên')}
             aria-valuemin={MIN_W}
             aria-valuemax={MAX_W}
             aria-valuenow={width}
@@ -436,14 +439,14 @@ export function ChatSidebar() {
             onPointerDown={startResize}
             onKeyDown={resizeKey}
             onDoubleClick={() => writeWidth(DEFAULT_W)}
-            title="Drag to resize, double-click to reset"
+            title={t('Drag to resize, double-click to reset', 'Kéo để đổi kích thước, nhấp đúp để đặt lại')}
             className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-hidden hover:bg-fg-brand-primary/20 focus-visible:bg-fg-brand-primary/30 active:bg-fg-brand-primary/30"
           />
         </div>
       </div>
       {naming && (
         <RenameDialog
-          title="Name the group"
+          title={t('Name the group', 'Đặt tên nhóm')}
           initial={naming.name}
           maxLength={40}
           withIcon
@@ -451,7 +454,7 @@ export function ChatSidebar() {
           onClose={() => setNaming(null)}
           onSave={async (name) => {
             const r = await send('/api/groups', 'PATCH', { id: naming.id, name }).catch(() => null)
-            if (!r?.ok) return 'Could not rename it. Try again.'
+            if (!r?.ok) return t('Could not rename it. Try again.', 'Không đổi tên được. Vui lòng thử lại.')
             setNaming(null)
             announce()
             return null

@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/lib/i18n'
 import { useParams, useRouter } from 'next/navigation'
 import { Plus, Star01 } from '@untitledui/icons'
 import { ChatList } from '@/components/chat-list'
@@ -16,6 +17,7 @@ import { chatsOf, useLibrary } from '@/lib/use-library'
  * their chats are reached from there and from Recents.
  */
 export default function GroupPage() {
+  const { t: ui } = useT()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const { chats, groups, loaded } = useLibrary()
@@ -24,7 +26,7 @@ export default function GroupPage() {
   if (loaded && !group) {
     return (
       <main className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pt-8 md:px-10">
-        <p className="text-sm text-tertiary">That group was not found. It may have been deleted.</p>
+        <p className="text-sm text-tertiary">{ui("That group was not found. It may have been deleted.")}</p>
       </main>
     )
   }
@@ -42,7 +44,7 @@ export default function GroupPage() {
           <>
             <GroupIcon name={group.name} color={group.color} className="size-7 text-2xl" />
             <h1 className="min-w-0 truncate text-display-xs font-semibold text-primary">{groupLabel(group.name)}</h1>
-            {group.starred && <Star01 aria-label="Starred" className="size-5 shrink-0 text-fg-warning-primary" />}
+            {group.starred && <Star01 aria-label={ui("Starred")} className="size-5 shrink-0 text-fg-warning-primary" />}
             <GroupMenu group={group} onDeleted={() => router.push('/recents')} />
             {!agents && (
               <a
@@ -50,7 +52,7 @@ export default function GroupPage() {
                 className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
               >
                 <Plus aria-hidden="true" className="size-4" />
-                New chat
+                {ui("New chat")}
               </a>
             )}
           </>
@@ -63,10 +65,10 @@ export default function GroupPage() {
       ) : (
         <div className="px-3 pb-10 md:px-7">
           {!loaded ? (
-            <p className="px-3 text-sm text-tertiary">Loading…</p>
+            <p className="px-3 text-sm text-tertiary">{ui("Loading…")}</p>
           ) : inGroup.length === 0 ? (
             <p className="px-3 text-sm text-tertiary">
-              No chats here yet. Start one with New chat, use a chat&apos;s ⋯ menu to move it in, or drag it onto this group in the sidebar.
+              {ui("No chats here yet. Start one with New chat, use a chat's ⋯ menu to move it in, or drag it onto this group in the sidebar.")}
             </p>
           ) : (
             <ChatList chats={inGroup} groups={groups} groupId={group?.id} />

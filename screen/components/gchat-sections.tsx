@@ -10,7 +10,8 @@ import { FOLDER_HEX } from '@/components/group-icon'
 import { dotsButton, item, itemIcon, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
 import { splitIcon } from '@/lib/emoji.mjs'
-import { ago, send } from '@/lib/use-library'
+import { agoText, readLang, useT } from '@/lib/i18n'
+import { send } from '@/lib/use-library'
 
 export type Space = { name: string; kind: 'space' | 'dm' | 'group'; label: string; avatars?: string[]; uri: string | null; last: string }
 export type Section = { id: string; name: string; spaceIds: string[] }
@@ -28,8 +29,12 @@ const dropLine = (after: boolean) => cx('pointer-events-none absolute inset-x-2 
 /** Every change answers with all the sections; the list shows what came back. Resolves to an error, or null when saved. */
 export const changeSections = (method: string, body: unknown, done: (s: Section[]) => void) =>
   send('/api/gchat/sections', method, body)
-    .then((r) => r.json().then((j) => (r.ok ? (done(j.sections), null) : 'Could not save that. Try again.')))
-    .catch(() => 'Could not reach the server. Try again.')
+    .then((r) =>
+      r.json().then((j) =>
+        r.ok ? (done(j.sections), null) : readLang() === 'vi' ? 'Không lưu được. Thử lại nhé.' : 'Could not save that. Try again.',
+      ),
+    )
+    .catch(() => (readLang() === 'vi' ? 'Không kết nối được máy chủ. Thử lại nhé.' : 'Could not reach the server. Try again.'))
 
 const TINTS = Object.values(FOLDER_HEX)
 // The same colour for a space every time, from its id.
@@ -96,6 +101,7 @@ export function SpaceRow({
   /** Under a section: its icon lines up with the section's name. */
   nested?: boolean
 }) {
+  const { lang } = useT()
   return (
     <div className="group/row relative">
       <button
@@ -117,7 +123,7 @@ export function SpaceRow({
               menu && 'group-focus-within/row:invisible group-hover/row:invisible group-has-[[aria-expanded=true]]/row:invisible',
             )}
           >
-            {ago(space.last)}
+            {agoText(space.last, lang)}
           </span>
         )}
       </button>
@@ -144,6 +150,7 @@ export function SpaceSections({
   current: string | null
   onChoose: (space: string) => void
 }) {
+  const { lang, t } = useT()
   const [closed, setClosed] = useState(() => new Set([HIDDEN]))
   const [line, setLine] = useState<{ id: string; after: boolean } | null>(null) // where a dragged space or section lands
   const [over, setOver] = useState<string | null>(null) // the section a dragged space would join at the top
@@ -157,8 +164,8 @@ export function SpaceSections({
   const named = sections.filter((s) => s.id !== HIDDEN)
   const lists = [
     ...named.map((s) => ({ id: s.id, name: s.name, items: pick(s.spaceIds) })),
-    { id: OTHER, name: 'Other', items: spaces.filter((s) => !placed.has(s.name)) },
-    { id: HIDDEN, name: 'Hidden', items: pick(sections.find((s) => s.id === HIDDEN)?.spaceIds ?? []) },
+    { id: OTHER, name: t('Other', 'Khác'), items: spaces.filter((s) => !placed.has(s.name)) },
+    { id: HIDDEN, name: t('Hidden', 'Đã ẩn'), items: pick(sections.find((s) => s.id === HIDDEN)?.spaceIds ?? []) },
   ].filter((l) => l.items.length > 0 || (l.id !== OTHER && l.id !== HIDDEN))
   const ordered = (id: string) => id !== OTHER && id !== HIDDEN // Other is newest first; Hidden's order does not matter
   const place = (space: string, section: string, target?: string, after = false) =>
@@ -248,7 +255,7 @@ export function SpaceSections({
               </div>
               {!isClosed && (
                 <ul>
-                  {l.items.length === 0 && <li className="py-1.5 pr-3 pl-7.5 text-xs text-quaternary">Drag a space or person here</li>}
+                  {l.items.length === 0 && <li className="py-1.5 pr-3 pl-7.5 text-xs text-quaternary">{t('Drag a space or person here', 'Kéo một nhóm hoặc người vào đây')}</li>}
                   {l.items.map((s, i) => (
                     <li
                       key={s.name}
@@ -305,7 +312,7 @@ export function SpaceSections({
 
       {dialog?.kind === 'rename' && (
         <RenameDialog
-          title="Rename section"
+          title={t('Rename section', 'Đổi tên mục')}
           initial={dialog.section.name}
           maxLength={40}
           onClose={() => setDialog(null)}
@@ -318,8 +325,14 @@ export function SpaceSections({
       )}
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
-          title="Delete section?"
-          body={<>“{dialog.section.name}” goes away; its spaces and people move to Other. Nothing changes in Google Chat.</>}
+          title={t('Delete section?', 'Xóa mục?')}
+          body={
+            lang === 'vi' ? (
+              <>“{dialog.section.name}” sẽ bị xóa; các nhóm và người bên trong sẽ chuyển sang mục Khác. Không có gì thay đổi trên Google Chat.</>
+            ) : (
+              <>“{dialog.section.name}” goes away; its spaces and people move to Other. Nothing changes in Google Chat.</>
+            )
+          }
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             const e = await change('DELETE', { id: dialog.section.id })
@@ -350,9 +363,10 @@ function SectionMenu({
   onMoveUp?: () => void
   onMoveDown?: () => void
 }) {
+  const { t } = useT()
   return (
     <MenuTrigger>
-      <AriaButton aria-label={`Options for section ${section.name}`} className={cx(menuDots, 'mr-1 shrink-0 group-focus-within/section:opacity-100')}>
+      <AriaButton aria-label={t(`Options for section ${section.name}`, `Tùy chọn cho mục ${section.name}`)} className={cx(menuDots, 'mr-1 shrink-0 group-focus-within/section:opacity-100')}>
         <DotsHorizontal aria-hidden="true" className="size-4" />
       </AriaButton>
       <Popover placement="bottom end" className={popover}>
@@ -368,23 +382,23 @@ function SectionMenu({
           {onMoveUp && (
             <MenuItem id="up" className={item}>
               <ArrowUp aria-hidden="true" className={itemIcon} />
-              Move up
+              {t('Move up', 'Đưa lên')}
             </MenuItem>
           )}
           {onMoveDown && (
             <MenuItem id="down" className={item}>
               <ArrowDown aria-hidden="true" className={itemIcon} />
-              Move down
+              {t('Move down', 'Đưa xuống')}
             </MenuItem>
           )}
           <MenuItem id="rename" className={item}>
             <Edit05 aria-hidden="true" className={itemIcon} />
-            Rename…
+            {t('Rename…', 'Đổi tên…')}
           </MenuItem>
           <Separator className="my-1 h-px bg-border-secondary" />
           <MenuItem id="delete" className={cx(item, 'text-error-primary')}>
             <Trash01 aria-hidden="true" className="size-4 shrink-0 text-fg-error-primary" />
-            Delete section
+            {t('Delete section', 'Xóa mục')}
           </MenuItem>
         </Menu>
       </Popover>
@@ -407,10 +421,11 @@ function SpaceMenu({
   onMoveUp?: () => void
   onMoveDown?: () => void
 }) {
-  const targets = [...sections.map((s) => ({ id: s.id, name: s.name })), { id: OTHER, name: 'Other' }].filter((t) => t.id !== list)
+  const { t } = useT()
+  const targets = [...sections.map((s) => ({ id: s.id, name: s.name })), { id: OTHER, name: t('Other', 'Khác') }].filter((tItem) => tItem.id !== list)
   return (
     <MenuTrigger>
-      <AriaButton aria-label={`Options for ${space.label}`} className={cx(menuDots, 'absolute top-1/2 right-1 -translate-y-1/2')}>
+      <AriaButton aria-label={t(`Options for ${space.label}`, `Tùy chọn cho ${space.label}`)} className={cx(menuDots, 'absolute top-1/2 right-1 -translate-y-1/2')}>
         <DotsHorizontal aria-hidden="true" className="size-4" />
       </AriaButton>
       <Popover placement="bottom end" className={popover}>
@@ -425,26 +440,26 @@ function SpaceMenu({
           {onMoveUp && (
             <MenuItem id="up" className={item}>
               <ArrowUp aria-hidden="true" className={itemIcon} />
-              Move up
+              {t('Move up', 'Đưa lên')}
             </MenuItem>
           )}
           {onMoveDown && (
             <MenuItem id="down" className={item}>
               <ArrowDown aria-hidden="true" className={itemIcon} />
-              Move down
+              {t('Move down', 'Đưa xuống')}
             </MenuItem>
           )}
           <SubmenuTrigger>
             <MenuItem id="move" className={item}>
               <Folder aria-hidden="true" className={itemIcon} />
-              Move to section
+              {t('Move to section', 'Chuyển vào mục')}
               <ChevronRight aria-hidden="true" className="ml-auto size-4 text-secondary" />
             </MenuItem>
             <Popover className={popover} offset={-4}>
               <Menu className="outline-hidden" onAction={(key) => onPlace(String(key))}>
-                {targets.map((t) => (
-                  <MenuItem key={t.id} id={t.id} className={item}>
-                    {t.name}
+                {targets.map((tItem) => (
+                  <MenuItem key={tItem.id} id={tItem.id} className={item}>
+                    {tItem.name}
                   </MenuItem>
                 ))}
               </Menu>
@@ -453,7 +468,7 @@ function SpaceMenu({
           <Separator className="my-1 h-px bg-border-secondary" />
           <MenuItem id="hide" className={item}>
             {list === HIDDEN ? <Eye aria-hidden="true" className={itemIcon} /> : <EyeOff aria-hidden="true" className={itemIcon} />}
-            {list === HIDDEN ? 'Unhide' : 'Hide'}
+            {list === HIDDEN ? t('Unhide', 'Hiện lại') : t('Hide', 'Ẩn')}
           </MenuItem>
         </Menu>
       </Popover>

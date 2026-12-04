@@ -78,6 +78,10 @@ export const TOLD_KEY = 'hgm-report-told'
  */
 export const THEME_KEY = 'hgm-theme'
 
+/** UI language ('en' or 'vi'): his VN/EN switch in the tab row, synced across all tab frames via localStorage. */
+export type Lang = 'en' | 'vi'
+export const LANG_KEY = 'hgm-lang'
+
 /** True inside a tab of the tab row. */
 export const inTab = () => typeof window !== 'undefined' && window.parent !== window
 

@@ -7,29 +7,29 @@ import { retryFace } from '@/lib/face.mjs'
 import { needsYou, needsYouList } from '@/lib/needs-you.mjs'
 import { DraftShot } from '@/components/draft-card'
 import { HoldLine, type Item } from '@/components/todo-column'
-import { ago } from '@/lib/use-library'
+import { agentRole, agoText, needsYouGroupLabel, readLang, useT, type Lang } from '@/lib/i18n'
 
 // An item of /api/todo (lib/todo.mjs); `proposal` is the card waiting for his tap, whatever its kind; `holds` why it is
 // first: it holds its agent's own work.
 type Proposal = { id: string; kind?: string; text?: string; space?: string; image?: string; refused?: string }
 type Ask = { key: string; agent: string; name: string; chat: string; at: string; text: string; ask?: string; holds?: string; proposal?: Proposal; kind: string; group: string }
 type Row = { agent: string; name: string; at: string; asks: Ask[] }
-type Send = { label: string; sendable: boolean }
+type Send = { label: string; sendable: boolean; pending?: boolean; missing?: boolean }
 
 const FADE_MS = 450
-const TAG: Record<string, [string, string]> = {
-  push: ['Push live', 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200'],
-  send: ['Send', 'bg-utility-brand-50 text-utility-brand-700 ring-utility-brand-200'],
-  run: ['Run', 'bg-secondary text-secondary ring-secondary'],
-  agree: ['Agree', 'bg-secondary text-secondary ring-secondary'],
-  question: ['Question', 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200'],
+const TAG: Record<string, [string, string, string]> = {
+  push: ['Push live', 'Push live', 'bg-utility-green-50 text-utility-green-700 ring-utility-green-200'],
+  send: ['Send', 'Gửi', 'bg-utility-brand-50 text-utility-brand-700 ring-utility-brand-200'],
+  run: ['Run', 'Chạy', 'bg-secondary text-secondary ring-secondary'],
+  agree: ['Agree', 'Đồng ý', 'bg-secondary text-secondary ring-secondary'],
+  question: ['Question', 'Câu hỏi', 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200'],
 }
 // the button of each ask and the API it calls: the same one its card calls (components/*-card.tsx), with the same checks
-const ACTION: Record<string, { label: string; busy: string; url: string }> = {
-  push: { label: 'Push live', busy: 'Pushing…', url: '/api/push-live' },
-  send: { label: 'Send', busy: 'Sending…', url: '/api/chat-send' },
-  run: { label: 'Run', busy: 'Starting…', url: '/api/fix-run' },
-  agree: { label: 'Agree', busy: 'Running…', url: '/api/run-command' },
+const ACTION: Record<string, { label: string; labelVi: string; busy: string; busyVi: string; url: string }> = {
+  push: { label: 'Push live', labelVi: 'Push live', busy: 'Pushing…', busyVi: 'Đang đẩy…', url: '/api/push-live' },
+  send: { label: 'Send', labelVi: 'Gửi', busy: 'Sending…', busyVi: 'Đang gửi…', url: '/api/chat-send' },
+  run: { label: 'Run', labelVi: 'Chạy', busy: 'Starting…', busyVi: 'Đang chạy…', url: '/api/fix-run' },
+  agree: { label: 'Agree', labelVi: 'Đồng ý', busy: 'Running…', busyVi: 'Đang chạy…', url: '/api/run-command' },
 }
 
 const btn =
@@ -45,7 +45,9 @@ const COLS = '@[40rem]:grid-cols-[1.75rem_11rem_minmax(0,1fr)_5.5rem_auto]'
 
 /** The agent's face and name. */
 function Who({ id, name }: { id: string; name: string }) {
-  const role = AGENTS.find((a) => a.id === id)?.role
+  const lang = useLangForWho()
+  const rawRole = AGENTS.find((a) => a.id === id)?.role
+  const role = rawRole ? agentRole(id, rawRole, lang) : ''
   return (
     <span className="flex min-w-0 items-center gap-3">
       <img src={`/agents/${id}.webp`} alt="" onError={retryFace} className="size-9 shrink-0 rounded-full bg-secondary object-cover ring-1 ring-secondary" />
@@ -56,6 +58,7 @@ function Who({ id, name }: { id: string; name: string }) {
     </span>
   )
 }
+const useLangForWho = () => useT().lang
 
 /**
  * One ask's button, or its reason for having none. It calls the API its card calls with the card's own body, so the server
@@ -64,15 +67,17 @@ function Who({ id, name }: { id: string; name: string }) {
  * its parts placed in that row's grid (Notice); `cut`: a Send whose draft is not all on screen, so Send stays off.
  */
 function Action({ ask, send, onOpen, onDone, small, cut }: { ask: Ask; send: Send | null; onOpen: (i: Item) => void; onDone: (key: string) => void; small?: boolean; cut?: boolean }) {
+  const { lang, t } = useT()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const p = ask.proposal
   const act = ACTION[ask.kind]
   const look = cx(small ? smallBtn : btn, primary, small && 'col-start-3 row-span-2 row-start-1 self-center')
   const note = small && 'col-span-2 col-start-2' // under the row's words, the width of them and the button
-  if (!act) return <button type="button" onClick={() => onOpen(ask as unknown as Item)} className={look}>Open chat</button>
+  if (!act) return <button type="button" onClick={() => onOpen(ask as unknown as Item)} className={look}>{t('Open chat', 'Mở chat')}</button>
   const go = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur() // holding Space to talk must not press it again
+    const vi = readLang() === 'vi'
     setBusy(true)
     setError('')
     const body = { chat: ask.chat, proposal: p?.id, ...(ask.kind === 'send' && { text: p?.text }) }
@@ -84,9 +89,9 @@ function Action({ ask, send, onOpen, onDone, small, cut }: { ask: Ask; send: Sen
       // waits for the chat's reply to end; Push live and Send are done when the server says ok
       const took = ask.kind === 'agree' || p?.kind === 'step' ? j.ran : r.ok || j.ran
       if (took) return onDone(ask.key)
-      setError(j.error ?? 'Not done.')
+      setError(j.error ?? (vi ? 'Chưa xong.' : 'Not done.'))
     } catch {
-      setError('Could not reach the server. Not done.')
+      setError(vi ? 'Không kết nối được máy chủ. Chưa xong.' : 'Could not reach the server. Not done.')
     }
     setBusy(false)
   }
@@ -99,13 +104,15 @@ function Action({ ask, send, onOpen, onDone, small, cut }: { ask: Ask; send: Sen
           type="button"
           onClick={go}
           disabled={busy || (ask.kind === 'send' && (!send?.sendable || cut))}
-          title={ask.kind === 'send' && cut ? 'Show all of the draft first' : undefined}
+          title={ask.kind === 'send' && cut ? t('Show all of the draft first', 'Xem hết bản nháp trước') : undefined}
           className={look}
         >
-          {busy ? act.busy : act.label}
+          {busy ? (lang === 'vi' ? act.busyVi : act.busy) : (lang === 'vi' ? act.labelVi : act.label)}
         </button>
       )}
-      {ask.kind === 'send' && send && !send.sendable && <span className={cx('text-xs text-tertiary', note)}>Can&apos;t confirm who this goes to, so Send is off.</span>}
+      {ask.kind === 'send' && send && !send.sendable && (
+        <span className={cx('text-xs text-tertiary', note)}>{t("Can't confirm who this goes to, so Send is off.", 'Không xác minh được người nhận nên nút Gửi đã tắt.')}</span>
+      )}
       {error && (
         <span role="alert" className={cx('text-sm text-error-primary', note || '@[40rem]:text-right')}>
           {error}
@@ -122,6 +129,7 @@ function Action({ ask, send, onOpen, onDone, small, cut }: { ask: Ask; send: Sen
  * what he has read, as the table shows the draft whole.
  */
 function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send | null; now: number; fade: string; onOpen: (i: Item) => void; onDone: (key: string) => void }) {
+  const { lang, t } = useT()
   const words = useRef<HTMLParagraphElement>(null)
   const [whole, setWhole] = useState(false)
   const [cut, setCut] = useState(true) // until measured, as if cut: Send stays off
@@ -136,7 +144,7 @@ function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send
     o.observe(el)
     void document.fonts?.ready.then(check)
     return () => o.disconnect()
-  }, [draft, send?.label, whole])
+  }, [draft, send?.label, whole, lang])
   return (
     <li className={cx('grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 py-3', fade)}>
       <img src={`/agents/${ask.agent}.webp`} alt="" onError={retryFace} className="row-span-2 mt-0.5 size-8 rounded-full bg-secondary object-cover" />
@@ -146,12 +154,12 @@ function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send
           ask.text
         ) : (
           <>
-            To {send?.label ?? 'checking…'}: <span className="whitespace-pre-wrap">{draft}</span>
+            {t('To', 'Gửi tới')} {(send?.missing ? t('unknown', 'không rõ') : send?.pending || !send ? t('checking…', 'đang kiểm tra…') : send.label)}: <span className="whitespace-pre-wrap">{draft}</span>
           </>
         )}
       </p>
       <span className="col-start-2 row-start-2 flex items-center gap-2">
-        {waitCell(ask.at, now, 'text-xs')}
+        {waitCell(ask.at, now, 'text-xs', lang)}
         {draft !== null && (cut || whole) && (
           <button
             type="button"
@@ -159,7 +167,7 @@ function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send
             onClick={() => setWhole(!whole)}
             className="cursor-pointer rounded text-xs font-semibold text-secondary underline underline-offset-2 outline-focus-ring hover:text-primary focus-visible:outline-2"
           >
-            {whole ? 'Show less' : 'Show all'}
+            {whole ? t('Show less', 'Thu gọn') : t('Show all', 'Xem hết')}
           </button>
         )}
       </span>
@@ -172,13 +180,16 @@ function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send
 
 /** The ask's own line: its tag, its words, and for a Send the whole draft and the space it goes to, so he sends what he sees. */
 function AskText({ ask, send }: { ask: Ask; send: Send | null }) {
-  const [label, style] = TAG[ask.kind]
+  const { lang, t } = useT()
+  const [label, labelVi, style] = TAG[ask.kind]
   return (
     <span className="min-w-0 text-sm text-secondary">
-      <span className={cx('mr-2 inline-block rounded-full px-2 py-px text-xs font-semibold ring-1 ring-inset', style)}>{label}</span>
+      <span className={cx('mr-2 inline-block rounded-full px-2 py-px text-xs font-semibold ring-1 ring-inset', style)}>{lang === 'vi' ? labelVi : label}</span>
       {ask.kind === 'send' ? (
         <>
-          <span className="font-semibold text-primary">To {send?.label ?? 'checking…'}</span>
+          <span className="font-semibold text-primary">
+            {t('To', 'Gửi tới')} {(send?.missing ? t('unknown', 'không rõ') : send?.pending || !send ? t('checking…', 'đang kiểm tra…') : send.label)}
+          </span>
           <span className="mt-1.5 block rounded-lg bg-primary px-3 py-2 text-sm break-words whitespace-pre-wrap text-secondary ring-1 ring-secondary ring-inset">{ask.proposal?.text}</span>
           <DraftShot image={ask.proposal?.image} className="mt-1.5" />
         </>
@@ -202,10 +213,14 @@ function Chevron({ open }: { open: boolean }) {
 // #216), in utility yellow, not the shared warning colour: yellow-300 on the screen's dark rows (7.40:1 or more), and
 // yellow-700 in light, darkened in app/globals.css for the grey rows (4.54:1 there, 5.35:1 on white, where the warning
 // colour, yellow-600, is 2.93:1); an agent's Summary says how long each of their cards has waited with it too (agent-page.tsx)
-export const waitCell = (at: string, now: number, size = 'text-sm') => {
+export const waitCell = (at: string, now: number, size = 'text-sm', lang: Lang = 'en') => {
   const h = Math.floor((now - Date.parse(at)) / 3600_000)
-  if (h < 1) return <span className={cx(size, 'whitespace-nowrap text-tertiary')}>{ago(at, now)}</span>
-  return <span className={cx(size, 'font-semibold whitespace-nowrap text-utility-yellow-700')}>Waiting {h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}</span>
+  if (h < 1) return <span className={cx(size, 'whitespace-nowrap text-tertiary')}>{agoText(at, lang, now)}</span>
+  return (
+    <span className={cx(size, 'font-semibold whitespace-nowrap text-utility-yellow-700')}>
+      {lang === 'vi' ? `Chờ ${h < 24 ? `${h} giờ` : `${Math.floor(h / 24)} ngày`}` : `Waiting ${h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`}`}
+    </span>
+  )
 }
 
 /**
@@ -218,6 +233,7 @@ export const waitCell = (at: string, now: number, size = 'text-sm') => {
  * ask a row (Notice) under its group, which folds under its count; the first group opens by itself.
  */
 export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agent: string, chat: string) => void; onOpen: (i: Item) => void; className?: string; compact?: boolean }) {
+  const { lang, t } = useT()
   const [items, setItems] = useState<Ask[] | null>(null)
   const [error, setError] = useState('')
   const [now, setNow] = useState(Date.now)
@@ -229,16 +245,17 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
 
   // the same list My to-do reads, every 30 s; no new store
   useEffect(() => {
+    const vi = readLang() === 'vi'
     const load = () =>
       fetch('/api/todo')
         .then(async (r) => {
           const j = await r.json()
-          if (!r.ok) return setError(j.error ?? 'Could not load what waits on you.')
+          if (!r.ok) return setError(j.error ?? (vi ? 'Không tải được danh sách việc đang chờ anh.' : 'Could not load what waits on you.'))
           setItems(j.items)
           setError('')
           setNow(Date.now())
         })
-        .catch(() => setError('Could not reach the server.'))
+        .catch(() => setError(vi ? 'Không kết nối được máy chủ.' : 'Could not reach the server.'))
     load()
     const t = setInterval(load, 30_000)
     return () => clearInterval(t)
@@ -252,10 +269,10 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
       fetch(`/api/chat-send?chat=${encodeURIComponent(i.chat)}&proposal=${encodeURIComponent(p.id)}`)
         .then(async (r) => {
           const j = await r.json()
-          setSends((s) => ({ ...s, [p.id]: r.ok ? j : { label: 'unknown', sendable: false } }))
+          setSends((s) => ({ ...s, [p.id]: r.ok ? j : { label: '', sendable: false, missing: true } }))
         })
-        .catch(() => setSends((s) => ({ ...s, [p.id]: { label: 'unknown', sendable: false } })))
-      setSends((s) => ({ ...s, [p.id]: { label: 'checking…', sendable: false } }))
+        .catch(() => setSends((s) => ({ ...s, [p.id]: { label: '', sendable: false, missing: true } })))
+      queueMicrotask(() => setSends((s) => s[p.id] ? s : ({ ...s, [p.id]: { label: '', sendable: false, pending: true } })))
     }
   }, [items, sends])
 
@@ -269,7 +286,7 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
   const fade = (key: string) => cx('motion-safe:transition-opacity motion-safe:duration-[450ms]', fading.has(key) && 'opacity-0 motion-safe:pointer-events-none')
   const sendOf = (a: Ask) => (a.kind === 'send' && a.proposal ? (sends[a.proposal.id] ?? null) : null)
   const hear = (agent: string, chat: string) => (
-    <button type="button" onClick={() => onHear(agent, chat)} aria-label={`Hear from ${AGENTS.find((a) => a.id === agent)?.name ?? agent}`} className={cx(btn, quiet, 'w-9 px-0 @max-[40rem]:w-11')}>
+    <button type="button" onClick={() => onHear(agent, chat)} aria-label={t(`Hear from ${AGENTS.find((a) => a.id === agent)?.name ?? agent}`, `Nghe báo cáo từ ${AGENTS.find((a) => a.id === agent)?.name ?? agent}`)} className={cx(btn, quiet, 'w-9 px-0 @max-[40rem]:w-11')}>
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
         <path d="M5 3.2v9.6a.6.6 0 0 0 .92.5l7.4-4.8a.6.6 0 0 0 0-1L5.92 2.7A.6.6 0 0 0 5 3.2Z" />
       </svg>
@@ -280,13 +297,13 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
     const list = needsYouList(items ?? [], gone) as { id: string; label: string; asks: Ask[] }[]
     const count = list.reduce((n, g) => n + g.asks.length, 0)
     return (
-      <section aria-label="Needs you" className={className}>
+      <section aria-label={t('Needs you', 'Cần anh xử lý')} className={className}>
         <h2 className="text-sm font-semibold text-primary">
-          Needs you <span className="font-normal text-tertiary">· {items ? count : '…'}</span>
+          {t('Needs you', 'Cần anh xử lý')} <span className="font-normal text-tertiary">· {items ? count : '…'}</span>
         </h2>
         {error && <p className="mt-2 text-sm text-error-primary">{error}</p>}
-        {!items && !error && <p className="mt-2 text-sm text-tertiary">Reading what waits on you…</p>}
-        {items && !error && count === 0 && <p className="mt-2 text-sm text-tertiary">Nobody is waiting on you.</p>}
+        {!items && !error && <p className="mt-2 text-sm text-tertiary">{t('Reading what waits on you…', 'Đang đọc những mục đang chờ anh…')}</p>}
+        {items && !error && count === 0 && <p className="mt-2 text-sm text-tertiary">{t('Nobody is waiting on you.', 'Không có ai đang chờ anh.')}</p>}
         {list.map((g, i) => {
           const shown = folds[g.id] ?? i === 0
           return (
@@ -299,7 +316,7 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
                   className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:bg-primary_hover hover:text-secondary focus-visible:outline-2"
                 >
                   <Chevron open={shown} />
-                  {g.label} <span className="font-normal">· {g.asks.length}</span>
+                  {needsYouGroupLabel(g.id, g.label, lang)} <span className="font-normal">· {g.asks.length}</span>
                 </button>
               </h3>
               {shown && (
@@ -317,36 +334,38 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
   }
 
   return (
-    <section aria-label="Needs you" className={className}>
+    <section aria-label={t('Needs you', 'Cần anh xử lý')} className={className}>
       <div className="overflow-hidden rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset @container">
         <div className="flex items-center gap-3 border-b border-secondary px-5 py-4 @max-[40rem]:px-4">
-          <h2 className="text-md font-semibold text-primary">Needs you</h2>
+          <h2 className="text-md font-semibold text-primary">{t('Needs you', 'Cần anh xử lý')}</h2>
           {items && (
             <span className="rounded-full bg-utility-brand-50 px-2.5 py-px text-xs font-semibold text-utility-brand-700 ring-1 ring-utility-brand-200 ring-inset">
-              {people} {people === 1 ? 'person' : 'people'}
+              {people} {lang === 'vi' ? 'người' : people === 1 ? 'person' : 'people'}
             </span>
           )}
         </div>
         <div aria-hidden="true" className={cx('hidden gap-x-4 border-b border-secondary bg-secondary px-5 py-2.5 text-xs font-semibold text-tertiary @[40rem]:grid', COLS)}>
           <span />
-          <span>Who</span>
-          <span>Ask</span>
-          <span>Waiting</span>
-          <span className="text-right">Action</span>
+          <span>{t('Who', 'Ai')}</span>
+          <span>{t('Ask', 'Yêu cầu')}</span>
+          <span>{t('Waiting', 'Đang chờ')}</span>
+          <span className="text-right">{t('Action', 'Thao tác')}</span>
         </div>
         {error && <p className="px-5 py-3 text-sm text-error-primary">{error}</p>}
-        {!items && !error && <p className="px-5 py-4 text-sm text-tertiary">Reading what waits on you…</p>}
+        {!items && !error && <p className="px-5 py-4 text-sm text-tertiary">{t('Reading what waits on you…', 'Đang đọc những mục đang chờ anh…')}</p>}
         {items && !error && people === 0 && (
           <p className="px-5 py-10 text-center text-sm text-tertiary">
-            <b className="mb-1 block text-md text-primary">Nobody is waiting on you</b>
-            Nothing needs your tap right now.
+            <b className="mb-1 block text-md text-primary">{t('Nobody is waiting on you', 'Không có ai đang chờ anh')}</b>
+            {t('Nothing needs your tap right now.', 'Hiện không có mục nào cần anh bấm duyệt.')}
           </p>
         )}
         {groups.map((g) => {
           let n = 0
           return (
             <div key={g.id}>
-              <h3 className="border-b border-secondary bg-secondary px-5 py-2 text-xs font-semibold tracking-wide text-quaternary uppercase @max-[40rem]:px-4">{g.label}</h3>
+              <h3 className="border-b border-secondary bg-secondary px-5 py-2 text-xs font-semibold tracking-wide text-quaternary uppercase @max-[40rem]:px-4">
+                {needsYouGroupLabel(g.id, g.label, lang)}
+              </h3>
               {g.rows.map((r) => {
                 const many = r.asks.length > 1
                 const top = r.asks[0]
@@ -360,7 +379,7 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
                           type="button"
                           onClick={() => toggle(r.agent)}
                           aria-expanded={isOpen}
-                          aria-label={`${isOpen ? 'Hide' : 'Show'} ${r.asks.length} asks from ${r.name}`}
+                          aria-label={t(`${isOpen ? 'Hide' : 'Show'} ${r.asks.length} asks from ${r.name}`, `${isOpen ? 'Ẩn' : 'Hiện'} ${r.asks.length} yêu cầu từ ${r.name}`)}
                           className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-tertiary focus-visible:outline-2 @max-[40rem]:h-11"
                         >
                           <Chevron open={isOpen} />
@@ -372,9 +391,11 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
                       <span className="col-span-2 col-start-2 min-w-0 @[40rem]:col-span-1 @[40rem]:col-start-auto">
                         {many ? (
                           <span className="text-sm text-secondary">
-                            <span className="line-clamp-2 break-words">{top.kind === 'send' ? `Send: To ${sendOf(top)?.label ?? 'checking…'}` : top.text}</span>
+                            <span className="line-clamp-2 break-words">
+                              {top.kind === 'send' ? `${t('Send: To', 'Gửi tới')} ${(sendOf(top)?.missing ? t('unknown', 'không rõ') : sendOf(top)?.pending || !sendOf(top) ? t('checking…', 'đang kiểm tra…') : sendOf(top)?.label)}` : top.text}
+                            </span>
                             <span className="mt-1 inline-block rounded-full bg-utility-brand-50 px-2 py-px text-xs font-semibold text-utility-brand-700 ring-1 ring-utility-brand-200 ring-inset">
-                              {r.asks.length} asks
+                              {r.asks.length} {t('asks', 'yêu cầu')}
                             </span>
                             <HoldLine text={top.holds} className="mt-1" />
                           </span>
@@ -382,7 +403,7 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
                           <AskText ask={top} send={sendOf(top)} />
                         )}
                       </span>
-                      <span className="@max-[40rem]:col-start-3 @max-[40rem]:row-start-1 @max-[40rem]:self-center">{waitCell(r.at, now)}</span>
+                      <span className="@max-[40rem]:col-start-3 @max-[40rem]:row-start-1 @max-[40rem]:self-center">{waitCell(r.at, now, 'text-sm', lang)}</span>
                       <span className="col-span-2 col-start-2 flex items-start justify-end gap-2 @max-[40rem]:justify-start @[40rem]:col-span-1 @[40rem]:col-start-auto">
                         {hear(r.agent, top.chat)}
                         {!many && <Action ask={top} send={sendOf(top)} onOpen={onOpen} onDone={handled} />}
@@ -401,7 +422,7 @@ export function NeedsYou({ onHear, onOpen, className, compact }: { onHear: (agen
                           >
                             <span className="hidden @[40rem]:col-span-2 @[40rem]:block" />
                             <AskText ask={a} send={sendOf(a)} />
-                            <span className="@max-[40rem]:col-start-2 @max-[40rem]:row-start-1">{waitCell(a.at, now)}</span>
+                            <span className="@max-[40rem]:col-start-2 @max-[40rem]:row-start-1">{waitCell(a.at, now, 'text-sm', lang)}</span>
                             <span className="col-span-2 flex items-start justify-end gap-2 @max-[40rem]:justify-start @[40rem]:col-span-1">
                               {hear(a.agent, a.chat)}
                               <Action ask={a} send={sendOf(a)} onOpen={onOpen} onDone={handled} />

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { chip } from '@/components/fix-card'
 import { type Shot, Thumb } from '@/components/review-list'
 import { cx } from '@/lib/cx'
+import { localeOf, readLang, useT } from '@/lib/i18n'
 
 // `preapproved`: made by a job he pre-approved (components/fix-card.tsx Run & push live), so the server pushes it itself;
 // `notPushed`: why it did not, and it waits for his tap like any other (lib/brain.mjs pushWhenDone)
@@ -22,6 +23,8 @@ const button =
  * `chat` in place of `session`: the card on My to-do (app/todo/page.tsx).
  */
 export function PushCard({ session, chat, proposal }: { session: string; chat?: string; proposal: PushProposal }) {
+  const { t: ui } = useT()
+  const { lang, t } = useT()
   const [info, setInfo] = useState<Info | null>(null)
   const [pushed, setPushed] = useState<Pushed | null>(proposal.pushed ?? null)
   const [phase, setPhase] = useState<'ready' | 'pushing' | 'cancelled'>(proposal.cancelled ? 'cancelled' : 'ready')
@@ -32,17 +35,18 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
   useEffect(() => {
     if (!session && !chat) return
     let gone = false
+    const vi = readLang() === 'vi'
     const q = session ? `session=${encodeURIComponent(session)}` : `chat=${encodeURIComponent(chat ?? '')}`
     fetch(`/api/push-live?${q}&proposal=${encodeURIComponent(proposal.id)}`)
       .then(async (r) => {
         const j = await r.json()
         if (gone) return
-        if (!r.ok) return setError(j.error ?? 'Could not check the PR on GitHub.')
+        if (!r.ok) return setError(j.error ?? (vi ? 'Không kiểm tra được PR trên GitHub.' : 'Could not check the PR on GitHub.'))
         setError('')
         setInfo(j)
         if (j.pushed) setPushed(j.pushed)
       })
-      .catch(() => !gone && setError('Could not reach the server.'))
+      .catch(() => !gone && setError(vi ? 'Không kết nối được máy chủ.' : 'Could not reach the server.'))
     return () => {
       gone = true
     }
@@ -52,7 +56,8 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
   const cancel = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur()
     setPhase('cancelled')
-    const failed = () => setError('Cancelled here, but the screen did not keep it. Try again.')
+    const failed = () =>
+      setError(readLang() === 'vi' ? 'Đã hủy ở đây nhưng máy chủ chưa lưu được. Vui lòng thử lại.' : 'Cancelled here, but the screen did not keep it. Try again.')
     fetch('/api/card-cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...who, proposal: proposal.id }) })
       .then((r) => !r.ok && failed())
       .catch(failed)
@@ -62,19 +67,20 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
     e.currentTarget.blur() // holding Space to talk must not press it again
     setPhase('pushing')
     setError('')
+    const vi = readLang() === 'vi'
     try {
       const r = await fetch('/api/push-live', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...who, proposal: proposal.id }) })
       const j = await r.json()
       if (r.ok) setPushed(j.pushed)
-      else setError(j.error ?? 'Not pushed.')
+      else setError(j.error ?? (vi ? 'Chưa push live được.' : 'Not pushed.'))
     } catch {
-      setError('Could not reach the server. Not pushed.')
+      setError(vi ? 'Không kết nối được máy chủ. Chưa push live.' : 'Could not reach the server. Not pushed.')
     }
     setPhase('ready')
   }
 
-  const merged = pushed ?? (info?.state === 'MERGED' ? { mergedAt: info.mergedAt ?? '', said: 'It was merged already.' } : null)
-  const at = merged?.mergedAt && new Date(merged.mergedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const merged = pushed ?? (info?.state === 'MERGED' ? { mergedAt: info.mergedAt ?? '', said: t('It was merged already.', 'PR này đã được merge trước đó.') } : null)
+  const at = merged?.mergedAt && new Date(merged.mergedAt).toLocaleTimeString(localeOf(lang), { hour: 'numeric', minute: '2-digit' })
   const blocked = Boolean(info?.money.length)
   const preapproved = info?.preapproved ?? proposal.preapproved
   const notPushed = info?.notPushed ?? proposal.notPushed
@@ -89,10 +95,10 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
       <p className="flex items-center gap-2 text-xs font-semibold text-quaternary">
-        Push live
+        {ui("Push live")}
         {preapproved && (
-          <span title="You pre-approved it on its code change card: the screen pushes it live itself, after the same checks as your tap" className={chip}>
-            Pre-approved
+          <span title={t('You pre-approved it on its code change card: the screen pushes it live itself, after the same checks as your tap', 'Anh đã duyệt trước ở thẻ sửa code: màn hình tự đẩy lên live sau khi kiểm tra')} className={chip}>
+            {t('Pre-approved', 'Đã duyệt trước')}
           </span>
         )}
       </p>
@@ -110,23 +116,33 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
       )}
       {blocked && !merged && (
         <p className="mt-2 text-sm text-fg-warning-primary">
-          This touches a booking or money flow ({info!.money.join(', ')}), so it goes to Leshan, not live from here.
+          {t(
+            `This touches a booking or money flow (${info!.money.join(', ')}), so it goes to Leshan, not live from here.`,
+            `Thay đổi này chạm tới luồng đặt phòng hoặc thanh toán (${info!.money.join(', ')}), nên cần chuyển Leshan, không đẩy live từ đây.`,
+          )}
         </p>
       )}
-      {preapproved && notPushed && !merged && !blocked && <p className="mt-2 text-sm text-fg-warning-primary">Pre-approved, but not pushed live. {notPushed}</p>}
+      {preapproved && notPushed && !merged && !blocked && (
+        <p className="mt-2 text-sm text-fg-warning-primary">
+          {t('Pre-approved, but not pushed live.', 'Đã duyệt trước nhưng chưa đẩy live.')} {notPushed}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {merged ? (
           <span className="text-sm font-medium text-success-primary">
-            Merged{at ? ` ${at}` : ''}. {pushed?.said ?? ''}
+            {t('Merged', 'Đã merge')}
+            {at ? ` ${at}` : ''}. {pushed?.said ?? ''}
           </span>
         ) : phase === 'cancelled' ? (
-          <span className="text-sm text-tertiary">Not pushed</span>
+          <span className="text-sm text-tertiary">{t('Not pushed', 'Chưa đẩy live')}</span>
         ) : pending ? (
           <span role="status" className="text-sm font-medium text-secondary">
-            Pushing live, as you pre-approved…
+            {t('Pushing live, as you pre-approved…', 'Đang đẩy live theo duyệt trước của anh…')}
           </span>
         ) : info && info.state !== 'OPEN' ? (
-          <span className="text-sm text-tertiary">This PR is {info.state.toLowerCase()}.</span>
+          <span className="text-sm text-tertiary">
+            {t(`This PR is ${info.state.toLowerCase()}.`, `PR này đang ở trạng thái ${info.state.toLowerCase()}.`)}
+          </span>
         ) : blocked ? null : (
           <>
             <button
@@ -135,7 +151,7 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
               disabled={!info || info.draft || phase === 'pushing'}
               className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
             >
-              {phase === 'pushing' ? 'Pushing…' : !info ? 'Checking…' : 'Push live'}
+              {phase === 'pushing' ? t('Pushing…', 'Đang đẩy…') : !info ? t('Checking…', 'Đang kiểm tra…') : ui("Push live")}
             </button>
             <button
               type="button"
@@ -143,9 +159,9 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
               disabled={phase === 'pushing'}
               className={cx(button, 'text-secondary hover:bg-primary_hover')}
             >
-              Cancel
+              {t('Cancel', 'Hủy')}
             </button>
-            {info?.draft && <span className="text-sm text-tertiary">Still a draft on GitHub.</span>}
+            {info?.draft && <span className="text-sm text-tertiary">{t('Still a draft on GitHub.', 'PR vẫn đang ở dạng nháp trên GitHub.')}</span>}
           </>
         )}
       </div>

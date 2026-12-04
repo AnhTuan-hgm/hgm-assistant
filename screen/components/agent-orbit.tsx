@@ -26,13 +26,30 @@ import type { Item } from '@/components/todo-column'
 import { AGENTS, DEVELOPERS, EFFORTS, GO_ROUND, MODELS, emmaAsk, emmaKey, inOrder, taskAsk, taskOwner } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { faceLoaded, retryFace } from '@/lib/face.mjs'
-import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
+import { ORBIT_FRAME, SEEN_KEY, TOLD_KEY, inTab, toRow, type Lang, type ToRow, type ToTab } from '@/lib/frame'
+import {
+  agentAbout,
+  agentDuties,
+  agentNever,
+  agentReads,
+  agentReportsTo,
+  agentRole,
+  agoText,
+  chatDayLabel,
+  localeOf,
+  readLang,
+  subDueText,
+  useT,
+} from '@/lib/i18n'
 import { minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 import { splitLong, stripInline } from '@/lib/strip.mjs'
 import { chatDays, oneLine } from '@/lib/team-calendar.mjs'
-import { ago, send, type ChatItem, type Group } from '@/lib/use-library'
+import { send, type ChatItem, type Group } from '@/lib/use-library'
 
 export type Agent = (typeof AGENTS)[number]
+
+/** Relative time in the UI language as it is now (lib/i18n-text.mjs agoText). */
+const ago = (iso: string) => agoText(iso, readLang())
 
 /** Each agent's colour, one of Figma's folder colours (group-icon.tsx); their avatar is drawn on the same one. */
 const LOOK: Record<string, string> = {
@@ -94,6 +111,7 @@ const SELECT =
  * settings.json's model and Default thinking until the server answers.
  */
 function ModelPick({ agent }: { agent: Agent }) {
+  const { t } = useT()
   const [picks, setPicks] = useState({ model: agent.model, effort: '' })
   const [error, setError] = useState('')
   useEffect(() => {
@@ -113,14 +131,14 @@ function ModelPick({ agent }: { agent: Agent }) {
     }).catch(() => null)
     if (!r?.ok) {
       setPicks(was)
-      setError('Not saved, try again')
+      setError(readLang() === 'vi' ? 'Chưa lưu được, thử lại nhé' : 'Not saved, try again')
     }
   }
   return (
     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-tertiary">
       {/* each label stays with its menu when a phone wraps the row */}
       <span className="flex items-center gap-2">
-        <label htmlFor={`model-${agent.id}`}>Model</label>
+        <label htmlFor={`model-${agent.id}`}>{t('Model', 'Mô hình')}</label>
         <select id={`model-${agent.id}`} value={picks.model} onChange={(e) => pick('model', e.target.value)} className={SELECT}>
           {MODELS.map((m) => (
             <option key={m.id} value={m.id}>
@@ -130,9 +148,9 @@ function ModelPick({ agent }: { agent: Agent }) {
         </select>
       </span>
       <span className="flex items-center gap-2">
-        <label htmlFor={`effort-${agent.id}`}>Thinking</label>
+        <label htmlFor={`effort-${agent.id}`}>{t('Thinking', 'Suy nghĩ')}</label>
         <select id={`effort-${agent.id}`} value={picks.effort} onChange={(e) => pick('effort', e.target.value)} className={SELECT}>
-          <option value="">Default</option>
+          <option value="">{t('Default', 'Mặc định')}</option>
           {EFFORTS.map((e) => (
             <option key={e.id} value={e.id}>
               {e.label}
@@ -141,7 +159,7 @@ function ModelPick({ agent }: { agent: Agent }) {
         </select>
       </span>
       <span role="status" className={error ? 'text-error-primary' : ''}>
-        {error || 'From their next turn'}
+        {error || t('From their next turn', 'Áp dụng từ lượt trả lời tiếp theo')}
       </span>
     </p>
   )
@@ -149,16 +167,22 @@ function ModelPick({ agent }: { agent: Agent }) {
 
 /** The agent's job description (lib/agents.mjs): the same lines the agent is told. */
 function Duties({ agent }: { agent: Agent }) {
+  const { lang, t } = useT()
+  const reads = agentReads(agent.id, agent.reads, lang)
+  const never = agentNever(agent.id, agent.never, lang)
   return (
     <>
-      <p className="mt-2 text-xs text-tertiary">Reports to {agent.reportsTo}</p>
+      <p className="mt-2 text-xs text-tertiary">
+        {t('Reports to', 'Báo cáo cho')} {agentReportsTo(agent.reportsTo, lang)}
+      </p>
       <ul className="mt-1.5 list-disc space-y-1 pl-5">
-        {agent.duties.map((d) => (
+        {agentDuties(agent.id, agent.duties, lang).map((d: string) => (
           <li key={d}>{d}</li>
         ))}
       </ul>
       <p className="mt-2 text-xs text-tertiary">
-        Reads {agent.reads.join(', ')}. Never {agent.never.map((n) => n[0].toLowerCase() + n.slice(1)).join(' ')}
+        {t('Reads', 'Được đọc')} {reads.join(', ')}. {t('Never', 'Không bao giờ')}{' '}
+        {never.map((n: string) => n[0].toLowerCase() + n.slice(1)).join(' ')}
       </p>
     </>
   )
@@ -166,10 +190,11 @@ function Duties({ agent }: { agent: Agent }) {
 
 /** Their job description, folded, with their Model and Thinking, in the team list (a phone's, which has no agent page). */
 function Job({ agent, className }: { agent: Agent; className?: string }) {
+  const { t } = useT()
   return (
     <details className={cx('group text-sm text-secondary', className)}>
       <summary className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
-        Job description
+        {t('Job description', 'Mô tả công việc')}
       </summary>
       <ModelPick agent={agent} />
       <Duties agent={agent} />
@@ -184,9 +209,10 @@ function Job({ agent, className }: { agent: Agent; className?: string }) {
  * folded atop their page's right column from 2026-11-26, open there from his Loom of 2026-11-11.
  */
 function JobPanel({ agent }: { agent: Agent }) {
+  const { lang, t } = useT()
   return (
-    <Panel title="Job description">
-      <p className="mt-1 text-sm text-secondary">{agent.about}</p>
+    <Panel title={t('Job description', 'Mô tả công việc')}>
+      <p className="mt-1 text-sm text-secondary">{agentAbout(agent.id, agent.about, lang)}</p>
       <ModelPick agent={agent} />
       <div className="text-sm text-secondary">
         <Duties agent={agent} />
@@ -268,17 +294,18 @@ type Jobs = {
  * not"): yellow when it needs his Run, Send or Push live, blue while the agent works it, grey once merged or sent.
  */
 const PILL = {
-  needs: { label: 'Needs you', className: 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200', dot: 'bg-utility-yellow-500' },
-  working: { label: 'Working', className: 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200', dot: 'bg-utility-blue-500 motion-safe:animate-pulse' },
-  done: { label: 'Done', className: 'bg-secondary text-tertiary ring-secondary', dot: '' },
+  needs: { label: { en: 'Needs you', vi: 'Cần anh' }, className: 'bg-utility-yellow-50 text-utility-yellow-700 ring-utility-yellow-200', dot: 'bg-utility-yellow-500' },
+  working: { label: { en: 'Working', vi: 'Đang làm' }, className: 'bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200', dot: 'bg-utility-blue-500 motion-safe:animate-pulse' },
+  done: { label: { en: 'Done', vi: 'Xong' }, className: 'bg-secondary text-tertiary ring-secondary', dot: '' },
 } as const
 function Pill({ state }: { state: State }) {
+  const { lang } = useT()
   if (!state) return null
   const p = PILL[state]
   return (
     <span className={cx('flex w-fit shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset', p.className)}>
       {p.dot ? <span aria-hidden="true" className={cx('size-1.5 rounded-full', p.dot)} /> : <Check aria-hidden="true" className="size-3" />}
-      {p.label}
+      {p.label[lang]}
     </span>
   )
 }
@@ -312,16 +339,17 @@ export function SiteCell({ site }: { site?: Site }) {
  * A code change's progress in its row (AnhTuan, 2026-10-30: how long someone will work on it): while its job runs, the
  * same bar as in the chat, by the minutes since his Run (useMinutes); once it ended, a full bar with what it took.
  */
-function JobProgress({ t, state }: { t: Todo; state: State }) {
-  if (t.took)
+function JobProgress({ t: item, state }: { t: Todo; state: State }) {
+  const { t } = useT()
+  if (item.took)
     return (
       <div className="w-36 max-w-full py-1">
         <div className="h-2 rounded-md bg-fg-brand-primary" />
-        <p className="mt-1.5 text-xs font-medium text-tertiary">Took {t.took} min</p>
+        <p className="mt-1.5 text-xs font-medium text-tertiary">{t(`Took ${item.took} min`, `Xong trong ${item.took} phút`)}</p>
       </div>
     )
-  if (state === 'working' && t.ran) return <Progress run={{ since: t.ran, usual: t.usual }} className="w-36" />
-  if (t.kind === 'fix' && !t.ran) return <span className="text-xs text-tertiary">Waits for your Run</span>
+  if (state === 'working' && item.ran) return <Progress run={{ since: item.ran, usual: item.usual }} className="w-36" />
+  if (item.kind === 'fix' && !item.ran) return <span className="text-xs text-tertiary">{t('Waits for your Run', 'Chờ anh bấm Chạy')}</span>
   return <span className="text-sm text-quaternary @max-[40rem]:hidden">—</span>
 }
 
@@ -330,13 +358,14 @@ function JobProgress({ t, state }: { t: Todo; state: State }) {
  * plan its job opened with (lib/sites.mjs planOf), where it stands, its PR, and the minutes it took against how long that
  * developer's jobs usually take (lib/estimate.mjs).
  */
-function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: State; by: ReactNode; name: string; onAsk: () => void; onClose: () => void }) {
-  const so = useMinutes(t.ran ?? '')
+function JobDialog({ t: item, state, by, name, onAsk, onClose }: { t: Todo; state: State; by: ReactNode; name: string; onAsk: () => void; onClose: () => void }) {
+  const { lang, t } = useT()
+  const so = useMinutes(item.ran ?? '')
   const [phase, setPhase] = useState<'ready' | 'starting'>('ready')
   const [started, setStarted] = useState<{ at: string; waiting: boolean } | null>(null)
   const [error, setError] = useState('')
   // Run here taps the same card as its chat's Run (components/fix-card.tsx FixCard): one card, started once
-  const canRun = t.kind === 'fix' && !t.ran && !started && Boolean(t.proposal && t.open)
+  const canRun = item.kind === 'fix' && !item.ran && !started && Boolean(item.proposal && item.open)
   const runCard = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur()
     setPhase('starting')
@@ -345,68 +374,79 @@ function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: Sta
       const r = await fetch('/api/fix-run', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ chat: t.open, proposal: t.proposal }),
+        body: JSON.stringify({ chat: item.open, proposal: item.proposal }),
       })
       const j = await r.json()
       if (r.ok || j.ran) setStarted({ at: j.ran, waiting: Boolean(j.waiting) })
-      else setError(j.error ?? 'Not started.')
+      else setError(j.error ?? (readLang() === 'vi' ? 'Chưa bắt đầu được.' : 'Not started.'))
     } catch {
-      setError('Could not reach the server. Not started.')
+      setError(readLang() === 'vi' ? 'Không kết nối được máy chủ. Chưa bắt đầu.' : 'Could not reach the server. Not started.')
     }
     setPhase('ready')
   }
-  const running = state === 'working' && Boolean(t.ran)
-  const minutes = t.took ?? (running ? so : 0)
-  const over = minutesOver(minutes, t.usual)
+  const running = state === 'working' && Boolean(item.ran)
+  const minutes = item.took ?? (running ? so : 0)
+  const over = minutesOver(minutes, item.usual)
   const where = started
     ? started.waiting
-      ? 'Starts when this reply ends.'
-      : `Started ${new Date(Date.parse(started.at)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. It branches, checks and opens a PR; it never merges.`
+      ? t('Starts when this reply ends.', 'Sẽ bắt đầu ngay khi câu trả lời này kết thúc.')
+      : t(
+          `Started ${new Date(Date.parse(started.at)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. It branches, checks and opens a PR; it never merges.`,
+          `Đã bắt đầu lúc ${new Date(Date.parse(started.at)).toLocaleTimeString(localeOf(lang), { hour: 'numeric', minute: '2-digit' })}. Hệ thống sẽ tạo nhánh, kiểm tra và mở PR; không bao giờ tự merge.`,
+        )
     : state === 'done'
-      ? 'Done.'
+      ? t('Done.', 'Đã xong.')
       : running
-        ? 'Working on it now.'
-        : t.took
-          ? t.pr
-            ? 'Its job finished; the PR waits for your Push live.'
-            : 'Its job finished.'
-          : t.kind === 'fix'
+        ? t('Working on it now.', 'Đang xử lý.')
+        : item.took
+          ? item.pr
+            ? t('Its job finished; the PR waits for your Push live.', 'Tác vụ đã xong; PR đang chờ anh Đẩy lên bản chính.')
+            : t('Its job finished.', 'Tác vụ đã xong.')
+          : item.kind === 'fix'
             ? canRun
-              ? 'Not started: tap Run here or on its card.'
-              : 'Not started: it waits for your Run on its card.'
-            : 'Not started.'
+              ? t('Not started: tap Run here or on its card.', 'Chưa chạy: bấm Chạy tại đây hoặc trên thẻ.')
+              : t('Not started: it waits for your Run on its card.', 'Chưa chạy: đang chờ anh bấm Chạy trên thẻ.')
+            : t('Not started.', 'Chưa bắt đầu.')
   return (
-    <Frame title={t.title} onClose={onClose} className="max-w-140">
+    <Frame title={item.title} onClose={onClose} className="max-w-140">
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-tertiary">
         <Pill state={state} />
-        {t.site?.name && <span>{[t.site.name, t.site.domain].filter(Boolean).join(' · ')}</span>}
+        {item.site?.name && <span>{[item.site.name, item.site.domain].filter(Boolean).join(' · ')}</span>}
         {by}
       </div>
-      {t.sub && <p className="mt-3 max-h-32 overflow-y-auto text-sm whitespace-pre-wrap text-secondary">{t.sub}</p>}
-      <h3 className="mt-5 text-sm font-semibold text-primary">Plan</h3>
-      {t.plan?.length ? (
+      {item.sub && <p className="mt-3 max-h-32 overflow-y-auto text-sm whitespace-pre-wrap text-secondary">{subDueText(item.sub, lang)}</p>}
+      <h3 className="mt-5 text-sm font-semibold text-primary">{t('Plan', 'Kế hoạch')}</h3>
+      {item.plan?.length ? (
         <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-sm text-secondary marker:text-tertiary">
-          {t.plan.map((step, i) => (
+          {item.plan.map((step, i) => (
             <li key={i}>{step}</li>
           ))}
         </ol>
       ) : (
         <p className="mt-1 text-sm text-tertiary">
-          {t.kind !== 'fix' ? 'No code change job on this line.' : t.ran ? 'Its job has not written a plan.' : 'Its job writes one when you tap Run.'}
+          {item.kind !== 'fix'
+            ? t('No code change job on this line.', 'Dòng này không có tác vụ sửa code.')
+            : item.ran
+              ? t('Its job has not written a plan.', 'Tác vụ chưa ghi kế hoạch.')
+              : t('Its job writes one when you tap Run.', 'Tác vụ sẽ lập kế hoạch khi anh bấm Chạy.')}
         </p>
       )}
-      <h3 className="mt-5 text-sm font-semibold text-primary">Progress</h3>
+      <h3 className="mt-5 text-sm font-semibold text-primary">{t('Progress', 'Tiến độ')}</h3>
       <p className="mt-1 text-sm text-secondary">{where}</p>
-      {running && <Progress run={{ since: t.ran ?? '', usual: t.usual }} className="w-full" />}
+      {running && <Progress run={{ since: item.ran ?? '', usual: item.usual }} className="w-full" />}
       {minutes > 0 && (
         <p className={cx('mt-1 text-sm tabular-nums', over ? 'text-warning-primary' : 'text-tertiary')}>
-          {t.took ? `Took ${t.took} min` : `${so} min so far`}
-          {t.usual ? `, usually ${usualRange(t.usual)}${over ? `: ${over} min over` : ''}` : ', no usual time yet (fewer than 3 past jobs)'}
+          {item.took ? t(`Took ${item.took} min`, `Mất ${item.took} phút`) : t(`${so} min so far`, `Đã chạy ${so} phút`)}
+          {item.usual
+            ? lang === 'vi'
+              ? `, thường mất ${usualRange(item.usual)}${over ? `: quá ${over} phút` : ''}`
+              : `, usually ${usualRange(item.usual)}${over ? `: ${over} min over` : ''}`
+            : t(', no usual time yet (fewer than 3 past jobs)', ', chưa có thời gian trung bình (dưới 3 tác vụ trước đó)')}
         </p>
       )}
-      {t.pr && (
-        <a href={t.pr} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-brand-secondary underline underline-offset-2">
-          PR #{t.pr.split('/').pop()} on GitHub
+      {item.pr && (
+        <a href={item.pr} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-semibold text-brand-secondary underline underline-offset-2">
+          {t(`PR #${item.pr.split('/').pop()} on GitHub`, `PR #${item.pr.split('/').pop()} trên GitHub`)}
         </a>
       )}
       {error && (
@@ -416,7 +456,7 @@ function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: Sta
       )}
       <div className="mt-6 flex gap-3">
         <button type="button" onClick={onClose} className={quiet}>
-          Close
+          {t('Close', 'Đóng')}
         </button>
         {canRun && (
           <button
@@ -425,11 +465,11 @@ function JobDialog({ t, state, by, name, onAsk, onClose }: { t: Todo; state: Sta
             disabled={phase === 'starting'}
             className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
           >
-            {phase === 'starting' ? 'Starting…' : 'Run'}
+            {phase === 'starting' ? t('Starting…', 'Đang bắt đầu…') : t('Run', 'Chạy')}
           </button>
         )}
         <button type="button" onClick={onAsk} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
-          {t.open ? 'Open its chat' : `Ask ${name}`}
+          {item.open ? t('Open its chat', 'Mở đoạn chat') : t(`Ask ${name}`, `Hỏi ${name}`)}
         </button>
       </div>
     </Frame>
@@ -449,6 +489,7 @@ const LINE_DRAG = 'application/x-hgm-line'
  * or 0 for a done one.
  */
 function Lines<T>({ rows, stateOf, row }: { rows: T[]; stateOf: (x: T) => State; row: (x: T, n: number) => ReactNode }) {
+  const { t } = useT()
   const open = rows.filter((x) => stateOf(x) !== 'done').sort((a, b) => RANK[stateOf(a)] - RANK[stateOf(b)])
   const done = rows.filter((x) => stateOf(x) === 'done')
   return (
@@ -459,7 +500,7 @@ function Lines<T>({ rows, stateOf, row }: { rows: T[]; stateOf: (x: T) => State;
         <li>
           <details>
             <summary className="cursor-pointer rounded px-2 py-1.5 text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2">
-              {done.length - 3} more done
+              {t(`${done.length - 3} more done`, `Xem thêm ${done.length - 3} việc đã xong`)}
             </summary>
             <ul className="flex flex-col gap-0.5">{done.slice(3).map((x) => row(x, 0))}</ul>
           </details>
@@ -474,13 +515,13 @@ type Idea = { title: string; why: string }
 type InboxItem = { space: string; where: string; from: string; when: string; what: string; next: string; owner: string }
 type Waiting = { space: string; name: string; waiting: { text: string; time: string }[] }
 
-const day = (due: string) => new Date(due.length === 10 ? `${due}T12:00` : due).toLocaleDateString([], { month: 'short', day: 'numeric' })
+const day = (due: string) => new Date(due.length === 10 ? `${due}T12:00` : due).toLocaleDateString(localeOf(readLang()), { month: 'short', day: 'numeric' })
 
 /** His open Asana tasks with when each is due, late first (app/api/asana/tasks groups them). */
 async function asanaTasks() {
   const r = await fetch('/api/asana/tasks')
   const j = await r.json()
-  if (!r.ok) throw new Error(j.error ?? 'Could not load Asana.')
+  if (!r.ok) throw new Error(j.error ?? (readLang() === 'vi' ? 'Không tải được Asana.' : 'Could not load Asana.'))
   const when = (late: boolean, label: (t: AsanaTask) => string) => (t: AsanaTask) => ({ t, late, sub: label(t) })
   return [
     ...j.groups.overdue.map(when(true, (t) => `Late, due ${day(t.due)}`)),
@@ -621,7 +662,7 @@ async function todoOf(id: string, fresh: boolean): Promise<TodoList> {
 async function ideasOf(fresh: boolean): Promise<TodoList> {
   const r = await fetch(`/api/agents/ideas${fresh ? '?fresh=1' : ''}`)
   const j: { ideas: Idea[]; at: string | null; writing: boolean; error: string } = await r.json()
-  if (!r.ok) throw new Error('Could not load the ideas.')
+  if (!r.ok) throw new Error(readLang() === 'vi' ? 'Không tải được danh sách ý tưởng.' : 'Could not load the ideas.')
   return {
     writing: j.writing,
     note: j.writing ? 'Olivia is writing new ideas. This takes a minute or two.' : j.error || (j.at ? `Written ${ago(j.at)}` : ''),
@@ -640,7 +681,21 @@ export type Doing = { what: string; why: string; since: string; chat: { id: stri
 /** lib/agent-status.mjs: what each agent has for him, and where each of their chats stands. */
 type Status = { busy: boolean; review: number; waiting: number; latest: string; chats: Record<string, State>; queued: number; why: string; doing: Doing | null }
 /** "<what> · <why> · N min", on a working face's hover and their page's Working now line (AnhTuan's Loom, 2026-11-11). */
-const doingLine = (d: Doing, now: number) => [d.what, d.why, d.since && `${minutesSince(d.since, now)} min`].filter(Boolean).join(' · ')
+const doingLine = (d: Doing, now: number, lang: Lang) =>
+  [d.what, d.why, d.since && `${minutesSince(d.since, now)} ${lang === 'vi' ? 'phút' : 'min'}`].filter(Boolean).join(' · ')
+
+/** Translate todo list status notes generated by todoOf / ideasOf. */
+function todoNoteText(note: string, lang: Lang) {
+  if (!note || lang !== 'vi') return note
+  if (note === 'Emma is reading new messages. This takes a few minutes.') return 'Emma đang đọc tin nhắn mới. Việc này mất vài phút.'
+  if (note === 'Emma has not read Chat yet.') return 'Emma chưa đọc Google Chat.'
+  if (note === 'Olivia is writing new ideas. This takes a minute or two.') return 'Olivia đang viết thêm ý tưởng mới. Việc này mất một hoặc hai phút.'
+  const emmaChecked = /^Emma checked (.+?)\. She looks again when a client or team space moves\.$/.exec(note)
+  if (emmaChecked) return `Emma đã kiểm tra ${emmaChecked[1]}. Cô ấy sẽ xem lại khi phòng khách hàng hoặc nhóm có tin mới.`
+  const written = /^Written (.+)$/.exec(note)
+  if (written) return `Viết ${written[1]}`
+  return note
+}
 
 /**
  * The dot on an agent, the most urgent that applies (AnhTuan's Loom, 2026-10-28, "Using Color Icons for Status
@@ -649,11 +704,11 @@ const doingLine = (d: Doing, now: number) => [d.what, d.why, d.since && `${minut
  * now. Red, yellow and the To-do list carry their count.
  */
 const DOTS = [
-  { key: 'review', color: 'bg-error-solid', label: 'Waiting for your review' },
-  { key: 'waiting', color: 'bg-warning-solid', label: 'Messages waiting on you' },
-  { key: 'new', color: 'bg-success-solid', label: 'New reply' },
-  { key: 'busy', color: 'bg-fg-brand-primary', label: 'Working' },
-  { key: 'queued', color: 'bg-fg-brand-primary', label: 'On their To-do list' },
+  { key: 'review', color: 'bg-error-solid', label: { en: 'Waiting for your review', vi: 'Chờ anh duyệt' } },
+  { key: 'waiting', color: 'bg-warning-solid', label: { en: 'Messages waiting on you', vi: 'Tin nhắn chờ anh' } },
+  { key: 'new', color: 'bg-success-solid', label: { en: 'New reply', vi: 'Phản hồi mới' } },
+  { key: 'busy', color: 'bg-fg-brand-primary', label: { en: 'Working', vi: 'Đang làm' } },
+  { key: 'queued', color: 'bg-fg-brand-primary', label: { en: 'On their To-do list', vi: 'Trong việc cần làm' } },
 ] as const
 
 // When he last opened each agent here, this browser's own: a reply after it is new. The first visit starts from now, so
@@ -711,16 +766,16 @@ const CHATS_KEY = 'hgm-ai-chats'
 // shows beside the chat (AnhTuan's Loom "Thêm To-Do List cho Lucas", 2026-12-04; components/agent-queue.tsx).
 const TAB_KEY = 'hgm-agent-tab'
 const TABS = [
-  { id: 'conversation', label: 'Conversation' },
-  { id: 'todo', label: 'To-do' },
-  { id: 'job', label: 'Job description' },
-  { id: 'documents', label: 'Documents' },
-  { id: 'tools', label: 'Tools' },
-  { id: 'calendar', label: 'Calendar' },
-  { id: 'summary', label: 'Summary' },
-  { id: 'team', label: 'Team summary' },
-  { id: 'daily', label: 'Daily update' },
-  { id: 'links', label: 'Links' },
+  { id: 'conversation', label: { en: 'Conversation', vi: 'Trò chuyện' } },
+  { id: 'todo', label: { en: 'To-do', vi: 'Việc cần làm' } },
+  { id: 'job', label: { en: 'Job description', vi: 'Mô tả công việc' } },
+  { id: 'documents', label: { en: 'Documents', vi: 'Tài liệu' } },
+  { id: 'tools', label: { en: 'Tools', vi: 'Công cụ' } },
+  { id: 'calendar', label: { en: 'Calendar', vi: 'Lịch trình' } },
+  { id: 'summary', label: { en: 'Summary', vi: 'Tổng quan' } },
+  { id: 'team', label: { en: 'Team summary', vi: 'Tổng kết đội' } },
+  { id: 'daily', label: { en: 'Daily update', vi: 'Cập nhật ngày' } },
+  { id: 'links', label: { en: 'Links', vi: 'Liên kết' } },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 /** A tab only one agent's screen has; on anyone else's, his pick of it shows Conversation and stays kept. */
@@ -747,6 +802,7 @@ function usePanel(key: string) {
  * keeps CHART_MIN px.
  */
 function Edge({ label, size, width, onDrag }: { label: string; size: typeof CHAT_W; width: number | null; onDrag: (w: number | null) => void }) {
+  const { t } = useT()
   const measure = (handle: HTMLElement) => {
     const [panel, before] = [handle.nextElementSibling, handle.previousElementSibling] as HTMLElement[]
     const from = panel.offsetWidth
@@ -790,7 +846,7 @@ function Edge({ label, size, width, onDrag }: { label: string; size: typeof CHAT
       onPointerDown={start}
       onKeyDown={key}
       onDoubleClick={() => store(size.key, '')}
-      title="Drag to resize, double-click to reset"
+      title={t('Drag to resize, double-click to reset', 'Kéo để đổi cỡ, nhấp đúp để đặt lại')}
       className="relative z-10 -mx-1 w-2 shrink-0 cursor-col-resize touch-none outline-hidden hover:bg-fg-brand-primary/20 focus-visible:bg-fg-brand-primary/30 active:bg-fg-brand-primary/30"
     />
   )
@@ -812,6 +868,8 @@ const short = (raw: string) => {
  * across the top of Home (components/meeting-rooms.tsx); a room open shows its Decisions on the left and its chat on the right.
  */
 export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats: ChatItem[]; loaded: boolean }) {
+  const { t: ui } = useT()
+  const { lang, t: tx } = useT()
   const [me, setMe] = useState<{ name: string; avatar: string | null } | null>(null)
   const [pick, setPick] = useState<string | null>(null)
   // A room's chat is the chair's, but it is not one of their chats here (the chats sidebar, their latest) until the room is deleted.
@@ -1091,10 +1149,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     try {
       if (done && t.gid) {
         const r = await fetch('/api/asana/task', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gid: t.gid, completed: true }) })
-        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? 'Asana did not take that. Try again.')
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? (readLang() === 'vi' ? 'Asana không nhận cập nhật. Thử lại nhé.' : 'Asana did not take that. Try again.'))
       }
       const r = await fetch('/api/todo/dismiss', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: t.key, text: `${t.title}: ${t.sub}`, done }) })
-      if (!r.ok) throw new Error('Could not put it away. Try again.')
+      if (!r.ok) throw new Error(readLang() === 'vi' ? 'Không ẩn được mục này. Thử lại nhé.' : 'Could not put it away. Try again.')
       const drop = (l?: Todo[]) => l?.filter((x) => x.key !== t.key)
       setTodo((cur) => (cur?.list ? { ...cur, list: { ...cur.list, items: drop(cur.list.items) ?? [], handed: drop(cur.list.handed), reports: drop(cur.list.reports) } } : cur))
     } catch (err) {
@@ -1106,8 +1164,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       <button
         type="button"
         onClick={() => putAway(t, true)}
-        aria-label={t.gid ? `Done: tick "${t.title}" in Asana` : `Done: ${t.title}`}
-        title={t.gid ? 'Done (also ticks it in Asana)' : 'Done'}
+        aria-label={t.gid ? tx(`Done: tick "${t.title}" in Asana`, `Xong: đánh dấu "${t.title}" trên Asana`) : tx(`Done: ${t.title}`, `Xong: ${t.title}`)}
+        title={t.gid ? tx('Done (also ticks it in Asana)', 'Xong (cũng đánh dấu hoàn thành trên Asana)') : tx('Done', 'Xong')}
         className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-fg-success-primary focus-visible:outline-2"
       >
         <Check aria-hidden="true" className="size-4" />
@@ -1115,8 +1173,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       <button
         type="button"
         onClick={() => putAway(t, false)}
-        aria-label={`Remove: ${t.title}`}
-        title="Remove from the list"
+        aria-label={tx(`Remove: ${t.title}`, `Xóa: ${t.title}`)}
+        title={tx('Remove from the list', 'Xóa khỏi danh sách')}
         className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
       >
         <XClose aria-hidden="true" className="size-4" />
@@ -1149,7 +1207,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
       .then((r) => {
         if (!r.ok) throw new Error()
       })
-      .catch(() => setTodo((cur) => (cur ? { ...cur, error: 'Could not keep that order. Try again.' } : cur)))
+      .catch(() => setTodo((cur) => (cur ? { ...cur, error: readLang() === 'vi' ? 'Không lưu được thứ tự. Thử lại nhé.' : 'Could not keep that order. Try again.' } : cur)))
   }
   /** Where one of their chats stands (lib/agent-status.mjs), for its line in the chats sidebar and Sophia's report from it. */
   const chatState = (agent: string, chat: string): State => status?.[agent]?.chats?.[chat] ?? ''
@@ -1168,11 +1226,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <span className="min-w-0 truncate">{t.title}</span>
             <Pill state={state} />
           </span>
-          <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+          <span className={cx(t.more ? 'truncate' : 'line-clamp-2', 'text-xs', t.late ? 'text-error-primary' : 'text-tertiary')}>{subDueText(t.sub, lang)}</span>
         </button>
         {t.more && (
           <details className="px-2 pb-1 text-xs text-tertiary">
-            <summary className="cursor-pointer rounded font-semibold outline-focus-ring select-none hover:text-secondary focus-visible:outline-2">Details</summary>
+            <summary className="cursor-pointer rounded font-semibold outline-focus-ring select-none hover:text-secondary focus-visible:outline-2">{tx('Details', 'Chi tiết')}</summary>
             <p className="mt-1 border-l-2 border-secondary pl-3 whitespace-pre-wrap">{t.more}</p>
           </details>
         )}
@@ -1187,9 +1245,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     if (by !== 'me' && !a) return null
     const name = a ? a.name : (me?.name ?? 'AnhTuan')
     return (
-      <span title={`Handed by ${name}`} className="flex items-center gap-1.5">
+      <span title={tx(`Handed by ${name}`, `Do ${name} giao`)} className="flex items-center gap-1.5">
         {a ? <Mark agent={a} className="size-7 shrink-0" /> : <Face src={me?.avatar ?? null} name={name} className="size-7 shrink-0 text-xs" />}
-        <span className={withName ? 'text-sm text-tertiary' : 'sr-only'}>{withName ? `Handed by ${name}` : name}</span>
+        <span className={withName ? 'text-sm text-tertiary' : 'sr-only'}>{withName ? tx(`Handed by ${name}`, `Do ${name} giao`) : name}</span>
       </span>
     )
   }
@@ -1206,7 +1264,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
     const state = t.status ?? ''
     const rank = RANK[state]
     const movable = state !== 'done'
-    const hint = section === 'handed' ? (t.open ? 'Click to open the chat it is in' : `Click to ask ${open.name} to work it`) : `Click to ask ${open.name} about this`
+    const hint = section === 'handed'
+      ? t.open
+        ? tx('Click to open the chat it is in', 'Nhấn để mở đoạn chat tương ứng')
+        : tx(`Click to ask ${open.name} to work it`, `Nhấn để nhờ ${open.name} làm việc này`)
+      : tx(`Click to ask ${open.name} about this`, `Nhấn để hỏi ${open.name} về việc này`)
     // Too narrow for columns (the panel is about 300px beside a chat at 1440), a row stacks: website, status and face,
     // then the task, then its progress
     const cell = 'px-3 py-3 align-middle @max-[40rem]:p-0'
@@ -1272,17 +1334,17 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${CSS.escape(t.key)}"]`)?.focus())
             }}
             aria-keyshortcuts={movable ? 'Enter Alt+ArrowUp Alt+ArrowDown' : 'Enter'}
-            title={`${hint}, double-click or Enter for its details.${movable ? ' Drag it, or Alt+arrow, to change the order.' : ''}`}
+            title={`${hint}${tx(', double-click or Enter for its details.', ', nhấp đúp hoặc bấm Enter để xem chi tiết.')}${movable ? tx(' Drag it, or Alt+arrow, to change the order.', ' Kéo thả hoặc bấm Alt+mũi tên để đổi thứ tự.') : ''}`}
             className="flex w-full min-w-0 cursor-pointer flex-col rounded text-left outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-primary">
               {n > 0 && <span className="shrink-0 text-xs text-tertiary tabular-nums">{n}</span>}
               {t.at && t.at > (since[open.id] ?? '') && (
-                <span className="shrink-0 rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-primary_on-brand uppercase">New</span>
+                <span className="shrink-0 rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-primary_on-brand uppercase">{tx('New', 'Mới')}</span>
               )}
               <span className="min-w-0 truncate">{t.title}</span>
             </span>
-            <span className={cx('truncate text-sm', t.late ? 'text-error-primary' : 'text-tertiary')}>{t.sub}</span>
+            <span className={cx('truncate text-sm', t.late ? 'text-error-primary' : 'text-tertiary')}>{subDueText(t.sub, lang)}</span>
           </button>
         </td>
         <td className={cx(cell, '@max-[40rem]:order-3')}>{handedBy(t.by)}</td>
@@ -1316,7 +1378,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 onClick={() => setAllDone((s) => ({ ...s, [section]: !s[section] }))}
                 className="cursor-pointer rounded text-xs font-semibold text-tertiary outline-focus-ring hover:text-secondary focus-visible:outline-2"
               >
-                {allDone[section] ? 'Fold the done ones' : `${done.length - 3} more done`}
+                {allDone[section] ? tx('Fold the done ones', 'Thu gọn việc đã xong') : tx(`${done.length - 3} more done`, `Xem thêm ${done.length - 3} việc đã xong`)}
               </button>
             </td>
           </tr>
@@ -1616,8 +1678,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         // click: open their chat; double-click: talk to them; a click while they listen sends it
         onClick={(e) => (hearing ? listen(false) : e.detail === 2 && wide ? listen(true) : go(a))}
         aria-pressed={pick === a.id}
-        aria-label={`${a.name}, ${a.role}${hearing ? ', listening: press to send' : ''}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}`}
-        title={hearing ? `${a.name} is listening. Click to send.` : `Click to open ${a.name}'s chat, double-click to talk`}
+        aria-label={`${a.name}, ${agentRole(a.id, a.role, lang)}${hearing ? tx(', listening: press to send', ', đang nghe: nhấn để gửi') : ''}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label[lang].toLowerCase()}` : ''}`}
+        title={hearing ? tx(`${a.name} is listening. Click to send.`, `${a.name} đang nghe. Nhấn để gửi.`) : tx(`Click to open ${a.name}'s chat, double-click to talk`, `Nhấn để mở chat với ${a.name}, nhấp đúp để nói chuyện`)}
         className="flex max-w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
       >
         <span className="relative">
@@ -1657,7 +1719,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         <span className="text-sm font-semibold text-primary">{a.name}</span>
       {/* the small chart, or a phone's, has no room for the roles; the lists have them */}
         {/* cut to its column, so Lucy's under Cooper stays inside the chart */}
-        {!side && <span className="-mt-1.5 hidden max-w-[min(10rem,100%)] truncate text-xs text-tertiary sm:block">{a.role}</span>}
+        {!side && <span className="-mt-1.5 hidden max-w-[min(10rem,100%)] truncate text-xs text-tertiary sm:block">{agentRole(a.id, a.role, lang)}</span>}
       </button>
     )
   }
@@ -1700,7 +1762,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   onClick={unhear}
                   className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
                 >
-                  Close
+                  {tx('Close', 'Đóng')}
                 </button>
               </div>
             </div>
@@ -1711,8 +1773,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <Mark agent={AGENTS[0]} className="size-8 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm text-secondary">
-                <span className="font-semibold text-primary">Sophia:</span> {nameOf(head.agent)} just finished “{short(head.asked)}”. Want to
-                hear from {nameOf(head.agent)}?
+                <span className="font-semibold text-primary">Sophia:</span>{' '}
+                {tx(
+                  `${nameOf(head.agent)} just finished “${short(head.asked)}”. Want to hear from ${nameOf(head.agent)}?`,
+                  `${nameOf(head.agent)} vừa xong “${short(head.asked)}”. Anh có muốn nghe ${nameOf(head.agent)} báo cáo không?`,
+                )}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
@@ -1721,16 +1786,16 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   className="flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-brand-solid px-3 text-sm font-semibold text-primary_on-brand outline-focus-ring hover:bg-brand-solid_hover focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   {byId[head.agent] && <Mark agent={byId[head.agent]} className="size-5" />}
-                  Hear from {nameOf(head.agent)}
+                  {tx(`Hear from ${nameOf(head.agent)}`, `Nghe ${nameOf(head.agent)} báo cáo`)}
                 </button>
                 <button
                   type="button"
                   onClick={() => done(head)}
                   className="h-8 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
                 >
-                  Later
+                  {tx('Later', 'Để sau')}
                 </button>
-                {news.length > 1 && <span className="text-xs text-tertiary">{news.length - 1} more after this</span>}
+                {news.length > 1 && <span className="text-xs text-tertiary">{tx(`${news.length - 1} more after this`, `Còn ${news.length - 1} báo cáo sau mục này`)}</span>}
               </div>
             </div>
           </div>
@@ -1749,14 +1814,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           2026-12-01. A phone keeps the chart, with the rooms across its top. */}
       {wide && (
         // 272 px: the longest role, Olivia's, on one line beside her face
-        <nav aria-label="The AI team" className="flex w-68 shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3">
+        <nav aria-label={tx('The AI team', 'Đội ngũ AI')} className="flex w-68 shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3">
           {(
             [
-              ['home', 'Home', 'The whole team', HomeLine, page === 'home' && !channel, goHome],
+              ['home', tx('Home', 'Trang chủ'), tx('The whole team', 'Toàn bộ đội ngũ'), HomeLine, page === 'home' && !channel, goHome],
               [
                 'calendar',
-                'Calendar',
-                'The team’s week',
+                tx('Calendar', 'Lịch trình'),
+                tx('The team’s week', 'Tuần của cả đội'),
                 Calendar,
                 page === 'calendar',
                 () => {
@@ -1764,7 +1829,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   setCalendar(true)
                 },
               ],
-              ['channel', 'Team channel', 'Kept by Sophia', Hash01, channel && !side, openChannel],
+              ['channel', tx('Team channel', 'Kênh nhóm'), tx('Kept by Sophia', 'Sophia ghi chép'), Hash01, channel && !side, openChannel],
             ] as const
           ).map(([id, name, about, Icon, here, onClick]) => (
             <button key={id} type="button" onClick={onClick} aria-current={here ? 'page' : undefined} className={cx(ROW, here && ROW_HERE)}>
@@ -1781,13 +1846,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             </button>
           ))}
           <span aria-hidden="true" className="mx-2 my-2 h-px shrink-0 bg-[var(--color-border-secondary)]" />
-          <ul aria-label="Your team" className="flex flex-col gap-0.5">
+          <ul aria-label={tx('Your team', 'Đội ngũ của anh')} className="flex flex-col gap-0.5">
             {team.map((a) => {
               const dot = dotFor(a.id)
               const here = page === 'agent' && pick === a.id
               // a working one says what and why on hover (AnhTuan's Loom, 2026-11-11: "I don't know what and why they are working")
               const doing = status?.[a.id]?.busy && status[a.id].doing
-              const line = doing ? doingLine(doing, clock) : ''
+              const line = doing ? doingLine(doing, clock, lang) : ''
+              const role = agentRole(a.id, a.role, lang)
               return (
                 <li
                   key={a.id}
@@ -1828,9 +1894,9 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   <button
                     type="button"
                     aria-current={here ? 'page' : undefined}
-                    aria-label={`${a.name}, ${a.role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label.toLowerCase()}` : ''}${line ? `. Working now: ${line}` : ''}`}
+                    aria-label={`${a.name}, ${role}${dot ? `, ${dot.n ? `${dot.n} ` : ''}${dot.label[lang].toLowerCase()}` : ''}${line ? `${tx('. Working now: ', '. Đang làm: ')}${line}` : ''}`}
                     aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                    title={line || `${a.name}, ${a.role}. Drag, or Alt+arrow, to change the order.`}
+                    title={line || tx(`${a.name}, ${role}. Drag, or Alt+arrow, to change the order.`, `${a.name}, ${role}. Kéo thả hoặc bấm Alt+mũi tên để đổi thứ tự.`)}
                     onClick={() => {
                       setCalendar(false)
                       choose(a)
@@ -1855,7 +1921,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-primary">{a.name}</span>
-                      <span className="block truncate text-xs text-tertiary">{a.role}</span>
+                      <span className="block truncate text-xs text-tertiary">{role}</span>
                     </span>
                   </button>
                 </li>
@@ -1873,23 +1939,23 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <span className="truncate">{agentPage.name}</span>
           </h2>
           {/* one tab of theirs at a time (TABS), as /todo's tabs look; arrows move between them, as a tab list's do */}
-          <div role="tablist" aria-label={`${agentPage.name}'s screen`} onKeyDown={tabKey} className="flex min-w-0 gap-1 overflow-x-auto py-2">
-            {tabs.map((t) => (
+          <div role="tablist" aria-label={tx(`${agentPage.name}'s screen`, `Màn hình của ${agentPage.name}`)} onKeyDown={tabKey} className="flex min-w-0 gap-1 overflow-x-auto py-2">
+            {tabs.map((tabItem) => (
               <button
-                key={t.id}
-                id={`agent-tab-${t.id}`}
+                key={tabItem.id}
+                id={`agent-tab-${tabItem.id}`}
                 type="button"
                 role="tab"
-                aria-selected={tab === t.id}
-                aria-controls={t.id === 'conversation' ? 'agent-conversation' : 'agent-tab-panel'}
-                tabIndex={tab === t.id ? 0 : -1}
-                onClick={() => store(TAB_KEY, t.id)}
+                aria-selected={tab === tabItem.id}
+                aria-controls={tabItem.id === 'conversation' ? 'agent-conversation' : 'agent-tab-panel'}
+                tabIndex={tab === tabItem.id ? 0 : -1}
+                onClick={() => store(TAB_KEY, tabItem.id)}
                 className={cx(
                   'shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold whitespace-nowrap outline-focus-ring focus-visible:outline-2',
-                  tab === t.id ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
+                  tab === tabItem.id ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary',
                 )}
               >
-                {t.label}
+                {tabItem.label[lang]}
               </button>
             ))}
           </div>
@@ -1905,7 +1971,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         id={agentPage ? 'agent-tab-panel' : undefined}
         role={agentPage ? 'tabpanel' : undefined}
         aria-labelledby={agentPage ? `agent-tab-${tab}` : undefined}
-        aria-label={agentPage ? undefined : 'AI team'}
+        aria-label={agentPage ? undefined : tx('AI team', 'Đội ngũ AI')}
         // the Conversation tab is the chat on the right; this section holds every other tab
         hidden={Boolean(agentPage) && tab === 'conversation'}
         className={cx(
@@ -1923,11 +1989,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
               >
                 {byId.emma && <Mark agent={byId.emma} className="size-5" />}
-                Ask Emma about this
+                {tx('Ask Emma about this', 'Hỏi Emma về việc này')}
               </button>
             </div>
             <div className="flex min-h-0 flex-1 flex-col">
-              <Thread key={talkTo.space} space={talkTo.space} label={talkTo.name} uri={talkTo.uri} backLabel="AI team" onBack={() => setPerson(null)} />
+              <Thread key={talkTo.space} space={talkTo.space} label={talkTo.name} uri={talkTo.uri} backLabel={tx('AI team', 'Đội ngũ AI')} onBack={() => setPerson(null)} />
             </div>
           </div>
         ) : page === 'agent' && open ? (
@@ -1968,7 +2034,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             {tab === 'team' && (
               <div className={cardLook}>
                 <div className="-mx-3">
-                  <DaySummary page title="Team summary" />
+                  <DaySummary page title={tx('Team summary', 'Tổng kết đội')} />
                 </div>
               </div>
             )}
@@ -1992,7 +2058,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               prs={reviewList.review?.items ?? []}
               chats={chatHistory}
               waiting={Object.values(status ?? {}).reduce((n, s) => n + s.review, 0)}
-              working={openDoing && { line: doingLine(openDoing, clock), chat: openDoing.chat }}
+              working={openDoing && { line: doingLine(openDoing, clock, lang), chat: openDoing.chat }}
               onOpenChat={openReportChat}
               // their Conversation tab with the chats' sidebar shown, the open chat's line (else the first) in focus
               onChats={() => {
@@ -2013,21 +2079,21 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               className="scroll-mt-4"
               title={
                 <>
-                  {open.name}&apos;s work{' '}
+                  {tx(`${open.name}'s work`, `Công việc của ${open.name}`)}{' '}
                   <span className="font-normal text-tertiary">· {(items.list.handed?.length ?? 0) + items.list.items.length}</span>
                 </>
               }
               action={
                 (open.id === 'olivia' || open.id === 'emma') && (
                   <button type="button" disabled={items.list.writing} onClick={() => loadTodo(open.id, true)} className={cardAction}>
-                    {open.id === 'olivia' ? 'New ideas' : 'Check now'}
+                    {open.id === 'olivia' ? tx('New ideas', 'Ý tưởng mới') : tx('Check now', 'Kiểm tra ngay')}
                   </button>
                 )
               }
             >
               {items.list.note && (
                 <p role={items.list.writing ? 'status' : undefined} className="text-xs text-tertiary">
-                  {items.list.note}
+                  {todoNoteText(items.list.note, lang)}
                 </p>
               )}
               {/* the line under the title is the head row's, or once rows stack (no head row) the first section's */}
@@ -2035,28 +2101,28 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 <table className="w-full table-fixed border-collapse text-left @max-[40rem]:block">
                   <thead className="@max-[40rem]:hidden">
                     <tr className="border-t border-secondary text-xs font-semibold text-tertiary">
-                      <th scope="col" className="py-3 pr-3 pl-4 font-semibold">Website</th>
-                      <th scope="col" className="w-28 px-3 py-3 font-semibold">Status</th>
-                      <th scope="col" className="px-3 py-3 font-semibold">Task</th>
-                      <th scope="col" className="w-24 px-3 py-3 font-semibold">Handed by</th>
-                      <th scope="col" className="w-36 px-3 py-3 font-semibold">Progress</th>
+                      <th scope="col" className="py-3 pr-3 pl-4 font-semibold">{tx('Website', 'Website')}</th>
+                      <th scope="col" className="w-28 px-3 py-3 font-semibold">{tx('Status', 'Trạng thái')}</th>
+                      <th scope="col" className="px-3 py-3 font-semibold">{tx('Task', 'Công việc')}</th>
+                      <th scope="col" className="w-24 px-3 py-3 font-semibold">{tx('Handed by', 'Người giao')}</th>
+                      <th scope="col" className="w-36 px-3 py-3 font-semibold">{tx('Progress', 'Tiến độ')}</th>
                       <th scope="col" className="w-18 py-3 pr-2">
-                        <span className="sr-only">Done or remove</span>
+                        <span className="sr-only">{tx('Done or remove', 'Xong hoặc xóa')}</span>
                       </th>
                     </tr>
                   </thead>
                   {!!items.list.handed?.length && (
                     <tbody className="@max-[40rem]:block">
-                      {sectionRow(`Handed to ${open.name}`, items.list.handed.length)}
+                      {sectionRow(tx(`Handed to ${open.name}`, `Đã giao cho ${open.name}`), items.list.handed.length)}
                       {rows(items.list.handed, 'handed')}
                     </tbody>
                   )}
                   <tbody className="@max-[40rem]:block">
-                    {sectionRow(open.id === 'olivia' ? 'To-do and portal ideas' : 'To-do', items.list.items.length)}
+                    {sectionRow(open.id === 'olivia' ? tx('To-do and portal ideas', 'Việc cần làm và ý tưởng cổng') : tx('To-do', 'Việc cần làm'), items.list.items.length)}
                     {items.list.items.length === 0 && !items.list.writing && (
                       <tr className="@max-[40rem]:block">
                         <td colSpan={6} className="px-4 py-3 text-sm text-tertiary @max-[40rem]:block">
-                          Nothing on {open.name}&apos;s list right now.
+                          {tx(`Nothing on ${open.name}'s list right now.`, `Hiện không có việc nào trong danh sách của ${open.name}.`)}
                         </td>
                       </tr>
                     )}
@@ -2083,7 +2149,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
             <Panel
               title={
                 <>
-                  Team reports <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
+                  {tx('Team reports', 'Báo cáo nhóm')} <span className="font-normal text-tertiary">· {items.list.reports.length}</span>
                 </>
               }
             >
@@ -2092,13 +2158,13 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 <Lines
                   rows={items.list.reports}
                   stateOf={(t) => (t.of ? chatState(t.of.agent, t.of.chat) : '')}
-                  row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: `Ask ${open.name} about this` })}
+                  row={(t) => line(t, { state: t.of ? chatState(t.of.agent, t.of.chat) : '', hint: tx(`Ask ${open.name} about this`, `Hỏi ${open.name} về việc này`) })}
                 />
               </div>
             </Panel>
           )}
-          {items && !items.list && !items.error && <p className="text-sm text-tertiary">Loading the to-do…</p>}
-          {items?.error && <p className="text-sm text-error-primary">To-do: {items.error}</p>}
+          {items && !items.list && !items.error && <p className="text-sm text-tertiary">{tx('Loading the to-do…', 'Đang tải việc cần làm…')}</p>}
+          {items?.error && <p className="text-sm text-error-primary">{tx('To-do:', 'Việc cần làm:')} {items.error}</p>}
           </>
             )}
           </div>
@@ -2156,7 +2222,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   <button
                     type="button"
                     onClick={goHome}
-                    aria-label="You: the whole team"
+                    aria-label={tx('You: the whole team', 'Anh: toàn bộ đội ngũ')}
                     // relative so his face paints over the line, as the agents' faces do
                     className="relative flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
                   >
@@ -2165,7 +2231,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                       name={me?.name ?? 'AnhTuan'}
                       className={cx('text-2xl ring-4', side ? 'size-11' : 'size-16 sm:size-20', pick || room ? 'ring-transparent' : 'ring-brand')}
                     />
-                    <span className="text-sm font-semibold text-primary">You</span>
+                    <span className="text-sm font-semibold text-primary">{tx('You', 'Anh')}</span>
                   </button>
                   <Link className="flex-1" />
                 </div>
@@ -2215,11 +2281,11 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 ))}
               </div>
               {!side && (
-                <ul aria-label="What the dots mean" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
+                <ul aria-label={tx('What the dots mean', 'Ý nghĩa các chấm màu')} className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-tertiary">
                   {DOTS.map((d) => (
                     <li key={d.key} className="flex items-center gap-1.5">
                       <span aria-hidden="true" className={cx('size-2 rounded-full', d.color)} />
-                      {d.label}
+                      {d.label[lang]}
                     </li>
                   ))}
                 </ul>
@@ -2236,14 +2302,26 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
         {page === 'home' && !wide && <ReviewList{...reviewList} className="mx-auto w-full max-w-140" />}
         {page === 'home' && <DesignFolder className="mx-auto w-full max-w-140" />}
       </section>
-      {side && !agentPage && <Edge label="Resize the chat" size={CHAT_W} width={chatW} onDrag={dragChat} />}
+      {side && !agentPage && <Edge label={tx('Resize the chat', 'Đổi kích thước khung chat')} size={CHAT_W} width={chatW} onDrag={dragChat} />}
       <aside
         // on their own screen it is their Conversation tab, the whole width, and hidden under any other tab: never unmounted,
         // so the chat keeps its place and its voice
         id={agentPage ? 'agent-conversation' : undefined}
         role={agentPage ? 'tabpanel' : undefined}
         aria-labelledby={agentPage ? 'agent-tab-conversation' : undefined}
-        aria-label={agentPage ? undefined : room && side ? `The ${room.name} room` : side && open ? `${open.name}'s chat` : channel ? 'Team channel' : wide ? 'Needs you and Review' : 'The team'}
+        aria-label={
+          agentPage
+            ? undefined
+            : room && side
+              ? tx(`The ${room.name} room`, `Phòng ${room.name}`)
+              : side && open
+                ? tx(`${open.name}'s chat`, `Đoạn chat của ${open.name}`)
+                : channel
+                  ? tx('Team channel', 'Kênh nhóm')
+                  : wide
+                    ? tx('Needs you and Review', 'Cần anh và Duyệt PR')
+                    : tx('The team', 'Đội ngũ')
+        }
         hidden={Boolean(agentPage) && tab !== 'conversation'}
         // beside a room's Decisions, the team calendar or a DM: unset, half the width, the page on its left the other half;
         // a narrower window takes from the chat once the left is at CHART_MIN, never below CHAT_W's min, and with their
@@ -2271,7 +2349,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 setFrame({ src: '', n: frame.n + 1, chat: '' })
               }}
             />
-            <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`The ${room.name} room`} className="min-h-0 w-full flex-1 bg-primary" />
+            <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={tx(`The ${room.name} room`, `Phòng ${room.name}`)} className="min-h-0 w-full flex-1 bg-primary" />
           </>
         ) : side && open ? (
           <>
@@ -2282,8 +2360,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   onClick={() => store(CHATS_KEY, chatsShown ? '0' : '1')}
                   aria-expanded={chatsShown}
                   aria-controls="agent-chats"
-                  aria-label={`${chatsShown ? 'Hide' : 'Show'} the chat and call history with ${open.name}`}
-                  title={chatsShown ? 'Hide history' : 'Show history'}
+                  aria-label={chatsShown ? tx(`Hide history with ${open.name}`, `Ẩn lịch sử với ${open.name}`) : tx(`Show history with ${open.name}`, `Hiện lịch sử với ${open.name}`)}
+                  title={chatsShown ? tx('Hide history', 'Ẩn lịch sử') : tx('Show history', 'Hiện lịch sử')}
                   className="-ml-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-quaternary outline-focus-ring hover:bg-primary_hover hover:text-fg-secondary focus-visible:outline-2"
                 >
                   <LayoutLeft aria-hidden="true" className="size-5" />
@@ -2291,7 +2369,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 {/* their own screen names them in its tab row */}
                 {!agentPage && (
                   <p className="min-w-0 truncate text-md font-semibold text-primary">
-                    {open.name} <span className="font-normal text-tertiary">· {open.role}</span>
+                    {open.name} <span className="font-normal text-tertiary">· {agentRole(open.id, open.role, lang)}</span>
                   </p>
                 )}
                 <button
@@ -2301,23 +2379,23 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
                 >
                   {speaking ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
-                  {speaking ? 'Pause' : 'Play'}
+                  {speaking ? ui("Pause") : ui("Play")}
                 </button>
                 {/* Stop (lib/stop.mjs): ends their turn now and their loop work until Start; Start brings it back. */}
                 <button
                   type="button"
-                  aria-label={stoppedAgents[open.id] ? `Start ${open.name}` : `Stop ${open.name}`}
+                  aria-label={stoppedAgents[open.id] ? tx(`Start ${open.name}`, `Bắt đầu ${open.name}`) : tx(`Stop ${open.name}`, `Dừng ${open.name}`)}
                   onClick={() => stopAgent(open.id, !stoppedAgents[open.id])}
                   className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
                 >
-                  {stoppedAgents[open.id] ? 'Start' : 'Stop'}
+                  {stoppedAgents[open.id] ? tx('Start', 'Bắt đầu') : tx('Stop', 'Dừng')}
                 </button>
-                {stoppedAgents[open.id] && <span className="shrink-0 text-sm text-tertiary">Stopped</span>}
+                {stoppedAgents[open.id] && <span className="shrink-0 text-sm text-tertiary">{ui("Stopped")}</span>}
               </div>
               {busy && (
                 <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
                   <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
-                  Thinking…
+                  {ui("Thinking…")}
                 </span>
               )}
               <button
@@ -2326,7 +2404,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
               >
                 <Plus aria-hidden="true" className="size-4" />
-                New chat
+                {ui("New chat")}
               </button>
             </div>
             {/* on their own screen their To-do list sits beside the chat from 1280 px, under it below (AnhTuan in Olivia's
@@ -2343,10 +2421,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               <nav
                 id="agent-chats"
                 hidden={!chatsShown}
-                aria-label={`History with ${open.name}`}
+                aria-label={tx(`History with ${open.name}`, `Lịch sử với ${open.name}`)}
                 className="flex w-64 shrink-0 flex-col overflow-hidden border-r border-secondary"
               >
-                <div role="group" aria-label="History type" className="flex shrink-0 gap-1 border-b border-secondary p-2">
+                <div role="group" aria-label={ui("History type")} className="flex shrink-0 gap-1 border-b border-secondary p-2">
                   {(['chats', 'calls'] as const).map((kind) => (
                     <button
                       key={kind}
@@ -2355,17 +2433,17 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                       onClick={() => setHistoryKind(kind)}
                       className={cx('flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold outline-focus-ring focus-visible:outline-2', historyKind === kind ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary')}
                     >
-                      {kind === 'chats' ? 'Chats' : 'Calls'}
+                      {kind === 'chats' ? ui("Chats") : ui("Calls")}
                       <span className="font-normal tabular-nums">· {kind === 'chats' ? chatHistory.length : callHistory.length}</span>
                     </button>
                   ))}
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
-                <h2 className="sr-only">{historyKind === 'calls' ? 'Call history' : 'Chat history'}</h2>
-                {shownHistory.length === 0 && <p className="mt-3 px-2 text-sm text-tertiary">No {historyKind} with {open.name} yet.</p>}
+                <h2 className="sr-only">{historyKind === 'calls' ? ui("Call history") : ui("Chat history")}</h2>
+                {shownHistory.length === 0 && <p className="mt-3 px-2 text-sm text-tertiary">{historyKind === 'calls' ? tx(`No calls with ${open.name} yet.`, `Chưa có cuộc gọi với ${open.name}.`) : tx(`No chats with ${open.name} yet.`, `Chưa có chat với ${open.name}.`)}</p>}
                 {chatDays(shownHistory).map((d) => (
                   <div key={d.day} className="mt-3">
-                    <h3 className="px-2 text-xs font-medium text-quaternary">{d.label}</h3>
+                    <h3 className="px-2 text-xs font-medium text-quaternary">{chatDayLabel(d.day, d.label, lang)}</h3>
                     <ul className="mt-1 flex flex-col gap-0.5">
                       {d.chats.map((c) => {
                         const state = chatState(open.id, c.id)
@@ -2377,25 +2455,25 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                               onClick={(e) => e.detail < 2 && show(`/?chat=${c.id}`, c.id, open.id)}
                               onDoubleClick={() => setRenaming(c)}
                               aria-current={here ? 'true' : undefined}
-                              title={`${c.title || 'Untitled'}, ${ago(c.updatedAt)}, double-click to rename`}
+                              title={tx(`${c.title || "Untitled"}, ${ago(c.updatedAt)}, double-click to rename`, `${c.title || "Chưa đặt tên"}, ${ago(c.updatedAt)}, bấm đúp để đổi tên`)}
                               className={cx(
                                 'flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm text-secondary outline-focus-ring hover:bg-primary_hover hover:text-secondary_hover focus-visible:outline-2',
                                 here && 'bg-secondary text-secondary_hover hover:bg-secondary_hover',
                               )}
                             >
                               <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
-                                {c.call ? <Phone className="size-3 text-fg-quaternary" /> : state === 'done' ? (
+                                {c.call ? <Phone className="size-3 text-fg-quaternary" /> : state === "done" ? (
                                   <Check className="size-3 text-fg-quaternary" />
                                 ) : (
                                   <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
                                 )}
                               </span>
-                              <span className="min-w-0 flex-1 truncate">{c.title || 'Untitled'}</span>
+                              <span className="min-w-0 flex-1 truncate">{c.title || ui("Untitled")}</span>
                               <span className="shrink-0 text-xs text-quaternary tabular-nums">
                                 <span className="sr-only">, </span>
                                 {c.time}
                               </span>
-                              {state && <span className="sr-only">, {PILL[state].label}</span>}
+                              {state && <span className="sr-only">, {PILL[state].label[readLang()]}</span>}
                             </button>
                           </li>
                         )
@@ -2406,7 +2484,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                 </div>
               </nav>
               {renaming && <RenameChat chat={renaming} onClose={() => setRenaming(null)} />}
-              <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-w-0 flex-1 bg-primary" />
+              <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={tx(`Chat with ${open.name}`, `Chat với ${open.name}`)} className="min-w-0 flex-1 bg-primary" />
             </div>
             {agentPage && (
               // the AI Team app's right column: its cards on a light grey well, 12px in (its rail.jsx AgentRail)
@@ -2439,7 +2517,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6">
-            <h2 className="text-md font-semibold text-primary">The team</h2>
+            <h2 className="text-md font-semibold text-primary">{ui("The team")}</h2>
             <ul className="mt-3 flex flex-col gap-1">
               {AGENTS.map((a) => (
                 <li key={a.id}>

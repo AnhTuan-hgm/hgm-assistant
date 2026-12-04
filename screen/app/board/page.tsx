@@ -1,5 +1,6 @@
 'use client'
 
+import { useT, readLang, localeOf } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { cx } from '@/lib/cx'
@@ -45,13 +46,13 @@ const JOB_AGENTS = ['jack', 'lucas', 'olivia', 'leo']
 const DASH = '—'
 
 const dayText = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ }) : DASH
+  iso ? new Date(iso).toLocaleDateString(localeOf(readLang()), { month: 'short', day: 'numeric', year: 'numeric', timeZone: TZ }) : DASH
 const dueText = (t: Task) =>
   !t.due
     ? DASH
     : t.timed
-      ? new Date(t.due).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ })
-      : new Date(`${t.due}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+      ? new Date(t.due).toLocaleString(localeOf(readLang()), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ })
+      : new Date(`${t.due}T12:00:00`).toLocaleDateString(localeOf(readLang()), { month: 'short', day: 'numeric', year: 'numeric' })
 
 const taskRow = (t: Task): Row => ({
   key: `asana:${t.gid}`,
@@ -95,6 +96,7 @@ function asanaFor(id: string, groups: Groups): Task[] {
 }
 
 export default function BoardPage() {
+  const { t: ui } = useT()
   const [groups, setGroups] = useState<Groups | null>(null)
   const [lines, setLines] = useState<Line[]>([])
   const [jobs, setJobs] = useState<Record<string, Handed[]>>({})
@@ -134,9 +136,9 @@ export default function BoardPage() {
         <Link href="/asana" className="text-sm text-brand-secondary hover:underline">
           ← Asana
         </Link>
-        <h1 className="text-lg font-semibold text-primary">Team board</h1>
+        <h1 className="text-lg font-semibold text-primary">{ui("Team board")}</h1>
         <span className="text-sm text-tertiary">
-          Read only{loaded ? ` · loaded ${loaded.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: TZ })}` : ''}
+          {ui("Read only")}{loaded ? ` · ${ui('loaded', 'đã tải')} ${loaded.toLocaleTimeString(localeOf(readLang()), { hour: 'numeric', minute: '2-digit', timeZone: TZ })}` : ''}
         </span>
       </header>
       {error && <p className="mx-4 mb-3 rounded-lg bg-error-primary px-3 py-2 text-sm text-error-primary lg:mx-6">{error}</p>}
@@ -151,14 +153,14 @@ export default function BoardPage() {
             <section key={a.id} aria-labelledby={`board-${a.id}`} className="min-w-0">
               <div className="mb-2 flex items-baseline gap-2">
                 <h2 id={`board-${a.id}`} className="text-md font-semibold text-primary">
-                  {a.name}
+                  {ui(a.name)}
                 </h2>
                 <span className="text-sm text-tertiary tabular-nums">{rows.length}</span>
-                <span className="text-sm text-tertiary">from {a.from}</span>
+                <span className="text-sm text-tertiary">{ui("from")} {ui(a.from)}</span>
               </div>
               {rows.length === 0 ? (
                 <p className="rounded-lg border border-secondary px-4 py-3 text-sm text-tertiary">
-                  {a.id === 'jack' ? 'Cooper has no list of his own yet.' : 'Nothing on the list.'}
+                  {a.id === 'jack' ? ui("Cooper has no list of his own yet.") : ui("Nothing on the list.")}
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-lg border border-secondary">
@@ -167,7 +169,7 @@ export default function BoardPage() {
                       <tr>
                         {TABLE_COLUMNS.map((c) => (
                           <th key={c} scope="col" className="px-3 py-2 font-medium">
-                            {c}
+                            {ui(c)}
                           </th>
                         ))}
                       </tr>

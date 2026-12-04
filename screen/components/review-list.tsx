@@ -5,7 +5,7 @@ import { GitPullRequest, XClose } from '@untitledui/icons'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
-import { ago } from '@/lib/use-library'
+import { agoText, localeOf, readLang, useT } from '@/lib/i18n'
 
 export type Shot = { href: string; src: string; alt: string }
 type PR = { url: string; repo: string; number: number; title: string; createdAt: string; draft: boolean; conflict: boolean; dev: string; summary: string; shots: Shot[] }
@@ -19,14 +19,16 @@ const button =
 export function useReview() {
   const [review, setReview] = useState<Review | null>(null)
   const [reading, setReading] = useState(true)
-  const read = (fresh: boolean) =>
-    fetch(`/api/review${fresh ? '?fresh=1' : ''}`)
+  const read = (fresh: boolean) => {
+    const vi = readLang() === 'vi'
+    return fetch(`/api/review${fresh ? '?fresh=1' : ''}`)
       .then(async (r) => {
         const j = await r.json()
-        setReview(r.ok ? j : { items: [], errors: [], at: '', error: j.error ?? 'Could not read the PRs.' })
+        setReview(r.ok ? j : { items: [], errors: [], at: '', error: j.error ?? (vi ? 'Không đọc được danh sách PR.' : 'Could not read the PRs.') })
       })
-      .catch(() => setReview({ items: [], errors: [], at: '', error: 'Could not reach the server.' }))
+      .catch(() => setReview({ items: [], errors: [], at: '', error: vi ? 'Không kết nối được máy chủ.' : 'Could not reach the server.' }))
       .finally(() => setReading(false))
+  }
   useEffect(() => void read(false), [])
   const load = (fresh = false) => {
     setReading(true)
@@ -51,15 +53,17 @@ export function useReview() {
  * size, so Copy image and a drag into Google Chat work: components/push-card.tsx, draft-card.tsx).
  */
 export function Thumb({ shot, href = shot.href }: { shot: Shot; href?: string }) {
+  const { t } = useT()
   const [bad, setBad] = useState(false)
+  const alt = shot.alt || t('Screenshot', 'Ảnh chụp màn hình')
   return (
-    <a href={href} target="_blank" rel="noreferrer" title={shot.alt || 'Screenshot'} className="shrink-0 rounded-md outline-focus-ring focus-visible:outline-2">
+    <a href={href} target="_blank" rel="noreferrer" title={alt} className="shrink-0 rounded-md outline-focus-ring focus-visible:outline-2">
       {bad ? (
-        <span className="flex h-20 items-center rounded-md px-3 text-xs text-tertiary ring-1 ring-secondary ring-inset">{shot.alt || 'Screenshot'}</span>
+        <span className="flex h-20 items-center rounded-md px-3 text-xs text-tertiary ring-1 ring-secondary ring-inset">{alt}</span>
       ) : (
         <img
           src={shot.src}
-          alt={shot.alt || 'Screenshot'}
+          alt={alt}
           loading="lazy"
           onError={() => setBad(true)}
           className="h-20 w-auto max-w-40 rounded-md object-cover object-top ring-1 ring-secondary"
@@ -75,6 +79,7 @@ export function Thumb({ shot, href = shot.href }: { shot: Shot; href?: string })
  * refused and goes to Leshan, and the reason shows here.
  */
 function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
+  const { lang, t } = useT()
   const [pushing, setPushing] = useState(false)
   const [pushed, setPushed] = useState<Pushed | null>(null)
   const [error, setError] = useState('')
@@ -83,17 +88,18 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
     e.currentTarget.blur() // holding Space to talk must not press it again
     setPushing(true)
     setError('')
+    const vi = readLang() === 'vi'
     try {
       const r = await fetch('/api/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pr: pr.url }) })
       const j = await r.json()
       if (r.ok) setPushed(j.pushed)
-      else setError(j.error ?? 'Not pushed.')
+      else setError(j.error ?? (vi ? 'Chưa push live được.' : 'Not pushed.'))
     } catch {
-      setError('Could not reach the server. Not pushed.')
+      setError(vi ? 'Không kết nối được máy chủ. Chưa push live.' : 'Could not reach the server. Not pushed.')
     }
     setPushing(false)
   }
-  const at = pushed && new Date(pushed.mergedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const at = pushed && new Date(pushed.mergedAt).toLocaleTimeString(localeOf(lang), { hour: 'numeric', minute: '2-digit' })
   return (
     <li className={cx('flex gap-3 rounded-xl p-3 ring-1 ring-secondary ring-inset', pushed && 'opacity-60')}>
       <img src={`/agents/${pr.dev}.webp`} alt="" onError={retryFace} className="size-8 shrink-0 rounded-full bg-secondary" />
@@ -104,22 +110,26 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
           </a>
           {pr.conflict && (
             <span className="shrink-0 rounded-full bg-utility-red-50 px-1.5 py-px text-[11px] font-semibold text-utility-red-700 ring-1 ring-utility-red-200 ring-inset">
-              Conflict
+              {t('Conflict', 'Xung đột')}
             </span>
           )}
-          {pr.draft && <span className="shrink-0 rounded-full bg-secondary px-1.5 py-px text-[11px] font-semibold text-tertiary ring-1 ring-secondary ring-inset">Draft</span>}
+          {pr.draft && (
+            <span className="shrink-0 rounded-full bg-secondary px-1.5 py-px text-[11px] font-semibold text-tertiary ring-1 ring-secondary ring-inset">
+              {t('Draft', 'Nháp')}
+            </span>
+          )}
           <button
             type="button"
             onClick={onRemove}
-            aria-label="Remove from Review"
-            title="Remove from Review. The PR stays open on GitHub."
+            aria-label={t('Remove from Review', 'Ẩn khỏi Duyệt PR')}
+            title={t('Remove from Review. The PR stays open on GitHub.', 'Ẩn khỏi danh sách Duyệt PR. PR vẫn mở trên GitHub.')}
             className="-my-1 -mr-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-primary_hover hover:text-error-primary focus-visible:outline-2"
           >
             <XClose aria-hidden="true" className="size-4" />
           </button>
         </div>
         <p className="mt-0.5 text-xs text-tertiary">
-          {dev?.name ?? pr.dev} · {pr.repo.split('/')[1]} #{pr.number} · opened {ago(pr.createdAt)}
+          {dev?.name ?? pr.dev} · {pr.repo.split('/')[1]} #{pr.number} · {t('opened', 'đã mở')} {agoText(pr.createdAt, lang)}
         </p>
         {pr.summary && <p className="mt-1 line-clamp-2 text-sm text-secondary">{pr.summary}</p>}
         {pr.shots.length > 0 && (
@@ -132,7 +142,7 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
         <div className="mt-2 flex flex-wrap items-center gap-3">
           {pushed ? (
             <span className="text-sm font-medium text-success-primary">
-              Merged {at}. {pushed.said}
+              {t('Merged', 'Đã merge')} {at}. {pushed.said}
             </span>
           ) : (
             <>
@@ -142,10 +152,14 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
                 disabled={pr.draft || pr.conflict || pushing}
                 className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
               >
-                {pushing ? 'Pushing…' : 'Push live'}
+                {pushing ? t('Pushing…', 'Đang đẩy…') : t('Push live', 'Đưa lên live')}
               </button>
-              {pr.conflict && <span className="text-sm text-tertiary">It conflicts with main: {dev?.name ?? 'its developer'} fixes that first.</span>}
-              {pr.draft && !pr.conflict && <span className="text-sm text-tertiary">Still a draft on GitHub.</span>}
+              {pr.conflict && (
+                <span className="text-sm text-tertiary">
+                  {t(`It conflicts with main: ${dev?.name ?? 'its developer'} fixes that first.`, `Bị xung đột với main: ${dev?.name ?? 'lập trình viên'} cần xử lý trước.`)}
+                </span>
+              )}
+              {pr.draft && !pr.conflict && <span className="text-sm text-tertiary">{t('Still a draft on GitHub.', 'PR vẫn đang ở dạng nháp trên GitHub.')}</span>}
             </>
           )}
         </div>
@@ -164,18 +178,19 @@ function Row({ pr, onRemove }: { pr: PR; onRemove: () => void }) {
  * page, the Review tab (app/review), headed as My to-do's page is.
  */
 export function ReviewList({ review, reading, load, remove, className, page }: ReturnType<typeof useReview> & { className?: string; page?: boolean }) {
+  const { lang, t } = useT()
   const count = review ? review.items.length : '…'
   return (
-    <section aria-label="Review" className={className}>
+    <section aria-label={t('Review', 'Duyệt PR')} className={className}>
       <div className="flex items-center gap-2">
         {page ? (
           <h1 className="flex flex-1 items-center gap-3 text-display-xs font-semibold text-primary">
             <GitPullRequest aria-hidden="true" className="size-6 text-fg-quaternary" />
-            Review <span className="text-md font-normal text-tertiary">{count}</span>
+            {t('Review', 'Duyệt PR')} <span className="text-md font-normal text-tertiary">{count}</span>
           </h1>
         ) : (
           <h2 className="flex-1 text-sm font-semibold text-primary">
-            Review <span className="font-normal text-tertiary">· {count}</span>
+            {t('Review', 'Duyệt PR')} <span className="font-normal text-tertiary">· {count}</span>
           </h2>
         )}
         <button
@@ -184,20 +199,21 @@ export function ReviewList({ review, reading, load, remove, className, page }: R
           onClick={() => load(true)}
           className="shrink-0 cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
         >
-          {reading ? 'Reading…' : 'Read again'}
+          {reading ? t('Reading…', 'Đang đọc…') : t('Read again', 'Đọc lại')}
         </button>
       </div>
       <p className="mt-1 text-xs text-tertiary">
-        Every open PR in the team&apos;s repos, oldest first{review?.at ? `. Read from GitHub ${ago(review.at)}.` : '.'}
+        {t("Every open PR in the team's repos, oldest first", 'Mọi PR đang mở trong các repo của team, cũ nhất trước')}
+        {review?.at ? (lang === 'vi' ? `. Đọc từ GitHub ${agoText(review.at, lang)}.` : `. Read from GitHub ${agoText(review.at, lang)}.`) : '.'}
       </p>
       {review?.error && <p className="mt-2 text-sm text-error-primary">{review.error}</p>}
       {review?.errors.map((e) => (
         <p key={e} className="mt-1 text-xs text-error-primary">
-          Not read: {e}
+          {t('Not read:', 'Không đọc được:')} {e}
         </p>
       ))}
-      {!review && <p className="mt-2 text-sm text-tertiary">Reading GitHub…</p>}
-      {review && !review.error && review.items.length === 0 && <p className="mt-2 text-sm text-tertiary">No open PRs.</p>}
+      {!review && <p className="mt-2 text-sm text-tertiary">{t('Reading GitHub…', 'Đang đọc GitHub…')}</p>}
+      {review && !review.error && review.items.length === 0 && <p className="mt-2 text-sm text-tertiary">{t('No open PRs.', 'Không có PR nào đang mở.')}</p>}
       {!!review?.items.length && (
         <ul className="mt-3 flex flex-col gap-2">
           {review.items.map((pr) => (
