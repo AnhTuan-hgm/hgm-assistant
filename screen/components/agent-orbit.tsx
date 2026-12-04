@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, XClose } from '@untitledui/icons'
+import { Calendar, Check, Hash01, HomeLine, LayoutLeft, PauseCircle, PlayCircle, Plus, Phone, XClose } from '@untitledui/icons'
 import { AgentCall } from '@/components/agent-call'
 import { AgentDocs, AgentHolding, AgentLinks, AgentOverview, AgentRefresh, AgentSchedule, AgentTools, Panel, cardAction, cardLook } from '@/components/agent-page'
 import { AgentQueue } from '@/components/agent-queue'
@@ -890,6 +890,10 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const tabs = tabsOf(open?.id ?? '')
   const tab: Tab = tabs.find((t) => t.id === keptTab)?.id ?? 'conversation'
   const history = open ? chatsOf(open, chats) : []
+  const [historyKind, setHistoryKind] = useState<'chats' | 'calls'>('chats')
+  const chatHistory = history.filter((c) => !c.call)
+  const callHistory = history.filter((c) => c.call)
+  const shownHistory = historyKind === 'calls' ? callHistory : chatHistory
   const [renaming, setRenaming] = useState<ChatItem | null>(null) // the chat of theirs he double-clicked to rename
   const openDoing = (open && status?.[open.id]?.busy && status[open.id].doing) || null // their page's Working now line
 
@@ -958,6 +962,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
   const show = (src: string, chat: string, agent: string, keepTab = false) => {
     if (!keepTab) toChat()
     frameAgent.current = agent
+    setHistoryKind(chats.find((c) => c.id === chat)?.call ? 'calls' : 'chats')
     asked.current = ''
     ready.current = false
     listenNext.current = false
@@ -1966,13 +1971,14 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               agent={open}
               lines={items?.list ? [...(items.list.handed ?? []), ...items.list.items].map((t) => ({ status: t.status, late: t.late })) : null}
               prs={reviewList.review?.items ?? []}
-              chats={history}
+              chats={chatHistory}
               waiting={Object.values(status ?? {}).reduce((n, s) => n + s.review, 0)}
               working={openDoing && { line: doingLine(openDoing, clock), chat: openDoing.chat }}
               onOpenChat={openReportChat}
               // their Conversation tab with the chats' sidebar shown, the open chat's line (else the first) in focus
               onChats={() => {
                 store(CHATS_KEY, '1')
+                setHistoryKind('chats')
                 toChat()
                 requestAnimationFrame(() => (document.querySelector<HTMLElement>('#agent-chats [aria-current]') ?? document.querySelector<HTMLElement>('#agent-chats li button'))?.focus())
               }}
@@ -2257,8 +2263,8 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                   onClick={() => store(CHATS_KEY, chatsShown ? '0' : '1')}
                   aria-expanded={chatsShown}
                   aria-controls="agent-chats"
-                  aria-label={`${chatsShown ? 'Hide' : 'Show'} the chats with ${open.name}`}
-                  title={chatsShown ? 'Hide chats' : 'Show chats'}
+                  aria-label={`${chatsShown ? 'Hide' : 'Show'} the chat and call history with ${open.name}`}
+                  title={chatsShown ? 'Hide history' : 'Show history'}
                   className="-ml-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-quaternary outline-focus-ring hover:bg-primary_hover hover:text-fg-secondary focus-visible:outline-2"
                 >
                   <LayoutLeft aria-hidden="true" className="size-5" />
@@ -2318,14 +2324,27 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
               <nav
                 id="agent-chats"
                 hidden={!chatsShown}
-                aria-label={`Chats with ${open.name}`}
-                className="w-64 shrink-0 overflow-y-auto overscroll-contain border-r border-secondary px-2 py-3"
+                aria-label={`History with ${open.name}`}
+                className="flex w-64 shrink-0 flex-col overflow-hidden border-r border-secondary"
               >
-                <h2 className="px-2 text-xs font-semibold text-quaternary">
-                  Chats <span className="font-normal">· {history.length}</span>
-                </h2>
-                {history.length === 0 && <p className="mt-2 px-2 text-sm text-tertiary">No chats with {open.name} yet.</p>}
-                {chatDays(history).map((d) => (
+                <div role="group" aria-label="History type" className="flex shrink-0 gap-1 border-b border-secondary p-2">
+                  {(['chats', 'calls'] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={historyKind === kind}
+                      onClick={() => setHistoryKind(kind)}
+                      className={cx('flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold outline-focus-ring focus-visible:outline-2', historyKind === kind ? 'bg-secondary text-primary' : 'text-tertiary hover:bg-primary_hover hover:text-secondary')}
+                    >
+                      {kind === 'chats' ? 'Chats' : 'Calls'}
+                      <span className="font-normal tabular-nums">· {kind === 'chats' ? chatHistory.length : callHistory.length}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
+                <h2 className="sr-only">{historyKind === 'calls' ? 'Call history' : 'Chat history'}</h2>
+                {shownHistory.length === 0 && <p className="mt-3 px-2 text-sm text-tertiary">No {historyKind} with {open.name} yet.</p>}
+                {chatDays(shownHistory).map((d) => (
                   <div key={d.day} className="mt-3">
                     <h3 className="px-2 text-xs font-medium text-quaternary">{d.label}</h3>
                     <ul className="mt-1 flex flex-col gap-0.5">
@@ -2346,7 +2365,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                               )}
                             >
                               <span aria-hidden="true" className="flex size-3 shrink-0 items-center justify-center">
-                                {state === 'done' ? (
+                                {c.call ? <Phone className="size-3 text-fg-quaternary" /> : state === 'done' ? (
                                   <Check className="size-3 text-fg-quaternary" />
                                 ) : (
                                   <span className={cx('size-2 rounded-full', state ? PILL[state].dot : 'border border-fg-quaternary')} />
@@ -2365,6 +2384,7 @@ export function AgentOrbit({ group, chats: all, loaded }: { group: Group; chats:
                     </ul>
                   </div>
                 ))}
+                </div>
               </nav>
               {renaming && <RenameChat chat={renaming} onClose={() => setRenaming(null)} />}
               <iframe key={frame.n} ref={frameRef} name={ORBIT_FRAME} src={frame.src} title={`Chat with ${open.name}`} className="min-w-0 flex-1 bg-primary" />

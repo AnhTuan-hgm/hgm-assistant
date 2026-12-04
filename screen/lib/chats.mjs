@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { dataPath } from './settings.mjs'
 
-/** @typedef {{ id: string, title: string, createdAt: string, updatedAt: string, claudeSessionId: string, turns: { role: 'you' | 'assistant', text: string }[], agent?: string }} Chat */
+/** @typedef {{ id: string, title: string, createdAt: string, updatedAt: string, claudeSessionId: string, turns: { role: 'you' | 'assistant', text: string }[], agent?: string, call?: boolean }} Chat */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -30,7 +30,7 @@ export function listChats() {
   const chats = []
   for (const name of names) {
     const chat = name.endsWith('.json') ? getChat(name.slice(0, -'.json'.length)) : null
-    if (chat) chats.push({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt, ...(chat.agent && { agent: chat.agent }) })
+    if (chat) chats.push({ id: chat.id, title: chat.title, updatedAt: chat.updatedAt, ...(chat.agent && { agent: chat.agent }), ...(chat.call === true && { call: true }) })
   }
   return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
