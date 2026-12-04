@@ -160,6 +160,11 @@ export const AI_SITES_DIR = path.join(os.homedir(), 'Documents/Client Websites �
  * that project's own asset folder and never writes here (FIX_DENIED).
  */
 export const ASSETS_DIR = path.join(os.homedir(), 'Documents/For_You_Claude')
+/**
+ * Where mcp__google-chat__download_chat_attachment saves a file someone sent in Chat, deleted an hour after it is saved.
+ * The brain reads it to look at an image; a /fix job reads it too and never writes there (FIX_READ_DIRS).
+ */
+export const CHAT_FILES_DIR = path.join(os.homedir(), '.workspace-mcp/attachments')
 /** A folder and, when it is a link, the folder it points to, so --add-dir and an Edit rule hold whichever path is used. */
 export const withTarget = (dir) => {
   try {
@@ -187,7 +192,7 @@ export const ADD_DIRS = [
   // reach, and the brain's shell runs only gh pr view or the Figma import (lib/steps.mjs toolRefusal), never cat.
   AI_SITES_DIR,
   // Where mcp__google-chat__download_chat_attachment saves, so the brain can look at an image someone sent in Chat.
-  path.join(os.homedir(), '.workspace-mcp/attachments'),
+  CHAT_FILES_DIR,
   // Images and videos AnhTuan drops or pastes into the screen, and what watching a video leaves (lib/media.mjs, watch.mjs).
   uploadDir(),
   ASSETS_DIR,
@@ -274,13 +279,16 @@ const inRoom = (chat, text) => {
 }
 
 // The /fix job AnhTuan starts from a fix card (app/api/fix-run). A one-shot `claude -p` in the hub with the tools /fix
-// needs and no more: files anywhere under the HiddenGem folder, reads of the shared asset library, git, gh for the PR, npm/npx/node for build, lint, tests
+// needs and no more: files anywhere under the HiddenGem folder, reads of the shared asset library, Chat files and his uploads, git, gh for the PR, npm/npx/node for build, lint, tests
 // and the dev server on a free port, curl and the browser to check it (desktop and phone shots for the PR body,
 // FIX_CHECK, AnhTuan's Loom 2026-10-30). No merge, no push to main, no other shell. Nothing prompts; anything outside the
 // list is denied. Deny rules win over allow rules in claude's permission check.
-// The folders a job writes in. ASSETS_DIR and DESIGN_BRAIN_DIRS are added in fixArgs, not here: the daily tidy removes
-// worktrees under these.
+// The folders a job writes in. FIX_READ_DIRS are added in fixArgs, not here: the daily tidy removes worktrees under these.
 export const FIX_ADD_DIRS = [path.join(os.homedir(), 'Documents/HiddenGem 💎'), AI_SITES_DIR]
+// The folders a job reads and never writes in, each with an Edit deny in FIX_DENIED: the Chat files and his uploads (Olivia's
+// daily review, 2026-12-03: Emma's Aranya /landingpage3 photo jobs, Run 11:03 and 11:09 AM, stopped Not done, unable to
+// open the photos), the shared asset library, and his Design Brain skill by its link and by the folder it points to.
+export const FIX_READ_DIRS = [CHAT_FILES_DIR, uploadDir(), ASSETS_DIR, ...DESIGN_BRAIN_DIRS]
 export const FIX_TOOLS = [
   'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Skill', 'ToolSearch',
   // cd and ls so a job's usual `cd <repo> && npm …` is not refused (AnhTuan, 2026-10-16); a cd before git claude refuses
@@ -292,9 +300,10 @@ export const FIX_TOOLS = [
   // head and tail because jobs pipe `npm test 2>&1 | tail -40`: without them the whole line was refused, which is what
   // Leo's, Olivia's and Luke's jobs hit on 2026-10-30. Their reads of .env files stay denied (FIX_DENIED).
   'Bash(head *)', 'Bash(tail *)',
-  // Read only, so /fix can read the email or Chat message an ask came from (AnhTuan, 2026-10-16).
+  // Read only, so /fix can read the email or Chat message an ask came from (AnhTuan, 2026-10-16), and save a file sent
+  // there again once CHAT_FILES_DIR has deleted it (FIX_FILES). The server posts nothing.
   'mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread',
-  'mcp__google-chat__get_messages', 'mcp__google-chat__search_messages',
+  'mcp__google-chat__get_messages', 'mcp__google-chat__search_messages', 'mcp__google-chat__download_chat_attachment',
   ...BROWSER_TOOLS, 'mcp__playwright__browser_resize',
 ].join(',')
 // Secrets in the hub folder (.env.local holds the Asana token since 2026-10-16) stay out of reach of the brain and of
@@ -311,10 +320,8 @@ export const FIX_DENIED = [
   'Bash(git merge *)', 'Bash(git reset *)', 'Bash(git clean *)', 'Bash(git stash *)',
   'Bash(*netlify*env:*)', 'Bash(*supabase db *)', 'Bash(*supabase migration *)',
   'Bash(*:2222*)', 'Bash(*-p 2222*)',
-  // the shared asset library is read only; an Edit rule covers Write too, and the leading // makes the path absolute
-  `Edit(/${ASSETS_DIR}/**)`,
-  // so is his Design Brain skill, by its link and by the folder it points to inside the AI sites folder
-  ...DESIGN_BRAIN_DIRS.map((dir) => `Edit(/${dir}/**)`),
+  // the folders it only reads; an Edit rule covers Write too, and the leading // makes the path absolute
+  ...FIX_READ_DIRS.map((dir) => `Edit(/${dir}/**)`),
 ].join(',')
 
 /** Arguments for the one-shot job that runs `/fix <repo> <ask>`. */
@@ -344,6 +351,11 @@ const FIX_SHELL = [
   'Run git as `git -C <dir> …`, never after a cd: claude refuses a cd before git.',
   'Pipe long output only to head or tail; any other command in a pipe is refused.',
   'gh pr view, gh pr diff and gh pr comment are for the PR this job opened, never another.',
+].join(' ')
+// A Chat file named in an ask is often gone by Run (FIX_READ_DIRS has the review that found it).
+const FIX_FILES = [
+  `A file someone sent in Google Chat is saved under ${CHAT_FILES_DIR} and deleted an hour after it is saved: when one the ask names is gone, save it again with mcp__google-chat__download_chat_attachment from the message the ask names, then open it.`,
+  `That folder and his uploads (${uploadDir()}) are read only, so copy what the project needs into its own folder.`,
 ].join(' ')
 // Plan first, then finish (AnhTuan to Olivia, 2026-10-30: "write out the to-do list and then you finish the list").
 // Never wait at the end of a turn (Olivia's daily review, 2026-11-04: the #201 job ended at 11:05 "waiting on background
@@ -378,11 +390,11 @@ export function fixArgs(maker = '') {
     '--replay-user-messages', // "taken" events, as for the chat's brain (Brain.ask)
     '--permission-mode', 'acceptEdits', '--permission-prompts', 'none', '--setting-sources', 'user,project',
     '--mcp-config', browserMcp(),
-    '--add-dir', ...FIX_ADD_DIRS, ASSETS_DIR, ...DESIGN_BRAIN_DIRS,
+    '--add-dir', ...FIX_ADD_DIRS, ...FIX_READ_DIRS,
     '--allowedTools', FIX_TOOLS,
     '--disallowedTools', FIX_DENIED,
     // the screen shows a progress bar while it runs, then one Done line with the rest under Details (app/page.tsx Job)
-    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_WORKTREE}\n\n${FIX_SHELL}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow (a hgmwebteam/Template---Cloudbeds PR whose body has a "## Tested in test mode" section listing what ran still gets it), this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
+    '--append-system-prompt', `${FIX_PLAN}\n\n${FIX_WORKTREE}\n\n${FIX_SHELL}\n\n${FIX_FILES}\n\n${FIX_CHECK}\n\n${FIX_TIDY}\n\n${channel ? `${channel}\n\n` : ''}Your text streams into AnhTuan's screen as you work. Say each step in a few words. Your last message is the report he reads, in this shape and nothing more: ${JOB_REPLY} Then, unless the change touches a booking or money flow (a hgmwebteam/Template---Cloudbeds PR whose body has a "## Tested in test mode" section listing what ran still gets it), this block and nothing after it, which gives him a Push live button for it:\n\`\`\`push-live\n<the PR link>\n<its title>\n\`\`\``,
   ]
 }
 

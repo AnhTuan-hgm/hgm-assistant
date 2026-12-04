@@ -385,10 +385,14 @@ on the card, tells the chat's agent and reports to Sophia. A repo goes through `
 connector call and whose hook lets through only the call on the card, once. A code change it proposes shows as a fix card;
 AnhTuan's tap on Run starts `/fix <repo> <ask>` as a one-shot job with a scoped tool
 list (`FIX_TOOLS`: files under the HiddenGem and AI sites folders, reads of `~/Documents/For_You_Claude`
-(copies go into the project's own asset folder), git, gh pr create, and gh pr
+(copies go into the project's own asset folder), reads of Chat files (`~/.workspace-mcp/attachments`) and his
+uploads (`~/.hgm-screen/uploads`) the same way, `download_chat_attachment` to save a Chat file again from the
+message the ask names, as one is deleted an hour after it is saved and the job is told so (`FIX_READ_DIRS`,
+`FIX_FILES`; Olivia's daily review, 2026-12-03: Emma's Aranya /landingpage3 photo jobs, Run 11:03 and 11:09 AM,
+stopped Not done, unable to open the photos), git, gh pr create, and gh pr
 view, diff and comment on its own PR, npm, npx and node for builds, type checks and tests, head and
 tail for their output; `FIX_DENIED`: never merge, push to main, read .env files, write in
-For_You_Claude, change Netlify env or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
+For_You_Claude, the Chat files or his uploads, change Netlify env or run Supabase SQL; no rm, 2026-10-30), streamed into the chat (`screen/app/api/fix-run`). Tapped while that chat is
 still replying, it waits and starts when the reply ends, one at a time (`runFix`, 2026-10-30). His tap on Run, Run & push
 live or Push live when done also stops the reply being spoken in that chat page (`onRun` in `screen/components/fix-card.tsx`,
 `speaker.current.stop()` in `screen/app/page.tsx`; AnhTuan, 2026-11-27: "when I tap run the card, the agent should stop
