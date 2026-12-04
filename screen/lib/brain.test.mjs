@@ -1507,10 +1507,21 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   // its turn ending is the job ending, so it never ends one to wait on a background run (#201, 2026-11-04)
   assert.ok(prompt.includes('Never end your turn to wait') && prompt.includes('tests and builds in the foreground'))
   // reads the shared asset library, never writes there, and the daily tidy never looks in it
-  const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS } = await load(ok)
+  const { ASSETS_DIR, ADD_DIRS, FIX_ADD_DIRS, CHAT_FILES_DIR } = await load(ok)
   assert.ok(ASSETS_DIR.endsWith('Documents/For_You_Claude') && ADD_DIRS.includes(ASSETS_DIR))
-  assert.ok(args.slice(args.indexOf('--add-dir'), args.indexOf('--allowedTools')).includes(ASSETS_DIR) && !FIX_ADD_DIRS.includes(ASSETS_DIR))
+  const fixDirs = args.slice(args.indexOf('--add-dir'), args.indexOf('--allowedTools'))
+  assert.ok(fixDirs.includes(ASSETS_DIR) && !FIX_ADD_DIRS.includes(ASSETS_DIR))
   assert.ok(FIX_DENIED.split(',').includes(`Edit(/${ASSETS_DIR}/**)`))
+  // and the Chat files and his uploads the same way (Emma's Aranya photo jobs could open neither, 2026-12-03)
+  assert.ok(CHAT_FILES_DIR.endsWith('.workspace-mcp/attachments') && ADD_DIRS.includes(CHAT_FILES_DIR))
+  for (const d of [CHAT_FILES_DIR, process.env.SCREEN_UPLOADS]) {
+    assert.ok(fixDirs.includes(d) && !FIX_ADD_DIRS.includes(d), d)
+    assert.ok(FIX_DENIED.split(',').includes(`Edit(/${d}/**)`), d)
+  }
+  // a Chat file is deleted an hour after it is saved, so the job may save it again from the message the ask names
+  assert.ok(tools.includes('mcp__google-chat__download_chat_attachment'))
+  assert.ok(prompt.includes('deleted an hour after it is saved') && prompt.includes('save it again with mcp__google-chat__download_chat_attachment from the message the ask names'))
+  assert.ok(prompt.includes(`That folder and his uploads (${process.env.SCREEN_UPLOADS}) are read only`))
 })
 
 test('the brain and /fix jobs read his Design Brain skill, by its link and the folder it points to, and never write there', async () => {
