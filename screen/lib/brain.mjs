@@ -272,6 +272,8 @@ const withNotes = (notes, text, channel = '') => {
   const lead = [channel, notes?.length && `[Since your last reply]\n${notes.join('\n\n')}`].filter(Boolean)
   return lead.length ? `${lead.join('\n\n')}\n\n[AnhTuan]\n${text}` : text
 }
+/** His edit of a message the agent has already (Brain.edit), as his next message to them. */
+export const editNote = (words) => `AnhTuan edited his last message to: ${words}${/[.!?…]$/.test(words) ? '' : '.'} Go by this version.`
 /** His message to a meeting room's chair, with the room as it is now (lib/rooms.mjs roomNote). */
 const inRoom = (chat, text) => {
   const room = roomOf(chat?.id)
@@ -577,7 +579,10 @@ export class Brain {
     this.his = false // the turns in flight answer his own message (ask), not a scheduled turn or a job (lib/push.mjs runsOnItsOwn)
     this.asked = [] // teammates handed to since his last message or work turn (runHandoff): at most MAX_HOPS, each once
     this.held = [] // his lines sent while a teammate answers a handoff (ask), for the manager once it is done
-    this.later = [] // his messages that wait for this reply to end, each { text, media }, then go as turns of their own (ask)
+    // his messages that wait for this reply to end, each { text, media, turn, note }, then go as turns of their own (ask):
+    // `turn` his line in the chat, `note` the line edit()'s note is on
+    this.later = []
+    this.watching = null // his message whose video is being watched before it goes, { text, turn } (ask); edit() changes its words
     this.round = [] // meeting room members still to answer him straight, an @Name or Go round, each { agent, args } (ask)
     this.attached = '' // in a meeting room, the images and documents of his last message, for a member brought in (handle)
     this.joinGroup = '' // the group a new chat was started in, joined when it is first saved (createBrain, #save)
@@ -789,6 +794,7 @@ export class Brain {
       }
       this.speaking = null
       this.handing = null
+      this.watching = null // a turn that ended in an error mid-watch: that video's message never goes now
       if (more) handoff = null // his line comes first; the manager can hand it over again
       // A room member he asked straight answers next, one after another, once any handoff is done.
       if (!more && !handoff) next = this.round.shift() ?? null
@@ -816,8 +822,8 @@ export class Brain {
     else if (next) this.runHandoff('', next)
     else if (held) this.#deliver(held)
     else if (later) {
-      this.#emit({ type: 'later_start' }) // the page takes "goes when this reply ends" off his line
-      this.ask(later.text, { media: later.media, waited: true })
+      if (!later.note) this.#emit({ type: 'later_start' }) // the page takes "goes when this reply ends" off his line
+      this.ask(later.text, { media: later.media, waited: later })
     } else if (this.waiting && !this.busy) {
       const fix = this.waiting
       this.waiting = null
@@ -926,13 +932,14 @@ export class Brain {
    * video, a video is still being watched, a /fix job that does not listen) waits instead, and so does every message
    * after it, to keep his order: it goes as a turn of its own once the reply ends (handle), video watched, even if no
    * page is open by then (AnhTuan's Loom, 2026-10-30: "Still answering the last one" in Noah's Design room). Returns
-   * true when it waits. Throws 'busy' only for a scheduled turn, which the daily loop skips. `waited`: handle() sends
-   * it now, its You line in the chat already. `then`: who answers after the chat's agent, one after another, as a room
-   * member asked straight does, each `{ agent, args }` (lib/design-sync.mjs). `what` and `why`: the turn as the AI page
-   * names it while it runs (doingOf), by default the line's first sentence and, for his own message, "you asked"; a
-   * scheduled turn's caller names its why (lib/queue.mjs, lib/work.mjs, ...).
+   * true when it waits. Throws 'busy' only for a scheduled turn, which the daily loop skips. `waited`: the `later` item
+   * handle() sends now, its You line in the chat already. `note`: his line edit() sends this note on, as he edited it
+   * after it went: the note shows no line of its own and watches no video again. `then`: who answers after the chat's
+   * agent, one after another, as a room member asked straight does, each `{ agent, args }` (lib/design-sync.mjs). `what`
+   * and `why`: the turn as the AI page names it while it runs (doingOf), by default the line's first sentence and, for
+   * his own message, "you asked"; a scheduled turn's caller names its why (lib/queue.mjs, lib/work.mjs, ...).
    */
-  ask(text, { media = [], scheduled = false, waited = false, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked' } = {}) {
+  ask(text, { media = [], scheduled = false, waited = null, note = waited?.note ?? null, then = [], what = fixTitle(text), why = scheduled ? '' : 'you asked' } = {}) {
     // His Claude account pick (lib/account.mjs) counts from this chat's next turn: a child started on another account makes
     // way for one on the pick, which resumes the same conversation (start passes chat.claudeSessionId).
     if (this.proc && !this.busy && this.accountId !== account()?.id) {
@@ -948,7 +955,9 @@ export class Brain {
     const images = media.filter((id) => kindOf(id) === 'image').map(uploadPath)
     // An Office file's text twin was made at upload (lib/convert.mjs); a PDF or text file is read as it is.
     const docs = media.filter((id) => kindOf(id) === 'doc').map((id) => uploadPath(id)).map((file) => ({ file, text: fs.existsSync(`${file}.txt`) ? `${file}.txt` : null }))
-    const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...videoLinks(text)]
+    // A note's Loom was watched with his line already: the same link in the edited words is not watched again.
+    // ponytail: a video first linked in an edit is not watched either; he sends it as a message of its own.
+    const videos = [...media.filter((id) => kindOf(id) === 'video').map(uploadPath), ...(note ? [] : videoLinks(text))]
     if (this.busy && !waited) {
       // While a teammate answers a handoff (runHandoff) the manager's own turn is over: his line is held and reaches the
       // manager with their answer once it is done (handle, #deliver), instead of being refused (AnhTuan's Loom,
@@ -956,17 +965,21 @@ export class Brain {
       const handing = Boolean(this.speaking)
       if (scheduled) throw new Error('busy')
       const wait = videos.length > 0 || this.later.length > 0 || (!handing && (!this.sent || !this.echoes))
-      // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
-      const said = this.raw.slice(this.savedTo, this.shown)
-      if (this.chat) {
-        if (said.trim()) this.chat.turns.push({ role: 'assistant', text: said, at: new Date().toISOString() })
-        this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
-        this.dirty = true
+      let line = note // his line in the chat this message is, for edit(); a note goes into the reply with none
+      if (!note) {
+        // The reply so far becomes its own turn, so his line sits where he sent it, on the page and in the saved chat.
+        const said = this.raw.slice(this.savedTo, this.shown)
+        if (this.chat) {
+          if (said.trim()) this.chat.turns.push({ role: 'assistant', text: said, at: new Date().toISOString() })
+          line = { role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) }
+          this.chat.turns.push(line)
+          this.dirty = true
+        }
+        this.savedTo = this.shown
+        this.textSeen = false // the text after his line starts without a leading break
       }
-      this.savedTo = this.shown
-      this.textSeen = false // the text after his line starts without a leading break
       if (wait) {
-        this.later.push({ text, media })
+        this.later.push({ text, media, turn: line, note })
         return true
       }
       if (handing) return void this.held.push(text + mediaNote(images, [], docs))
@@ -993,23 +1006,61 @@ export class Brain {
     this.round = [...straight.map((agent) => ({ agent, args: streamArgs(agent, straightAsk(room, agent, text, this.chat?.turns ?? []) + mediaNote(images, [], docs)) })), ...then]
     // the chat keeps his words; claude also gets the team's answers and reports, and with a Refresh the developers' latest
     const work = text === REFRESH_ASK ? recentReports(30).filter((r) => DEVELOPERS.includes(r.agent)).slice(0, 8).map(reportLine) : []
-    const said = straight.length ? '' : inRoom(this.chat, withNotes([...this.#news(), ...work], text, this.#channel()))
+    // the notes as they are now; his words go in when it is written, so an edit while its video is watched counts (edit)
+    const notes = straight.length ? null : [...this.#news(), ...work]
+    const channel = notes && this.#channel()
+    const said = (words) => (notes ? inRoom(this.chat, withNotes(notes, words, channel)) : '')
+    let line = note ?? waited?.turn ?? null
     if (this.chat) {
       if (straight.length) this.chat.notes = [...(this.chat.notes ?? []), `AnhTuan, to ${straight.map((id) => agentOf(id)?.name).join(', ')}: ${text}`]
       else delete this.chat.notes
-      if (!waited) this.chat.turns.push({ role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) })
+      if (!waited && !note) {
+        line = { role: 'you', text, at: new Date().toISOString(), ...(media.length && { media }) }
+        this.chat.turns.push(line)
+      }
       this.chat.title ||= titleFor(text) || { video: 'Video', doc: 'Document' }[kindOf(media[0])] || 'Image'
       this.reply = ''
       this.dirty = true
     }
     if (scheduled) this.#emit({ type: 'turn_start', text, ...(this.run && { run: this.run }) })
     if (straight.length) return this.runHandoff('', this.round.shift())
-    if (!videos.length) return this.#write(said + mediaNote(images, [], docs))
+    if (!videos.length) return this.#write(said(text) + mediaNote(images, [], docs))
     this.#emit({ type: 'status', text: videos.length > 1 ? 'Watching the videos…' : 'Watching the video…' })
     const proc = this.proc
+    const words = { text, turn: line }
+    this.watching = words
     Promise.all(videos.map((source) => watchVideo(source, path.join(uploadDir(), 'watch', crypto.randomUUID())).then((w) => ({ source, ...w }))))
-      .then((watched) => this.proc === proc && this.#write(said + mediaNote(images, watched, docs)))
+      .then((watched) => {
+        if (this.proc !== proc) return
+        this.watching = null
+        this.#write(said(words.text) + mediaNote(images, watched, docs))
+      })
       .catch((err) => this.proc === proc && this.handle({ type: 'error', message: `could not watch the video: ${err.message}` }))
+  }
+
+  /**
+   * His newest message, edited (AnhTuan's Loom to Olivia, 2026-12-01: his "Padding quá to" to Mike could not be changed
+   * while its video was watched). Before it reaches the agent, its video still watched or waiting for this reply to end
+   * (ask), the new words replace those that go, so the agent sees only them. Once gone, the agent gets editNote as his
+   * next message, which joins a reply in progress as any message does and shows no line of its own. His line keeps the
+   * new words and when (`edited`), saved when this turn ends. Returns 'replaced' or 'sent', 'same' for unchanged words,
+   * null when he has no message here.
+   */
+  edit(text) {
+    const turn = this.chat?.turns.findLast((t) => t.role === 'you')
+    if (!turn) return null
+    if (turn.text === text) return 'same'
+    turn.text = text
+    turn.edited = new Date().toISOString()
+    this.dirty = true
+    // a note on his line still waiting counts too: it goes with the newest words instead
+    const pending = [this.watching, ...this.later].find((p) => p?.turn === turn)
+    if (pending) {
+      pending.text = pending.note ? editNote(text) : text
+      return 'replaced'
+    }
+    this.ask(editNote(text), { note: turn, what: fixTitle(text) })
+    return 'sent'
   }
 
   /** One user message to claude: to the /fix job while one listens (runFix), else to the chat's own brain. */
