@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Microphone01, MicrophoneOff01, Phone } from '@untitledui/icons'
 import { Mark, type Agent } from '@/components/agent-orbit'
 import { cx } from '@/lib/cx'
+import { readLang, useT } from '@/lib/i18n'
 import { CALL_AGENTS } from '@/lib/settings.mjs'
 import { announce } from '@/lib/use-library'
 import { Speaker } from '@/lib/speaker'
@@ -19,8 +20,14 @@ const PAUSE_MS = 700 // this long quiet after speech and his turn is over
 const DROP_MS = 8000 // a recording with no speech in it is thrown away and begun again
 
 type Status = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'failed'
-const LABEL: Record<Status, string> = { connecting: 'Connecting…', listening: 'Listening', thinking: 'Thinking…', speaking: 'Speaking', failed: 'Call unavailable' }
-type Lang = 'en' | 'vi'
+const LABEL: Record<Status, { en: string; vi: string }> = {
+  connecting: { en: 'Connecting…', vi: 'Đang kết nối…' },
+  listening: { en: 'Listening', vi: 'Đang nghe' },
+  thinking: { en: 'Thinking…', vi: 'Đang nghĩ…' },
+  speaking: { en: 'Speaking', vi: 'Đang nói' },
+  failed: { en: 'Call unavailable', vi: 'Không gọi được' },
+}
+type CallLang = 'en' | 'vi'
 
 /**
  * Call an agent by voice (lib/call.mjs; AnhTuan, 2026-12-04). The mic stays open: once he stops speaking for PAUSE_MS
@@ -28,10 +35,11 @@ type Lang = 'en' | 'vi'
  * (lib/speaker.ts). Speaking over the agent stops them. Nothing said here taps a card.
  */
 export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent; group?: string; sourceChat?: string; onStart?: () => void }) {
+  const { lang: uiLang, t } = useT()
   const [on, setOn] = useState(false)
   const [status, setStatus] = useState<Status>('connecting')
   const [muted, setMuted] = useState(false)
-  const [lang, setLang] = useState<Lang>('en')
+  const [lang, setLang] = useState<CallLang>('en')
   const [heard, setHeard] = useState('')
   const [said, setSaid] = useState('')
   const [chat, setChat] = useState('')
@@ -76,8 +84,9 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
       asked = false
       setStatus('thinking')
       try {
+        const vi = readLang() === 'vi'
         const res = await fetch(`/api/stt?lang=${langRef.current}`, { method: 'POST', body: clip, headers: { 'content-type': clip.type }, signal: mine.signal })
-        if (!res.ok) throw new Error((await res.text()) || 'Could not hear that.')
+        if (!res.ok) throw new Error((await res.text()) || (vi ? 'Không nghe rõ.' : 'Could not hear that.'))
         const { text } = (await res.json()) as { text: string }
         if (!text) return setStatus('listening')
         setHeard(text)
@@ -86,7 +95,7 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
         asked = true
         turnId = crypto.randomUUID()
         const out = await post({ text, turnId }, mine.signal)
-        if (!out.ok || !out.body) throw new Error(((await out.json().catch(() => null)) as { error?: string } | null)?.error ?? 'The call dropped.')
+        if (!out.ok || !out.body) throw new Error(((await out.json().catch(() => null)) as { error?: string } | null)?.error ?? (vi ? 'Cuộc gọi bị ngắt.' : 'The call dropped.'))
         const reader = out.body.pipeThrough(new TextDecoderStream()).getReader()
         for (;;) {
           const { value, done } = await reader.read()
@@ -131,7 +140,7 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
     void (async () => {
       try {
         const started = await post({})
-        if (!started.ok) throw new Error('Could not start the call.')
+        if (!started.ok) throw new Error(readLang() === 'vi' ? 'Không bắt đầu được cuộc gọi.' : 'Could not start the call.')
         callId = ((await started.json()) as { id: string }).id
         if (!live) {
           void fetch(`/api/call?id=${callId}`, { method: 'DELETE', keepalive: true })
@@ -142,7 +151,13 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       } catch (e) {
         if (live) {
-          setError((e as DOMException).name === 'NotAllowedError' ? 'The microphone is blocked for this page.' : (e as Error).message)
+          setError(
+            (e as DOMException).name === 'NotAllowedError'
+              ? readLang() === 'vi'
+                ? 'Trang này đang bị chặn quyền micro.'
+                : 'The microphone is blocked for this page.'
+              : (e as Error).message,
+          )
           setStatus('failed')
         }
         if (callId) void fetch(`/api/call?id=${callId}`, { method: 'DELETE', keepalive: true }).catch(() => {})
@@ -210,7 +225,7 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
     setChat('')
     setOn(true)
   }
-  const pick = (l: Lang) => {
+  const pick = (l: CallLang) => {
     localStorage.setItem(LANG_KEY, l)
     setLang(l)
   }
@@ -220,30 +235,30 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
       <button
         type="button"
         onClick={on ? () => setOn(false) : call}
-        title={on ? `End the call with ${agent.name}` : `Call ${agent.name} and talk`}
+        title={on ? t(`End the call with ${agent.name}`, `Kết thúc cuộc gọi với ${agent.name}`) : t(`Call ${agent.name} and talk`, `Gọi và nói chuyện với ${agent.name}`)}
         className={cx(pill, on ? 'bg-error-solid text-white hover:bg-error-solid_hover' : 'text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover hover:text-primary')}
       >
         <Phone aria-hidden="true" className="size-4" />
-        {on ? 'End call' : 'Call'}
+        {on ? t('End call', 'Kết thúc') : t('Call', 'Gọi')}
       </button>
       {on && (
-        <section aria-label={`Call with ${agent.name}`} className="fixed inset-x-4 bottom-4 z-50 flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-secondary bg-primary p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:w-80 lg:max-h-[calc(100dvh-6rem)] lg:pb-4">
+        <section aria-label={t(`Call with ${agent.name}`, `Cuộc gọi với ${agent.name}`)} className="fixed inset-x-4 bottom-4 z-50 flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-secondary bg-primary p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:bottom-auto lg:w-80 lg:max-h-[calc(100dvh-6rem)] lg:pb-4">
           <div className="flex items-center gap-3">
             <Mark agent={agent} className="size-12 shrink-0" state={status === 'speaking' ? 'speaking' : status === 'listening' && !muted ? 'listening' : undefined} />
             <div className="min-w-0">
               <p className="truncate text-md font-semibold text-primary">{agent.name}</p>
               <p role="status" className="text-sm text-tertiary">
-                {muted && status === 'listening' ? 'Muted' : LABEL[status]}
+                {muted && status === 'listening' ? t('Muted', 'Đã tắt mic') : LABEL[status][uiLang]}
               </p>
             </div>
           </div>
           <button type="button" onClick={() => setOn(false)} className={cx(pill, 'justify-center bg-error-solid text-white hover:bg-error-solid_hover lg:hidden')}>
-            <Phone aria-hidden="true" className="size-4" /> End call
+            <Phone aria-hidden="true" className="size-4" /> {t('End call', 'Kết thúc')}
           </button>
-          {chat && <a href={`/?chat=${chat}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-secondary underline">Open saved Call</a>}
+          {chat && <a href={`/?chat=${chat}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-secondary underline">{t('Open saved Call', 'Mở cuộc gọi đã lưu')}</a>}
           {heard && (
             <p className="text-sm text-tertiary">
-              <span className="font-semibold">You:</span> {heard}
+              <span className="font-semibold">{t('You:', 'Anh:')}</span> {heard}
             </p>
           )}
           {said && <p className="text-sm text-primary">{said}</p>}
@@ -260,10 +275,10 @@ export function AgentCall({ agent, group, sourceChat, onStart }: { agent: Agent;
               className={cx(pill, 'ring-1 ring-primary ring-inset', muted ? 'bg-secondary text-primary' : 'text-secondary hover:bg-primary_hover')}
             >
               {muted ? <MicrophoneOff01 aria-hidden="true" className="size-4" /> : <Microphone01 aria-hidden="true" className="size-4" />}
-              {muted ? 'Unmute' : 'Mute'}
+              {muted ? t('Unmute', 'Bật mic') : t('Mute', 'Tắt mic')}
             </button>
             {/* the language he speaks: Whisper is told it, since auto-detect hears him as Malay (lib/stt.ts) */}
-            <div role="group" aria-label="Language you speak" className="ml-auto flex rounded-lg ring-1 ring-primary ring-inset">
+            <div role="group" aria-label={t('Language you speak', 'Ngôn ngữ khi nói')} className="ml-auto flex rounded-lg ring-1 ring-primary ring-inset">
               {(['en', 'vi'] as const).map((l) => (
                 <button key={l} type="button" aria-pressed={lang === l} onClick={() => pick(l)} className={cx(pill, 'px-2.5 uppercase', lang === l ? 'bg-secondary text-primary' : 'text-tertiary hover:text-secondary')}>
                   {l}

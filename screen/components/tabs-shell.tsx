@@ -10,6 +10,7 @@ import { groupLabel, isAgents } from '@/components/group-icon'
 import { Gem } from '@/components/wordmark'
 import { shortcutFor, shortcutUrl } from '@/lib/shortcuts'
 import { OPEN_DM_MESSAGE, sendOpenDm } from '@/lib/open-dm'
+import { flipLang, useT } from '@/lib/i18n'
 import { useLibrary } from '@/lib/use-library'
 
 // The row as the Sorbet spec draws it (AnhTuan, 2026-11-16): 34px pill tabs on a 52px surface row, muted until hovered,
@@ -33,6 +34,7 @@ const accountCall = (init?: RequestInit): Promise<Accounts | null> =>
  * account but the first the claude.ai connectors are off, and its line here says so. Read again each time it opens.
  */
 function AccountMenu() {
+  const { t } = useT()
   const [list, setList] = useState<Accounts>({ current: '', accounts: [] })
   const load = (init?: RequestInit) => accountCall(init).then((j) => j && setList(j))
   useEffect(() => {
@@ -44,12 +46,15 @@ function AccountMenu() {
   const pick = (id: string) => load({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) })
   const about = (a: ClaudeAccount) =>
     a === own
-      ? "This Mac's own login, with every connector."
+      ? t("This Mac's own login, with every connector.", 'Tài khoản đăng nhập của máy Mac này, dùng được mọi kết nối.')
       : a.invalid
-        ? `Token not valid: Keychain service ${a.keychain} holds no token from claude setup-token.`
+        ? t(`Token not valid: Keychain service ${a.keychain} holds no token from claude setup-token.`, `Token không hợp lệ: mục Keychain ${a.keychain} chưa có token từ claude setup-token.`)
         : !a.ready
-          ? `Not set up: no token in Keychain service ${a.keychain}.`
-          : `No agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as ${a.name}. Code change jobs stay on ${own.name}'s login.`
+          ? t(`Not set up: no token in Keychain service ${a.keychain}.`, `Chưa thiết lập: chưa có token trong mục Keychain ${a.keychain}.`)
+          : t(
+              `No agent reads or writes Asana, Calendar, Gmail, Drive, Netlify or Supabase as ${a.name}. Code change jobs stay on ${own.name}'s login.`,
+              `Agent sẽ không đọc hay ghi Asana, Calendar, Gmail, Drive, Netlify hoặc Supabase dưới tên ${a.name}. Các tác vụ sửa code vẫn chạy trên tài khoản ${own.name}.`,
+            )
   return (
     <MenuTrigger onOpenChange={(open) => open && load()}>
       <AriaButton className={cx(pill, now === own ? 'text-secondary' : 'text-primary')}>
@@ -59,7 +64,7 @@ function AccountMenu() {
       </AriaButton>
       <Popover placement="bottom end" className={cx(popover, 'w-80 max-w-[calc(100vw-2rem)]')}>
         <Menu
-          aria-label="Claude account the team runs on"
+          aria-label={t('Claude account the team runs on', 'Tài khoản Claude cả team đang dùng')}
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[now.id]}
@@ -181,6 +186,7 @@ const without = (v: Set<string>, id: string) => {
 }
 
 export function TabsShell() {
+  const { lang, t } = useT()
   const saved = parse(useSyncExternalStore(subscribe, raw, () => ''))
   const { chats, groups } = useLibrary()
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({})
@@ -193,7 +199,7 @@ export function TabsShell() {
 
   const ordered = useMemo(() => [...saved.tabs.filter((t) => t.pinned), ...saved.tabs.filter((t) => !t.pinned)], [saved.tabs])
   const ai = groups.find((g) => isAgents(groupLabel(g.name)))
-  const fixed = ai ? [{ id: AI, url: `/groups/${ai.id}`, name: 'AI team' }] : []
+  const fixed = ai ? [{ id: AI, url: `/groups/${ai.id}`, name: t('AI team', 'Đội ngũ AI') }] : []
   /** The fixed tab for a page, when it is one of them. */
   const fixedFor = (url: string) => fixed.find((f) => f.url === new URL(url, 'http://screen').pathname)
   // Light or dark (AnhTuan's Looms, 2026-11-09): the class app/layout.tsx set before the first paint (his pick, else the
@@ -209,14 +215,14 @@ export function TabsShell() {
   const label = (t: Tab) => {
     const f = fixed.find((x) => x.id === t.id)
     if (f) return f.name
-    if (t.url.startsWith('/calendar')) return 'Calendar'
+    if (t.url.startsWith('/calendar')) return lang === 'vi' ? 'Lịch' : 'Calendar'
     if (t.url.startsWith('/gchat')) return 'Google Chat'
     if (t.url.startsWith('/asana')) return 'Asana'
-    if (t.url.startsWith('/todo')) return 'My to-do'
-    if (t.url.startsWith('/summary')) return 'Summary'
-    if (t.url.startsWith('/groups/')) return groupLabel(groups.find((g) => t.url === `/groups/${g.id}`)?.name ?? 'Group')
+    if (t.url.startsWith('/todo')) return lang === 'vi' ? 'Việc của anh' : 'My to-do'
+    if (t.url.startsWith('/summary')) return lang === 'vi' ? 'Tổng kết' : 'Summary'
+    if (t.url.startsWith('/groups/')) return groupLabel(groups.find((g) => t.url === `/groups/${g.id}`)?.name ?? (lang === 'vi' ? 'Nhóm' : 'Group'))
     const chat = chatOf(t.url)
-    return chat ? chats.find((c) => c.id === chat)?.title || 'Untitled' : 'New chat'
+    return chat ? chats.find((c) => c.id === chat)?.title || (lang === 'vi' ? 'Chưa đặt tên' : 'Untitled') : (lang === 'vi' ? 'Chat mới' : 'New chat')
   }
 
   const show = (id: string) => {
@@ -359,9 +365,9 @@ export function TabsShell() {
   // Green: this tab finished while he was elsewhere, go read it. It wins over a turn still at work (amber, pulsing).
   const dot = (id: string) =>
     unread.has(id) ? (
-      <span aria-label="Finished, reply ready" className="size-2 shrink-0 rounded-full bg-success-solid" />
+      <span aria-label={t('Finished, reply ready', 'Đã xong, có phản hồi mới')} className="size-2 shrink-0 rounded-full bg-success-solid" />
     ) : busy.has(id) ? (
-      <span aria-label="Working" className="size-1.5 shrink-0 rounded-full bg-busy motion-safe:animate-pulse" />
+      <span aria-label={t('Working', 'Đang xử lý')} className="size-1.5 shrink-0 rounded-full bg-busy motion-safe:animate-pulse" />
     ) : null
 
   return (
@@ -369,7 +375,7 @@ export function TabsShell() {
       {/* The row's strip runs under the window buttons too; the row itself fills the title bar's free area. */}
       <div aria-hidden="true" className="absolute inset-x-0 top-0 border-b border-secondary bg-primary" style={{ height: bar }} />
       <nav
-        aria-label="Tabs"
+        aria-label={t('Tabs', 'Các thẻ')}
         className="absolute top-0 flex items-center gap-1 overflow-x-auto pl-2 [-webkit-app-region:drag]"
         style={{ left: 'env(titlebar-area-x, 0px)', width: 'env(titlebar-area-width, 100%)', height: bar }}
       >
@@ -377,8 +383,8 @@ export function TabsShell() {
             Recents, its page before, still shows here when a chat's link goes to it or to a group */}
         <button
           type="button"
-          aria-label="Home: your team"
-          title="Your team"
+          aria-label={t('Home: your team', 'Trang chủ: đội ngũ của anh')}
+          title={t('Your team', 'Đội ngũ của anh')}
           aria-current={saved.active === AI ? 'page' : undefined}
           onClick={teamHome}
           className={cx(tabBase, look(AI), 'w-8.5 justify-center px-0')}
@@ -391,7 +397,7 @@ export function TabsShell() {
               key={t.id}
               type="button"
               title={label(t)}
-              aria-label={`${label(t)} (pinned)`}
+              aria-label={`${label(t)} (${lang === 'vi' ? 'đã ghim' : 'pinned'})`}
               aria-current={saved.active === t.id ? 'page' : undefined}
               onClick={() => show(t.id)}
               onContextMenu={rightClick(t.id)}
@@ -425,7 +431,7 @@ export function TabsShell() {
               </button>
               <button
                 type="button"
-                aria-label={`Close ${label(t)}`}
+                aria-label={`${lang === 'vi' ? 'Đóng' : 'Close'} ${label(t)}`}
                 onClick={() => close(t.id)}
                 className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-60 outline-focus-ring hover:bg-primary_hover hover:opacity-100 focus-visible:outline-2"
               >
@@ -436,29 +442,39 @@ export function TabsShell() {
         )}
         <button
           type="button"
-          aria-label="New chat"
+          aria-label={t('New chat', 'Chat mới')}
           onClick={() => open('/')}
           className="flex size-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-primary text-tertiary outline-focus-ring [-webkit-app-region:no-drag] hover:bg-primary_hover hover:text-secondary focus-visible:outline-2"
         >
           <Plus aria-hidden="true" className="size-4" />
         </button>
         {/* Only what he uses stays at the right end, over tabs that scroll under it (AnhTuan's Loom, 2026-12-02: Pause team
-            1 hr, the bell and Calendar left it): the Claude account menu, Google Chat itself, Asana and the theme switch. */}
+            1 hr, the bell and Calendar left it): the Claude account menu, Google Chat itself, Asana, the VN/EN switch and the theme switch. */}
         {/* its own background, the row's surface (and its bottom border), so tabs scrolling under it do not show */}
         <div className="sticky right-0 ml-auto flex h-full shrink-0 items-center gap-1.5 border-b border-secondary bg-primary px-2">
           <AccountMenu />
-          <button type="button" aria-label="Google Chat" title="Google Chat, in a window of its own" onClick={() => openGoogleChat()} className={iconButton}>
+          <button type="button" aria-label="Google Chat" title={t('Google Chat, in a window of its own', 'Mở Google Chat trong cửa sổ riêng')} onClick={() => openGoogleChat()} className={iconButton}>
             <MessageChatCircle aria-hidden="true" className="size-4" />
           </button>
           <button type="button" aria-label="Asana" title="Asana" onClick={() => open('/asana')} className={iconButton}>
             <CheckCircle aria-hidden="true" className="size-4" />
           </button>
+          {/* VN when UI is English (click to switch to Vietnamese); EN when UI is Vietnamese (click to switch to English) */}
+          <button
+            type="button"
+            aria-label={lang === 'vi' ? 'Switch interface to English' : 'Chuyển giao diện sang tiếng Việt'}
+            title={lang === 'vi' ? 'Switch to English (EN)' : 'Chuyển sang tiếng Việt (VN)'}
+            onClick={flipLang}
+            className={cx(iconButton, 'text-xs font-semibold')}
+          >
+            {lang === 'vi' ? 'EN' : 'VN'}
+          </button>
           {/* the moon in light, the sun in dark: what a tap turns it to */}
           <button
             type="button"
-            aria-label="Dark mode"
+            aria-label={t('Dark mode', 'Chế độ tối')}
             aria-pressed={!light}
-            title={light ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={light ? t('Switch to dark mode', 'Chuyển sang chế độ tối') : t('Switch to light mode', 'Chuyển sang chế độ sáng')}
             onClick={flipTheme}
             className={iconButton}
           >
@@ -469,7 +485,7 @@ export function TabsShell() {
 
       <Popover triggerRef={menuAt} isOpen={menu !== null} onOpenChange={(o) => !o && setMenu(null)} placement="bottom start" className={popover}>
         <Menu
-          aria-label="Tab"
+          aria-label={t('Tab', 'Thẻ')}
           className="outline-hidden"
           onAction={(key) => {
             if (!menuTab) return
@@ -479,14 +495,14 @@ export function TabsShell() {
           }}
         >
           <MenuItem id="pin" className={item}>
-            {menuTab?.pinned ? 'Unpin' : 'Pin'}
+            {menuTab?.pinned ? t('Unpin', 'Bỏ ghim') : t('Pin', 'Ghim')}
           </MenuItem>
           <Separator className="my-1 h-px bg-border-secondary" />
           <MenuItem id="close" className={item}>
-            Close tab
+            {t('Close tab', 'Đóng thẻ')}
           </MenuItem>
           <MenuItem id="others" className={item}>
-            Close other tabs
+            {t('Close other tabs', 'Đóng các thẻ khác')}
           </MenuItem>
         </Menu>
       </Popover>
@@ -507,7 +523,7 @@ export function TabsShell() {
                   frames.current[t.id] = el
                 }}
                 name={t.id === HOME ? 'home' : `tab-${t.id}`}
-                title={t.id === HOME ? 'Home' : label(t)}
+                title={t.id === HOME ? (lang === 'vi' ? 'Trang chủ' : 'Home') : label(t)}
                 allow="microphone; autoplay; clipboard-write; display-capture" // display-capture: a meeting room's Share screen, on the AI page
                 onLoad={() => {
                   tell(t.id)
