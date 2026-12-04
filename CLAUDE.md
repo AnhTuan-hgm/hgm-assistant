@@ -830,7 +830,11 @@ time: a handover deadline, never a promise of an answer. The separate continuati
 original request and call context. Its link is saved in the transcript. The whole call is a saved `Call` chat of that
 agent, updated each turn and stamped when ended; the panel links it, and empty calls are saved too. Transcripts live
 outside git with the other chats. `call-history.mjs` gives the same agent's last three calls, with bounded text, to
-later calls and chat turns as context only.
+later calls and chat turns as context only. The agent Conversation sidebar has separate Chats and Calls filters,
+each with its own count and day headings. Calls uses the saved `call: true` marker from `/api/chats`, never its title,
+so a renamed call stays in Calls and a `Call · <request>` continuation stays in Chats. Switching the filter leaves
+the current conversation open; opening a saved call selects Calls and shows its transcript. Summary chat counts
+exclude call transcripts. The sidebar still supports rename, current-row focus and its show/hide control.
 Nothing spoken authorizes Run, Send, Agree or Push live. The lookup and continuation have an exact read-tool list
 (`call-policy.mjs`), checked for every tool by `tool-guard.mjs` in `call` mode: unknown tools and writes fail closed,
 SQL stays SELECT only, no browser actions or handoff. Call-origin chats never auto-run a simple fix card; cards await

@@ -78,3 +78,18 @@ test('deleteChat removes the file, and only a uuid ever names one', () => {
   assert.equal(deleteChat('../escape'), false)
   assert.deepEqual(fs.readdirSync(dir), [])
 })
+
+// A title can be renamed, and deferred work is an ordinary chat even when its title starts with Call.
+test('listChats keeps the call marker independent of titles and call-origin follow-up work', () => {
+  fresh('call-history')
+  const call = chat({ title: 'Weekly check-in', agent: 'emma', call: true })
+  const followup = chat({ title: 'Call · Check tasks', agent: 'emma', callOrigin: true })
+  const regular = chat({ title: 'Call', agent: 'lucas' })
+  for (const c of [call, followup, regular]) saveChat(c)
+  const list = listChats()
+  assert.equal(list.find((c) => c.id === call.id).call, true)
+  assert.equal(list.find((c) => c.id === followup.id).call, undefined)
+  assert.equal(list.find((c) => c.id === regular.id).call, undefined)
+  assert.equal(list.find((c) => c.id === call.id).agent, 'emma')
+  assert.equal('turns' in list[0], false)
+})
