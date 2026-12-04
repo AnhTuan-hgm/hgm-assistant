@@ -814,7 +814,13 @@ kept in sessionStorage and `OPEN_DM_MESSAGE` posted to that frame, so a page loa
 AnhTuan sends them from his MX mouse's Actions Ring, set in Logi Options+ for the
 HGM screen app only.
 
-Call (AnhTuan, 2026-12-04): Lucas and Sophia have a Call button (`callAgents` in settings.json). The mic stays
+Call (AnhTuan, 2026-12-04): all 12 agents have a Call button (`callAgents` in settings.json). On desktop it is in
+the agent tab row; on a phone, open the agent's chat and Call is in its header, including an existing saved chat. It
+never appears in a meeting room or a personal chat. On narrow screens its panel stays within 16px of the viewport,
+scrolls if needed, respects the safe area and includes End call inside it; controls have 44px touch targets. Calls
+use an AudioContext resumed directly in the Call tap, before any network await, for mobile playback. The same
+context handles mic metering and TTS; talk-over stops its playing audio source. Regular chat playback stays unchanged.
+The call and its continuation keep the source chat's group even when that chat's URL has no group parameter. The mic stays
 open; 0.7 seconds of quiet sends his clip to Whisper in the selected EN/VI, then `/api/call` streams their spoken reply.
 Talking over them stops playback and a pending lookup. Mute closes his side; End call or leaving hangs up.
 A warm Haiku 5.5 process without tools routes each request: simple answers stream at once; a lookup says “Let me
