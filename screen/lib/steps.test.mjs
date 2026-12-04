@@ -63,16 +63,76 @@ test('toolRefusal: a step job makes only the call on its card, and only once; th
   fs.writeFileSync(path.join(dir, 'step.json'), JSON.stringify(step))
   const call = (params, operation = 'manage-env-vars') => ({ selectSchema: { operation, params } })
   const exact = { siteId: SITE, envVarKey: 'RESEND_FROM', envVarValue: 'hello@hiddengem.media', upsertEnvVar: true }
-  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ ...exact, envVarValue: 'other' }), dir), /exact step/)
-  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ ...exact, deleteEnvVar: true }), dir), /exact step/)
-  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ siteId: SITE, name: 'x' }, 'update-project-name'), dir), /exact step/)
-  assert.match(toolRefusal(SQL_TOOL, { project_id: REF, query: 'select 1' }, dir), /exact step/)
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ ...exact, envVarValue: 'other' }), dir), /differs .* in envVarValue\. The step is still unused/)
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ ...exact, deleteEnvVar: true }), dir), /in deleteEnvVar\./)
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, call({ siteId: SITE, name: 'x' }, 'update-project-name'), dir), /in operation, envVarKey, envVarValue, upsertEnvVar\./)
+  assert.match(toolRefusal(SQL_TOOL, { project_id: REF, query: 'select 1' }, dir), /Refused mcp__claude_ai_Supabase__execute_sql: it is not this step's tool\. The step is still unused/)
   assert.equal(toolRefusal(NETLIFY_ENV_TOOL, call(exact), dir), '')
   assert.match(toolRefusal(NETLIFY_ENV_TOOL, call(exact), dir), /already ran once/)
   // without a step: the brain's own calls
   assert.equal(toolRefusal(SQL_TOOL, { project_id: REF, query: 'select 1' }), '')
   assert.match(toolRefusal(SQL_TOOL, { project_id: REF, query: 'update clients set name = 1' }), /SELECT only/)
   assert.equal(toolRefusal('mcp__claude_ai_Asana__get_task', { task_gid: '1' }), '')
+})
+
+// Lucas's netlify-env card (Run at 11:23 AM, 2026-12-04) came back "Not run" with no word on what the guard refused.
+test('toolRefusal: the step passes as JSON text too, once; a refusal names the tool or field, never a value', (t) => {
+  const step = { kind: 'step', step: 'netlify-env', target: SITE, key: 'BRAND', value: 'card-secret-value' }
+  const folder = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'step-test-'))
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    fs.writeFileSync(path.join(dir, 'step.json'), JSON.stringify(step))
+    return dir
+  }
+  const params = { siteId: SITE, envVarKey: 'BRAND', envVarValue: 'card-secret-value', upsertEnvVar: true }
+  const schema = (p = params) => ({ operation: 'manage-env-vars', params: p })
+  const noValue = (why) => {
+    assert.ok(why, 'refused')
+    for (const v of ['card-secret-value', 'sent-other-value', SITE]) assert.ok(!why.includes(v), `${why} names ${v}`)
+    return why
+  }
+
+  // selectSchema as JSON text, and its params as JSON text inside an object: each the exact call, once
+  for (const input of [{ selectSchema: JSON.stringify(schema()) }, { selectSchema: { operation: 'manage-env-vars', params: JSON.stringify(params) } }]) {
+    const dir = folder()
+    assert.equal(toolRefusal(NETLIFY_ENV_TOOL, input, dir), '')
+    assert.match(toolRefusal(NETLIFY_ENV_TOOL, input, dir), /already ran once/)
+  }
+
+  const dir = folder()
+  assert.match(noValue(toolRefusal(NETLIFY_ENV_TOOL, { selectSchema: '{"operation": "manage-env-vars", "params": {' }, dir)), /differs .* in operation, siteId/)
+  assert.match(noValue(toolRefusal(NETLIFY_ENV_TOOL, { selectSchema: { operation: 'manage-env-vars', params: 'not json' } }, dir)), /in siteId, envVarKey/)
+  assert.match(noValue(toolRefusal(NETLIFY_ENV_TOOL, { selectSchema: JSON.stringify(schema({ ...params, envVarValue: 'sent-other-value' })) }, dir)), /in envVarValue\./)
+  assert.match(noValue(toolRefusal(NETLIFY_ENV_TOOL, { selectSchema: schema({ ...params, siteId: 'other-site', getAllEnvVars: true }) }, dir)), /in siteId, getAllEnvVars\./)
+  assert.match(noValue(toolRefusal('mcp__claude_ai_Netlify__netlify-project-services-reader', { selectSchema: schema() }, dir)), /^Refused mcp__claude_ai_Netlify__netlify-project-services-reader: .* still unused/)
+  // none of those used the step: the exact call still goes through, once
+  assert.equal(toolRefusal(NETLIFY_ENV_TOOL, { selectSchema: schema() }, dir), '')
+  assert.match(toolRefusal(NETLIFY_ENV_TOOL, { selectSchema: schema() }, dir), /already ran once/)
+
+  // a SQL step's refusal names project_id or query, never the statement
+  const sqlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'step-test-'))
+  t.after(() => fs.rmSync(sqlDir, { recursive: true, force: true }))
+  fs.writeFileSync(path.join(sqlDir, 'step.json'), JSON.stringify({ kind: 'step', step: 'supabase-sql', target: REF, value: 'alter table a add column card_col text' }))
+  const why = toolRefusal(SQL_TOOL, { project_id: 'otherref', query: 'alter table a add column sent_col text' }, sqlDir)
+  assert.match(why, /in project_id, query\./)
+  for (const v of ['card_col', 'sent_col', 'otherref', REF]) assert.ok(!why.includes(v), why)
+  assert.equal(toolRefusal(SQL_TOOL, { project_id: REF, query: 'alter table a add column card_col text;' }, sqlDir), '')
+})
+
+test('stepArgs: the -p ask carries the exact tool input as one JSON object, and the rules say a refused other call leaves the step unused', () => {
+  const ask = (step) => {
+    const args = stepArgs(step, '/tmp/hgm-step-x')
+    return { ask: args[args.indexOf('-p') + 1], rules: args[args.indexOf('--append-system-prompt') + 1] }
+  }
+  const env = ask({ step: 'netlify-env', target: SITE, key: 'BRAND', value: 'arc "cabins"\nline 2' })
+  assert.match(env.ask, new RegExp(`^Make one call to ${NETLIFY_ENV_TOOL} with this input, passed verbatim as one JSON object:\n`))
+  assert.deepEqual(JSON.parse(env.ask.split('\n').slice(1).join('\n')), {
+    selectSchema: { operation: 'manage-env-vars', params: { siteId: SITE, envVarKey: 'BRAND', envVarValue: 'arc "cabins"\nline 2', upsertEnvVar: true } },
+  })
+  const q = ask({ step: 'supabase-sql', target: REF, value: 'alter table a add column b text' })
+  assert.deepEqual(JSON.parse(q.ask.split('\n').slice(1).join('\n')), { project_id: REF, query: 'alter table a add column b text' })
+  assert.match(env.rules, /still unused: then make the step's call/)
+  assert.match(env.rules, /Never make the step's call twice/)
 })
 
 test('toolRefusal: the brain answers an invite, but never with a note to the organizer', () => {
