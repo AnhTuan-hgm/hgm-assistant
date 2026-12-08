@@ -27,7 +27,8 @@ const settled = (p) => Boolean(p && (p.ran || p.sent || p.pushed || p.cancelled 
  * here for its 3 days (Olivia's daily review, 2026-11-24: three cards from Sunday and Monday kept Lucas, Emma and the
  * Design sync idle all of Tuesday). A card of the Daily chat (`daily`, myTodo) holds nobody: that chat is Sophia's since
  * #340, and its line's time is the chat's last run, so each loop draft held her 12 hours from every run, first on Needs you
- * and keeping her To-do list from starting (Olivia's daily review, 2026-12-04). It stays a plain Send line.
+ * and keeping her To-do list from starting (Olivia's daily review, 2026-12-04). It stays a plain Send line. So does her
+ * 10 AM Daily report's card (`daily` on the card, lib/daily.mjs place; AnhTuan, 2026-12-08).
  */
 export const HOLD_MS = 12 * 3600_000
 export const holds = (item, now = Date.now()) => Boolean(item.card) && !item.daily && now - Date.parse(item.at) < HOLD_MS
@@ -44,7 +45,7 @@ function cardItem(p, base) {
     : p.kind === 'step' ? `Tap Run on the live step: ${stepTitle(p)}`
     : p.kind === 'command' ? `Tap Agree on the command card: ${commandTitle(p)}`
     : 'Check the Chat draft and tap Send'
-  return { ...base, key: `${base.chat}-card-${p.id}`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p }
+  return { ...base, key: `${base.chat}-card-${p.id}`, text, focus: text, project: p.repo ? projectOf(p.repo) || p.repo : '', card: true, proposal: p, ...(p.daily && { daily: true }) }
 }
 
 export function myTodo(now = Date.now()) {

@@ -13,7 +13,6 @@ import { orderOf } from './order.mjs'
 import { pausedUntil } from './pause.mjs'
 import { PR_LINK, fixTitle } from './proposal.mjs'
 import { inLine, queueOf } from './queue.mjs'
-import { quietPhase } from './quiet.mjs'
 import { dataPath } from './settings.mjs'
 import { planOf, siteOf } from './sites.mjs'
 import { stoppedAgents } from './stop.mjs'
@@ -61,27 +60,13 @@ export function pickWork(agent, { tasks = [], inbox = [], tried = {}, gone = new
     const item = inOrder(inbox, order, emmaKey).find((i) => i.owner !== 'team' && fresh(emmaKey(i)))
     return item ? { key: emmaKey(item), ask: emmaAsk(item), what: fixTitle(item.what ?? ''), why: OWN } : null
   }
+  // nothing on their list, Lucas too: no turn (his PMS research went, AnhTuan in Olivia's chat, 2026-12-08: "Lucas k can
+  // nghien cuu nua, bo di")
   const task = inOrder(tasks, order, (t) => `asana:${t.gid}`).find((t) => taskOwner(t) === agent && fresh(`asana:${t.gid}`))
-  if (task) return { key: `asana:${task.gid}`, ask: taskAsk(task), what: task.name, why: OWN }
-  // nothing of Lucas's: he studies a PMS API instead, every 30 minutes of the working day (AnhTuan, 2026-11-02); each
-  // weekday's first goes to Cloudbeds and counts toward the 30 minutes too (AnhTuan to Lucas, 2026-11-06)
-  if (agent !== 'lucas' || !quietPhase(new Date(now))) return null
-  const cloudbeds = `research:cloudbeds:${torontoDay(new Date(now).toISOString())}`
-  const recent = (key) => tried[key] && now - Date.parse(tried[key]) < RESEARCH_MS
-  if (recent(RESEARCH) || recent(cloudbeds)) return null
-  const why = 'nothing on their list'
-  return tried[cloudbeds] ? { key: RESEARCH, ask: RESEARCH_ASK, what: 'PMS API research', why } : { key: cloudbeds, ask: CLOUDBEDS_ASK, what: 'Cloudbeds API research', why }
+  return task ? { key: `asana:${task.gid}`, ask: taskAsk(task), what: task.name, why: OWN } : null
 }
 
 const OWN = 'their own to-do'
-const RESEARCH = 'research'
-const RESEARCH_MS = 30 * 60_000
-// ponytail: his Work chat's claude session is his notes; a long run of research may outgrow what it keeps.
-export const RESEARCH_ASK =
-  'Nothing on your list now, so research for your future work building AI websites: the PMS APIs they will be built on, Guesty, Hospitable, Cloudbeds and others like them (Hostaway, OwnerRez, Lodgify). Take the next PMS, or the next open question your research earlier in this chat left; never ground you have covered. Read its official API docs in your browser: sign-in, listings, availability and rates, quotes, reservations, webhooks, rate limits and a sandbox, and set them against what registry/ai-sites.md says the AI sites use today. Report in a few lines what you learned, with the doc links, and what it means for building an AI site on it. Reading only: no card, no code change, no message.'
-// each weekday's first research turn, before RESEARCH_ASK takes the rest of the day
-export const CLOUDBEDS_ASK =
-  'Nothing on your list now, so research for your future work building AI websites, and the first research of each weekday goes to Cloudbeds (AnhTuan, 2026-11-06: "do cloudbed PMS research every day"). Take the next open Cloudbeds question your research earlier in this chat left; never ground you have covered. Read the official Cloudbeds API docs in your browser: sign-in, properties and rooms, availability and rates, quotes, reservations, webhooks, rate limits and a sandbox, and set them against what hgmwebteam/Template---Cloudbeds (the Cloudbeds site template) holds so far and what registry/ai-sites.md says the AI sites use today. Report in a few lines what you learned, with the doc links, and what it means for building the Cloudbeds template. Reading only: no card, no code change, no message.'
 
 const RECENT_MS = 3 * 24 * 3600_000 // like his to-do (lib/todo.mjs)
 const DAY_MS = 24 * 3600_000

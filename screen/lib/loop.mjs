@@ -1,6 +1,7 @@
 import { myTasks, torontoDay } from './asana.mjs'
 import { FIX_ADD_DIRS, brainForChat, createBrain, fixRunning, getBrain } from './brain.mjs'
 import { dailyChatId, getChat, saveChat, setDailyChatId } from './chats.mjs'
+import { startReport } from './daily.mjs'
 import { startReview } from './daily-review.mjs'
 import { startSync } from './design-sync.mjs'
 import { watchEmma } from './emma.mjs'
@@ -49,6 +50,13 @@ export function slotAt(date) {
   return (m === 0 || m === 30) && t >= 9 * 60 + 30 && t <= 16 * 60 + 30 ? '/midday' : null
 }
 
+/**
+ * No run drafts a message (AnhTuan in Olivia's chat, 2026-12-08): his one report a day is Sophia's 10 AM Daily report
+ * (reportTick). The skill files still have a standup and drafts to Testing, so every run's ask says the spec wins.
+ */
+export const NO_DRAFT = 'No Chat draft this run: no standup, no draft to Testing, no team update (docs/specs/daily-loop.md, "Daily report", wins over the skill file).'
+export const slotAsk = (slot) => `${slot}\n${NO_DRAFT}`
+
 /** Where his Asana Priority field puts a task: #1 to #9 first, in that order, then High, then everything else. */
 export function rankOf(priority) {
   const n = /#\s*([1-9])\b/.exec(priority ?? '')
@@ -72,6 +80,7 @@ export function planOrder(tasks) {
 export const replanAsk = (tasks) =>
   [
     'Hourly re-plan: do what docs/specs/daily-loop.md says under "Re-plan" (read it first).',
+    NO_DRAFT,
     tasks
       ? 'His open tasks in plan order, first to take first (gid | Priority | due | name):'
       : 'The screen could not read Asana this time: put his open tasks in plan order yourself.',
@@ -131,19 +140,20 @@ export async function tick(now = new Date(), state = g.__hgmLoop, brainFor = dai
   state.last = minute
   if ((slot === '/midday' || slot === 'replan') && pausedUntil(now.getTime())) return `${slot} skipped: the team is paused`
   if (isStopped(DAILY_AGENT)) return `${slot} skipped: Sophia is stopped`
-  let ask = slot
+  let what = slot
   let label = slot
   let key = ''
+  let tasks
   if (slot === 'replan') {
     // ponytail: the plan's own changes (a slipped due date moved) count as a change, so one extra re-plan may follow.
-    const tasks = await tasksFor().catch((err) => console.error('[loop] replan could not read Asana:', err.message))
+    tasks = await tasksFor().catch((err) => console.error('[loop] replan could not read Asana:', err.message))
     key = tasks ? planKey(tasks, now) : ''
-    if (key && key === state.plan) [ask, label] = ['/midday', '/midday (nothing changed since the last plan)']
-    else ask = replanAsk(tasks)
+    if (key && key === state.plan) [what, label] = ['/midday', '/midday (nothing changed since the last plan)']
   }
+  const ask = what === 'replan' ? replanAsk(tasks) : slotAsk(what)
   const brain = brainFor()
   if (brain.busy) return `${label} skipped: a turn is in progress`
-  brain.ask(ask, { scheduled: true, counted: false, what: label === 'replan' ? 'Hourly re-plan' : ask, why: 'daily loop' })
+  brain.ask(ask, { scheduled: true, counted: false, what: what === 'replan' ? 'Hourly re-plan' : what, why: 'daily loop' })
   if (label === 'replan') state.plan = key
   return `${label} started`
 }
@@ -200,6 +210,23 @@ export async function leshanTick(now = new Date(), state = g.__hgmLoop, start = 
 }
 
 /**
+ * Sophia's Daily report (lib/daily.mjs, AnhTuan in Olivia's chat, 2026-12-08: "Sophia thi hang sang 10hAM write report to
+ * group 1 lan, doi a duyet"): on weekdays the first tick from 10:00 to before 17:00 Toronto writes his daily update once,
+ * as a Send card in a new chat of hers, so one the screen was off for at 10:00 still comes that day. An update kept for
+ * today (startReport) means it is never written twice, a restart included; this mark only stops a failed one being tried
+ * again every tick (his Refresh tries it again). While the team is paused or Sophia is stopped it waits, unmarked.
+ * A line for the log, or null.
+ */
+export function reportTick(now = new Date(), state = g.__hgmLoop, start = startReport) {
+  const [weekday, hm] = torontoMinute(now).split(' ')
+  const day = torontoDay(now.toISOString())
+  if (weekday === 'Sat' || weekday === 'Sun' || hm < '10:00' || hm >= '17:00' || state.report === day) return null
+  if (pausedUntil(now.getTime()) || isStopped('sophia')) return null
+  state.report = day
+  return start(now.getTime())
+}
+
+/**
  * The Design room's sync (lib/design-sync.mjs, AnhTuan 2026-11-02): every 15 minutes of the working day, weekdays 09:00
  * to 17:00, once a slot. A line for the log, or null when not due.
  */
@@ -212,21 +239,21 @@ export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSyn
 
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', sync: 0, held: false, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', report: '', sync: 0, held: false, timer: null }
 
-const LOOP_JOBS = { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, syncTick }
+const LOOP_JOBS = { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick }
 
 /**
  * One tick of the loop, every 20 seconds. A hub change with server code, pulled live, restarts the screen first, once
  * nothing runs (lib/restart.mjs): this loop keeps the code it started with, so until then the change does not run. While
- * that restart waits (a package change aside, whose restart is his), the team starts no work of its own: no work slot or
- * research (startWork), no Chat check of Emma's (watchEmma), no Design sync (syncTick), so the turns running end and the
+ * that restart waits (a package change aside, whose restart is his), the team starts no work of its own: no work slot
+ * (startWork), no Chat check of Emma's (watchEmma), no Design sync (syncTick), so the turns running end and the
  * restart comes within minutes (Olivia's daily review, 2026-12-01: #318, #320, #321 and #322 went live 3:15 to 3:37 PM,
  * but the last restart was #317's at 2:01 PM, as the loop kept starting turns). The daily loop's slots, his Queue, the
- * daily review, the Leshan draft and the tidy still run, as do his own chats and taps.
+ * daily review, the Leshan draft, Sophia's Daily report and the tidy still run, as do his own chats and taps.
  */
 export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS) {
-  const { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, syncTick } = jobs
+  const { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick } = jobs
   const waits = restartTick()
   if (waits === 'restarting') return
   if (waits && !state.held) console.log(`[loop] ${torontoMinute(now)} the team starts no work, Chat check or Design sync until the screen restarts`)
@@ -267,6 +294,13 @@ export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS
   leshanTick()
     .then((did) => did && console.log(`[leshan] ${torontoMinute(new Date())} ${did}`))
     .catch((err) => console.error('[leshan]', err.message))
+  // Sophia writes his daily update once on weekdays from 10:00 (lib/daily.mjs); the card waits on his Send.
+  try {
+    const did = reportTick()
+    if (did) console.log(`[report] ${torontoMinute(new Date())} ${did}`)
+  } catch (err) {
+    console.error('[report]', err.message)
+  }
   // Cooper, Lucy and Noah sync in the Design room every 15 minutes of the working day when the design work moved (lib/design-sync.mjs).
   if (waits) return
   try {
@@ -291,6 +325,6 @@ export function startLoop() {
   g.__hgmLoop.timer = setInterval(() => loopTick(), TICK_MS)
   g.__hgmLoop.timer.unref()
   console.log(
-    `[loop] on: weekdays ${TZ}, /morning 09:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, the Design sync every 15 min 09:00 to 17:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 15 min`,
+    `[loop] on: weekdays ${TZ}, /morning 09:00, Sophia's Daily report 10:00, /midday every 30 min 09:30 to 16:30 with the re-plan on the hour 10:00 to 16:00, the Design sync every 15 min 09:00 to 17:00, Olivia's daily review 16:00, /eod 17:00; the team works its to-do around the clock, checked every 5 min 09:00 to 17:00 on weekdays, every 15 min otherwise; Emma checks Chat every 15 min`,
   )
 }

@@ -5,14 +5,17 @@ import { rejectForeign } from '@/lib/guard.mjs'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-/** His daily update waiting on Sophia's Daily update tab, or a phone's Summary (lib/daily.mjs); `?fresh=1` (his Refresh) has Sophia write it again. */
+/**
+ * His daily update on Sophia's Daily update tab, or a phone's Summary: her 10 AM Daily report card's draft (lib/daily.mjs).
+ * Reading writes nothing; `?fresh=1` (his Refresh) has Sophia write it again.
+ */
 export async function GET(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied
   return NextResponse.json(dailyUpdate({ force: new URL(req.url).searchParams.has('fresh') }))
 }
 
-/** His tap on Send: `{ text }` as the box shows it, to Client Websites only (the space is fixed on the server). */
+/** His tap on Send: `{ text }` as the box shows it, to Client Websites only (the space is fixed on the server), through the card, so it goes once. */
 export async function POST(req: Request) {
   const denied = await rejectForeign(req)
   if (denied) return denied

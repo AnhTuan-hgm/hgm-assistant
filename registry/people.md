@@ -26,8 +26,8 @@ id, never a name lookup):
 
 | Space | Id | Used by |
 | --- | --- | --- |
-| Client Websites | `spaces/AAAAYu0NapQ` | `/morning` standup draft, intake search |
-| Testing | `spaces/AAAA8UB1iYU` | `/midday` and `/eod` drafts |
+| Client Websites | `spaces/AAAAYu0NapQ` | Sophia's 10:00 Daily report (his daily update, `screen/lib/daily.mjs`), intake search |
+| Testing | `spaces/AAAA8UB1iYU` | Nothing since 2026-12-08: no `/midday`, re-plan or `/eod` drafts |
 
 Clients: the 46-client roster lives in
 `~/.claude/projects/-Users-anhtuan-Documents-HiddenGem----hiddengem-media/memory/client-roster.md`.

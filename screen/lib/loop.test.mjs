@@ -82,8 +82,9 @@ test('tick: one run per due minute, skipped when the brain is mid-turn or Sophia
   setStopped('sophia', true)
   assert.equal(await loop.tick(new Date('2026-10-16T21:00:00Z'), state, () => brain), '/eod skipped: Sophia is stopped')
   setStopped('sophia', false)
-  // on her face as the daily loop's run, and none of her daily turn cap
-  assert.deepEqual(asked, [['/morning', { scheduled: true, counted: false, what: '/morning', why: 'daily loop' }]])
+  // on her face as the daily loop's run, and none of her daily turn cap; the ask says no Chat draft (2026-12-08)
+  assert.deepEqual(asked, [[`/morning\n${loop.NO_DRAFT}`, { scheduled: true, counted: false, what: '/morning', why: 'daily loop' }]])
+  assert.match(loop.NO_DRAFT, /^No Chat draft this run: no standup, no draft to Testing, no team update/)
 })
 
 test('planOrder: his ranking #1 to #9 first, then High, then the rest; the due day next, overdue first, no date last', () => {
@@ -115,6 +116,7 @@ test('the re-plan goes by his ranking, runs /midday instead when nothing changed
   assert.equal(await at('2026-10-16T14:00:00Z'), 'replan started') // 10:00, the first plan of the day
   assert.deepEqual(asked.at(-1).split('\n'), [
     'Hourly re-plan: do what docs/specs/daily-loop.md says under "Re-plan" (read it first).',
+    loop.NO_DRAFT,
     'His open tasks in plan order, first to take first (gid | Priority | due | name):',
     '3 | #1 | no date | Portal email',
     '2 | #2 | 2026-10-20 | CRM sync',
@@ -125,14 +127,14 @@ test('the re-plan goes by his ranking, runs /midday instead when nothing changed
   assert.equal(reads, 1)
 
   assert.equal(await at('2026-10-16T15:00:00Z'), '/midday (nothing changed since the last plan) started')
-  assert.deepEqual([asked.at(-1), brain.what], ['/midday', '/midday']) // intake still runs on the hour
+  assert.deepEqual([asked.at(-1), brain.what], [loop.slotAsk('/midday'), '/midday']) // intake still runs on the hour
 
   tasks = [...tasks.slice(0, 2), { ...tasks[2], priority: '#3' }] // he ranked Portal email lower
   brain.busy = true
   assert.equal(await at('2026-10-16T16:00:00Z'), 'replan skipped: a turn is in progress')
   brain.busy = false
   assert.equal(await at('2026-10-16T17:00:00Z'), 'replan started') // a skipped plan is no plan: still changed
-  assert.deepEqual(asked.at(-1).split('\n').slice(2).map((l) => l.split(' | ')[0]), ['2', '3', '1'])
+  assert.deepEqual(asked.at(-1).split('\n').slice(3).map((l) => l.split(' | ')[0]), ['2', '3', '1'])
 
   const unreadable = async () => {
     throw new Error('No Asana token yet')
@@ -169,7 +171,7 @@ test('a paused team (lib/pause.mjs) skips /midday, the re-plan, its own work and
   pause.pauseTeam(0, Date.parse('2026-10-16T15:35:00Z')) // Resume
   assert.equal(pause.pausedUntil(Date.parse('2026-10-16T15:35:00Z')), '')
   assert.equal(await at('2026-10-16T16:30:00Z'), '/midday started')
-  assert.deepEqual(asked, ['/morning', '/midday', '/midday'])
+  assert.deepEqual(asked, ['/morning', '/midday', '/midday'].map(loop.slotAsk))
 })
 
 test('tidyTick: the worktrees are tidied once a Toronto day, not again after a restart that day, not while a code change job runs', async () => {
@@ -237,6 +239,35 @@ test("leshanTick: Emma's Leshan draft once at 09:10 on weekdays, skipped while p
   assert.deepEqual(started, [Date.parse('2026-10-16T13:10:10Z'), Date.parse('2026-11-02T14:10:00Z')])
 })
 
+test("reportTick: Sophia's Daily report from 10:00 on weekdays, once a day, late if the screen was off, waiting while paused or she is stopped", async (t) => {
+  t.after(() => fs.rmSync(process.env.PAUSE_FILE, { force: true }))
+  const pause = await import('./pause.mjs')
+  const stop = await import('./stop.mjs')
+  const started = []
+  const start = (now) => (started.push(now), 'Daily report started')
+  const state = { report: '' }
+  const at = (iso) => loop.reportTick(new Date(iso), state, start)
+  assert.equal(at('2026-12-08T14:59:00Z'), null) // Tue 09:59 Toronto
+  assert.equal(at('2026-12-08T15:00:10Z'), 'Daily report started') // Tue 10:00 EST
+  assert.equal(at('2026-12-08T15:00:30Z'), null) // once a day
+  assert.equal(at('2026-12-08T19:00:00Z'), null)
+  // the screen off all Wednesday morning: its first tick at 3:30 PM writes it; none at 5 PM, none at the weekend
+  assert.equal(at('2026-12-09T20:30:00Z'), 'Daily report started')
+  assert.equal(at('2026-12-10T22:00:00Z'), null) // Thu 17:00
+  assert.equal(at('2026-12-12T15:00:00Z'), null) // Saturday
+  // paused, or Sophia stopped: it waits, and comes once that ends, before 17:00
+  pause.pauseTeam(pause.PAUSE_MS, Date.parse('2026-12-14T14:30:00Z')) // Mon 09:30 to 10:30
+  assert.equal(at('2026-12-14T15:00:00Z'), null)
+  assert.equal(at('2026-12-14T15:31:00Z'), 'Daily report started')
+  stop.setStopped('sophia', true)
+  assert.equal(at('2026-12-15T15:00:00Z'), null)
+  stop.setStopped('sophia', false)
+  assert.equal(at('2026-12-15T15:05:00Z'), 'Daily report started')
+  assert.equal(started.length, 4)
+  // a restart forgets the mark: lib/daily.mjs startReport finds today's update kept and writes nothing (lib/daily.test.mjs)
+  assert.equal(loop.reportTick(new Date('2026-12-15T15:10:00Z'), { report: '' }, () => null), null)
+})
+
 test('loopTick: while a restart is owed and something runs, no work slot, Chat check or Design sync starts; the rest still run', async () => {
   const { restartHolds, restartTick } = await import('./restart.mjs')
   const PR = 'https://github.com/AnhTuan-hgm/hgm-assistant/pull/318'
@@ -253,13 +284,14 @@ test('loopTick: while a restart is owed and something runs, no work slot, Chat c
     tidyTick: job('tidyTick', Promise.resolve(null)),
     reviewTick: job('reviewTick', Promise.resolve(null)),
     leshanTick: job('leshanTick', Promise.resolve(null)),
+    reportTick: job('reportTick', null),
     syncTick: job('syncTick', null),
   })
   const owed = (over = {}) => ({ owed: [PR], npm: false, running: 0, why: '', ...over })
   const now = new Date('2026-12-01T20:45:00Z') // Tue 15:45 Toronto: a work slot and a Design sync slot
   const later = (min) => new Date(now.getTime() + min * 60_000)
-  const all = ['tick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'syncTick']
-  const rest = ['tick', 'takeQueue', 'tidyTick', 'reviewTick', 'leshanTick']
+  const all = ['tick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick', 'syncTick']
+  const rest = ['tick', 'takeQueue', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick']
   const lines = []
   const log = console.log
   console.log = (line) => lines.push(line)
@@ -314,10 +346,10 @@ test("every slot lands in the one Daily chat, Sophia's: made once, reused live, 
   assert.deepEqual([chats.getChat(id).title, chats.getChat(id).agent], [loop.DAILY_TITLE, 'sophia'])
   // The fake claude says back what it got: the Team channel and the report she had not had, then the slot.
   const [you, said] = chats.getChat(id).turns
-  assert.equal(you.text, '/morning')
+  assert.equal(you.text, loop.slotAsk('/morning'))
   assert.match(said.text, /^\[Team channel, last 48 hours/)
   assert.match(said.text, /\[Since your last reply\]\n(?:[\s\S]*\n)?Lucas \([^)]+\), on "Stay on 30a holiday photos": Done: holiday photos live https:\/\/github\.com\/hgmwebteam\/stay-on-30a\/pull\/7\n/)
-  assert.ok(said.text.endsWith('[AnhTuan]\n/morning'))
+  assert.ok(said.text.endsWith(`[AnhTuan]\n${loop.slotAsk('/morning')}`))
 
   // Next slot: same chat, same live brain, even though another chat has a page on it.
   const other = brainMod.getBrain(brainMod.createBrain().session)
@@ -336,7 +368,7 @@ test("every slot lands in the one Daily chat, Sophia's: made once, reused live, 
   page.attach()
   const shown = until(page, 'turn_start')
   assert.equal(await loop.tick(new Date('2026-10-16T14:30:00Z'), state), '/midday started')
-  assert.equal((await shown).text, '/midday')
+  assert.equal((await shown).text, loop.slotAsk('/midday'))
   await until(page, 'turn_end')
   page.detach()
   brainMod.closeChatBrains(id)

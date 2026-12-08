@@ -380,7 +380,7 @@ export const todoAsk = (at, what) =>
  * A turn the team takes on its own as the one small line the chat shows on the agent's side, in place of a bubble that
  * read as his own message (app/page.tsx; AnhTuan's Loom of Luke's work turn, 2026-11-10): whose to-do, then an Asana
  * task's name (taskAsk), an Emma item's who and what (emmaAsk), an item they put on their To-do (todoAsk), else its first
- * sentence (Lucas's research, lib/work.mjs). '' for a turn that is neither.
+ * sentence (as Lucas's research turns, gone since 2026-12-08, read in his Work chat). '' for a turn that is neither.
  */
 export function workLine(text = '', agent = '') {
   const who = `From ${agentOf(agent)?.name ?? 'the team'}'s to-do: `

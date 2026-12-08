@@ -145,8 +145,7 @@ test('an agent takes nothing new while a card of theirs waits for his Run or Sen
   saveChat({ ...chat, turns: [draft()] })
   const asked = []
   const brainFor = (agent) => ({ busy: false, ask: () => asked.push(agent) })
-  // 2 or 3 AM Toronto today, so Lucas, with no task here, has no research slot (pickWork)
-  const night = Date.parse(`${now.slice(0, 10)}T07:00:00Z`)
+  const night = Date.parse(`${now.slice(0, 10)}T07:00:00Z`) // 2 or 3 AM Toronto today
   const fresh = { tasks: [{ gid: '9', name: 'Portal: new page', projects: [], url: 'u9' }], inbox: [{ ...inbox[1], what: 'New ask.' }], now: night }
   assert.deepEqual(await startWork({ brainFor, ...fresh }), ['luke: asana:9', 'emma: a card waits for his tap, skipped'])
   saveChat({ ...chat, turns: [draft(now)] }) // he tapped Send
@@ -159,7 +158,7 @@ test('a card holds its agent for 12 hours: one 1 hour old does, one 13 hours old
   const { myTodo } = await import('./todo.mjs')
   const WORK = '99999999-9999-4999-8999-999999999999'
   fs.writeFileSync(process.env.WORK_FILE, JSON.stringify({ chats: { mike: WORK } })) // Mike's Work chat (workBrain)
-  const night = Date.parse(`${new Date().toISOString().slice(0, 10)}T07:00:00Z`) // 2 or 3 AM Toronto: no research slot for Lucas
+  const night = Date.parse(`${new Date().toISOString().slice(0, 10)}T07:00:00Z`) // 2 or 3 AM Toronto
   const card = (hours) => {
     const at = new Date(night - hours * 3600_000).toISOString()
     const proposal = { id: 'm', kind: 'fix', repo: 'HiddenGem-Media', ask: 'Deck hero.' }
@@ -182,7 +181,7 @@ test('an ask for him that ends their Work chat holds nobody, and stays on his to
   const { myTodo } = await import('./todo.mjs')
   const WORK = '88888888-8888-4888-8888-888888888888'
   fs.writeFileSync(process.env.WORK_FILE, JSON.stringify({ chats: { mike: WORK } }))
-  const night = Date.parse(`${new Date().toISOString().slice(0, 10)}T07:00:00Z`) // no research slot for Lucas
+  const night = Date.parse(`${new Date().toISOString().slice(0, 10)}T07:00:00Z`)
   const at = new Date(night - 3600_000).toISOString() // an hour old, when a card would still hold him
   // Olivia's daily review, 2026-11-30: Mike's 12:05 PM ask left My to-do once his 12:36 PM Work turn ran in the same chat
   const needs = ['Add Sally Farag in Sanity Studio, Display order 15.']
@@ -205,37 +204,15 @@ test("Emma's item keeps its key when she rewords it, so once tried it is not tak
   assert.equal(pickWork('emma', { inbox: [again], tried: { [emmaKey(one)]: new Date(now - 3600_000).toISOString() }, now }), null)
 })
 
-test('with nothing on his list Lucas studies a PMS API, every 30 minutes of the working day', () => {
-  const now = Date.parse('2026-11-02T15:00:00Z') // Mon 10:00 Toronto
-  const cloudbeds = { 'research:cloudbeds:2026-11-02': new Date(now - 60 * 60_000).toISOString() } // the day's first, at 09:00
-  const ago = (min) => ({ ...cloudbeds, research: new Date(now - min * 60_000).toISOString() })
+test('with nothing on his list Lucas takes no turn: no PMS or Cloudbeds research (AnhTuan, 2026-12-08)', async () => {
+  const now = Date.parse('2026-11-02T15:00:00Z') // Mon 10:00 Toronto, mid working day
   assert.equal(pickWork('lucas', { tasks, now }).key, 'asana:3', 'his task first')
-  assert.match(pickWork('lucas', { tried: cloudbeds, now }).ask, /Guesty, Hospitable, Cloudbeds/)
-  assert.equal(pickWork('lucas', { tried: ago(10), now }), null)
-  const research = pickWork('lucas', { tried: ago(30), now })
-  assert.deepEqual([research.key, research.what, research.why], ['research', 'PMS API research', 'nothing on their list'])
-  assert.equal(pickWork('lucas', { now: Date.parse('2026-11-03T03:00:00Z') }), null, 'not at night')
-  assert.equal(pickWork('luke', { now }), null, 'only Lucas')
-})
-
-test("each weekday Lucas's first research goes to Cloudbeds, and it counts toward the 30 minutes", () => {
-  const tried = {}
-  const take = (iso) => {
-    const now = Date.parse(iso)
-    const job = pickWork('lucas', { tried, now })
-    if (job) tried[job.key] = new Date(now).toISOString() // as startWork stamps it
-    return job
-  }
-  const first = take('2026-11-02T14:00:00Z') // Mon 09:00 Toronto
-  assert.equal(first.key, 'research:cloudbeds:2026-11-02')
-  assert.match(first.ask, /goes to Cloudbeds .*hgmwebteam\/Template---Cloudbeds .*registry\/ai-sites\.md/)
-  assert.equal(take('2026-11-02T14:10:00Z'), null, 'the Cloudbeds turn counts toward the 30 minutes')
-  const next = take('2026-11-02T14:30:00Z')
-  assert.equal(next.key, 'research', 'the next due pick that day is the usual one')
-  assert.match(next.ask, /Guesty, Hospitable, Cloudbeds/)
-  assert.equal(take('2026-11-02T15:00:00Z').key, 'research')
-  assert.equal(take('2026-11-03T14:00:00Z').key, 'research:cloudbeds:2026-11-03', 'Tuesday: Cloudbeds again')
-  assert.equal(take('2026-11-03T14:30:00Z').key, 'research')
+  assert.equal(pickWork('lucas', { now }), null)
+  assert.equal(pickWork('lucas', { tasks, tried: { 'asana:3': new Date(now - 3600_000).toISOString() }, now }), null, 'his one task tried this week')
+  const asked = []
+  const brainFor = (agent) => ({ busy: false, ask: () => asked.push(agent) })
+  assert.deepEqual(await startWork({ brainFor, tasks: [], inbox: [], now }), [])
+  assert.deepEqual(asked, [])
 })
 
 test('the line he dragged to the top is taken first', () => {
