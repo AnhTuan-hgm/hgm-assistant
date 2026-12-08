@@ -88,9 +88,10 @@ export async function POST(req: Request) {
     }
     saveChat(found.chat)
     if (first) {
-      // what Emma listed in that space is answered: off his to-do now, into Done (lib/emma.mjs closeSpace)
+      // what Emma listed in that space is answered: off his to-do now, into Done (lib/emma.mjs closeSpace); not by his
+      // daily update (`daily`, lib/daily.mjs place), which answers nobody there
       try {
-        closeSpace(found.proposal.space, alreadyDone(sent.createTime, 'AnhTuan sent his reply there'))
+        if (!found.proposal.daily) closeSpace(found.proposal.space, alreadyDone(sent.createTime, 'AnhTuan sent his reply there'))
       } catch (e) {
         console.error('[chat-send] closing Emma items:', (e as Error).message) // it went: no reason to say it failed
       }

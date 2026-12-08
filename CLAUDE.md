@@ -76,10 +76,10 @@ Read everything. Write only drafts:
   handoff, message held for a reply, Run step or command card, one-shot
   claude or Meet bot; `restartHolds`), with a Team channel line naming the
   PR. While it waits, the loop starts no work of the team's own: no work
-  slot or Lucas's research (`startWork`), no Chat check of Emma's
+  slot (`startWork`), no Chat check of Emma's
   (`watchEmma`) and no Design sync (`syncTick`), so the turns running end and
   the restart comes within minutes of a push; the daily loop's slots, his
-  Queue, Olivia's daily review, the Leshan draft and the tidy still run, as do
+  Queue, Olivia's daily review, the Leshan draft, Sophia's Daily report and the tidy still run, as do
   his own chats and taps (`loopTick` in `screen/lib/loop.mjs`, the hold
   logged once; Olivia's daily review, 2026-12-01: #318, #320, #321 and #322
   went live 3:15 to 3:37 PM, but the last restart was #317's at 2:01 PM, as
@@ -188,9 +188,11 @@ Read everything. Write only drafts:
   the space goes as a real mention, and the card lists who it tags,
   `screen/lib/mentions.mjs`, 2026-10-28), or when he types his own message in the screen's
   Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16), or when he
-  taps Send on his daily update on Sophia's Daily update tab (the Summary page's until
-  2026-12-01, and still below 1024 px, which has no agent screens), which goes to Client
-  Websites only, as the box shows it (`screen/app/api/daily-update`, 2026-10-28). An emoji he
+  taps Send on his daily update, Sophia's 10 AM Daily report: its card in her "Daily report"
+  chat and her Daily update tab (the Summary page's until 2026-12-01, and still below 1024 px,
+  which has no agent screens) show and send the same draft, so it goes once, to Client
+  Websites only, as he left it (`screen/lib/daily.mjs`, `screen/app/api/daily-update`,
+  2026-12-08; the tab alone from 2026-10-28). An emoji he
   taps under a message there goes on it as his reaction
   (`screen/app/api/gchat/react`, 2026-10-23). The brain can use none of these.
   Files he attaches there go with his message. Its Meet button
@@ -281,10 +283,11 @@ Read everything. Write only drafts:
 by urgency · `/client <name>` one client's status with sources · `/repo
 <name>` one repo's status · `/review <repo> [route]` review or refine a page
 in any project · `/fix <repo> <ask>` code change in any project, delivered as
-a PR there · `/morning` plan the day (overview, intake, calendar blocks,
-standup draft) · `/midday` intake only · `/eod` complete finished tasks, team
-update draft. All read-only unless stated; the daily loop's writes are listed
-under Write policy.
+a PR there · `/morning` plan the day (overview, intake, calendar blocks) ·
+`/midday` intake only · `/eod` complete finished tasks. None of them drafts a
+message: his one report a day is Sophia's 10 AM Daily report (2026-12-08; the
+spec wins where a skill file still says standup or Testing draft). All
+read-only unless stated; the daily loop's writes are listed under Write policy.
 
 ## Voice
 
@@ -599,8 +602,7 @@ long, "<what> · <why> · N min", and their Summary tab shows the same as a Work
 answering a handoff, `handing`, set in `ask`, `#startFix`, `runHandoff` and `#deliver`, cleared when the turn ends;
 `doingOf` in `screen/lib/brain.mjs`), the status passes it as `doing`; what is a code change's title, the Asana task or
 Emma's item a work turn takes, else the line's first sentence; why is "you asked", "code change you ran" (with whose
-when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "nothing on their
-list" (research), "their To-do list" ("your Queue" until 2026-12-04), "scheduled by you", "from your call", "Design sync", "daily review", "daily loop" (the Daily chat's runs, and
+when not the chat's agent) or "that started on its own", "handoff from <agent>", "their own to-do", "their To-do list" ("your Queue" until 2026-12-04), "scheduled by you", "from your call", "Design sync", "daily review", "daily loop" (the Daily chat's runs, and
 Emma's Leshan draft, off, below), "Emma's Chat check" or "Olivia's portal ideas". The Daily chat is Sophia's (2026-12-04),
 so the daily loop shows on her face, its re-plan as "Hourly re-plan". The
 Web team people (each person he has a Google Chat DM with, the Web team tab's people, `/api/gchat/team`, read each minute,
@@ -651,7 +653,9 @@ Draft for Google Chat's cards, Edit, Make for Higgsfield's images), Figma's Edit
 the gh pr view rule, and each claude.ai connector marked "Your account only", "Off now" while the team runs on another
 Claude account (`accountTools`); then their settings.json `reads` and `never`. Daily update is his daily update, moved
 off the Summary page (`components/daily-update.tsx`), which keeps it below 1024 px only, as a phone has no agent
-screens. Calendar is their Schedule with their week. Summary
+screens: the same draft as her 10 AM Daily report card (below), whose Send it shares, so it goes once; opening it writes
+nothing, his Refresh there writes it again (until 2026-12-08 it was written the evening before, and again on each
+opening 30 minutes on). Calendar is their Schedule with their week. Summary
 (`screen/components/agent-page.tsx`) starts with what they hold (`AgentHolding`): each card of theirs waiting for his
 tap, how long it has waited and how much longer it holds their own work (`holds` in `screen/lib/todo.mjs`, its first 12
 hours), with Open chat, then their Queue's count and why its top item waits (`queueHolds`). Then Working now, numbers
@@ -872,11 +876,14 @@ then High, then due date; `planOrder`) to a turn that takes midday's intake and
 plans the rest of the day again (spec "Re-plan"); nothing changed, it runs
 `/midday`. The 17:00 `/eod` run is the trigger for Sophia's wrap-up, as her job
 description in `AGENTS` says (2026-10-29): she completes his finished tasks,
-moves slipped dates, plans tomorrow's `Work:` blocks, lists what waits on him,
-and holds the team update for 09:00, since nothing goes out after 17:00. Each
+moves slipped dates, plans tomorrow's `Work:` blocks and lists what waits on
+him. No run drafts a message (AnhTuan, 2026-12-08): no standup at 09:00, no
+draft to Testing from `/midday`, the re-plan or `/eod`, and no team update;
+the spec says so and wins over the skill files, which still describe them, and
+each run's ask says so too (`NO_DRAFT` in `screen/lib/loop.mjs`). Each
 run is one brain turn in the one chat titled "Daily" (made once, its id kept in
 `~/.hgm-screen/chats/daily`, reused since; a fresh one if he deletes it), never
-in a chat he opened himself, so the reply and its chat-send card show there. A
+in a chat he opened himself, so the reply and its asks show there. A
 run is skipped, not queued, while a Daily turn is in progress. The Daily chat
 is Sophia's (AnhTuan in Olivia's chat, 2026-12-04: she runs his daily Asana
 check; `dailyBrain`, and `ownDaily` gives a saved one her at the server's start
@@ -934,6 +941,16 @@ screen recorded. Emma's Leshan draft (`screen/lib/leshan.mjs`, `leshanTick` in `
 hers at 09:10 on weekdays in a new chat titled "Leshan update" that drafts his Cloudbeds update to Leshan as a Send
 card, is off: `leshanUpdate` in `screen/settings.json` is false (2026-12-01, Asana task 1220207457804838), since Leshan
 left the Cloudbeds template on 2026-11-18, and `leshanTick` returns before anything; true turns it back on as it was.
+Sophia's Daily report (AnhTuan in Olivia's chat, 2026-12-08: "Sophia thi hang sang 10hAM write report to group 1 lan,
+doi a duyet"; `reportTick` in `loop.mjs`, `startReport` and `place` in `screen/lib/daily.mjs`) is his one report a day:
+weekdays at 10:00, or at the first tick after it and before 17:00 when the screen was off, a one-shot Sophia writes his
+daily update for Client Websites in `dailyPrompt`'s format, and it lands as one Send card in a new chat of hers titled
+"Daily report" in the AI group, waiting on his Needs you. It is never written twice a day, a restart included: a draft
+kept for today in `~/.hgm-screen/daily-update.json` (his Refresh's too) skips the run. An earlier day's card still unsent
+is replaced and cancelled, so it shows no Send. Her Daily update tab shows and sends that same card, so it goes once;
+nothing writes it on a timer or when the tab opens, only his Refresh there. Its card holds nobody (`daily` on the card,
+`holds` in `screen/lib/todo.mjs`), and its Send closes none of Emma's Client Websites items (`app/api/chat-send`). While
+the team is paused or Sophia is stopped it waits, and runs once that ends, before 17:00.
 `LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 
@@ -960,16 +977,10 @@ item she listed that is not only for the team, one turn at a time in their own c
 titled "Work" in the AI group. They go as far as a fix card or a draft he taps, never
 past the Write policy; an item comes up again a week after it was tried
 (`~/.hgm-screen/work.json`), and each finished turn reports to Sophia. With
-nothing of his own to take, Lucas researches instead, at most every 30 minutes and only
-from 09:00 to 17:00 on weekdays (AnhTuan, 2026-11-02; `RESEARCH_ASK` in `work.mjs`, his
-duty in `AGENTS`): the PMS APIs future AI sites will be built on (Guesty, Hospitable,
-Cloudbeds and others like them), read from their official docs in his browser, each
-time the next PMS or open question and never one already covered, reported with doc
-links. Each weekday's first goes to Cloudbeds (AnhTuan to Lucas, 2026-11-06,
-`CLOUDBEDS_ASK`, keyed `research:cloudbeds:<Toronto date>`): the next open Cloudbeds
-question his Work chat left, set against `hgmwebteam/Template---Cloudbeds` and
-`registry/ai-sites.md`; it counts toward the 30 minutes, and the rest of the day keeps
-`RESEARCH_ASK`. It is reading only, never a card. Each
+nothing of his own to take, Lucas takes no turn, like the rest (AnhTuan in Olivia's chat,
+2026-12-08: "Lucas k can nghien cuu nua, bo di"): his PMS research turns
+(`RESEARCH_ASK`, each weekday's first on Cloudbeds, `CLOUDBEDS_ASK`; 2026-11-02 to
+2026-12-08) are gone from `pickWork`. Each
 developer's to-do on the AI page also lists what was handed to them from any chat (code
 changes for their repos, Emma's items for them), marked New since he last opened
 them, and an Asana task they worked on opens that work instead of asking again.
@@ -1126,7 +1137,7 @@ starts on its own shows its reply unspoken. The 25-minute focus and 5-minute bre
 cycle is gone, with Sophia's "Break." at :25 and :55 and "Back to work" at :00 and :30
 (AnhTuan to Olivia, 2026-11-13: "remove 25' work then 5' break"); `quietPhase` there
 only tells the working day, weekdays 09:00 to 17:00, for the team's 5-minute work
-slots, Lucas's research and the Design sync. A developer or Emma takes no new item
+slots and the Design sync. A developer or Emma takes no new item
 while a card of theirs has waited for his tap less than 12 hours (`HOLD_MS` and `holds` in `screen/lib/todo.mjs`,
 which the Queue and the Design sync use too; Olivia's daily review, 2026-11-24, after three cards from Sunday and
 Monday kept Lucas, Emma and the Design sync idle all of Tuesday). Past that they work again, and the card stays on

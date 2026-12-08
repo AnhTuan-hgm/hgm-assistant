@@ -10,8 +10,8 @@ AnhTuan leads the web team (Leshan, Brandon, Kyle) and does design and
 development himself. Three skills run his day the way he would: `/morning`
 plans it, `/midday` catches what came in, `/eod` closes it out. Each run is a
 one-shot `claude` session from this folder, either typed by him or scheduled.
-Nothing here depends on the screen, but the standup and update drafts use the
-screen's `chat-send` block so they become Send cards there. On the screen every
+None of them drafts a Chat message: his one report a day is Sophia's Daily
+report, which the screen writes at 10:00 ("Daily report", below). On the screen every
 run is Sophia's: the Daily chat is hers (AnhTuan in Olivia's chat,
 2026-12-04), so she runs his daily Asana check with her job, her standing yes
 and the Team channel. Each run reads this spec first; where a skill file says
@@ -21,10 +21,11 @@ otherwise, this spec wins.
 
 | When | Skill | Does |
 | --- | --- | --- |
-| Morning, before 09:00 | `/morning` | Sweep of all his open tasks, overview, intake, calendar blocks, standup draft |
-| Every 30 minutes, 09:30 to 16:30 | `/midday` | Ticks what new reports prove done, then intake; a draft only when something new came in |
+| Morning, before 09:00 | `/morning` | Sweep of all his open tasks, overview, intake, calendar blocks |
+| 10:00 (screen) | Daily report | His daily update for Client Websites, once, as one Send card |
+| Every 30 minutes, 09:30 to 16:30 | `/midday` | Ticks what new reports prove done, then intake |
 | On the hour, 10:00 to 16:00 | Re-plan (screen) | Ticks what new reports prove done, midday's intake, then the rest of today planned again in plan order; `/midday` instead when nothing changed |
-| 17:00 | `/eod` | Complete finished tasks with a comment, team update draft |
+| 17:00 | `/eod` | Complete finished tasks with a comment |
 
 Work hours are 09:00 to 17:00. Breaks are 11:30 to 12:00 and 14:00 to 14:30.
 Meetings on the calendar always win, including the Leshan 1:1 every Thursday
@@ -73,8 +74,8 @@ Judge each kept message the way a person reading it would:
   plus one calendar block, unless it is done or a task already ("Each task",
   below).
 - A status update (tells him something, asks nothing): one FYI line in the
-  draft, no task.
-- Chatter (thanks, greetings, banter): ignored, not in the draft.
+  reply, no task.
+- Chatter (thanks, greetings, banter): ignored, not in the reply.
 
 Priority, applied to Chat and client Gmail alike:
 
@@ -115,9 +116,9 @@ Chat message link: `https://chat.google.com/room/<space>/<thread>/<message>`
 from the message `name` and `thread.name` (`spaces/<space>/threads/<thread>`,
 `spaces/<space>/messages/<message>`); `dm` instead of `room` for a DM.
 
-Every task created this run is listed in the draft with its source link.
-Tasks created today are flagged "new today" in the standup. A task the web
-team owns is read, reported, and never edited from here.
+Every task created this run is listed in the reply with its source link,
+flagged "new today". A task the web team owns is read, reported, and never
+edited from here.
 
 ## Plan order
 
@@ -178,8 +179,8 @@ next (each run takes them), so `/midday` does this too, not only the re-plan.
    more goes on the same list instead, asking whether to drop it; on his yes
    it is completed with the comment `Dropped on AnhTuan's yes`.
 5. The list's question goes in the reply's `needs` block, with a `replies`
-   block (for example "Yes, all of them", "Not now"), before the standup's
-   `chat-send` block. His to-do shows only the Daily chat's last reply, so
+   block (for example "Yes, all of them", "Not now"), at the end of the
+   reply. His to-do shows only the Daily chat's last reply, so
    until he answers, each later run that day ends with the same question
    again. The next morning makes a new list.
 
@@ -194,7 +195,7 @@ next (each run takes them), so `/midday` does this too, not only the re-plan.
    and re-planned; blocks for completed tasks are left as the record.
 3. Free time is 09:00 to 17:00 minus breaks minus meetings. Tasks are placed
    in plan order using their estimate. A task that does not fit today is
-   listed under "Did not fit" in the standup; nothing spills past 17:00.
+   listed under "Did not fit" in the reply; nothing spills past 17:00.
 4. One `create_event` per block, no attendees, no reminders.
 
 ## Re-plan (on the hour, 10:00 to 16:00)
@@ -227,45 +228,31 @@ and put them in plan order yourself. Then:
    to a client; that one goes under "Did not fit" for him to decide.
 5. Reply: one line per change, `Changed: <what> (<why>)`, then "Did not fit"
    when anything is left; no change at all, one line saying the plan holds.
-   Then midday's FYI lines and, only when intake created a task or found an
-   FYI, midday's Testing draft (its step 4), with nothing after it.
+   Then midday's FYI lines. No draft ("Daily report").
 
-## Standup and team update
+## Daily report
 
-Both are Google Chat drafts ended with a `chat-send` block
-(`screen/lib/proposal.mjs`). On the screen it becomes a Send card; in a
-terminal he copies it. Nothing is ever sent by Claude. Spaces are fixed ids
-from `registry/people.md`, never found by name: the morning standup goes to
-Client Websites (`spaces/AAAAYu0NapQ`); the midday and end-of-day drafts go to
-Testing (`spaces/AAAA8UB1iYU`).
+One report a day, and no other draft (AnhTuan in Olivia's chat, 2026-12-08:
+"Sophia thi hang sang 10hAM write report to group 1 lan, doi a duyet"). On
+weekdays at 10:00, or at the first loop tick after that and before 17:00 when
+the screen was off, the screen writes his daily update for Client Websites
+(`spaces/AAAAYu0NapQ`) once (`screen/lib/daily.mjs`, `reportTick` in
+`screen/lib/loop.mjs`): a one-shot Sophia, in `dailyPrompt`'s format
+(objectives for the week, each day done, Today, the rest of the week), from
+the week's reports and his open Asana tasks. It lands as one Send card in a
+new chat of hers titled "Daily report", in the AI group, and waits on his
+Needs you; her Daily update tab shows and sends that same draft, so it goes
+once. An update kept for today (his Refresh's, or one written before a
+restart) is never written again that day; an earlier day's unsent card is
+replaced. Its card holds nobody, and its Send closes none of Emma's items in
+Client Websites. Nothing is ever sent by Claude.
 
-Standup (morning), four short lines at most per section:
-
-```
-Today
-- <task> (<block time>) [new today] <source link>
-Blocked
-- <task>: <why, who>
-Team
-- <Leshan/Brandon/Kyle>: <their due or overdue items, one line each>
-FYI
-- <status update, who, source link>
-```
-
-FYI is left out when empty. Midday draft only when intake created at least
-one task or found an FYI: "New since standup" with each new task, its block
-time and source link, then FYI.
-
-Team update (end of day):
-
-```
-Done
-- <task> (<actual time>, <PR or site>)
-Blocked
-- <task>: <why>
-Tomorrow
-- <task>
-```
+`/morning`, `/midday`, the re-plan and `/eod` draft nothing: no standup, no
+draft to Testing (`spaces/AAAA8UB1iYU`), no team update and no `chat-send`
+block. What a run found (the plan, new tasks, FYI lines, "Did not fit",
+"Not confirmed") goes in its reply. The skill files still describe those
+drafts, so each run's ask says this section wins (`NO_DRAFT` in
+`screen/lib/loop.mjs`).
 
 ## Completing tasks (end of day)
 
@@ -311,6 +298,8 @@ The screen server runs the skills by itself (`screen/lib/loop.mjs`), each as
 a turn in its Daily chat: `/morning` at 09:00, `/midday` every 30 minutes
 from 09:30 to 16:30 with the re-plan on the hour from 10:00 to 16:00, `/eod`
 at 17:00, weekdays America/Toronto. The skills also run when he types them.
+The Daily report at 10:00 is not a skill or a Daily chat turn: it gets a new
+"Daily report" chat each day ("Daily report", above).
 
 The Daily chat is Sophia's (`dailyBrain`; one made before 2026-12-04 becomes
 hers at the server's start and at the next run). Each run carries her job,
