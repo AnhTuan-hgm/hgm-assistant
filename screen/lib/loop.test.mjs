@@ -278,6 +278,7 @@ test('loopTick: while a restart is owed and something runs, no work slot, Chat c
   const jobs = (restart, holds = () => restartHolds(lucasAtWork)) => ({
     restartTick: () => restartTick({ state: restart, holds, restart: (prs) => restarts.push(prs) }),
     tick: job('tick', Promise.resolve(null)),
+    weeklyTick: job('weeklyTick', []),
     takeQueue: job('takeQueue', []),
     startWork: job('startWork', Promise.resolve([])),
     watchEmma: job('watchEmma', Promise.resolve(null)),
@@ -290,8 +291,8 @@ test('loopTick: while a restart is owed and something runs, no work slot, Chat c
   const owed = (over = {}) => ({ owed: [PR], npm: false, running: 0, why: '', ...over })
   const now = new Date('2026-12-01T20:45:00Z') // Tue 15:45 Toronto: a work slot and a Design sync slot
   const later = (min) => new Date(now.getTime() + min * 60_000)
-  const all = ['tick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick', 'syncTick']
-  const rest = ['tick', 'takeQueue', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick']
+  const all = ['tick', 'weeklyTick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick', 'syncTick']
+  const rest = ['tick', 'weeklyTick', 'takeQueue', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick']
   const lines = []
   const log = console.log
   console.log = (line) => lines.push(line)
@@ -418,4 +419,47 @@ test("a Daily chat made before it was Sophia's is hers from the next slot, on di
   await until(daily(), 'turn_end')
   assert.deepEqual([chats.getChat(old.id).agent, chats.getChat(old.id).turns.length], ['sophia', 2])
   assert.equal(budgetOf('sophia').used, 0) // this run and every one before it in this file
+})
+
+test("weeklyTick: settings.json weeklyRuns go on the agent's To-do list once on each listed day from their time, in a new chat of theirs, a restart and a failure included", async (t) => {
+  const { WEEKLY_RUNS } = await import('./settings.mjs')
+  const queue = await import('./queue.mjs')
+  const groups = await import('./groups.mjs')
+  const ai = groups.createGroup('AI team')
+  t.after(() => {
+    for (const x of queue.queueOf('sophia')) chats.deleteChat(x.chat)
+    queue.queueOf('sophia').forEach((x) => queue.removeFromQueue('sophia', x.id))
+    groups.deleteGroup(ai.id)
+  })
+  // AnhTuan in Olivia's chat, 2026-12-09: Sophia, every Monday and Friday
+  assert.deepEqual(WEEKLY_RUNS, [{ agent: 'sophia', days: ['Mon', 'Fri'], at: '09:30', ask: '/buildparter:improve-system' }])
+  const at = (iso, runs) => loop.weeklyTick(new Date(iso), runs)
+
+  assert.deepEqual(at('2026-12-14T09:29:00-05:00'), []) // Mon 09:29 Toronto
+  const now = new Date('2026-12-14T09:30:10-05:00')
+  assert.deepEqual(at(now.toISOString()), ['sophia: "/buildparter:improve-system" is on their To-do list'])
+  // his words, timed for now: due at once, and it goes as "scheduled by you" (lib/queue.mjs takeQueue)
+  const [item] = queue.queueOf('sophia')
+  assert.deepEqual([item.text, item.when, item.by], ['/buildparter:improve-system', now.toISOString(), undefined])
+  assert.equal(queue.dueItem([item], now.getTime()), item)
+  // in a new chat of hers in the AI group, never her latest (the Daily chat's next slot would be skipped)
+  const chat = chats.getChat(item.chat)
+  assert.deepEqual([chat.title, chat.agent, chat.turns], ['/buildparter:improve-system', 'sophia', []])
+  assert.ok(groups.listGroups().find((g) => g.id === ai.id).chatIds.includes(item.chat))
+
+  // Nothing is kept in memory: each call reads the day's mark on disk, as the first tick after a restart does.
+  assert.deepEqual(at('2026-12-14T11:00:00-05:00'), [])
+  assert.deepEqual(at('2026-12-15T09:30:00-05:00'), []) // Tuesday
+  assert.equal(queue.queueOf('sophia').length, 1)
+  // Friday with the screen off until 3 PM: its first tick still puts it on
+  assert.equal(at('2026-12-18T15:00:00-05:00').length, 1)
+  assert.equal(queue.queueOf('sophia').length, 2)
+
+  // A run that cannot go on is logged once that day, not tried every tick, and leaves no chat; one with no time never runs.
+  const count = chats.listChats().length
+  const bad = [{ agent: 'nobody', days: ['Fri'], at: '09:30', ask: 'Tidy up' }]
+  assert.deepEqual(at('2026-12-18T15:00:00-05:00', bad), ['nobody: "Tidy up" did not go on their To-do list: unknown agent'])
+  assert.deepEqual(at('2026-12-18T15:00:20-05:00', bad), [])
+  assert.deepEqual(at('2026-12-18T15:00:20-05:00', [{ agent: 'sophia', days: ['Fri'], ask: 'Untimed' }]), [])
+  assert.equal(chats.listChats().length, count)
 })

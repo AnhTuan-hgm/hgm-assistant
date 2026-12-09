@@ -951,6 +951,17 @@ is replaced and cancelled, so it shows no Send. Her Daily update tab shows and s
 nothing writes it on a timer or when the tab opens, only his Refresh there. Its card holds nobody (`daily` on the card,
 `holds` in `screen/lib/todo.mjs`), and its Send closes none of Emma's Client Websites items (`app/api/chat-send`). While
 the team is paused or Sophia is stopped it waits, and runs once that ends, before 17:00.
+His weekly runs (AnhTuan in Olivia's chat, 2026-12-09: "Sophia ơi, hàng thứ Hai, thứ Sáu hàng tuần, run this:
+/buildparter:improve-system") are `weeklyRuns` in `screen/settings.json` (`WEEKLY_RUNS` in `screen/lib/settings.mjs`), each
+`{ agent, days, at, ask }` with days `Mon` to `Sun` and `at` a Toronto `HH:MM`; the first is Sophia's
+`/buildparter:improve-system` on Mondays and Fridays at 09:30. On a listed day the first tick at or after that time
+(`weeklyTick` in `loop.mjs`, so a screen off at 09:30 still does it that day) puts the ask on that agent's To-do list as an
+item timed for that minute (`addToQueue` with `when`), in his words as his own Schedule puts them: it goes as "scheduled by
+you" once they are free, waits while the team is paused or they are stopped, and comes back if it fails. It runs in a new
+chat of theirs titled with the ask, in the AI group, never their latest chat, which for Sophia is often the Daily chat,
+where a long turn would skip the next slot. It goes on once a day, a restart included: the day's mark in
+`~/.hgm-screen/weekly-runs.json` is written before the item goes on, so one that fails (an unknown agent, a full list) is
+logged once that day, not tried every tick.
 `LOOP=off` in the server's environment turns all of this off. The brain's `ALLOWED_TOOLS` carry the Asana and Calendar writes
 these skills need, within the Write policy above.
 

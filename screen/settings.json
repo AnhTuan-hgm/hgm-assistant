@@ -19,6 +19,7 @@
   "portalAsanaProject": "1211787699775340",
   "meetBot": { "headed": false },
   "leshanUpdate": false,
+  "weeklyRuns": [{ "agent": "sophia", "days": ["Mon", "Fri"], "at": "09:30", "ask": "/buildparter:improve-system" }],
   "callAgents": ["sophia", "lucas", "leo", "luke", "mike", "emma", "olivia", "jack", "ava", "noah", "ivy", "felix"],
   "claudeAccounts": [
     { "id": "anhtuan", "name": "AnhTuan" },
