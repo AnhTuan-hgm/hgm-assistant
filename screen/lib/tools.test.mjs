@@ -16,6 +16,8 @@ test("an agent's tools by connector, with what each may do and which are claude.
   assert.deepEqual(of('lucas', 'Skills').tools, ['Skill', 'ToolSearch'], 'once each, though both lists name them')
   assert.deepEqual(of('lucas', 'Google Calendar').may, ['read', 'edit'])
   assert.deepEqual(of('lucas', 'Gmail').may, ['read'], 'no Gmail write at all')
+  // an email's attachment, such as a PDF, opens as a read too (2026-12-09)
+  assert.deepEqual(of('lucas', 'Gmail').tools, ['search_threads', 'get_thread', 'get_message', 'download_gmail_attachment'])
   assert.deepEqual(of('lucas', 'Supabase').may, ['read'], 'its SQL is SELECT only')
   assert.deepEqual(of('lucas', 'Google Chat').may, ['read', 'draft'], 'drafts go on a card')
   assert.deepEqual(of('lucas', 'Higgsfield').may, ['read', 'make'])
@@ -50,6 +52,6 @@ test("Felix's browser types, fills and uploads in his own chat only, and says wh
 
 test('a tool that changes something never shows as a read', () => {
   // a name that does not read like a read must be placed in lib/tools.mjs EDITS or MAKES first
-  const READS = /^(get|list|search|read|query|guide|whoami|resolve|download_chat_attachment$|jobs_wait$|create_session$|execute_sql$|browser_|netlify-.+-reader$|Read$|Grep$|Glob$|Skill$|ToolSearch$|gh pr view \*$)/
+  const READS = /^(get|list|search|read|query|guide|whoami|resolve|download_chat_attachment$|download_gmail_attachment$|jobs_wait$|create_session$|execute_sql$|browser_|netlify-.+-reader$|Read$|Grep$|Glob$|Skill$|ToolSearch$|gh pr view \*$)/
   for (const g of groupsOf('noah')) for (const t of g.tools) if (toolKind(t) === 'read') assert.match(t, READS, `${g.name}: ${t}`)
 })
