@@ -1,17 +1,20 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { myTasks, torontoDay } from './asana.mjs'
 import { FIX_ADD_DIRS, brainForChat, createBrain, fixRunning, getBrain } from './brain.mjs'
-import { dailyChatId, getChat, saveChat, setDailyChatId } from './chats.mjs'
+import { dailyChatId, getChat, newChatId, saveChat, setDailyChatId, titleFor } from './chats.mjs'
 import { startReport } from './daily.mjs'
 import { startReview } from './daily-review.mjs'
 import { startSync } from './design-sync.mjs'
 import { watchEmma } from './emma.mjs'
+import { listGroups, moveChat } from './groups.mjs'
 import { startLeshan } from './leshan.mjs'
 import { pausedUntil } from './pause.mjs'
-import { takeQueue } from './queue.mjs'
+import { addToQueue, takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
 import { restartTick } from './restart.mjs'
-import { LESHAN_UPDATE, TZ } from './settings.mjs'
+import { LESHAN_UPDATE, TZ, WEEKLY_RUNS, dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
 import { TIDY_ASK, tidyReport, tidyWorktrees } from './worktrees.mjs'
@@ -226,6 +229,63 @@ export function reportTick(now = new Date(), state = g.__hgmLoop, start = startR
   return start(now.getTime())
 }
 
+// The day each weekly run last went on a To-do list, { "<agent> <ask>": "2026-12-14" }: on disk, so a restart keeps it.
+const weeklyFile = () => dataPath('weekly-runs.json')
+
+function weeklyMarks() {
+  try {
+    return JSON.parse(fs.readFileSync(weeklyFile(), 'utf8')) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+function keepWeekly(marks) {
+  fs.mkdirSync(path.dirname(weeklyFile()), { recursive: true, mode: 0o700 })
+  const tmp = `${weeklyFile()}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(marks), { mode: 0o600 })
+  fs.renameSync(tmp, weeklyFile())
+}
+
+const minutes = (hm) => {
+  const [h, m] = String(hm).split(':').map(Number)
+  return h * 60 + m
+}
+
+/**
+ * His weekly runs (settings.json `weeklyRuns`; AnhTuan in Olivia's chat, 2026-12-09: "Sophia ơi, hàng thứ Hai, thứ Sáu hàng
+ * tuần, run this: /buildparter:improve-system"): on a listed day the first tick at or after its time, Toronto, puts the ask
+ * on that agent's To-do list (lib/queue.mjs) as an item scheduled for that minute, so it goes as "scheduled by you" once
+ * they are free, waits while the team is paused or they are stopped, and comes back if it fails, as his own Schedule
+ * does; a screen that was off at that time still does it that day. It runs in a new chat of theirs titled with the ask,
+ * in the AI group: with no chat the item would take their latest, for Sophia often the Daily chat, where a long turn
+ * skips the daily loop's next slot. Once a day each, a restart included: the day's mark is on disk, written before the
+ * item goes on, so one that fails is logged once, not tried every tick. Lines for the log.
+ */
+export function weeklyTick(now = new Date(), runs = WEEKLY_RUNS) {
+  const [weekday, hm] = torontoMinute(now).split(' ')
+  const day = torontoDay(now.toISOString())
+  const lines = []
+  for (const { agent, days, at, ask } of runs) {
+    if (!days?.includes(weekday) || !(minutes(hm) >= minutes(at))) continue // an `at` that is no time never runs
+    const key = `${agent} ${ask}`
+    const marks = weeklyMarks()
+    if (marks[key] === day) continue
+    keepWeekly({ ...marks, [key]: day })
+    try {
+      const chat = { id: newChatId(), title: titleFor(ask), agent, createdAt: now.toISOString(), updatedAt: now.toISOString(), claudeSessionId: '', turns: [] }
+      addToQueue(agent, { text: ask, chat: chat.id, when: chat.createdAt }, now.getTime()) // throws before the chat is saved
+      saveChat(chat)
+      const ai = listGroups().find((x) => /\bai\b/i.test(x.name.replace(/_/g, ' '))) // the AI group, as lib/daily.mjs finds it
+      if (ai) moveChat(chat.id, ai.id)
+      lines.push(`${agent}: "${ask}" is on their To-do list`)
+    } catch (err) {
+      lines.push(`${agent}: "${ask}" did not go on their To-do list: ${err.message}`)
+    }
+  }
+  return lines
+}
+
 /**
  * The Design room's sync (lib/design-sync.mjs, AnhTuan 2026-11-02): every 15 minutes of the working day, weekdays 09:00
  * to 17:00, once a slot. A line for the log, or null when not due.
@@ -241,7 +301,7 @@ export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSyn
 const g = globalThis
 g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', report: '', sync: 0, held: false, timer: null }
 
-const LOOP_JOBS = { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick }
+const LOOP_JOBS = { restartTick, tick, weeklyTick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick }
 
 /**
  * One tick of the loop, every 20 seconds. A hub change with server code, pulled live, restarts the screen first, once
@@ -249,11 +309,11 @@ const LOOP_JOBS = { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick
  * that restart waits (a package change aside, whose restart is his), the team starts no work of its own: no work slot
  * (startWork), no Chat check of Emma's (watchEmma), no Design sync (syncTick), so the turns running end and the
  * restart comes within minutes (Olivia's daily review, 2026-12-01: #318, #320, #321 and #322 went live 3:15 to 3:37 PM,
- * but the last restart was #317's at 2:01 PM, as the loop kept starting turns). The daily loop's slots, his Queue, the
- * daily review, the Leshan draft, Sophia's Daily report and the tidy still run, as do his own chats and taps.
+ * but the last restart was #317's at 2:01 PM, as the loop kept starting turns). The daily loop's slots, his weekly runs,
+ * his Queue, the daily review, the Leshan draft, Sophia's Daily report and the tidy still run, as do his own chats and taps.
  */
 export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS) {
-  const { restartTick, tick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick } = jobs
+  const { restartTick, tick, weeklyTick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick } = jobs
   const waits = restartTick()
   if (waits === 'restarting') return
   if (waits && !state.held) console.log(`[loop] ${torontoMinute(now)} the team starts no work, Chat check or Design sync until the screen restarts`)
@@ -261,6 +321,13 @@ export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS
   tick()
     .then((did) => did && console.log(`[loop] ${torontoMinute(new Date())} ${did}`))
     .catch((err) => console.error('[loop]', err))
+  // His weekly runs go on their agent's To-do list on their days (settings.json weeklyRuns), before the lists are looked at.
+  try {
+    const lines = weeklyTick()
+    if (lines.length) console.log(`[weekly] ${torontoMinute(new Date())} ${lines.join('; ')}`)
+  } catch (err) {
+    console.error('[weekly]', err.message)
+  }
   // What he queued for an agent goes first, as soon as they are free (lib/queue.mjs), so every tick.
   try {
     const queued = takeQueue()

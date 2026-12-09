@@ -30,6 +30,11 @@ export const MEET_HEADED = Boolean(S.meetBot?.headed)
  * 2026-12-01: Leshan left the Cloudbeds template on 2026-11-18 (Asana task 1220207457804838).
  */
 export const LESHAN_UPDATE = S.leshanUpdate === true
+/**
+ * What an agent runs every week (lib/loop.mjs weeklyTick; AnhTuan in Olivia's chat, 2026-12-09): `{ agent, days, at, ask }`,
+ * days as Mon to Sun and `at` a Toronto "HH:MM". On those days from that time the ask goes on the agent's To-do list.
+ */
+export const WEEKLY_RUNS = S.weeklyRuns ?? []
 /** The agents he can call by voice from their screen (lib/call.mjs; AnhTuan, 2026-12-04: Lucas and Sophia first). */
 export const CALL_AGENTS = S.callAgents ?? []
 /**
