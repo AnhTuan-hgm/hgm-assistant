@@ -26,7 +26,13 @@ system.
 
 Read everything. Write only drafts:
 
-- Gmail: `create_draft` only. Never send, reply or forward.
+- Gmail: `create_draft` only. Never send, reply or forward. Reading includes
+  attachments: the screen's agents and /fix jobs open a file attached to an
+  email, such as a PDF, with `get_message` and `download_gmail_attachment`
+  beside `search_threads` and `get_thread` (`ALLOWED_TOOLS` and `FIX_TOOLS` in
+  `screen/lib/brain.mjs`; AnhTuan in Olivia's chat, 2026-12-09, after Mike's
+  12:52 PM PDF download was refused). A call's chat keeps `CALL_READS`
+  (`screen/lib/call-policy.mjs`), which has neither.
 - Asana: propose in chat; `update_tasks` only after an explicit yes on a
   specific task, except Sophia's standing yes below. Never create or delete tasks unasked. In the screen's Asana
   view AnhTuan ticks tasks and subtasks done, changes due dates, comments and

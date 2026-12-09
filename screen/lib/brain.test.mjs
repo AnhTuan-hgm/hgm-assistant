@@ -1568,6 +1568,8 @@ test('fixArgs() scopes the job: no merge, no push to main, nothing prompts', asy
   assert.ok(tools.includes('mcp__google-chat__download_chat_attachment'))
   assert.ok(prompt.includes('deleted an hour after it is saved') && prompt.includes('save it again with mcp__google-chat__download_chat_attachment from the message the ask names'))
   assert.ok(prompt.includes(`That folder and his uploads (${process.env.SCREEN_UPLOADS}) are read only`))
+  // and opens a file attached to the email an ask came from, such as a PDF (Mike's download was refused, 2026-12-09)
+  for (const t of ['get_thread', 'get_message', 'download_gmail_attachment']) assert.ok(tools.includes(`mcp__claude_ai_Gmail__${t}`), t)
 })
 
 test('the brain and /fix jobs read his Design Brain skill, by its link and the folder it points to, and never write there', async () => {
