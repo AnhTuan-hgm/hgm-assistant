@@ -11,8 +11,8 @@ fs.writeFileSync(bin, `#!/usr/bin/env node
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\\n')
 const delta = (text) => out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
 if (process.argv.includes('json')) {
-const ask = process.argv[process.argv.indexOf('-p') + 1]
-setTimeout(() => { out({ result: 'Fresh lookup answer.' }); process.exit() }, ask.includes('slow') ? 6500 : 30)
+const ask = process.argv[process.argv.indexOf('-p') + 1].split('fresh sources:\\n').at(-1) // this request, not the call so far
+setTimeout(() => { out({ result: 'Fresh lookup answer.' }); process.exit() }, ask.includes('slow') ? 6500 : ask.includes('mid') ? 450 : 30)
 } else {
 let chain = Promise.resolve(), buf = ''
 process.stdin.on('data', (c) => { buf += c; const ls = buf.split('\\n'); buf = ls.pop()
@@ -28,7 +28,7 @@ setTimeout(() => { delta('B:' + t); out({ type: 'result', result: '' }); done() 
 }
 `, { mode: 0o755 })
 const { AGENTS } = await import('./agents.mjs')
-const { canCall, endCall, onCall, sayOnCall, startCall, interruptCall, deferCall, callArgs } = await import('./call.mjs')
+const { canCall, endCall, onCall, sayOnCall, startCall, interruptCall, deferCall, callArgs, LOOKUP_MS, STILL_MS } = await import('./call.mjs')
 const { getChat } = await import('./chats.mjs')
 const { createGroup, listGroups } = await import('./groups.mjs')
 const { callNote } = await import('./call-history.mjs')
@@ -73,11 +73,25 @@ test('lookup says wait then answers; saved Call and agent memory contain origina
   assert.ok(getChat(id).endedAt)
   assert.match(callArgs('sophia').join(' '), /lookup today/)
 })
-test('lookup deadline transfers once; late results cannot speak', async () => {
+test('a slow lookup says Still checking once, then answers before the deadline; a quick one never says it', async () => {
+  assert.equal(LOOKUP_MS, 30_000, 'production deadline is 30 seconds')
+  assert.equal(STILL_MS, 12_000, 'Still checking comes at 12 seconds')
+  const short = { ...opts, stillMs: 150, lookupMs: 3000 }
+  const id = startCall('lucas', bin), before = deferred.length
+  assert.equal(await read(sayOnCall('lucas', 'lookup mid', bin, short)), 'Let me check. Still checking. Fresh lookup answer.')
+  assert.equal(await read(sayOnCall('lucas', 'lookup mid', bin, { ...short, lang: 'vi' })), 'Đợi em xem nhé anh. Em vẫn đang xem nhé anh. Fresh lookup answer.')
+  assert.equal(await read(sayOnCall('lucas', 'lookup quick', bin, short)), 'Let me check. Fresh lookup answer.')
+  await wait(250) // past stillMs: the ended turn's timer is gone
+  assert.equal(getChat(id).turns.at(-1).text, 'Let me check. Fresh lookup answer.')
+  assert.equal(deferred.length, before)
+  endCall(id)
+})
+test('lookup deadline transfers once with today\'s line; late results cannot speak', async () => {
   const id = startCall('lucas', bin), before = deferred.length
   const began = Date.now()
-  assert.match(await read(sayOnCall('lucas', 'lookup slow', bin, opts)), /Let me check.*answer in chat/)
-  assert.ok(Date.now() - began >= 4900 && Date.now() - began < 6500, 'production deadline is five seconds')
+  assert.equal(await read(sayOnCall('lucas', 'lookup slow', bin, { ...opts, stillMs: 150, lookupMs: 400 })),
+    'Let me check. Still checking. This needs more time. I’ll answer in chat. ')
+  assert.ok(Date.now() - began >= 390 && Date.now() - began < 2000, 'moves at its deadline')
   assert.equal(deferred.length, before + 1)
   assert.equal(deferred.at(-1)[1], 'lookup slow')
   await wait(750)
@@ -85,10 +99,18 @@ test('lookup deadline transfers once; late results cannot speak', async () => {
   assert.match(getChat(id).turns.at(-1).text, /\[Open chat\]/)
   endCall(id)
 })
-test('complex or malformed routing goes directly to chat', async () => {
-  for (const text of ['complex', 'malformed']) {
+test('CHAT routing says it goes to chat; malformed routing keeps today\'s line', async () => {
+  const rule = callArgs('lucas').join(' ')
+  assert.match(rule, /CHAT — only when he asks you to build, change, send, run or approve something/)
+  assert.match(rule, /LOOKUP — for any question whose answer must be checked: a repo, a site, a task, the calendar/)
+  assert.match(rule, /A question is never CHAT/)
+  for (const [text, lang, said] of [
+    ['complex', 'en', /^I’ll put that in chat for you\. $/],
+    ['complex', 'vi', /^Em sẽ chuyển việc này sang chat cho anh nhé\. $/],
+    ['malformed', 'en', /^This needs more time\. I’ll answer in chat\. $/],
+  ]) {
     const before = deferred.length
-    assert.match(await read(sayOnCall('lucas', text, bin, opts)), /^This needs more time/)
+    assert.match(await read(sayOnCall('lucas', text, bin, { ...opts, lang })), said)
     assert.equal(deferred.length, before + 1)
   }
   endCall()

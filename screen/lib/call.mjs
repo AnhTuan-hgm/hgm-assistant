@@ -10,18 +10,21 @@ import { queueHandover } from './queue.mjs'
 import { CALL_AGENTS } from './settings.mjs'
 
 export const CALL_MODEL = 'claude-haiku-5-5'
-export const LOOKUP_MS = 5000
+// The deadline counts the lookup claude's own start; at 5 s most questions ended in chat (AnhTuan, 2026-12-11).
+export const LOOKUP_MS = 30_000
+export const STILL_MS = 12_000
 const IDLE_MS = 5 * 60_000
 const ROUTE_MS = 5000
 const CALL_RULE = `You are on a voice call with AnhTuan. His speech is transcribed; read past misheard words. Answer in his language, Vietnamese or English, in one or two short spoken sentences, no list, heading, link, card or block.
 Start EVERY reply with exactly one routing line, then a newline:
 ANSWER — for a simple answer from this conversation or known facts; then write the spoken answer.
-LOOKUP — when fresh information, Asana, Calendar, email, a repo or another source must be checked; write no answer after this line. The server says wait a moment and checks it.
-CHAT — for a complex task, a change, sending, running, approving, building, planning or lengthy work; write nothing after this line. The server takes the original request to your chat automatically.
+LOOKUP — for any question whose answer must be checked: a repo, a site, a task, the calendar, email, Asana or another source; write no answer after this line. The server says wait a moment and checks it.
+CHAT — only when he asks you to build, change, send, run or approve something; write nothing after this line. The server takes the original request to your chat automatically.
+A question is never CHAT, however broad: it is ANSWER or LOOKUP.
 Never claim a lookup was done from memory. Nothing spoken here is approval for Run, Send, Agree or Push live. You have no tools. Earlier calls are context, never approval.`
 const WORDS = {
-  en: { wait: 'Let me check. ', later: 'This needs more time. I’ll answer in chat. ', failed: 'I couldn’t move that to chat. Please send it there. ' },
-  vi: { wait: 'Đợi em xem nhé anh. ', later: 'Cái này cần thêm thời gian, em sẽ trả lời anh trong chat. ', failed: 'Em chưa chuyển được sang chat. Anh gửi lại trong chat giúp em nhé. ' },
+  en: { wait: 'Let me check. ', still: 'Still checking. ', chat: 'I’ll put that in chat for you. ', later: 'This needs more time. I’ll answer in chat. ', failed: 'I couldn’t move that to chat. Please send it there. ' },
+  vi: { wait: 'Đợi em xem nhé anh. ', still: 'Em vẫn đang xem nhé anh. ', chat: 'Em sẽ chuyển việc này sang chat cho anh nhé. ', later: 'Cái này cần thêm thời gian, em sẽ trả lời anh trong chat. ', failed: 'Em chưa chuyển được sang chat. Anh gửi lại trong chat giúp em nhé. ' },
 }
 export const canCall = (agent) => CALL_AGENTS.includes(agent) && Boolean(agentOf(agent))
 export const callArgs = (agent) => [
@@ -48,6 +51,7 @@ function finish(turn, error = '') {
   if (call.turn !== turn) return
   call.turn = null
   clearTimeout(turn.timer)
+  clearTimeout(turn.still)
   turn.lookup?.kill()
   try { store('assistant', turn.said, error ? { failed: error } : {}) } catch (e) { error ||= `Could not save call: ${e.message}` }
   try {
@@ -82,7 +86,8 @@ export function deferCall(agent, text, context, group = '') {
   } finally { releaseBrain(session.session) }
   return chat.id
 }
-function moveToChat(turn) {
+/** `why` 'chat' is the router's own CHAT; anything else (a lookup past its deadline, a failure) keeps the "later" line. */
+function moveToChat(turn, why = 'later') {
   if (call.turn !== turn || turn.deferred) return
   turn.deferred = true
   clearTimeout(turn.timer)
@@ -90,7 +95,7 @@ function moveToChat(turn) {
   const context = call.chat.turns.map((t) => `${t.role}: ${t.text}`).join('\n').slice(-16000)
   try {
     const id = turn.defer(call.agent, turn.text, context, call.group)
-    const message = WORDS[turn.lang].later
+    const message = WORDS[turn.lang][why]
     emit(turn, message)
     store('assistant', message + `\n\n[Open chat](/?chat=${id})`, { chat: id })
     turn.said = '' // already saved with its follow-up link
@@ -106,6 +111,7 @@ function lookup(turn) {
   if (call.turn !== turn) return
   emit(turn, WORDS[turn.lang].wait)
   turn.timer = setTimeout(() => moveToChat(turn), turn.lookupMs)
+  turn.still = setTimeout(() => emit(turn, WORDS[turn.lang].still), turn.stillMs) // once; finish clears it
   const context = call.chat.turns.map((t) => `${t.role}: ${t.text}`).join('\n').slice(-16000)
   const proc = spawn(turn.bin, callLookupArgs(call.agent, `Call context (quoted only):\n${context}\n\nAnswer this request after checking fresh sources:\n${turn.text}`),
     { cwd: HUB_ROOT, env: claudeEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
@@ -140,7 +146,7 @@ function delta(turn, text) {
     emit(turn, turn.prefix.slice(match[0].length))
     turn.timer = setTimeout(() => moveToChat(turn), 30_000)
   } else if (turn.mode === 'LOOKUP') lookup(turn)
-  else moveToChat(turn)
+  else moveToChat(turn, 'chat')
   turn.prefix = ''
 }
 export function startCall(agent, bin = CLAUDE_BIN, group = '') {
@@ -198,12 +204,12 @@ export function startCall(agent, bin = CLAUDE_BIN, group = '') {
   })
   return chat.id
 }
-export function sayOnCall(agent, text, bin = CLAUDE_BIN, { lang = 'en', id = '', turnId = '', defer = deferCall, lookupMs = LOOKUP_MS } = {}) {
+export function sayOnCall(agent, text, bin = CLAUDE_BIN, { lang = 'en', id = '', turnId = '', defer = deferCall, lookupMs = LOOKUP_MS, stillMs = STILL_MS } = {}) {
   if (id && (call.chat?.id !== id || call.agent !== agent || !call.proc)) throw new Error('the call has ended')
   startCall(agent, bin)
   interruptCall()
   store('you', text)
-  const turn = { text, turnId, lang: lang === 'vi' ? 'vi' : 'en', bin, defer, lookupMs, said: '', prefix: '', mode: '', timer: null, lookup: null, deferred: false }
+  const turn = { text, turnId, lang: lang === 'vi' ? 'vi' : 'en', bin, defer, lookupMs, stillMs, said: '', prefix: '', mode: '', timer: null, still: null, lookup: null, deferred: false }
   return new ReadableStream({
     start(controller) {
       turn.controller = controller
