@@ -834,10 +834,16 @@ context handles mic metering and TTS; talk-over stops its playing audio source. 
 The call and its continuation keep the source chat's group even when that chat's URL has no group parameter. The mic stays
 open; 0.7 seconds of quiet sends his clip to Whisper in the selected EN/VI, then `/api/call` streams their spoken reply.
 Talking over them stops playback and a pending lookup. Mute closes his side; End call or leaving hangs up.
-A warm Haiku 5.5 process without tools routes each request: simple answers stream at once; a lookup says “Let me
-check” and starts a read-only Haiku job with a 5 second deadline; complex work or a missed deadline says it will
-answer in chat, then starts a normal Brain on the agent's selected model. The deadline includes startup and connector
-time: a handover deadline, never a promise of an answer. The separate continuation chat, `Call · <request>`, keeps the
+A warm Haiku 5.5 process without tools routes each request: simple answers stream at once; any question that needs a
+check (a repo, a site, a task, the calendar) is a lookup, which says “Let me check”, starts a read-only Haiku job with a
+30 second deadline and, while it runs, says “Still checking” once at 12 seconds (`LOOKUP_MS`, `STILL_MS` and
+`CALL_RULE` in `screen/lib/call.mjs`; AnhTuan in Olivia's chat, 2026-12-11: calls with Lucas usually ended "This needs
+more time, I will answer in chat", as the 5 seconds before counted the lookup claude's own start). Only an ask to build,
+change, send, run or approve goes to chat at once, saying “I'll put that in chat for you”; a lookup past its deadline
+still says it needs more time and will answer in chat. Either starts a normal Brain on the agent's selected model. The
+deadline includes startup and connector time: a handover deadline, never a promise of an answer. One real cold lookup
+(Lucas asked when stayaranya.com last deployed, 2026-12-11) took 12.2 s from spawn to answer, 9.1 s of it claude's own
+run. The separate continuation chat, `Call · <request>`, keeps the
 original request and call context. Its link is saved in the transcript. The whole call is a saved `Call` chat of that
 agent, updated each turn and stamped when ended; the panel links it, and empty calls are saved too. Transcripts live
 outside git with the other chats. `call-history.mjs` gives the same agent's last three calls, with bounded text, to
