@@ -70,7 +70,10 @@ Read everything. Write only drafts:
   has no money flow" (AnhTuan, Whole team room, 2026-11-04); its text names
   booking and payment only as questions it answers. HiddenGem-Media
   (`hgmwebteam/HiddenGem-Media`, hiddengem.media) skips it too: it has no
-  booking or payment code (AnhTuan to Mike, 2026-11-04). The hub's own PR is pulled into the live
+  booking or payment code (AnhTuan to Mike, 2026-11-04). VSL-LANDINGPAGE
+  (`hgmwebteam/VSL-LANDINGPAGE`, go.hiddengem.media) skips it too: it only
+  books sales calls and takes no payment (AnhTuan, 2026-12-14: "Booking here
+  is booking call, not related to money"). The hub's own PR is pulled into the live
   checkout when that is on main; a pull that stops on a conflict is backed out
   (`git merge --abort`) and the card names the files, and a merge left
   unfinished there is named instead of pulled over (`pullHub`, 2026-11-02).
@@ -125,7 +128,7 @@ Read everything. Write only drafts:
   availability, checkout, payment, pricing, deposits, refunds, auth, secrets,
   env or SQL, in a repo `screen/lib/push.mjs` names as having no money flow
   (`NO_MONEY_FLOW`: the hub, plus hgm-doc, Aranya-Stays, Gillian---Ai-Team
-  and HiddenGem-Media (2026-11-04), Template---Cloudbeds (2026-11-11) from `screen/settings.json`), starts its /fix job at
+  and HiddenGem-Media (2026-11-04), Template---Cloudbeds (2026-11-11), VSL-LANDINGPAGE (2026-12-14) from `screen/settings.json`), starts its /fix job at
   once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
   still, never a merge. Every other card waits for his Run, and Push live
   stays his tap for every PR, made in advance at most.

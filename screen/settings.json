@@ -2,7 +2,7 @@
   "timeZone": "America/Toronto",
   "dataDir": "~/.hgm-screen",
   "hubRepo": "AnhTuan-hgm/hgm-assistant",
-  "noMoneyFlow": ["hgmwebteam/hgm-doc", "anhtuanbui-design/hgm-doc", "hgmwebteam/aranya-stays", "hgmwebteam/gillian---ai-team", "hgmwebteam/hiddengem-media", "hgmwebteam/template---cloudbeds"],
+  "noMoneyFlow": ["hgmwebteam/hgm-doc", "anhtuanbui-design/hgm-doc", "hgmwebteam/aranya-stays", "hgmwebteam/gillian---ai-team", "hgmwebteam/hiddengem-media", "hgmwebteam/template---cloudbeds", "hgmwebteam/vsl-landingpage"],
   "hiddenSites": ["anhtuanbui.com", "buianhtuan-website", "PERONSAL-1-", "learning-dashboard", "Clone-Website", "business_website", "Canopy"],
   "teamCalendars": [
     "dustin@hiddengem.media",
