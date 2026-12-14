@@ -19,10 +19,10 @@ test('a push-live block becomes a push card; a link that is not a PR does not', 
 test('runsOnItsOwn: a simple card he asked for, in a repo with no money flow, naming none of the words; anything else waits for Run', () => {
   const card = (over = {}) => ({ kind: 'fix', repo: 'hgm-doc', size: 'simple', ask: 'Footer typo on the portal. Fix "Copyrigth" in the footer.', ...over })
   assert.equal(runsOnItsOwn(card(), true), true)
-  // the repos push.mjs does not check: the hub, the portal, Aranya, Gillian's AI team, hiddengem.media and the Cloudbeds template, any case
-  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays', 'Gillian---Ai-Team', 'HiddenGem-Media', 'Template---Cloudbeds'])assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
-  // every other repo gets the money check at Push live, so its card waits: client sites, VSL
-  for (const repo of ['stay-on-30a', 'flohom', 'VSL-LANDINGPAGE', 'hgm-doc-fork', '']) assert.equal(runsOnItsOwn(card({ repo }), true), false, repo)
+  // the repos push.mjs does not check: the hub, the portal, Aranya, Gillian's AI team, hiddengem.media, the Cloudbeds template and go.hiddengem.media, any case
+  for (const repo of ['hgm-assistant', 'HGM-DOC', 'Aranya-Stays', 'Gillian---Ai-Team', 'HiddenGem-Media', 'Template---Cloudbeds', 'VSL-LANDINGPAGE'])assert.equal(runsOnItsOwn(card({ repo }), true), true, repo)
+  // every other repo gets the money check at Push live, so its card waits: client sites
+  for (const repo of ['stay-on-30a', 'flohom', 'hgm-doc-fork', '']) assert.equal(runsOnItsOwn(card({ repo }), true), false, repo)
   // only simple: medium, complex and a card from before sizes wait
   for (const size of ['medium', 'complex', undefined]) assert.equal(runsOnItsOwn(card({ size }), true), false, String(size))
   // only in answer to his own message: a work turn, queue item, loop run or a handoff he did not start is not
