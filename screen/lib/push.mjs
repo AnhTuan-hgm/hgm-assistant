@@ -44,7 +44,8 @@ const NOT_ON_ITS_OWN = /\b(auth(entic\w*|ori[sz]\w*)?|oauth|log[ -]?in|sign[ -]?
  * changes run on their own"): its size is simple, it answers his own message (`his`: not a work turn, a queue item, a
  * scheduled run or a handoff he did not start), its ask names no booking or money flow, auth, secrets, env or SQL, and
  * its repo is one this check names as having no booking or money flow, so a client website's card always waits for his
- * Run. Push live stays his tap for every PR, made in advance on the card at most (pushPreapproved).
+ * Run. Push live stays his tap for every PR, made in advance on the card at most (pushPreapproved), but a repo's in
+ * settings.json autoPushLive, whose jobs are pre-approved as they start (lib/brain.mjs #startFix).
  */
 export function runsOnItsOwn(card, his) {
   const repo = String(card.repo ?? '').toLowerCase()

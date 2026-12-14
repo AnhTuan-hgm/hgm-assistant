@@ -23,7 +23,7 @@ import { addDecisions, cardLine, roomNote, roomOf, straightAsk, straightTo } fro
 import { HIDDEN, listSections } from './sections.mjs'
 import { pushPreapproved, runsOnItsOwn } from './push.mjs'
 import { commandRefusal } from './command.mjs'
-import { TZ, dataPath } from './settings.mjs'
+import { AUTO_PUSH_LIVE, TZ, dataPath } from './settings.mjs'
 import { RSVP_TOOL, SQL_TOOL, guardSettings, stepRefusal } from './steps.mjs'
 import { myTodo } from './todo.mjs'
 import { watchVideo } from './watch.mjs'
@@ -1095,6 +1095,11 @@ export class Brain {
     this.dirty = true
     this.fixBy = makerOf(proposal)
     this.fix = proposal
+    // A repo in settings.json autoPushLive goes live on its own (AnhTuan in Olivia's chat, 2026-12-14: "any thing update
+    // related to hiddengem.media just push live"): his Run, a Run from My to-do and a simple card that started on its own
+    // are pre-approved as Run & push live makes them, so handle() hands the job's Push live card to pushWhenDone.
+    const own = !proposal.preapproved && AUTO_PUSH_LIVE.some((slug) => slug.split('/')[1] === String(proposal.repo ?? '').toLowerCase())
+    if (own) proposal.preapproved = new Date().toISOString()
     // its card's estimate (lib/estimate.mjs), and its title as his to-do names it, over its bar and on its Done line
     // (AnhTuan's Loom, 2026-10-30: the bar said only "58%" and "About 51 min")
     this.run = { since: proposal.ran, usual: proposal.usual ?? null, title: fixTitle(proposal.ask) }
@@ -1104,9 +1109,11 @@ export class Brain {
     // The chat's agent never sees his tap or the job, a process of its own: it hears of both with its next turn, so it
     // does not ask him to tap Run again (AnhTuan's Loom, 2026-10-28: "why Olivia cannot see that I already tap it run").
     const at = new Date(proposal.ran).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
-    const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped ${proposal.preapproved ? 'Run & push live, so the screen pushes its PR live once it ends,' : 'Run'} on the code change for ${proposal.repo} at ${at}`
-    if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.`]
-    this.#emit({ type: 'job_start', run: this.run }) // the page starts a bubble for it, a progress bar, not more of the last reply
+    const how = proposal.auto ? `The simple code change for ${proposal.repo} started on its own at ${at}, with no tap from AnhTuan` : `AnhTuan tapped ${proposal.preapproved && !own ? 'Run & push live, so the screen pushes its PR live once it ends,' : 'Run'} on the code change for ${proposal.repo} at ${at}`
+    const live = own ? ` ${proposal.repo} code changes go live on their own, so the screen pushes its PR live once it ends.` : ''
+    if (this.chat) this.chat.notes = [...(this.chat.notes ?? []), `${how}: ${this.fixBy} is making it.${live}`]
+    // the page starts a bubble for it, a progress bar, not more of the last reply; a card pre-approved here shows so now
+    this.#emit({ type: 'job_start', run: this.run, ...(own && { fix: proposal }) })
     this.#runJob(fixArgs(makerOf(proposal)), 'fix', fixPrompt(proposal.repo, proposal.ask))
   }
 
