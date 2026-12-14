@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { moneyHits, pullHub, pushLive, pushPreapproved, runsOnItsOwn, settleCard } from './push.mjs'
+import { moneyHits, prInfo, pullHub, pushLive, pushPreapproved, runsOnItsOwn, settleCard } from './push.mjs'
 import { extractProposal } from './proposal.mjs'
 
 const PR = 'https://github.com/hgmwebteam/stay-on-30a/pull/7'
@@ -82,6 +82,15 @@ test('pushLive merges an open, clear PR; refuses money, drafts and closed; a mer
   const hub = await pushLive('https://github.com/AnhTuan-hgm/hgm-assistant/pull/9', { run: run('OPEN', rules), pull: async () => 'pulled' })
   assert.equal(hub.said, 'pulled')
   assert.deepEqual(calls, ['pr view', 'pr merge'], 'the hub has no booking or money flow, only rules that name it')
+})
+
+test("prInfo reads the PR's body, for the Push live card's screenshots (app/api/push-live shotsOf)", async () => {
+  const body = '![Request form, desktop](https://github.com/hgmwebteam/hgm-doc/blob/0a1b2c3/.pr-shots/form.png?raw=true)'
+  const info = await prInfo(PORTAL, async (args) => {
+    assert.ok(args.at(-1).split(',').includes('body'))
+    return JSON.stringify({ title: 't', state: 'OPEN', body })
+  })
+  assert.equal(info.body, body)
 })
 
 test('pushLive: a Cloudbeds template PR that touches booking or payment needs a "## Tested in test mode" section listing what ran', async () => {

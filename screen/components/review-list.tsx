@@ -7,7 +7,7 @@ import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
 import { ago } from '@/lib/use-library'
 
-type Shot = { href: string; src: string; alt: string }
+export type Shot = { href: string; src: string; alt: string }
 type PR = { url: string; repo: string; number: number; title: string; createdAt: string; draft: boolean; conflict: boolean; dev: string; summary: string; shots: Shot[] }
 type Review = { items: PR[]; errors: string[]; at: string; error?: string }
 type Pushed = { mergedAt: string; said: string }
@@ -45,11 +45,15 @@ export function useReview() {
   return { review, reading, load, remove }
 }
 
-/** A screenshot from the PR body; one the page cannot load (another site's, signed in only) is a link instead. */
-function Thumb({ shot }: { shot: Shot }) {
+/**
+ * A screenshot from the PR body; one the page cannot load (another site's, signed in only) is a link instead. `href`:
+ * where a tap opens it, the PR body's link unless given (a Push live card and a Chat draft open the image itself, full
+ * size, so Copy image and a drag into Google Chat work: components/push-card.tsx, draft-card.tsx).
+ */
+export function Thumb({ shot, href = shot.href }: { shot: Shot; href?: string }) {
   const [bad, setBad] = useState(false)
   return (
-    <a href={shot.href} target="_blank" rel="noreferrer" title={shot.alt || 'Screenshot'} className="shrink-0 rounded-md outline-focus-ring focus-visible:outline-2">
+    <a href={href} target="_blank" rel="noreferrer" title={shot.alt || 'Screenshot'} className="shrink-0 rounded-md outline-focus-ring focus-visible:outline-2">
       {bad ? (
         <span className="flex h-20 items-center rounded-md px-3 text-xs text-tertiary ring-1 ring-secondary ring-inset">{shot.alt || 'Screenshot'}</span>
       ) : (

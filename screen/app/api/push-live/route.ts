@@ -5,6 +5,7 @@ import { getChat, saveChat } from '@/lib/chats.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findProposal } from '@/lib/proposal.mjs'
 import { prInfo, pushLive, settleCard } from '@/lib/push.mjs'
+import { shotsOf } from '@/lib/review.mjs'
 import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
@@ -21,7 +22,7 @@ function lookup(session: string | null, chatId: string | null, id: string | null
 }
 
 /**
- * The PR as GitHub has it now: title, state, and where it touches a booking or money flow. One merged or closed outside
+ * The PR as GitHub has it now: title, state, its screenshots, and where it touches a booking or money flow. One merged or closed outside
  * the card is stamped on it (lib/push.mjs settleCard), on the chat as it is once GitHub has answered, so a turn saved
  * meanwhile is not written over. With it, the card's pre-approval (lib/brain.mjs pushWhenDone): whether the server is
  * pushing it now, or why it did not. A pre-approved card nobody is pushing, with neither, was cut off by a restart: an
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
   const found = find()
   if (found.error) return found.error
   try {
-    const info = await prInfo(found.proposal.pr)
+    const { body, ...info } = await prInfo(found.proposal.pr)
     const now = find()
     const p = now.proposal
     if (!now.error) {
@@ -44,7 +45,8 @@ export async function GET(req: Request) {
       if (cut) p.notPushed = 'The screen restarted before it was pushed live.'
       if (settled || cut) saveChat(now.chat)
     }
-    return NextResponse.json({ ...info, pushed: p?.pushed ?? null, preapproved: p?.preapproved ?? null, notPushed: p?.notPushed ?? null, pushing: Boolean(p && pushingNow(p.id)) })
+    // its screenshots as the Review list shows them, never the body itself
+    return NextResponse.json({ ...info, shots: shotsOf(body), pushed: p?.pushed ?? null, preapproved: p?.preapproved ?? null, notPushed: p?.notPushed ?? null, pushing: Boolean(p && pushingNow(p.id)) })
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 424 })
   }

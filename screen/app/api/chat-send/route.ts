@@ -4,10 +4,11 @@ import { post } from '@/lib/channel.mjs'
 import { getChat, saveChat } from '@/lib/chats.mjs'
 import { alreadyDone } from '@/lib/dismissed.mjs'
 import { closeSpace } from '@/lib/emma.mjs'
-import { describeSpace, membersOf, sendDraft } from '@/lib/gchat.mjs'
+import { describeSpace, membersOf, sendDraft, uploadAttachment } from '@/lib/gchat.mjs'
 import { rejectForeign } from '@/lib/guard.mjs'
 import { findMentions } from '@/lib/mentions.mjs'
-import { findProposal } from '@/lib/proposal.mjs'
+import { findProposal, shotFile } from '@/lib/proposal.mjs'
+import { shotBytes } from '@/lib/review.mjs'
 import { TZ } from '@/lib/settings.mjs'
 
 export const runtime = 'nodejs'
@@ -34,6 +35,21 @@ async function toChannel(agent: string, chat: string, space: string, text: strin
   const where = await describeSpace(space).then((s) => s.label).catch(() => '')
   const tagged = text.includes('@') ? findMentions(text, await membersOf(space).catch(() => [])).map((m) => m.name) : []
   post({ agent, text: `AnhTuan sent this draft to ${where ? `${where} (${space})` : space}${tagged.length ? `, for ${tagged.join(', ')}` : ''}: "${text}"`, chat })
+}
+
+/**
+ * The draft's screenshot (its `image:` line, lib/proposal.mjs), read from its team repo with gh and uploaded to the space,
+ * as the message's attachment list takes it; none without one. One that cannot be read stops the send: never the text
+ * alone, as the card shows the image with it.
+ */
+async function screenshot(space: string, image?: string) {
+  if (!image) return []
+  const shot = shotFile(image)
+  if (!shot) throw new Error('The screenshot is not one from a team PR, so nothing was sent.')
+  const bytes: Buffer = await shotBytes(shot).catch((e: Error) => {
+    throw new Error(`The screenshot could not be read (${e.message}), so nothing was sent.`)
+  })
+  return [await uploadAttachment(space, bytes, shot.path.split('/').pop(), shot.type)]
 }
 
 /** Who the draft goes to, checked with Google, who in that space it can tag, and whether it was already sent. */
@@ -77,7 +93,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Could not confirm who this goes to, so it was not sent.' }, { status: 409 })
     }
     const first = !found.proposal.sent
-    const sent = await sendDraft(found.proposal, body.text)
+    const sent = await sendDraft(found.proposal, body.text, undefined, () => screenshot(found.proposal.space, found.proposal.image))
     // the label rides on the sent mark, so a card refresh can still say who it went to when Google refuses the lookup
     if (who) (found.proposal.sent as { label?: string }).label = who.label
     // The brain never sees his tap: it hears with its next turn, so it does not draft the same message again (AnhTuan's

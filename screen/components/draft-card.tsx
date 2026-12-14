@@ -3,9 +3,23 @@
 import { useEffect, useState } from 'react'
 import { cx } from '@/lib/cx'
 import { findMentions } from '@/lib/mentions.mjs'
+import { shotSrc } from '@/lib/proposal.mjs'
+import { Thumb } from '@/components/review-list'
 
 export type Sent = { name: string; text: string; createTime: string; dryRun?: boolean }
-export type Proposal = { id: string; space: string; text: string; sent?: Sent; cancelled?: string }
+// `image`: a team PR's screenshot (lib/proposal.mjs shotFile) that his Send uploads with the text
+export type Proposal = { id: string; space: string; text: string; image?: string; sent?: Sent; cancelled?: string }
+
+/** A draft's screenshot as it goes with the message: a tap opens it full size (components/review-list.tsx Thumb). */
+export function DraftShot({ image, className }: { image?: string; className?: string }) {
+  if (!image) return null
+  const src = shotSrc(image)
+  return (
+    <div className={className}>
+      <Thumb shot={{ href: image, src, alt: 'Screenshot sent with this message' }} href={src} />
+    </div>
+  )
+}
 
 type Recipient = { label: string; sendable: boolean; members?: { id: string; name: string }[]; sent: Sent | null }
 
@@ -92,6 +106,7 @@ export function DraftCard({ session, chat, proposal, onRefresh }: { session: str
           className="mt-2 w-full resize-y rounded-lg bg-primary px-3.5 py-2.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand disabled:opacity-60"
         />
       )}
+      <DraftShot image={proposal.image} className="mt-2" />
       {!sent && tags.length > 0 && (
         <p className="mt-1.5 text-sm text-tertiary">
           Tags <span className="font-semibold text-brand-secondary">{tags.map((name) => `@${name}`).join(', ')}</span>

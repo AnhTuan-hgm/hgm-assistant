@@ -1,3 +1,5 @@
+import { HUB_REPO } from './settings.mjs'
+
 /**
  * A proposal the brain hands the screen: something only AnhTuan's tap carries out. It ends its reply with one block.
  *
@@ -7,6 +9,10 @@
  *   spaces/AAAA
  *   the message, any number of lines
  *   ```
+ *
+ * Right after the space it may carry one `image: <screenshot link from a team PR body>` line (shotFile), which his Send
+ * uploads with the message (app/api/chat-send; Luke's chat, 2026-12-14, hgm-doc #149: Gillian could not open the private
+ * repo's PR screenshots).
  *
  * A code change (the page's Run button starts `/fix <repo> <ask>` as a scoped claude job, lib/brain.mjs runFix):
  *
@@ -253,9 +259,31 @@ export function extractProposal(raw) {
     const ok = /^[a-z]{1,20}$/.test(head) && body.length > 0 && body.length <= MAX_ASK
     return { text, draft: ok ? { kind: 'handoff', agent: head, ask: body } : null }
   }
-  const ok = SPACE.test(head) && body.length > 0 && body.length <= MAX_TEXT
-  return { text, draft: ok ? { space: head, text: body } : null }
+  // one optional "image: <screenshot link>" line right after the space; the image is kept only when it is a team repo's
+  const image = /^image:\s*(\S+)\s*$/i.exec(body.split('\n')[0])
+  const message = image ? body.split('\n').slice(1).join('\n').trim() : body
+  const ok = SPACE.test(head) && message.length > 0 && message.length <= MAX_TEXT
+  return { text, draft: ok ? { space: head, text: message, ...(image && shotFile(image[1]) && { image: image[1] }) } : null }
 }
+
+// A screenshot in a team repo, as a /fix job links it (lib/brain.mjs FIX_CHECK: .../blob/<sha>/.pr-shots/<file>?raw=true)
+// or raw.githubusercontent.com does. The repos are private, so the page cannot load these itself: app/api/review/shot
+// reads them with gh. Only raster images: an SVG served from the screen's own origin could run script there.
+const BLOB = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:blob|raw)\/([\w.-]+)\/([\w.%/-]+\.(png|jpe?g|gif|webp))(\?raw=true)?$/i
+const RAW = /^https:\/\/raw\.githubusercontent\.com\/([\w.-]+\/[\w.-]+)\/([\w.-]+)\/([\w.%/-]+\.(png|jpe?g|gif|webp))$/i
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }
+/** The hub and every repo of the hgmwebteam org (lib/review.mjs). */
+export const teamRepo = (repo) => repo.toLowerCase() === HUB_REPO.toLowerCase() || repo.toLowerCase().startsWith('hgmwebteam/')
+
+/** Where a team repo's screenshot lives ({ repo, ref, path, type }), or null for any other link. */
+export function shotFile(url) {
+  const m = BLOB.exec(url) ?? RAW.exec(url)
+  if (!m || !teamRepo(m[1]) || m[3].split('/').includes('..')) return null
+  return { repo: m[1], ref: m[2], path: m[3], type: TYPES[m[4].toLowerCase()] }
+}
+
+/** Where the page loads a team repo's screenshot from: the screen reads it with gh (app/api/review/shot). */
+export const shotSrc = (href) => `/api/review/shot?u=${encodeURIComponent(href)}`
 
 /** The proposal with this id on any turn of the chat, or null. */
 export function findProposal(chat, id) {
