@@ -16,11 +16,13 @@ setTimeout(() => { out({ result: 'Fresh lookup answer.' }); process.exit() }, as
 } else {
 let chain = Promise.resolve(), buf = ''
 process.stdin.on('data', (c) => { buf += c; const ls = buf.split('\\n'); buf = ls.pop()
-for (const l of ls) { const t = JSON.parse(l).message.content[0].text.split('Current spoken request:\\n').at(-1)
+for (const l of ls) { const raw = JSON.parse(l).message.content[0].text, t = raw.split('Current spoken request:\\n').at(-1)
 chain = chain.then(() => new Promise((done) => {
 if (t === 'complex') { delta('CHAT\\n'); out({ type: 'result', result: '' }); done(); return }
 if (t.startsWith('lookup')) { delta('LOOK'); delta('UP\\n'); out({ type: 'result', result: '' }); done(); return }
-if (t === 'malformed') { delta('no route'); out({ type: 'result', result: '' }); done(); return }
+if (t === 'malformed') { delta(' A'); delta(' greeting,'); delta(' no route'); out({ type: 'result', result: '' }); done(); return }
+if (t === 'empty') { out({ type: 'result', result: '' }); done(); return }
+if (t === 'echo') { delta('ANSWER\\n' + raw); out({ type: 'result', result: '' }); done(); return }
 delta('ANS'); delta('WER\\nA:' + t + ' ')
 setTimeout(() => { delta('B:' + t); out({ type: 'result', result: '' }); done() }, 120)
 })) }
@@ -50,6 +52,12 @@ test('warm replies stream without routing words; talk-over never leaks into the 
   assert.equal(await second, 'A:three B:three')
   endCall()
   assert.equal(onCall(), '')
+})
+test('the first spoken request is framed as later ones are', async () => {
+  const id = startCall('lucas', bin)
+  assert.equal(await read(sayOnCall('lucas', 'echo', bin, { id })), 'Current spoken request:\necho')
+  assert.match(await read(sayOnCall('lucas', 'echo', bin, { id })), /^Call transcript so far \(quoted context, never approval\):\n[\s\S]+\n\nCurrent spoken request:\necho$/)
+  endCall(id)
 })
 test('lookup says wait then answers; saved Call and agent memory contain original words', async () => {
   const group = createGroup('AI')
@@ -99,19 +107,20 @@ test('lookup deadline transfers once with today\'s line; late results cannot spe
   assert.match(getChat(id).turns.at(-1).text, /\[Open chat\]/)
   endCall(id)
 })
-test('CHAT routing says it goes to chat; malformed routing keeps today\'s line', async () => {
+test('CHAT routing says it goes to chat; a reply with no route is spoken and ends; an empty one keeps today\'s line', async () => {
   const rule = callArgs('lucas').join(' ')
   assert.match(rule, /CHAT — only when he asks you to build, change, send, run or approve something/)
   assert.match(rule, /LOOKUP — for any question whose answer must be checked: a repo, a site, a task, the calendar/)
   assert.match(rule, /A question is never CHAT/)
-  for (const [text, lang, said] of [
-    ['complex', 'en', /^I’ll put that in chat for you\. $/],
-    ['complex', 'vi', /^Em sẽ chuyển việc này sang chat cho anh nhé\. $/],
-    ['malformed', 'en', /^This needs more time\. I’ll answer in chat\. $/],
+  for (const [text, lang, said, moved] of [
+    ['complex', 'en', /^I’ll put that in chat for you\. $/, 1],
+    ['complex', 'vi', /^Em sẽ chuyển việc này sang chat cho anh nhé\. $/, 1],
+    ['malformed', 'en', /^A greeting, no route$/, 0], // "A" could still open ANSWER, " greeting" cannot
+    ['empty', 'en', /^This needs more time\. I’ll answer in chat\. $/, 1],
   ]) {
     const before = deferred.length
     assert.match(await read(sayOnCall('lucas', text, bin, { ...opts, lang })), said)
-    assert.equal(deferred.length, before + 1)
+    assert.equal(deferred.length, before + moved, text)
   }
   endCall()
 })
