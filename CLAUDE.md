@@ -843,7 +843,12 @@ check (a repo, a site, a task, the calendar) is a lookup, which says “Let me c
 `CALL_RULE` in `screen/lib/call.mjs`; AnhTuan in Olivia's chat, 2026-12-11: calls with Lucas usually ended "This needs
 more time, I will answer in chat", as the 5 seconds before counted the lookup claude's own start). Only an ask to build,
 change, send, run or approve goes to chat at once, saying “I'll put that in chat for you”; a lookup past its deadline
-still says it needs more time and will answer in chat. Either starts a normal Brain on the agent's selected model. The
+still says it needs more time and will answer in chat. Either starts a normal Brain on the agent's selected model. A
+reply with no routing line is spoken as an answer from its first word once it can no longer open with one; an empty
+reply, or none in 5 seconds, still goes to chat with the needs-more-time line. Every request, the first too, is sent
+under "Current spoken request:" (`mayRoute`, `delta` and `sayOnCall` in `screen/lib/call.mjs`; Olivia's call,
+2026-12-14: Haiku answered "Hey Sophia, hey Olivia!" with "Hi AnhTuan. Olivia here..." but no ANSWER line, on the one
+unframed turn, so the greeting went to chat). The
 deadline includes startup and connector time: a handover deadline, never a promise of an answer. One real cold lookup
 (Lucas asked when stayaranya.com last deployed, 2026-12-11) took 12.2 s from spawn to answer, 9.1 s of it claude's own
 run. The separate continuation chat, `Call · <request>`, keeps the

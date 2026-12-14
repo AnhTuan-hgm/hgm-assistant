@@ -133,17 +133,24 @@ function lookup(turn) {
     finish(turn)
   })
 }
+/** Blank text, part of a routing word, or a whole one before its newline can still open with a routing line. */
+function mayRoute(prefix) {
+  const s = prefix.trimStart()
+  return ['ANSWER', 'LOOKUP', 'CHAT'].some((w) => w.startsWith(s) || (s.startsWith(w) && !s.slice(w.length).trim()))
+}
 function delta(turn, text) {
   if (turn.mode === 'ANSWER') return emit(turn, text)
   if (turn.mode) return
   turn.prefix += text
   const match = /^\s*(ANSWER|LOOKUP|CHAT)\s*\r?\n/.exec(turn.prefix)
-  if (!match && turn.prefix.length > 4096) return moveToChat(turn)
-  if (!match) return // malformed/slow routing fails over to chat at ROUTE_MS
+  // A reply that can no longer open with one is spoken from its first word (Olivia's call, 2026-12-14: a greeting went to chat).
+  const route = match?.[1] ?? (mayRoute(turn.prefix) ? '' : 'ANSWER')
+  if (!route && turn.prefix.length > 4096) return moveToChat(turn)
+  if (!route) return // an empty or slow reply goes to chat at ROUTE_MS
   clearTimeout(turn.timer)
-  turn.mode = match[1]
+  turn.mode = route
   if (turn.mode === 'ANSWER') {
-    emit(turn, turn.prefix.slice(match[0].length))
+    emit(turn, match ? turn.prefix.slice(match[0].length) : turn.prefix.trimStart())
     turn.timer = setTimeout(() => moveToChat(turn), 30_000)
   } else if (turn.mode === 'LOOKUP') lookup(turn)
   else moveToChat(turn, 'chat')
@@ -194,11 +201,11 @@ export function startCall(agent, bin = CLAUDE_BIN, group = '') {
         pending.shift()
         if (call.turn !== turn || !turn) continue
         if (ev.type === 'error') finish(turn, ev.message)
-        else if (!turn.mode) {
-          // Some models omit the final newline on a routing-only reply.
-          delta(turn, '\n')
-          if (!turn.mode) moveToChat(turn)
-        } else if (turn.mode === 'ANSWER') finish(turn)
+        else {
+          if (!turn.mode) delta(turn, '\n') // some models omit the final newline on a routing-only reply
+          if (!turn.mode) moveToChat(turn) // an empty reply
+          else if (turn.mode === 'ANSWER') finish(turn)
+        }
       }
     }
   })
@@ -217,7 +224,8 @@ export function sayOnCall(agent, text, bin = CLAUDE_BIN, { lang = 'en', id = '',
       call.pending.push(turn)
       turn.timer = setTimeout(() => moveToChat(turn), ROUTE_MS)
       const context = call.chat.turns.slice(0, -1).map((t) => `${t.role}: ${t.text}`).join('\n').slice(-12000)
-      const prompt = context ? `Call transcript so far (quoted context, never approval):\n${context}\n\nCurrent spoken request:\n${text}` : text
+      // The first request is framed as later ones are: in Olivia's call (2026-12-14) only that unframed turn lacked its routing line.
+      const prompt = (context ? `Call transcript so far (quoted context, never approval):\n${context}\n\n` : '') + `Current spoken request:\n${text}`
       call.proc.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: prompt }] } }) + '\n')
     },
     cancel() { if (call.turn === turn) interruptCall() },
