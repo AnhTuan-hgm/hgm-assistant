@@ -1999,3 +1999,89 @@ if (!process.argv.includes('acceptEdits')) { process.stdin.resume(); setInterval
   assert.equal(getChat(job.chat.id).turns.at(-1).proposal, undefined, 'no Push live card')
   assert.equal(bareMod.pushingNow('f-bare'), false)
 })
+
+test('a fix job for a repo in settings.json autoPushLive is pre-approved as it starts: his Run and a simple card on its own end pushed live, a conflict waits for his tap', async (t) => {
+  const PR = 'https://github.com/hgmwebteam/HiddenGem-Media/pull/'
+  // a fake gh: pull 22 has a merge conflict (lib/push.mjs pushPreapproved), the rest merge
+  const gh = path.join(dir, 'fake-gh-own')
+  fs.writeFileSync(gh, `#!/usr/bin/env node
+const a = process.argv.slice(2)
+if (a[1] === 'view') console.log(JSON.stringify(a.at(-1) === 'body,mergeable' ? { body: 'The change.', mergeable: a[2].endsWith('/22') ? 'CONFLICTING' : 'MERGEABLE' } : { title: 'The change', state: 'OPEN', mergedAt: null, closedAt: null, isDraft: false }))
+`, { mode: 0o755 })
+  process.env.GH_BIN = gh
+  t.after(() => delete process.env.GH_BIN)
+  // a fake claude: as a chat it answers with a simple HiddenGem-Media card; as the /fix job it ends with a Push live
+  // block, pull 22 for the menu label and pull 21 for anything else
+  const bin = path.join(dir, 'fake-own-push')
+  fs.writeFileSync(bin, `#!/usr/bin/env node
+const out = (o) => console.log(JSON.stringify(o))
+const job = process.argv.includes('acceptEdits')
+let buf = '', started = false
+process.stdin.setEncoding('utf8').on('data', (d) => {
+  const lines = (buf + d).split('\\n')
+  buf = lines.pop()
+  for (const line of lines.filter(Boolean)) {
+    const said = JSON.parse(line).message.content[0].text
+    if (!started && !job) out({ type: 'system', subtype: 'init', session_id: 'fake-session' })
+    started = true
+    const pr = /menu label/i.test(said) ? 22 : 21
+    const text = job ? '**Done**\\n\\\`\\\`\\\`push-live\\n${PR}' + pr + '\\nThe change\\n\\\`\\\`\\\`' : 'One line.\\n\\\`\\\`\\\`fix-run\\nHiddenGem-Media simple\\nThe menu label reads Work.\\n\\\`\\\`\\\`'
+    out({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } })
+    out({ type: 'result', subtype: 'success', result: text, session_id: job ? 'job-session' : 'fake-session' })
+  }
+})
+process.stdin.on('end', () => process.exit(0))
+`, { mode: 0o755 })
+  const mod = await load(bin)
+  const { getChat } = await import('./chats.mjs')
+  const { channelLines } = await import('./channel.mjs')
+  const card = (chat) => getChat(chat.id).turns.at(-1).proposal
+  const settled = async (id) => {
+    for (let i = 0; i < 250 && mod.pushingNow(id); i++) await new Promise((r) => setTimeout(r, 20))
+  }
+
+  // his Run (a Run on My to-do takes the same runFix): pre-approved as it starts, then pushed live by the server
+  const chat = freshChat()
+  const brain = new mod.Brain({ onIdle: () => {}, chat })
+  t.after(() => brain.close())
+  const started = until(brain, 'job_start')
+  const done = until(brain, 'turn_end')
+  const fix = { id: 'f-own', kind: 'fix', repo: 'HiddenGem-Media', ask: 'The footer year reads 2026.' }
+  brain.runFix(fix)
+  assert.match(fix.preapproved ?? '', /^\d{4}-/, 'marked as Run & push live marks it')
+  assert.equal((await started).fix, fix, 'the page shows its card pre-approved from the start')
+  await done
+  assert.match(chat.notes[0], /^AnhTuan tapped Run on the code change for HiddenGem-Media at \d{1,2}:\d\d [AP]M: Mike is making it\. HiddenGem-Media code changes go live on their own, so the screen pushes its PR live once it ends\.$/)
+  assert.deepEqual([card(chat).pr, card(chat).preapproved], [`${PR}21`, fix.preapproved], 'its Push live card says pre-approved')
+  await settled(card(chat).id)
+  assert.match(card(chat).pushed?.said ?? '', /Netlify builds main/, 'merged as his tap on it would be')
+  assert.equal(channelLines().find((l) => l.link === `${PR}21`)?.text, 'AnhTuan pushed live "The change", pre-approved. Netlify builds main; it is live once that deploy finishes.')
+
+  // a simple card that started on its own is pre-approved too; a PR with a merge conflict stays a card for his tap
+  const autoChat = freshChat()
+  const auto = new mod.Brain({ onIdle: () => {}, chat: autoChat })
+  t.after(() => auto.close())
+  const jobEnd = new Promise((resolve) => auto.emitter.on('event', (ev) => ev.type === 'turn_end' && ev.job && resolve(ev)))
+  auto.ask('the menu label should read Work')
+  const ended = await jobEnd
+  assert.equal(ended.fix.auto, true)
+  assert.match(ended.fix.preapproved ?? '', /^\d{4}-/)
+  assert.match(autoChat.notes[0], /^The simple code change for HiddenGem-Media started on its own at \d{1,2}:\d\d [AP]M, with no tap from AnhTuan: Mike is making it\. HiddenGem-Media code changes go live on their own/)
+  await settled(card(autoChat).id)
+  assert.equal(card(autoChat).pr, `${PR}22`)
+  assert.equal(card(autoChat).notPushed, 'It has a merge conflict.')
+  assert.equal(card(autoChat).pushed, undefined)
+
+  // a repo not on the list: its Push live card waits for his tap
+  const otherChat = freshChat()
+  const other = new mod.Brain({ onIdle: () => {}, chat: otherChat })
+  t.after(() => other.close())
+  const otherEnd = until(other, 'turn_end')
+  const vsl = { id: 'f-vsl', kind: 'fix', repo: 'VSL-LANDINGPAGE', ask: 'The hero reads Lux.' }
+  other.runFix(vsl)
+  await otherEnd
+  assert.equal(vsl.preapproved, undefined)
+  assert.match(otherChat.notes[0], /^AnhTuan tapped Run on the code change for VSL-LANDINGPAGE at .*: Mike is making it\.$/)
+  assert.equal(card(otherChat).preapproved, undefined)
+  assert.equal(mod.pushingNow(card(otherChat).id), false)
+})

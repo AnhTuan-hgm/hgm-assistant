@@ -122,6 +122,16 @@ Read everything. Write only drafts:
   ends without a PR, stay an ordinary Push live card (or code change card) with
   the reason on it (`notPushed`), waiting for his tap. The card and its Team
   channel line say pre-approved.
+  HiddenGem-Media's code changes go live on their own (AnhTuan in Olivia's
+  chat, 2026-12-14: "any thing update related to hiddengem.media just push
+  live. this website has no money flow or anything"): a /fix job for a repo in
+  `autoPushLive` in `screen/settings.json` (`hgmwebteam/hiddengem-media`) is
+  marked pre-approved as it starts (`#startFix` in `screen/lib/brain.mjs`),
+  whether from his Run, a Run on My to-do or a simple card that started on its
+  own, so it ends as Run & push live does: the server pushes its PR
+  (`pushWhenDone`), the same refusals (do not merge yet, a merge conflict,
+  `pushLive`'s) and a job that stops or ends without a PR leave a card for his
+  tap, and the card and its Team channel line say pre-approved.
   Simple code changes run on their own (AnhTuan's Loom, 2026-11-02): a fix
   card sized simple, made in reply to his own message (not a work turn, queue
   item, loop run or a handoff he did not start), whose ask names no booking,
@@ -131,7 +141,8 @@ Read everything. Write only drafts:
   and HiddenGem-Media (2026-11-04), Template---Cloudbeds (2026-11-11), VSL-LANDINGPAGE (2026-12-14) from `screen/settings.json`), starts its /fix job at
   once as if he tapped Run (`runsOnItsOwn`): one at a time, `FIX_DENIED`
   still, never a merge. Every other card waits for his Run, and Push live
-  stays his tap for every PR, made in advance at most.
+  stays his tap for every PR but an `autoPushLive` repo's, made in advance at
+  most.
 - Client websites: nothing here changes a site's booking or money flow
   (booking, availability, checkout, payment, pricing, deposits, refunds, the
   booking engine or payment provider), not /fix, not the AI team. A change

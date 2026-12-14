@@ -12,6 +12,11 @@ export const TZ = S.timeZone
 export const HUB_REPO = S.hubRepo
 /** Repos besides the hub with no booking or money flow: no booking check on Push live, simple cards run on their own. */
 export const NO_MONEY_FLOW = S.noMoneyFlow
+/**
+ * Repos whose code changes go live on their own (AnhTuan in Olivia's chat, 2026-12-14: "any thing update related to
+ * hiddengem.media just push live"): every /fix job for one is pre-approved as it starts (lib/brain.mjs #startFix).
+ */
+export const AUTO_PUSH_LIVE = (S.autoPushLive ?? []).map((r) => r.toLowerCase())
 /** Repo names (after the owner) no developer's Websites count on the AI page (AnhTuan in Lucas's chat, 2026-11-11). */
 export const HIDDEN_SITES = (S.hiddenSites ?? []).map((r) => r.toLowerCase())
 /** The team calendars shown beside his on the Calendar page. */
