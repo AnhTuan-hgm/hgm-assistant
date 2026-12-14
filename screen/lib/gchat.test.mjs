@@ -108,6 +108,22 @@ test('sendDraft tags each "@First Last" naming one member (People fills a missin
   assert.equal(proposal.sent.text, 'Hi @Dustin Baker and @leshan peterson, cc @Bot @Nobody')
 })
 
+test("sendDraft sends a draft's screenshot with its text, and nothing at all when the screenshot cannot be read", async (t) => {
+  const calls = stub(t)
+  const shot = { id: 'p6', space: 'spaces/NAMED', text: 'See it', image: 'x' }
+  // the bytes themselves go up, as app/api/chat-send uploads them from gh
+  const attach = async () => [await uploadAttachment(shot.space, Buffer.from('PNGBYTES'), 'shot.png', 'image/png')]
+  await sendDraft(shot, 'See it', undefined, attach)
+  assert.ok(calls.find((c) => c.url.includes('/attachments:upload')).body.toString().includes('PNGBYTES'))
+  assert.deepEqual(JSON.parse(posts(calls).find((c) => c.url.includes('/messages?')).body), { text: 'See it', attachment: [{ attachmentDataRef: { resourceName: 'R', attachmentUploadToken: 'T' } }] })
+
+  const before = posts(calls).length
+  const broken = { id: 'p7', space: 'spaces/NAMED', text: 'See it', image: 'x' }
+  await assert.rejects(sendDraft(broken, 'See it', undefined, async () => { throw new Error('The screenshot could not be read (HTTP 404), so nothing was sent.') }), /could not be read/)
+  assert.equal(posts(calls).length, before, 'never the text alone')
+  assert.equal(broken.sent, undefined)
+})
+
 test('sendDraft refuses an empty or oversized message', async (t) => {
   stub(t)
   await assert.rejects(sendDraft({ id: 'p2', space: 'spaces/NAMED', text: '' }, '   '), /empty/)

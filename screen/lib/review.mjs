@@ -3,6 +3,7 @@ import { brainForChat } from './brain.mjs'
 import { post } from './channel.mjs'
 import { getChat, listChats, saveChat } from './chats.mjs'
 import { dismissedKeys } from './dismissed.mjs'
+import { shotFile, shotSrc, teamRepo } from './proposal.mjs'
 import { PR_URL, gh, prInfo, pushLive, settleCard } from './push.mjs'
 import { HUB_REPO, TZ } from './settings.mjs'
 
@@ -14,8 +15,7 @@ import { HUB_REPO, TZ } from './settings.mjs'
  * check as a Push live card, so a PR that touches a booking or money flow is still refused and goes to Leshan.
  */
 const HUB = HUB_REPO
-const ORG = 'hgmwebteam'
-export const teamRepo = (repo) => repo.toLowerCase() === HUB.toLowerCase() || repo.toLowerCase().startsWith(`${ORG}/`)
+const ORG = 'hgmwebteam' // teamRepo (lib/proposal.mjs) names it too
 
 /** The first line of a PR body that says something: no heading, image, code fence or the Claude Code footer. */
 export function summaryOf(body = '') {
@@ -31,19 +31,8 @@ export function summaryOf(body = '') {
   return ''
 }
 
-// A screenshot in a team repo, as a /fix job links it (lib/brain.mjs FIX_CHECK: .../blob/<sha>/.pr-shots/<file>?raw=true)
-// or raw.githubusercontent.com does. The repos are private, so the page cannot load these itself: app/api/review/shot
-// reads them with gh. Only raster images: an SVG served from the screen's own origin could run script there.
-const BLOB = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:blob|raw)\/([\w.-]+)\/([\w.%/-]+\.(png|jpe?g|gif|webp))(\?raw=true)?$/i
-const RAW = /^https:\/\/raw\.githubusercontent\.com\/([\w.-]+\/[\w.-]+)\/([\w.-]+)\/([\w.%/-]+\.(png|jpe?g|gif|webp))$/i
-export const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }
-
-/** Where a team repo's screenshot lives ({ repo, ref, path, type }), or null for any other link. */
-export function shotFile(url) {
-  const m = BLOB.exec(url) ?? RAW.exec(url)
-  if (!m || !teamRepo(m[1]) || m[3].split('/').includes('..')) return null
-  return { repo: m[1], ref: m[2], path: m[3], type: TYPES[m[4].toLowerCase()] }
-}
+// A team repo's screenshot (shotFile), kept with the chat-send parser so a draft can carry one (lib/proposal.mjs)
+export { shotFile, teamRepo }
 
 /** The screenshot's bytes, through GitHub's API with the server's gh sign-in. */
 export const shotBytes = ({ repo, ref, path }, run = gh) =>
@@ -57,7 +46,7 @@ const IMG = /!\[([^\]]*)\]\((https:\/\/[^)\s]+)[^)]*\)|<img[^>]*\bsrc="(https:\/
 export const shotsOf = (body = '') =>
   [...body.matchAll(IMG)].slice(0, 6).map((m) => {
     const href = m[2] ?? m[3]
-    return { href, src: shotFile(href) ? `/api/review/shot?u=${encodeURIComponent(href)}` : href, alt: m[1] ?? '' }
+    return { href, src: shotFile(href) ? shotSrc(href) : href, alt: m[1] ?? '' }
   })
 
 /** One open PR as the list shows it. `dev` is the developer's agent id. */

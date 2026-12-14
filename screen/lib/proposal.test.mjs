@@ -32,6 +32,19 @@ test('extractProposal reads the space and a multi-line message', () => {
   })
 })
 
+test("a chat-send block's image line right after the space is kept only for a team repo's screenshot, and never in the text", () => {
+  const shot = 'https://github.com/hgmwebteam/hgm-doc/blob/0a1b2c3/.pr-shots/request-form.png?raw=true'
+  const draft = (line) => extractProposal(`Ready.\n${MARK}\nspaces/A\n${line}\nHi Gillian,\nhere it is.\n\`\`\``).draft
+  assert.deepEqual(draft(`image: ${shot}`), { space: 'spaces/A', text: 'Hi Gillian,\nhere it is.', image: shot })
+  assert.equal(draft(`Image:   ${shot}  `).image, shot)
+  for (const bad of ['https://github.com/someone/else/blob/abc/a.png?raw=true', 'https://evil.example/a.png', 'https://github.com/hgmwebteam/hgm-doc/blob/abc/x.svg?raw=true']) {
+    assert.deepEqual(draft(`image: ${bad}`), { space: 'spaces/A', text: 'Hi Gillian,\nhere it is.' }, bad)
+  }
+  // only the first line after the space: anywhere else it is the message's own words
+  assert.equal(extractProposal(`x\n${MARK}\nspaces/A\nHi\nimage: ${shot}\n\`\`\``).draft.image, undefined)
+  assert.equal(extractProposal(`x\n${MARK}\nspaces/A\nimage: ${shot}\n\`\`\``).draft, null, 'an image with no message is no draft')
+})
+
 test('a bad space id, an empty or an oversized message gives no draft', () => {
   for (const space of ['users/123', 'spaces/', 'spaces/a b', 'spaces/../x']) {
     assert.equal(extractProposal(`x\n${MARK}\n${space}\nhello\n\`\`\``).draft, null, space)

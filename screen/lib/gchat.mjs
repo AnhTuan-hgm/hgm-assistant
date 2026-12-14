@@ -234,7 +234,8 @@ export async function attachment(message, index) {
 
 /**
  * Upload one file AnhTuan attached in the Chat view, for his next message in that space (media.upload). Returns what
- * the message's attachment list takes. Up to 200 MB, Google's limit.
+ * the message's attachment list takes. Up to 200 MB, Google's limit. `file`: a path, or the bytes themselves (a draft's
+ * screenshot, app/api/chat-send).
  */
 export async function uploadAttachment(space, file, filename, type) {
   if (typeof space !== 'string' || !SPACE.test(space)) throw new Error(`not a Chat space id: ${space}`)
@@ -242,7 +243,7 @@ export async function uploadAttachment(space, file, filename, type) {
   const boundary = `hgm-${crypto.randomUUID()}`
   const body = Buffer.concat([
     Buffer.from(`--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ filename })}\r\n--${boundary}\r\ncontent-type: ${type}\r\n\r\n`),
-    await fs.promises.readFile(file),
+    Buffer.isBuffer(file) ? file : await fs.promises.readFile(file),
     Buffer.from(`\r\n--${boundary}--`),
   ])
   const j = await google(`https://chat.googleapis.com/upload/v1/${space}/attachments:upload?uploadType=multipart`, {
@@ -274,16 +275,18 @@ const inflight = new Map() // proposal id -> pending send
 
 /**
  * Send a draft once: concurrent taps share one request, a sent draft returns what was sent. Marks the proposal. Each
- * "@First Last" that names one member of the space goes out as a mention; the sent text kept is the one he saw.
+ * "@First Last" that names one member of the space goes out as a mention; the sent text kept is the one he saw. `attach`
+ * gives the files that go with it (a draft's screenshot, app/api/chat-send); when it fails, nothing is sent.
+ * @param {() => Promise<object[]>} [attach]
  */
-export async function sendDraft(proposal, text, post = postMessage) {
+export async function sendDraft(proposal, text, post = postMessage, attach = async () => []) {
   if (proposal.sent) return proposal.sent
   if (inflight.has(proposal.id)) return inflight.get(proposal.id)
   const clean = String(text ?? '').trim()
   if (!clean) throw new Error('the message is empty')
   if (clean.length > MAX_TEXT) throw new Error(`the message is too long (over ${MAX_TEXT} characters)`)
-  const pending = (clean.includes('@') ? membersOf(proposal.space) : Promise.resolve([]))
-    .then((members) => post(proposal.space, withMentions(clean, members), proposal.id))
+  const pending = Promise.all([attach(), clean.includes('@') ? membersOf(proposal.space) : []])
+    .then(([files, members]) => post(proposal.space, withMentions(clean, members), proposal.id, files))
     .then((sent) => (proposal.sent = { ...sent, text: clean }))
     .finally(() => inflight.delete(proposal.id))
   inflight.set(proposal.id, pending)

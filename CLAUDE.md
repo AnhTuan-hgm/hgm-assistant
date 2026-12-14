@@ -52,7 +52,10 @@ Read everything. Write only drafts:
   age, a line from its body, its screenshots, a Conflict flag and an × that
   takes the row off the list only (`review:<url>` in `screen/lib/dismissed.mjs`, 14 days; the PR stays open on
   GitHub; AnhTuan's Loom, 2026-11-05); his tap on
-  a row's Push live runs that same check (`screen/lib/review.mjs`, 2026-10-30). That check is for client websites: hgm-doc
+  a row's Push live runs that same check (`screen/lib/review.mjs`, 2026-10-30). A Push live card shows its PR's
+  screenshots as that list does (`prInfo` reads the body, `app/api/push-live` returns `shotsOf` it, never the body),
+  each an img that opens full size through `/api/review/shot`, so he can Copy image or drag it into Google Chat
+  (Luke's chat, 2026-12-14: Gillian could not open hgm-doc #149's private screenshots). That check is for client websites: hgm-doc
   (hgmportal.com) skips it, as the portal has no booking or money flow
   (AnhTuan, 2026-10-29), and so does this hub, which has none either; its
   rules text only names those words. Aranya-Stays skips it too (AnhTuan,
@@ -206,7 +209,11 @@ Read everything. Write only drafts:
   taps Send on a draft card in the screen, exactly as the card shows it
   (`screen/app/api/chat-send`; each "@First Last" naming exactly one member of
   the space goes as a real mention, and the card lists who it tags,
-  `screen/lib/mentions.mjs`, 2026-10-28), or when he types his own message in the screen's
+  `screen/lib/mentions.mjs`, 2026-10-28; a draft may carry one `image: <screenshot link from a team PR body>`
+  line right after the space, kept only when `shotFile` in `screen/lib/proposal.mjs` accepts it: the image shows
+  on the card and the Needs you row, and Send uploads it with the text, refusing with the reason, never the text
+  alone, when it cannot be read; agents never write that a file is attached unless the card carries one,
+  2026-12-14), or when he types his own message in the screen's
   Chat view and sends it (`screen/app/api/gchat/send`, 2026-10-16), or when he
   taps Send on his daily update, Sophia's 10 AM Daily report: its card in her "Daily report"
   chat and her Daily update tab (the Summary page's until 2026-12-01, and still below 1024 px,

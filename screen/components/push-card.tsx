@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { chip } from '@/components/fix-card'
+import { type Shot, Thumb } from '@/components/review-list'
 import { cx } from '@/lib/cx'
 
 // `preapproved`: made by a job he pre-approved (components/fix-card.tsx Run & push live), so the server pushes it itself;
 // `notPushed`: why it did not, and it waits for his tap like any other (lib/brain.mjs pushWhenDone)
 export type PushProposal = { id: string; kind: 'push'; pr: string; title: string; pushed?: Pushed; cancelled?: string; preapproved?: string; notPushed?: string }
 type Pushed = { mergedAt: string; said: string }
-type Info = { title: string; state: string; mergedAt: string | null; draft: boolean; money: string[]; pushed: Pushed | null; preapproved: string | null; notPushed: string | null; pushing: boolean }
+type Info = { title: string; state: string; mergedAt: string | null; draft: boolean; money: string[]; shots: Shot[]; pushed: Pushed | null; preapproved: string | null; notPushed: string | null; pushing: boolean }
 
 const button =
   'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
@@ -99,6 +100,14 @@ export function PushCard({ session, chat, proposal }: { session: string; chat?: 
         {info?.title || proposal.title || proposal.pr}
       </a>
       <p className="mt-0.5 text-xs break-all text-tertiary">{proposal.pr.replace('https://github.com/', '')}</p>
+      {/* its screenshots, as the Review list shows them; a tap opens one full size, to copy or drag into Google Chat */}
+      {Boolean(info?.shots?.length) && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+          {info!.shots.map((s) => (
+            <Thumb key={s.href} shot={s} href={s.src} />
+          ))}
+        </div>
+      )}
       {blocked && !merged && (
         <p className="mt-2 text-sm text-fg-warning-primary">
           This touches a booking or money flow ({info!.money.join(', ')}), so it goes to Leshan, not live from here.

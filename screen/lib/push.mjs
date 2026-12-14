@@ -82,14 +82,17 @@ export function moneyHits(diff) {
   return hits
 }
 
-/** What the card shows: the PR's title and state, and where it touches a booking or money flow. */
+/**
+ * What the card shows: the PR's title and state, and where it touches a booking or money flow. `body` is for its
+ * screenshots (app/api/push-live shotsOf), which the card shows; the body itself never goes to the page.
+ */
 export async function prInfo(url, run = gh) {
   if (!PR_URL.test(url)) throw new Error('That is not a GitHub pull request link.')
   const [, owner, repo] = PR_URL.exec(url)
-  const j = JSON.parse(await run(['pr', 'view', url, '--json', 'title,state,mergedAt,closedAt,isDraft']))
+  const j = JSON.parse(await run(['pr', 'view', url, '--json', 'title,state,mergedAt,closedAt,isDraft,body']))
   const checked = j.state === 'OPEN' && !NO_MONEY_FLOW.has(`${owner}/${repo}`.toLowerCase())
   const money = checked ? moneyHits(await run(['pr', 'diff', url])) : []
-  return { title: j.title, state: j.state, mergedAt: j.mergedAt || null, closedAt: j.closedAt || null, draft: Boolean(j.isDraft), money }
+  return { title: j.title, state: j.state, mergedAt: j.mergedAt || null, closedAt: j.closedAt || null, draft: Boolean(j.isDraft), money, body: j.body ?? '' }
 }
 
 /**

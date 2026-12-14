@@ -5,12 +5,13 @@ import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
 import { retryFace } from '@/lib/face.mjs'
 import { needsYou, needsYouList } from '@/lib/needs-you.mjs'
+import { DraftShot } from '@/components/draft-card'
 import { HoldLine, type Item } from '@/components/todo-column'
 import { ago } from '@/lib/use-library'
 
 // An item of /api/todo (lib/todo.mjs); `proposal` is the card waiting for his tap, whatever its kind; `holds` why it is
 // first: it holds its agent's own work.
-type Proposal = { id: string; kind?: string; text?: string; space?: string; refused?: string }
+type Proposal = { id: string; kind?: string; text?: string; space?: string; image?: string; refused?: string }
 type Ask = { key: string; agent: string; name: string; chat: string; at: string; text: string; ask?: string; holds?: string; proposal?: Proposal; kind: string; group: string }
 type Row = { agent: string; name: string; at: string; asks: Ask[] }
 type Send = { label: string; sendable: boolean }
@@ -162,6 +163,7 @@ function Notice({ ask, send, now, fade, onOpen, onDone }: { ask: Ask; send: Send
           </button>
         )}
       </span>
+      {draft !== null && <DraftShot image={ask.proposal?.image} className="col-start-2 mt-1" />}
       <HoldLine text={ask.holds} className="col-span-2 col-start-2 mt-0.5" />
       <Action ask={ask} send={send} onOpen={onOpen} onDone={onDone} small cut={draft !== null && cut} />
     </li>
@@ -178,6 +180,7 @@ function AskText({ ask, send }: { ask: Ask; send: Send | null }) {
         <>
           <span className="font-semibold text-primary">To {send?.label ?? 'checking…'}</span>
           <span className="mt-1.5 block rounded-lg bg-primary px-3 py-2 text-sm break-words whitespace-pre-wrap text-secondary ring-1 ring-secondary ring-inset">{ask.proposal?.text}</span>
+          <DraftShot image={ask.proposal?.image} className="mt-1.5" />
         </>
       ) : (
         <span className="line-clamp-2 break-words">{ask.text}</span>
