@@ -1,5 +1,6 @@
 'use client'
 
+import { useT } from '@/lib/i18n'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Plus, SearchLg } from '@untitledui/icons'
@@ -23,6 +24,7 @@ export default function ChatPage() {
 }
 
 function ChatView() {
+  const { t: ui } = useT()
   const router = useRouter()
   const current = useSearchParams().get('space')
   const [spaces, setSpaces] = useState<Space[] | null>(null)
@@ -53,15 +55,15 @@ function ChatView() {
   return (
     <main className="flex min-h-0 min-w-0 flex-1">
       <nav
-        aria-label="Chat spaces"
+        aria-label={ui("Chat spaces")}
         className={cx('flex w-full min-w-0 flex-col border-secondary lg:w-80 lg:shrink-0 lg:border-r', current && 'hidden lg:flex')}
       >
         <header className="flex items-center gap-2 px-4 pt-6 pb-3">
           <h1 className="min-w-0 flex-1 text-lg font-semibold text-primary">Google Chat</h1>
           <button
             type="button"
-            aria-label="New section"
-            title="New section"
+            aria-label={ui("New section")}
+            title={ui("New section")}
             onClick={() => setAdding(true)}
             className="flex size-7 cursor-pointer items-center justify-center rounded-md text-secondary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
           >
@@ -73,13 +75,13 @@ function ChatView() {
           <input
             value={find}
             onChange={(e) => setFind(e.target.value)}
-            placeholder="Find a space or person"
-            aria-label="Find a space or person"
+            placeholder={ui("Find a space or person")}
+            aria-label={ui("Find a space or person")}
             className="min-w-0 flex-1 bg-transparent text-sm text-primary outline-hidden placeholder:text-tertiary"
           />
         </label>
         {error && <p className="px-4 py-2 text-sm text-error-primary">{error}</p>}
-        {!spaces && !error && <p className="px-4 py-2 text-sm text-tertiary">Loading…</p>}
+        {!spaces && !error && <p className="px-4 py-2 text-sm text-tertiary">{ui("Loading…")}</p>}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           {find.trim() || !sections ? (
             // Searching looks through every space, Hidden ones too, newest first.
@@ -97,7 +99,7 @@ function ChatView() {
       </nav>
       {adding && (
         <RenameDialog
-          title="New section"
+          title={ui("New section")}
           initial=""
           maxLength={40}
           onClose={() => setAdding(false)}
@@ -111,7 +113,7 @@ function ChatView() {
       {current ? (
         <Thread key={current} space={current} label={open?.label ?? ''} uri={open?.uri ?? null} onBack={() => choose(null)} />
       ) : (
-        <p className="hidden flex-1 items-center justify-center text-sm text-tertiary lg:flex">Pick a space or a person on the left.</p>
+        <p className="hidden flex-1 items-center justify-center text-sm text-tertiary lg:flex">{ui("Pick a space or a person on the left.")}</p>
       )}
     </main>
   )

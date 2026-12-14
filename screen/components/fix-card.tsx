@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { makerOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import { localeOf, readLang, useT } from '@/lib/i18n'
 import { askFirst, minutesOver, minutesSince, usualRange } from '@/lib/proposal.mjs'
 
 /** `usual`: how long its developer's jobs usually take, from their past ones (lib/estimate.mjs); none with too few. */
@@ -31,17 +32,18 @@ export function useMinutes(since: string) {
 // the minutes over a bar that only breathes. Its bubble in the chat (app/page.tsx) and its agent's table on the AI page
 // (components/agent-orbit.tsx) both draw it.
 export function Progress({ run, className = 'w-72' }: { run: { since: string; usual?: Usual | null }; className?: string }) {
+  const { t } = useT()
   const so = useMinutes(run.since)
   const about = run.usual?.high
   const over = minutesOver(so, run.usual)
   const pct = about ? Math.min(99, Math.round((so / about) * 100)) : 0
-  const label = `${so} min`
+  const label = `${so} ${t('min', 'phút')}`
   return (
     <div className={cx('max-w-full py-1', className)}>
       <div className="flex items-center gap-3">
         <div
           role="progressbar"
-          aria-label={over ? `${label}, ${over} min over` : label}
+          aria-label={over ? `${label}, ${over} ${t('min over', 'phút quá dự kiến')}` : label}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={about ? pct : undefined}
@@ -54,7 +56,7 @@ export function Progress({ run, className = 'w-72' }: { run: { since: string; us
         </div>
         {about ? (
           <span className={cx('shrink-0 text-sm font-medium tabular-nums', over ? 'text-warning-primary' : 'text-secondary')}>
-            {over ? `${over} min over` : `${pct}%`}
+            {over ? `${over} ${t('min over', 'phút quá')}` : `${pct}%`}
           </span>
         ) : null}
       </div>
@@ -69,7 +71,9 @@ export function Progress({ run, className = 'w-72' }: { run: { since: string; us
 // with (app/api/fix-run); `notPushed`: why nothing went live, a job that stopped or ended with no PR (lib/brain.mjs)
 export type FixProposal = { id: string; kind: 'fix'; repo: string; ask: string; by?: string; size?: string; usual?: Usual; ran?: string; done?: string; cancelled?: string; replaced?: string; auto?: boolean; preapproved?: string; notPushed?: string }
 
-const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+const time = (ms: number, lang = 'en') => new Date(ms).toLocaleTimeString(localeOf(lang), { hour: 'numeric', minute: '2-digit' })
+
+const SIZE_VI: Record<string, string> = { simple: 'Đơn giản', medium: 'Trung bình', complex: 'Phức tạp' }
 
 const button =
   'rounded-lg px-3.5 py-2 text-sm font-semibold outline-focus-ring transition duration-100 ease-linear focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50'
@@ -88,6 +92,7 @@ export const chip = 'rounded-full bg-utility-brand-50 px-1.5 py-px text-[11px] f
 // (app/page.tsx; AnhTuan, 2026-11-27: "when I tap run the card, the agent should stop speaking").
 // `chat` in place of `session`: the card on My to-do, where no page has its chat open (app/todo/page.tsx).
 export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session: string; chat?: string; proposal: FixProposal; onRefresh?: () => void; onRun?: () => void }) {
+  const { lang, t } = useT()
   const [ran, setRan] = useState<string | null>(proposal.ran ?? null)
   const [waiting, setWaiting] = useState(false) // tapped mid-reply: it starts when that reply ends (app/api/fix-run)
   const [preTap, setPre] = useState<string | null>(null)
@@ -101,7 +106,8 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
   const cancel = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.blur()
     setPhase('cancelled')
-    const failed = () => setError('Cancelled here, but the screen did not keep it. Try again.')
+    const failed = () =>
+      setError(readLang() === 'vi' ? 'Đã hủy ở đây nhưng máy chủ chưa lưu được. Vui lòng thử lại.' : 'Cancelled here, but the screen did not keep it. Try again.')
     fetch('/api/card-cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(session ? { session } : { chat }), proposal: proposal.id }) })
       .then((r) => !r.ok && failed())
       .catch(failed)
@@ -113,6 +119,7 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
     onRun?.()
     setPhase(push ? 'push' : 'run')
     setError('')
+    const vi = readLang() === 'vi'
     try {
       const r = await fetch('/api/fix-run', {
         method: 'POST',
@@ -124,9 +131,13 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
         setRan(j.ran)
         if ('waiting' in j) setWaiting(Boolean(j.waiting))
         if (j.preapproved) setPre(j.preapproved)
-      } else setError(j.error ?? (ran ? 'Not pre-approved.' : 'Not started.'))
+      } else setError(j.error ?? (ran ? (vi ? 'Chưa duyệt trước.' : 'Not pre-approved.') : (vi ? 'Chưa chạy.' : 'Not started.')))
     } catch {
-      setError(`Could not reach the server. ${ran ? 'Not pre-approved.' : 'Not started.'}`)
+      setError(
+        vi
+          ? `Không kết nối được máy chủ. ${ran ? 'Chưa duyệt trước.' : 'Chưa chạy.'}`
+          : `Could not reach the server. ${ran ? 'Not pre-approved.' : 'Not started.'}`,
+      )
     }
     setPhase('ready')
   }
@@ -137,30 +148,37 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
   const replaced = Boolean(proposal.replaced) && !ran // a newer card for this repo replaced it; no Run, no Refresh
   // "Medium · Leo usually 8 to 15 min, 6 jobs"; no line without a size or a range, and never a guessed one
   const sizing = [
-    size && size[0].toUpperCase() + size.slice(1),
-    usual && `${dev} usually ${usualRange(usual)}, ${usual.n} jobs${usual.sized ? '' : ' of any size'}`,
+    size && (lang === 'vi' ? (SIZE_VI[size.toLowerCase()] ?? size) : size[0].toUpperCase() + size.slice(1)),
+    usual &&
+      (lang === 'vi'
+        ? `${dev} thường mất ${usualRange(usual).replace(/ to /g, '–').replace(/ min$/, ' phút')}, ${usual.n} lượt${usual.sized ? '' : ' mọi kích cỡ'}`
+        : `${dev} usually ${usualRange(usual)}, ${usual.n} jobs${usual.sized ? '' : ' of any size'}`),
   ].filter(Boolean)
   // once it ran: when it is usually done by (the top of the range), or how long it took
   const when = !ran
     ? ''
     : done
-      ? ` Took ${Math.max(1, Math.round((Date.parse(done) - Date.parse(ran)) / 60_000))} min.`
+      ? lang === 'vi'
+        ? ` Mất ${Math.max(1, Math.round((Date.parse(done) - Date.parse(ran)) / 60_000))} phút.`
+        : ` Took ${Math.max(1, Math.round((Date.parse(done) - Date.parse(ran)) / 60_000))} min.`
       : usual
-        ? ` Usually done by ${time(Date.parse(ran) + usual.high * 60_000)}.`
+        ? lang === 'vi'
+          ? ` Thường xong trước ${time(Date.parse(ran) + usual.high * 60_000, lang)}.`
+          : ` Usually done by ${time(Date.parse(ran) + usual.high * 60_000, lang)}.`
         : ''
 
   return (
     <div className="mt-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
       <p className="flex items-center gap-2 text-xs font-semibold text-quaternary">
-        Code change · {dev}
+        {t('Code change', 'Thay đổi code')} · {dev}
         {proposal.auto && (
-          <span title="Simple, so it started on its own; Push live is still your tap" className={chip}>
-            Auto
+          <span title={t('Simple, so it started on its own; Push live is still your tap', 'Thay đổi đơn giản nên tự chạy; Push live vẫn do anh bấm')} className={chip}>
+            {t('Auto', 'Tự chạy')}
           </span>
         )}
         {pre && (
-          <span title="Your Push live tap, made in advance: its PR goes live once the job ends, after the same checks" className={chip}>
-            Pre-approved
+          <span title={t('Your Push live tap, made in advance: its PR goes live once the job ends, after the same checks', 'Anh đã duyệt trước: PR sẽ tự động push live khi chạy xong sau khi qua các bước kiểm tra')} className={chip}>
+            {t('Pre-approved', 'Đã duyệt trước')}
           </span>
         )}
       </p>
@@ -169,15 +187,22 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
       {/* the ask's first sentence alone; the full ask under Details (the /fix ask is unchanged) */}
       <p className="mt-2 text-md font-semibold text-primary">{first}</p>
       <details className="mt-2 text-sm text-tertiary">
-        <summary className="cursor-pointer font-medium text-secondary">Details</summary>
+        <summary className="cursor-pointer font-medium text-secondary">{t('Details', 'Chi tiết')}</summary>
         <p className="mt-2 text-sm whitespace-pre-wrap text-secondary">{proposal.ask}</p>
       </details>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {ran ? (
           <>
             <span className="text-sm font-medium text-success-primary">
-              {waiting ? 'Starts when this reply ends.' : `Started ${proposal.auto ? 'on its own ' : ''}${time(Date.parse(ran))}.${when}`} It branches, checks and opens a PR;{' '}
-              {pre ? 'once it ends, the screen pushes that PR live, as your Push live tap does.' : 'it never merges.'}
+              {waiting
+                ? t('Starts when this reply ends.', 'Sẽ bắt đầu khi câu trả lời này kết thúc.')
+                : lang === 'vi'
+                  ? `Đã bắt đầu ${proposal.auto ? 'tự động ' : ''}${time(Date.parse(ran), lang)}.${when}`
+                  : `Started ${proposal.auto ? 'on its own ' : ''}${time(Date.parse(ran), lang)}.${when}`}{' '}
+              {t('It branches, checks and opens a PR;', 'Tự tạo nhánh, kiểm tra và mở PR;')}{' '}
+              {pre
+                ? t('once it ends, the screen pushes that PR live, as your Push live tap does.', 'khi xong, màn hình sẽ tự push live PR đó theo duyệt trước của anh.')
+                : t('it never merges.', 'không bao giờ tự merge.')}
             </span>
             {/* a job under way, his Run's or one that started on its own: his Push live made in advance */}
             {!pre && !done && (
@@ -185,17 +210,17 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
                 type="button"
                 onClick={run(true)}
                 disabled={(!session && !chat) || starting}
-                title="Push its PR live once the job ends, after the same checks as your Push live tap"
+                title={t('Push its PR live once the job ends, after the same checks as your Push live tap', 'Push PR lên live ngay khi xong sau khi qua bước kiểm tra')}
                 className={cx(button, secondary)}
               >
-                {starting ? 'Saving…' : 'Push live when done'}
+                {starting ? t('Saving…', 'Đang lưu…') : t('Push live when done', 'Xong thì Push live')}
               </button>
             )}
           </>
         ) : replaced ? (
-          <span className="text-sm text-tertiary">Replaced by the newer card below</span>
+          <span className="text-sm text-tertiary">{t('Replaced by the newer card below', 'Đã được thay bằng thẻ mới hơn bên dưới')}</span>
         ) : phase === 'cancelled' ? (
-          <span className="text-sm text-tertiary">Not run</span>
+          <span className="text-sm text-tertiary">{t('Not run', 'Chưa chạy')}</span>
         ) : (
           <>
             <button
@@ -204,16 +229,16 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
               disabled={(!session && !chat) || starting}
               className={cx(button, 'bg-brand-solid text-primary_on-brand shadow-xs hover:bg-brand-solid_hover')}
             >
-              {phase === 'run' ? 'Starting…' : 'Run'}
+              {phase === 'run' ? t('Starting…', 'Đang chạy…') : t('Run', 'Chạy')}
             </button>
             <button
               type="button"
               onClick={run(true)}
               disabled={(!session && !chat) || starting}
-              title="Run it, then push its PR live once the job ends, after the same checks as your Push live tap"
+              title={t('Run it, then push its PR live once the job ends, after the same checks as your Push live tap', 'Chạy rồi tự động push PR lên live khi hoàn tất')}
               className={cx(button, secondary)}
             >
-              {phase === 'push' ? 'Starting…' : 'Run & push live'}
+              {phase === 'push' ? t('Starting…', 'Đang chạy…') : t('Run & push live', 'Chạy & push live')}
             </button>
             <button
               type="button"
@@ -221,17 +246,17 @@ export function FixCard({ session, chat, proposal, onRefresh, onRun }: { session
               disabled={starting}
               className={cx(button, 'text-secondary hover:bg-primary_hover')}
             >
-              Cancel
+              {t('Cancel', 'Hủy')}
             </button>
             {onRefresh && (
               <button
                 type="button"
                 onClick={onRefresh}
                 disabled={starting}
-                title="Ask whether this change is still needed and still right"
+                title={t('Ask whether this change is still needed and still right', 'Hỏi xem thay đổi này còn cần thiết và đúng không')}
                 className={cx(button, 'text-secondary hover:bg-primary_hover')}
               >
-                Refresh
+                {t('Refresh', 'Làm mới')}
               </button>
             )}
           </>

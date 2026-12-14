@@ -1180,6 +1180,20 @@ A reply that asks him for a short answer ends with a ```replies block (up to thr
 after it, and on the Hear from card above Close, kept on the turn and its report; a tap sends its words as his message in
 that agent's chat, the card's by opening the report's chat with them (AnhTuan's Loom of Emma's chat, 2026-11-02).
 
+## Screen interface language
+
+The VN/EN button sits between Asana and the theme button in the desktop tab bar,
+and beside the theme button on mobile. It shows the language a tap will select.
+`screen/lib/i18n.ts` shares the `hgm-lang` preference across the shell, nested chat
+frames and other windows without reloading, and keeps it in localStorage. If storage
+is blocked the open page can still switch. `screen/lib/i18n-text.mjs` holds reusable
+UI translations and time/group labels; components use `useT()` for reactive labels.
+Translate first-party interface text only: user messages, agent replies, drafts,
+code, task names and external content stay as received. Agent profile translations
+map actual source sentences so new instructions remain visible until translated.
+This preference is independent of the call microphone's VI/EN selection. Switching
+interface language starts no turn and never acts as Run, Send or Push live.
+
 ## Project facts for agents
 
 This repo has no UI apart from `screen/` (see Screen above). When a `ui-*`

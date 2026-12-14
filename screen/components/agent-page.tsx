@@ -9,9 +9,22 @@ import { Frame, quiet } from '@/components/dialogs'
 import { waitCell } from '@/components/needs-you'
 import { AGENTS, DEVELOPERS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import type { Lang } from '@/lib/frame'
+import {
+  agentNever,
+  agentReads,
+  agoText,
+  localeOf,
+  queueWhyText,
+  readLang,
+  refreshChangedText,
+  toolGroupName,
+  toolGroupNote,
+  toolMayLabel,
+  useT,
+} from '@/lib/i18n'
 import { CLAUDE_ACCOUNTS } from '@/lib/settings.mjs'
 import { addDays, dayOf, finished, oneLine, prOf, whatDone } from '@/lib/team-calendar.mjs'
-import { ago } from '@/lib/use-library'
 
 type Site = { name: string; domain: string; status: string; repos: string[]; netlify: string[] }
 type Report = { id: string; at: string; agent: string; chat: string; asked: string; said: string }
@@ -31,14 +44,28 @@ const WEEK_MS = 7 * 24 * 3600_000
 const RANK: Record<string, number> = { current: 0, onboarding: 1, '': 2 }
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 /** "13 current clients, 2 onboarding", from the registry's client statuses (registry/data/clients.json). */
-const clients = (sites: Site[]) => {
+const clients = (sites: Site[], lang: Lang) => {
   const n = (status: string) => sites.filter((s) => s.status === status).length
+  if (lang === 'vi') {
+    return (
+      [n('current') && `${n('current')} khách hàng hiện tại`, n('onboarding') && `${n('onboarding')} đang triển khai`]
+        .filter(Boolean)
+        .join(', ') || 'Repo riêng'
+    )
+  }
   return [n('current') && `${n('current')} current clients`, n('onboarding') && `${n('onboarding')} onboarding`].filter(Boolean).join(', ') || 'Their own repos'
 }
-const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const siteStatusText = (status: string, lang: Lang) => {
+  if (lang !== 'vi') return status
+  if (status === 'current') return 'hiện tại'
+  if (status === 'onboarding') return 'đang triển khai'
+  return status
+}
+const when = (iso: string, lang: Lang) => new Date(iso).toLocaleString(localeOf(lang), { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
 
-const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
+const label = (day: string, lang: Lang) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(localeOf(lang), { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
 
 /** Whose open PRs are theirs: Leo's page has his team's too, Luke's and Mike's, as his websites are theirs. */
 const teamOf = (id: string) => (id === 'leo' ? ['leo', 'luke', 'mike'] : [id])
@@ -64,10 +91,11 @@ function useSites(agent: string) {
  * lists that day's jobs. The same counts as a table for a screen reader. A card (Panel), as every part of the page is.
  */
 function JobsChart({ title, days, today, counts, onDay }: { title: string; days: string[]; today: string; counts: number[]; onDay: (i: number) => void }) {
+  const { lang, t } = useT()
   const max = Math.max(1, ...counts)
   const top = counts.indexOf(Math.max(...counts))
   return (
-    <Panel title={title} action={<span className="text-xs text-tertiary tabular-nums">{counts.reduce((a, b) => a + b, 0)} in all</span>}>
+    <Panel title={title} action={<span className="text-xs text-tertiary tabular-nums">{t(`${counts.reduce((a, b) => a + b, 0)} in all`, `Tổng ${counts.reduce((a, b) => a + b, 0)}`)}</span>}>
       <div aria-hidden="true" className="mt-3 flex h-28 items-end gap-2 border-b border-secondary">
         {counts.map((n, i) => (
           <button
@@ -78,7 +106,7 @@ function JobsChart({ title, days, today, counts, onDay }: { title: string; days:
             className="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end outline-hidden"
           >
             <span className="pointer-events-none absolute -top-1 z-10 hidden -translate-y-full rounded-md bg-primary-solid px-2 py-1 text-xs whitespace-nowrap text-white shadow-lg group-hover:block">
-              {label(days[i])}: {n} finished
+              {label(days[i], lang)}: {t(`${n} finished`, `${n} việc xong`)}
             </span>
             {(i === top || days[i] === today) && n > 0 && <span className="mb-1 text-xs font-medium text-secondary tabular-nums">{n}</span>}
             {n > 0 && <span style={{ height: `${(n / max) * 100}%` }} className="w-full max-w-6 min-h-1 rounded-t-[4px] bg-fg-brand-primary group-hover:opacity-80" />}
@@ -88,7 +116,7 @@ function JobsChart({ title, days, today, counts, onDay }: { title: string; days:
       <div className="mt-1.5 flex gap-2">
         {days.map((d) => (
           <span key={d} className={cx('flex-1 text-center text-xs', d === today ? 'font-semibold text-primary' : 'text-tertiary')}>
-            {d === today ? 'Today' : label(d).split(',')[0]}
+            {d === today ? t('Today', 'Hôm nay') : label(d, lang).split(',')[0]}
           </span>
         ))}
       </div>
@@ -97,7 +125,7 @@ function JobsChart({ title, days, today, counts, onDay }: { title: string; days:
         {days.map((d, i) => (
           <li key={d}>
             <button type="button" onClick={() => onDay(i)}>
-              {label(d)}: {counts[i]} finished
+              {label(d, lang)}: {t(`${counts[i]} finished`, `${counts[i]} việc xong`)}
             </button>
           </li>
         ))}
@@ -108,10 +136,11 @@ function JobsChart({ title, days, today, counts, onDay }: { title: string; days:
 
 /** A card's details: each line with its agent's face, a link out or its chat. */
 function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Row[] | null; onOpenChat: (agent: string, chat: string) => void; onClose: () => void }) {
+  const { t } = useT()
   return (
     <Frame title={title} onClose={onClose} className="max-w-160">
-      {!rows && <p className="mt-3 text-sm text-tertiary">Loading…</p>}
-      {rows && !rows.length && <p className="mt-3 text-sm text-tertiary">Nothing here right now.</p>}
+      {!rows && <p className="mt-3 text-sm text-tertiary">{t('Loading…', 'Đang tải…')}</p>}
+      {rows && !rows.length && <p className="mt-3 text-sm text-tertiary">{t('Nothing here right now.', 'Hiện chưa có mục nào.')}</p>}
       {!!rows?.length && (
         <ul className="mt-3 max-h-[60vh] divide-y divide-secondary overflow-y-auto">
           {rows.map((r) => (
@@ -136,7 +165,7 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
                   }}
                   className="shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
                 >
-                  Open chat
+                  {t('Open chat', 'Mở chat')}
                 </button>
               )}
             </li>
@@ -145,7 +174,7 @@ function Details({ title, rows, onOpenChat, onClose }: { title: string; rows: Ro
       )}
       <div className="mt-5 flex">
         <button type="button" onClick={onClose} className={quiet}>
-          Close
+          {t('Close', 'Đóng')}
         </button>
       </div>
     </Frame>
@@ -184,7 +213,11 @@ const solid = 'h-10 cursor-pointer rounded-lg bg-brand-solid px-4 text-sm font-s
 type MeetLine = { t: string; speaker: string; text: string }
 type Bot = { agent: string; url: string; name: string; status: string; why: string; at: string; lines: MeetLine[] }
 const LIVE = ['joining', 'waiting', 'in call']
-const MEET_SAYS: Record<string, string> = { joining: 'Joining the call', waiting: 'Waiting to be let in', 'in call': 'In the call' }
+const MEET_SAYS: Record<string, { en: string; vi: string }> = {
+  joining: { en: 'Joining the call', vi: 'Đang tham gia cuộc gọi' },
+  waiting: { en: 'Waiting to be let in', vi: 'Đang chờ được duyệt vào' },
+  'in call': { en: 'In the call', vi: 'Đang trong cuộc gọi' },
+}
 
 /**
  * An agent joins a Google Meet and listens (lib/meet-bot.mjs; AnhTuan in Olivia's chat, 2026-11-13: "Have Lucas or any
@@ -193,6 +226,7 @@ const MEET_SAYS: Record<string, string> = { joining: 'Joining the call', waiting
  * writes in the call.
  */
 function AgentMeet({ agent }: { agent: Agent }) {
+  const { lang, t } = useT()
   const [bot, setBot] = useState<Bot | null>(null)
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
@@ -219,7 +253,7 @@ function AgentMeet({ agent }: { agent: Agent }) {
     try {
       const r = await fetch('/api/meet/bot', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       const j = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(j.error ?? 'Not done. Try again.')
+      if (!r.ok) throw new Error(j.error ?? (readLang() === 'vi' ? 'Chưa thực hiện được. Thử lại nhé.' : 'Not done. Try again.'))
       setBot(j.bot)
       if (method === 'POST') setLink('')
     } catch (err) {
@@ -237,7 +271,7 @@ function AgentMeet({ agent }: { agent: Agent }) {
   if (bot && mine && live)
     return (
       <Panel
-        aria-label={`${agent.name} in a Google Meet`}
+        aria-label={t(`${agent.name} in a Google Meet`, `${agent.name} đang trong Google Meet`)}
         title="Google Meet"
         action={
           <button
@@ -249,15 +283,15 @@ function AgentMeet({ agent }: { agent: Agent }) {
             }}
             className={cardAction}
           >
-            {left === bot.at ? 'Leaving…' : 'Leave'}
+            {left === bot.at ? t('Leaving…', 'Đang rời…') : t('Leave', 'Rời cuộc gọi')}
           </button>
         }
       >
         <div className="flex items-start gap-3">
           <span aria-hidden="true" className={cx('mt-1.5 size-2 shrink-0 rounded-full motion-safe:animate-pulse', bot.status === 'in call' ? 'bg-utility-green-500' : 'bg-utility-yellow-500')} />
           <p className="min-w-0 flex-1 text-sm break-words text-primary">
-            <span className="font-semibold">{MEET_SAYS[bot.status]}</span>
-            <span className="text-tertiary"> as {bot.name} · </span>
+            <span className="font-semibold">{MEET_SAYS[bot.status]?.[lang] ?? bot.status}</span>
+            <span className="text-tertiary"> {t(`as ${bot.name}`, `dưới tên ${bot.name}`)} · </span>
             <a href={bot.url} target="_blank" rel="noreferrer" className="rounded text-tertiary outline-focus-ring hover:text-primary hover:underline focus-visible:outline-2">
               {bot.url.replace(/^https:\/\//, '')}
             </a>
@@ -266,22 +300,22 @@ function AgentMeet({ agent }: { agent: Agent }) {
         {bot.why && <p className="mt-1 text-xs text-tertiary">{bot.why}</p>}
         {bot.status === 'in call' &&
           (bot.lines.length ? (
-            <ul aria-label="Newest lines from Meet's captions" className="mt-3 space-y-1.5 border-t border-secondary pt-3">
+            <ul aria-label={t("Newest lines from Meet's captions", 'Các dòng phụ đề mới nhất từ Meet')} className="mt-3 space-y-1.5 border-t border-secondary pt-3">
               {bot.lines.map((l, i) => (
                 <li key={`${l.t}-${i}`} className="text-sm break-words text-secondary">
-                  <span className="text-xs text-tertiary tabular-nums">{new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>{' '}
+                  <span className="text-xs text-tertiary tabular-nums">{new Date(l.t).toLocaleTimeString(localeOf(lang), { hour: 'numeric', minute: '2-digit' })}</span>{' '}
                   <span className="font-semibold text-primary">{l.speaker}:</span> {l.text}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-xs text-tertiary">Nothing said yet. Lines show here as Meet&apos;s captions finish them.</p>
+            <p className="mt-2 text-xs text-tertiary">{t("Nothing said yet. Lines show here as Meet's captions finish them.", 'Chưa có ai nói. Phụ đề từ Meet sẽ hiện ở đây.')}</p>
           ))}
         {alert}
       </Panel>
     )
   return (
-    <Panel aria-label="Google Meet" title={<label htmlFor={`meet-${agent.id}`}>Join a Google Meet</label>}>
+    <Panel aria-label="Google Meet" title={<label htmlFor={`meet-${agent.id}`}>{t('Join a Google Meet', 'Tham gia Google Meet')}</label>}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -300,20 +334,28 @@ function AgentMeet({ agent }: { agent: Agent }) {
           className={cx(field, 'min-w-56 flex-1')}
         />
         <button type="submit" disabled={!link.trim() || busy || !!elsewhere} className={solid}>
-          {busy ? 'Joining…' : 'Join'}
+          {busy ? t('Joining…', 'Đang vào…') : t('Join', 'Tham gia')}
         </button>
       </form>
       <p className="mt-1.5 text-xs text-tertiary">
         {elsewhere
-          ? `${elsewhere} is in a Google Meet now. One agent at a time.`
-          : `Joins as the guest “${agent.name} (HGM AI)”, camera and mic off, and listens through Meet’s captions once someone in the call lets ${agent.name} in. Never speaks or writes there.`}
+          ? t(`${elsewhere} is in a Google Meet now. One agent at a time.`, `${elsewhere} đang ở trong một cuộc gọi Google Meet. Mỗi lần chỉ một agent tham gia.`)
+          : t(
+              `Joins as the guest “${agent.name} (HGM AI)”, camera and mic off, and listens through Meet’s captions once someone in the call lets ${agent.name} in. Never speaks or writes there.`,
+              `Tham gia với tư cách khách “${agent.name} (HGM AI)”, tắt camera và mic, và nghe qua phụ đề Meet khi có người trong cuộc gọi duyệt cho ${agent.name} vào. Không bao giờ nói hoặc nhắn trong cuộc gọi.`,
+            )}
       </p>
       {bot && mine && bot.status === 'error' && (
         <p role="alert" className="mt-2 text-sm text-error-primary">
-          Could not join. {bot.why}
+          {t('Could not join.', 'Không tham gia được.')} {bot.why}
         </p>
       )}
-      {bot && mine && bot.status === 'ended' && <p className="mt-2 text-sm text-tertiary">Left the call{bot.why ? `: ${bot.why}` : ''}.</p>}
+      {bot && mine && bot.status === 'ended' && (
+        <p className="mt-2 text-sm text-tertiary">
+          {t('Left the call', 'Đã rời cuộc gọi')}
+          {bot.why ? `: ${bot.why}` : ''}.
+        </p>
+      )}
       {alert}
     </Panel>
   )
@@ -331,6 +373,7 @@ function AgentMeet({ agent }: { agent: Agent }) {
  * don't know what and why they are working").
  */
 export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOpenChat, onChats }: { agent: Agent; lines: Lines | null; prs: PR[]; chats: { updatedAt: string }[]; waiting: number; working: { line: string; chat: Doing['chat'] } | null; onOpenChat: (agent: string, chat: string) => void; onChats: () => void }) {
+  const { lang, t } = useT()
   const sites = useSites(agent.id)
   const [reports, setReports] = useState<Report[]>([])
   const [shown, setShown] = useState<{ title: string; rows: Row[] | null } | null>(null)
@@ -351,58 +394,80 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
   const late = open.filter((l) => l.late).length
   const oldest = theirPrs.reduce((a, p) => (!a || p.createdAt < a ? p.createdAt : a), '')
   const prsOf = (s: Site) => onSite(s, theirPrs)
-  const prRow = (p: PR): Row => ({ key: p.url, title: p.title, sub: `${p.repo.split('/').pop()} #${p.number} · opened ${ago(p.createdAt)}`, href: p.url, agent: p.dev })
+  const prRow = (p: PR): Row => ({
+    key: p.url,
+    title: p.title,
+    sub: `${p.repo.split('/').pop()} #${p.number} · ${t('opened', 'mở')} ${agoText(p.createdAt, lang)}`,
+    href: p.url,
+    agent: p.dev,
+  })
   // the last 7 days' finished jobs, theirs, or the whole team's on Sophia's page, who has none of her own
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
   const charted = reports.filter((r) => finished(r) && (agent.id === 'sophia' || r.agent === agent.id))
   const perDay = week.map((d) => charted.filter((r) => dayOf(r.at) === d))
-  const reportRow = (r: Report): Row => ({ key: r.id, title: (finished(r) ? whatDone(r) : oneLine(r.said)) || r.asked, sub: when(r.at), href: prOf(r.said) || undefined, agent: r.agent, chat: r.chat || undefined })
+  const reportRow = (r: Report): Row => ({ key: r.id, title: (finished(r) ? whatDone(r) : oneLine(r.said)) || r.asked, sub: when(r.at, lang), href: prOf(r.said) || undefined, agent: r.agent, chat: r.chat || undefined })
   /** One website's details: the site, its repos and its open PRs. */
   const siteRows = (s: Site): Row[] => [
-    ...(s.domain ? [{ key: 'site', title: s.domain, sub: s.status ? `Client ${s.status}` : 'The live site', href: `https://${s.domain}` }] : []),
-    ...s.repos.map((r) => ({ key: r, title: r, sub: 'Code on GitHub', href: `https://github.com/${r}` })),
+    ...(s.domain ? [{ key: 'site', title: s.domain, sub: s.status ? t(`Client ${s.status}`, `Khách ${siteStatusText(s.status, lang)}`) : t('The live site', 'Trang chính'), href: `https://${s.domain}` }] : []),
+    ...s.repos.map((r) => ({ key: r, title: r, sub: t('Code on GitHub', 'Mã nguồn trên GitHub'), href: `https://github.com/${r}` })),
     ...prsOf(s).map(prRow),
   ]
-  const list: Card = { label: 'On their list', value: lines ? open.length : '…', sub: needs ? `${needs} need you` : 'Nothing waiting on you', tone: needs ? 'warning' : undefined, jump: 'agent-work' }
-  const done: Card = { label: 'Finished this week', value: jobs.length, sub: jobs[0] ? whatDone(jobs[0]) : 'No finished jobs yet', rows: () => jobs.map(reportRow) }
-  const talks = (who: string): Card => ({ label: `Chats with ${who}`, value: chats.length, sub: chats[0] ? `Last ${ago(chats[0].updatedAt)}` : 'None yet', act: onChats })
+  const list: Card = {
+    label: t('On their list', 'Trong danh sách'),
+    value: lines ? open.length : '…',
+    sub: needs ? t(`${needs} need you`, `${needs} việc cần anh`) : t('Nothing waiting on you', 'Không có gì chờ anh'),
+    tone: needs ? 'warning' : undefined,
+    jump: 'agent-work',
+  }
+  const done: Card = {
+    label: t('Finished this week', 'Xong trong tuần'),
+    value: jobs.length,
+    sub: jobs[0] ? whatDone(jobs[0]) : t('No finished jobs yet', 'Chưa có việc nào hoàn thành'),
+    rows: () => jobs.map(reportRow),
+  }
+  const talks = (who: string, whoVi: string): Card => ({
+    label: t(`Chats with ${who}`, `Chat với ${whoVi}`),
+    value: chats.length,
+    sub: chats[0] ? `${t('Last', 'Gần nhất')} ${agoText(chats[0].updatedAt, lang)}` : t('None yet', 'Chưa có'),
+    act: onChats,
+  })
   // his cards waiting for a tap, from his to-do (app/api/todo), each with the chat it is in
   const cardsWaiting = () =>
     fetch('/api/todo')
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((j: { items: { key: string; card?: boolean; agent: string; name: string; chat: string; at: string; text: string }[] }) =>
-        j.items.filter((i) => i.card).map((i) => ({ key: i.key, title: i.text, sub: `${i.name} · ${ago(i.at)}`, agent: i.agent, chat: i.chat || undefined })),
+        j.items.filter((i) => i.card).map((i) => ({ key: i.key, title: i.text, sub: `${i.name} · ${agoText(i.at, readLang())}`, agent: i.agent, chat: i.chat || undefined })),
       )
       .catch(() => [])
   const cards: Card[] =
     agent.id === 'sophia'
       ? [
           // her list is his late and due-today Asana tasks; the team reports to her, so she has no reports of her own
-          { label: 'Your tasks late', value: lines ? late : '…', sub: late ? 'In Asana, past their date' : 'Nothing late', tone: late ? 'warning' : undefined, jump: 'agent-work' },
-          { label: 'Due today', value: lines ? open.length - late : '…', sub: 'Your Asana tasks', jump: 'agent-work' },
-          { label: 'Waiting for your tap', value: waiting, sub: 'Run, Send or Push live cards', rows: cardsWaiting },
-          { label: 'Team reports today', value: todays.length, sub: todays[0] ? `Latest ${ago(todays[0].at)}` : 'None yet', rows: () => todays.map(reportRow) },
+          { label: t('Your tasks late', 'Việc trễ hạn của anh'), value: lines ? late : '…', sub: late ? t('In Asana, past their date', 'Trong Asana, đã quá hạn') : t('Nothing late', 'Không có việc trễ'), tone: late ? 'warning' : undefined, jump: 'agent-work' },
+          { label: t('Due today', 'Đến hạn hôm nay'), value: lines ? open.length - late : '…', sub: t('Your Asana tasks', 'Việc Asana của anh'), jump: 'agent-work' },
+          { label: t('Waiting for your tap', 'Đang chờ anh bấm'), value: waiting, sub: t('Run, Send or Push live cards', 'Thẻ Chạy, Gửi hoặc Đẩy lên bản chính'), rows: cardsWaiting },
+          { label: t('Team reports today', 'Báo cáo nhóm hôm nay'), value: todays.length, sub: todays[0] ? `${t('Latest', 'Mới nhất')} ${agoText(todays[0].at, lang)}` : t('None yet', 'Chưa có'), rows: () => todays.map(reportRow) },
         ]
       : agent.id === 'emma'
         ? [
-            { label: 'Still need someone', value: lines ? open.length : '…', sub: 'In the client and team spaces', jump: 'agent-work' },
-            { label: 'For you to answer', value: lines ? late : '…', sub: late ? 'Messages waiting on you' : 'None waiting on you', tone: late ? 'warning' : undefined, jump: 'agent-work' },
+            { label: t('Still need someone', 'Cần người xử lý'), value: lines ? open.length : '…', sub: t('In the client and team spaces', 'Trong các phòng khách hàng và nhóm'), jump: 'agent-work' },
+            { label: t('For you to answer', 'Chờ anh trả lời'), value: lines ? late : '…', sub: late ? t('Messages waiting on you', 'Tin nhắn đang chờ anh') : t('None waiting on you', 'Không có tin nào chờ anh'), tone: late ? 'warning' : undefined, jump: 'agent-work' },
             done,
-            talks('her'),
+            talks('her', 'cô ấy'),
           ]
         : DEVELOPERS.includes(agent.id)
           ? [
               {
-                label: agent.id === 'leo' ? "His team's websites" : 'Websites',
+                label: agent.id === 'leo' ? t("His team's websites", 'Website của nhóm') : t('Websites', 'Website'),
                 value: sites ? sites.length : '…',
-                sub: sites ? clients(sites) : '',
-                rows: () => (sites ?? []).map((s) => ({ key: s.name, title: s.name, sub: [s.domain, s.status && s.status !== 'current' && s.status, prsOf(s).length && `${prsOf(s).length} open PR${prsOf(s).length > 1 ? 's' : ''}`].filter(Boolean).join(' · '), href: s.domain ? `https://${s.domain}` : `https://github.com/${s.repos[0]}` })),
+                sub: sites ? clients(sites, lang) : '',
+                rows: () => (sites ?? []).map((s) => ({ key: s.name, title: s.name, sub: [s.domain, s.status && s.status !== 'current' && siteStatusText(s.status, lang), prsOf(s).length && (lang === 'vi' ? `${prsOf(s).length} PR đang mở` : `${prsOf(s).length} open PR${prsOf(s).length > 1 ? 's' : ''}`)].filter(Boolean).join(' · '), href: s.domain ? `https://${s.domain}` : `https://github.com/${s.repos[0]}` })),
               },
-              { label: 'Open PRs', value: theirPrs.length, sub: oldest ? `Oldest opened ${ago(oldest)}` : 'None open', rows: () => [...theirPrs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(prRow) },
+              { label: t('Open PRs', 'PR đang mở'), value: theirPrs.length, sub: oldest ? `${t('Oldest opened', 'Cũ nhất mở')} ${agoText(oldest, lang)}` : t('None open', 'Không có PR mở'), rows: () => [...theirPrs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(prRow) },
               list,
               done,
             ]
-          : [list, done, talks('them')]
+          : [list, done, talks('them', agent.name)]
   const tap = async (c: Card) => {
     if (c.act) return c.act()
     if (c.jump) return document.getElementById(c.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -420,29 +485,29 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
           <div className="flex items-start gap-3">
             <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-utility-blue-500 motion-safe:animate-pulse" />
             <p className="min-w-0 text-sm break-words text-utility-blue-700">
-              <span className="font-semibold">Working now:</span> {working.line}
+              <span className="font-semibold">{t('Working now:', 'Đang làm:')}</span> {working.line}
             </p>
           </div>
           {working.chat && (
             <button
               type="button"
               onClick={() => working.chat && onOpenChat(agent.id, working.chat.id)}
-              title={`Open “${working.chat.title || 'the chat'}”`}
+              title={t(`Open “${working.chat.title || 'the chat'}”`, `Mở “${working.chat.title || 'đoạn chat'}”`)}
               className="cursor-pointer self-start rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
             >
-              Open chat
+              {t('Open chat', 'Mở chat')}
             </button>
           )}
         </div>
       )}
       <AgentMeet agent={agent} />
-      <ul aria-label={`${agent.name} in numbers`} className="grid grid-cols-2 gap-3 @min-[52rem]:grid-cols-4">
+      <ul aria-label={t(`${agent.name} in numbers`, `Số liệu của ${agent.name}`)} className="grid grid-cols-2 gap-3 @min-[52rem]:grid-cols-4">
         {cards.map((c) => (
           <li key={c.label} className="flex">
             <button
               type="button"
               onClick={() => void tap(c)}
-              title={c.jump || c.act ? 'Show them on this page' : 'Show what this is'}
+              title={c.jump || c.act ? t('Show them on this page', 'Xem trên trang này') : t('Show what this is', 'Xem chi tiết')}
               className={cx(
                 cardLook,
                 'flex w-full min-w-0 cursor-pointer flex-col text-left outline-focus-ring hover:ring-zinc-950/15 focus-visible:outline-2 dark:hover:ring-white/25',
@@ -457,17 +522,17 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
         ))}
       </ul>
       <JobsChart
-        title={agent.id === 'sophia' ? 'Jobs the team finished, last 7 days' : 'Jobs finished, last 7 days'}
+        title={agent.id === 'sophia' ? t('Jobs the team finished, last 7 days', 'Việc cả đội hoàn thành, 7 ngày qua') : t('Jobs finished, last 7 days', 'Việc hoàn thành, 7 ngày qua')}
         days={week}
         today={today}
         counts={perDay.map((d) => d.length)}
-        onDay={(i) => setShown({ title: `${agent.id === 'sophia' ? 'The team' : agent.name}: finished ${label(week[i])}`, rows: perDay[i].map(reportRow) })}
+        onDay={(i) => setShown({ title: `${agent.id === 'sophia' ? t('The team', 'Cả đội') : agent.name}: ${t('finished', 'hoàn thành')} ${label(week[i], lang)}`, rows: perDay[i].map(reportRow) })}
       />
       {!!sites?.length && (
         <Panel
           title={
             <>
-              Websites <span className="font-normal text-tertiary">· {sites.length}</span>
+              {t('Websites', 'Website')} <span className="font-normal text-tertiary">· {sites.length}</span>
             </>
           }
         >
@@ -479,13 +544,13 @@ export function AgentOverview({ agent, lines, prs, chats, waiting, working, onOp
                   <button
                     type="button"
                     onClick={() => setShown({ title: s.name, rows: siteRows(s) })}
-                    title="Show its site, code and open PRs"
+                    title={t('Show its site, code and open PRs', 'Xem trang web, mã nguồn và PR đang mở')}
                     className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left ring-1 ring-secondary outline-focus-ring ring-inset hover:bg-primary_hover focus-visible:outline-2"
                   >
                     <span className="min-w-0 flex-1">
                       <SiteCell site={s} />
                     </span>
-                    {s.status && s.status !== 'current' && <span className="shrink-0 text-xs text-tertiary capitalize">{s.status}</span>}
+                    {s.status && s.status !== 'current' && <span className="shrink-0 text-xs text-tertiary capitalize">{siteStatusText(s.status, lang)}</span>}
                     {n > 0 && (
                       <span className="shrink-0 rounded-full bg-utility-blue-50 px-2 py-0.5 text-xs font-medium text-utility-blue-700 ring-1 ring-utility-blue-200 ring-inset">
                         {n} PR{n > 1 ? 's' : ''}
@@ -516,6 +581,7 @@ type Held = { key: string; agent: string; chat: string; at: string; text: string
  * that read, reads the cards again when it moves.
  */
 export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { agent: Agent; now: number; beat: number; queued: number; why: string; onOpenChat: (agent: string, chat: string) => void }) {
+  const { lang, t } = useT()
   const [cards, setCards] = useState<Held[] | null>(null)
   useEffect(() => {
     fetch('/api/todo')
@@ -527,12 +593,12 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
     <Panel
       title={
         <>
-          Waiting for your tap <span className="font-normal text-tertiary">· {cards?.length ?? '…'}</span>
+          {t('Waiting for your tap', 'Đang chờ anh bấm')} <span className="font-normal text-tertiary">· {cards?.length ?? '…'}</span>
         </>
       }
     >
-      {!cards && <p className="mt-1 text-sm text-tertiary">Loading…</p>}
-      {cards && !cards.length && <p className="mt-1 text-sm text-tertiary">No card of {agent.name}&apos;s waits for you.</p>}
+      {!cards && <p className="mt-1 text-sm text-tertiary">{t('Loading…', 'Đang tải…')}</p>}
+      {cards && !cards.length && <p className="mt-1 text-sm text-tertiary">{t(`No card of ${agent.name}'s waits for you.`, `Không có thẻ nào của ${agent.name} đang chờ anh.`)}</p>}
       {!!cards?.length && (
         <ul className="mt-1 divide-y divide-secondary">
           {cards.map((c) => {
@@ -542,13 +608,17 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium break-words text-primary">{c.text}</span>
                   <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-tertiary">
-                    {waitCell(c.at, now, 'text-xs')}
-                    {!c.daily && <span>{left > 0 ? `Holds ${agent.name}'s own work ${Math.ceil(left / 3600_000)}h more` : `Held ${agent.name}'s own work its first 12h`}</span>}
+                    {waitCell(c.at, now, 'text-xs', lang)}
+                    {!c.daily && <span>
+                      {left > 0
+                        ? t(`Holds ${agent.name}'s own work ${Math.ceil(left / 3600_000)}h more`, `Tạm giữ việc riêng của ${agent.name} thêm ${Math.ceil(left / 3600_000)} giờ`)
+                        : t(`Held ${agent.name}'s own work its first 12h`, `Đã giữ việc riêng của ${agent.name} trong 12 giờ đầu`)}
+                    </span>}
                   </span>
                 </span>
                 {c.chat && (
                   <button type="button" onClick={() => onOpenChat(agent.id, c.chat)} className={cardAction}>
-                    Open chat
+                    {t('Open chat', 'Mở chat')}
                   </button>
                 )}
               </li>
@@ -557,7 +627,10 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
         </ul>
       )}
       <p className="mt-3 border-t border-secondary pt-3 text-sm text-secondary">
-        <span className="font-semibold text-primary">To-do · {queued}</span> {!queued ? 'Nothing waiting.' : why || 'The top one goes at the next look.'}
+        <span className="font-semibold text-primary">
+          {t('To-do', 'Việc cần làm')} · {queued}
+        </span>{' '}
+        {!queued ? t('Nothing waiting.', 'Không có việc nào đang chờ.') : why ? queueWhyText(why, lang) : t('The top one goes at the next look.', 'Việc đầu tiên sẽ chạy ở lượt kiểm tra tiếp theo.')}
       </p>
     </Panel>
   )
@@ -568,6 +641,7 @@ export function AgentHolding({ agent, now, beat, queued, why, onOpenChat }: { ag
  * kept for themself has his × (`onRemove`).
  */
 function LinkRow({ what, href, text, sub, onRemove }: { what?: string; href: string; text: string; sub?: string; onRemove?: () => void }) {
+  const { t } = useT()
   return (
     <li className="group flex min-w-0 items-baseline gap-3">
       {what && <span className="w-16 shrink-0 text-xs text-tertiary">{what}</span>}
@@ -579,8 +653,8 @@ function LinkRow({ what, href, text, sub, onRemove }: { what?: string; href: str
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Take off: ${text}`}
-          title="Take it off for good"
+          aria-label={t(`Take off: ${text}`, `Gỡ khỏi danh sách: ${text}`)}
+          title={t('Take it off for good', 'Xóa vĩnh viễn khỏi danh sách')}
           className="-my-1 ml-auto flex size-6 shrink-0 cursor-pointer items-center justify-center self-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-primary_hover hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
         >
           <XClose aria-hidden="true" className="size-4" />
@@ -615,6 +689,7 @@ const netlifyAdmin = (site: string) => `https://app.netlify.com/projects/${site}
  * any open PR of theirs no website names. An agent with none says so in one line, never sample rows.
  */
 export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
+  const { lang, t } = useT()
   const sites = useSites(agent.id)
   const [own, setOwn] = useState<OwnLink[]>([])
   const [error, setError] = useState('')
@@ -628,29 +703,29 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
     fetch('/api/agents/links', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, url: l.url }) })
       .then(async (r) => {
         const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error ?? 'Not taken off. Try again.')
+        if (!r.ok) throw new Error(j.error ?? (readLang() === 'vi' ? 'Chưa gỡ được. Thử lại nhé.' : 'Not taken off. Try again.'))
         setOwn(j.links)
         setError('')
       })
       .catch((err: Error) => setError(err.message))
-  if (!sites) return <p className="text-sm text-tertiary">Loading…</p>
+  if (!sites) return <p className="text-sm text-tertiary">{t('Loading…', 'Đang tải…')}</p>
   const theirs = prs.filter((p) => teamOf(agent.id).includes(p.dev))
   const rest = theirs.filter((p) => !sites.some((s) => onSite(s, [p]).length))
   const live = sites.filter((s) => s.domain || s.netlify.length)
   const links = agent.links.length + own.length
-  const prRow = (p: PR) => <LinkRow key={p.url} what={`PR #${p.number}`} href={p.url} text={p.title} sub={`opened ${ago(p.createdAt)}`} />
-  if (!sites.length && !links && !rest.length) return <p className="text-sm text-tertiary">{agent.name} has no websites, links or open PRs.</p>
+  const prRow = (p: PR) => <LinkRow key={p.url} what={`PR #${p.number}`} href={p.url} text={p.title} sub={`${t('opened', 'mở')} ${agoText(p.createdAt, lang)}`} />
+  if (!sites.length && !links && !rest.length) return <p className="text-sm text-tertiary">{t(`${agent.name} has no websites, links or open PRs.`, `${agent.name} chưa có website, liên kết hay PR nào đang mở.`)}</p>
   const grid = 'mt-2 grid grid-cols-1 gap-2 @min-[48rem]:grid-cols-2'
   return (
     <>
       {!!live.length && (
-        <Panel title={counted('Websites', live.length)}>
-          <ul aria-label={`${agent.name}'s websites`} className={grid}>
+        <Panel title={counted(t('Websites', 'Website'), live.length)}>
+          <ul aria-label={t(`${agent.name}'s websites`, `Website của ${agent.name}`)} className={grid}>
             {live.map((s) => (
               <li key={s.name} className={box}>
                 <SiteCell site={s} />
                 <ul className="mt-2.5 flex flex-col gap-2 border-t border-secondary pt-2.5">
-                  {s.domain && <LinkRow what="Live site" href={`https://${s.domain}`} text={s.domain} sub={s.status && s.status !== 'current' ? s.status : undefined} />}
+                  {s.domain && <LinkRow what={t('Live site', 'Trang chính')} href={`https://${s.domain}`} text={s.domain} sub={s.status && s.status !== 'current' ? siteStatusText(s.status, lang) : undefined} />}
                   {s.netlify.map((n) => (
                     <LinkRow key={n} what="Netlify" href={netlifyAdmin(n)} text={n} />
                   ))}
@@ -661,8 +736,8 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
         </Panel>
       )}
       {!!links && (
-        <Panel title={counted('Links', links)}>
-          <ul aria-label={`${agent.name}'s links`} className="mt-2 flex flex-col gap-2">
+        <Panel title={counted(t('Links', 'Liên kết'), links)}>
+          <ul aria-label={t(`${agent.name}'s links`, `Liên kết của ${agent.name}`)} className="mt-2 flex flex-col gap-2">
             {agent.links.map((l) => (
               <LinkRow key={l.url} href={l.url} text={l.name} sub={hostOf(l.url)} />
             ))}
@@ -678,17 +753,17 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
         </Panel>
       )}
       {!!sites.length && (
-        <Panel title={counted('Code and open PRs', sites.length)}>
-          <ul aria-label={`${agent.name}'s code and open PRs`} className={grid}>
+        <Panel title={counted(t('Code and open PRs', 'Mã nguồn và PR đang mở'), sites.length)}>
+          <ul aria-label={t(`${agent.name}'s code and open PRs`, `Mã nguồn và PR đang mở của ${agent.name}`)} className={grid}>
             {sites.map((s) => (
               <li key={s.name} className={box}>
                 <p className="truncate text-sm font-semibold text-primary">{s.name}</p>
                 <ul className="mt-2.5 flex flex-col gap-2 border-t border-secondary pt-2.5">
                   {s.repos.map((r) => (
-                    <LinkRow key={r} what="Code" href={`https://github.com/${r}`} text={r} />
+                    <LinkRow key={r} what={t('Code', 'Mã')} href={`https://github.com/${r}`} text={r} />
                   ))}
                   {onSite(s, theirs).map(prRow)}
-                  {!onSite(s, theirs).length && <li className="text-xs text-tertiary">No open PRs</li>}
+                  {!onSite(s, theirs).length && <li className="text-xs text-tertiary">{t('No open PRs', 'Không có PR mở')}</li>}
                 </ul>
               </li>
             ))}
@@ -696,7 +771,7 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
         </Panel>
       )}
       {!!rest.length && (
-        <Panel title={counted(sites.length ? 'Other open PRs' : 'Open PRs', rest.length)}>
+        <Panel title={counted(sites.length ? t('Other open PRs', 'PR mở khác') : t('Open PRs', 'PR đang mở'), rest.length)}>
           <ul className="mt-2 flex flex-col gap-2">{rest.map(prRow)}</ul>
         </Panel>
       )}
@@ -707,10 +782,10 @@ export function AgentLinks({ agent, prs }: { agent: Agent; prs: PR[] }) {
 /** lib/refresh.mjs refreshState: the last refresh's time and what changed or why it stopped, and since when one runs. */
 type RefreshState = { at: string | null; changed: string; error: string; running: boolean; since: string }
 /** "2:14 PM" today, else "Tue 2:14 PM". */
-const clockOf = (iso: string) => {
+const clockOf = (iso: string, lang: Lang) => {
   const d = new Date(iso)
   const today = d.toDateString() === new Date().toDateString()
-  return d.toLocaleString('en-US', { ...(!today && { weekday: 'short' }), hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleString(localeOf(lang), { ...(!today && { weekday: 'short' }), hour: 'numeric', minute: '2-digit' })
 }
 
 /**
@@ -720,6 +795,7 @@ const clockOf = (iso: string) => {
  * pages" or "Nothing new"), or why it stopped, and every tab is read again so what they wrote shows. Keyed by agent.
  */
 export function AgentRefresh({ agent, onReload }: { agent: Agent; onReload: () => void }) {
+  const { lang, t } = useT()
   const [state, setState] = useState<RefreshState | null>(null)
   const [error, setError] = useState('')
   const [tapped, setTapped] = useState(0)
@@ -755,7 +831,7 @@ export function AgentRefresh({ agent, onReload }: { agent: Agent; onReload: () =
     fetch('/api/agents/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id }) })
       .then(async (r) => {
         const j = await r.json().catch(() => null)
-        if (!r.ok || !j) throw new Error(j?.error ?? 'Refresh did not start. Is the screen running?')
+        if (!r.ok || !j) throw new Error(j?.error ?? (readLang() === 'vi' ? 'Không bắt đầu làm mới được. Máy chủ còn chạy không?' : 'Refresh did not start. Is the screen running?'))
         setState(j)
         setTapped((n) => n + 1)
       })
@@ -764,32 +840,36 @@ export function AgentRefresh({ agent, onReload }: { agent: Agent; onReload: () =
   const running = Boolean(state?.running)
   const bad = Boolean(error || (!running && state?.at && state.error))
   // two short lines, when and what, so the row keeps room for their tabs
-  const [when, what] = error
-    ? ['Refresh did not start', error]
+  const [whenText, whatText] = error
+    ? [t('Refresh did not start', 'Không làm mới được'), error]
     : running && state
-      ? [`Started ${clockOf(state.since)}`, 'Updating links and notes…']
+      ? [`${t('Started', 'Bắt đầu')} ${clockOf(state.since, lang)}`, t('Updating links and notes…', 'Đang cập nhật liên kết và ghi chú…')]
       : state?.at
         ? state.error
-          ? [`Refresh stopped ${clockOf(state.at)}`, state.error]
-          : [`Refreshed ${clockOf(state.at)}`, state.changed]
+          ? [`${t('Refresh stopped', 'Làm mới đã dừng')} ${clockOf(state.at, lang)}`, state.error]
+          : [`${t('Refreshed', 'Đã làm mới')} ${clockOf(state.at, lang)}`, refreshChangedText(state.changed, lang)]
         : ['', '']
   return (
     // the line takes only the room their tabs leave (no width of its own), so it never pushes a tab out of view
     <div className="flex grow items-center gap-3 py-2">
-      <p role="status" title={when && `${when}: ${what}`} className={cx('w-0 grow text-right text-xs leading-4', bad ? 'text-error-primary' : 'text-tertiary')}>
-        <span className="block truncate">{when}</span>
-        <span className={cx('block truncate font-medium', !bad && 'text-secondary')}>{what}</span>
+      <p role="status" title={whenText && `${whenText}: ${whatText}`} className={cx('w-0 grow text-right text-xs leading-4', bad ? 'text-error-primary' : 'text-tertiary')}>
+        <span className="block truncate">{whenText}</span>
+        <span className={cx('block truncate font-medium', !bad && 'text-secondary')}>{whatText}</span>
       </p>
       <button
         type="button"
         disabled={running}
         aria-busy={running}
         onClick={tap}
-        title={running ? `${agent.name} is updating their links and notes` : `Read every tab again, and have ${agent.name} bring their links and notes up to date`}
+        title={
+          running
+            ? t(`${agent.name} is updating their links and notes`, `${agent.name} đang cập nhật liên kết và ghi chú`)
+            : t(`Read every tab again, and have ${agent.name} bring their links and notes up to date`, `Đọc lại mọi tab và nhờ ${agent.name} cập nhật các liên kết và ghi chú mới nhất`)
+        }
         className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-primary_hover hover:text-primary focus-visible:outline-2 disabled:cursor-progress disabled:hover:bg-transparent disabled:hover:text-secondary"
       >
         <RefreshCw01 aria-hidden="true" className={cx('size-4', running && 'motion-safe:animate-spin')} />
-        Refresh
+        {t('Refresh', 'Làm mới')}
       </button>
     </div>
   )
@@ -813,50 +893,63 @@ const tag = 'rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring
  * and never do, their settings.json `reads` and `never`.
  */
 export function AgentTools({ agent }: { agent: Agent }) {
+  const { lang, t } = useT()
   const [data, setData] = useState<{ groups: Group[]; own: boolean; account: string } | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     fetch(`/api/agents/tools?agent=${agent.id}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Their tools did not load (${r.status}).`))))
+      .then((r) =>
+        r.ok
+          ? r.json()
+          : Promise.reject(
+              new Error(readLang() === 'vi' ? `Không tải được công cụ (${r.status}).` : `Their tools did not load (${r.status}).`),
+            ),
+      )
       .then(setData)
       .catch((err: Error) => setError(err.message))
   }, [agent.id])
   const [mine, ...others] = CLAUDE_ACCOUNTS
   return (
     <>
-      <Panel title={counted('Tools', data?.groups.length ?? 0)}>
+      <Panel title={counted(t('Tools', 'Công cụ'), data?.groups.length ?? 0)}>
         {error && (
           <p role="alert" className="mt-1 text-sm text-error-primary">
             {error}
           </p>
         )}
-        {!data && !error && <p className="mt-1 text-sm text-tertiary">Loading…</p>}
+        {!data && !error && <p className="mt-1 text-sm text-tertiary">{t('Loading…', 'Đang tải…')}</p>}
         {data && (
           <>
             <p className="mt-1 text-xs text-tertiary">
               {data.own
-                ? `What ${agent.name} can use in their own chat. Those marked “Your account only” go off while the team runs on another Claude account (${others.map((a) => a.name).join(', ')}).`
-                : `The team runs on ${data.account}'s Claude account now, so those marked “Off now” are off until you pick ${mine?.name} again.`}
+                ? t(
+                    `What ${agent.name} can use in their own chat. Those marked “Your account only” go off while the team runs on another Claude account (${others.map((a) => a.name).join(', ')}).`,
+                    `Những công cụ ${agent.name} có thể dùng trong đoạn chat riêng. Các mục có nhãn “Chỉ tài khoản của anh” sẽ tắt khi cả đội đang chạy bằng tài khoản Claude khác (${others.map((a) => a.name).join(', ')}).`,
+                  )
+                : t(
+                    `The team runs on ${data.account}'s Claude account now, so those marked “Off now” are off until you pick ${mine?.name} again.`,
+                    `Cả đội đang dùng tài khoản Claude của ${data.account}, nên các mục “Đang tắt” sẽ tạm ngưng cho tới khi anh chọn lại ${mine?.name}.`,
+                  )}
             </p>
             <ul className="mt-1 divide-y divide-secondary">
               {data.groups.map((g) => (
                 <li key={g.name} className="flex flex-col gap-1.5 py-3 @min-[40rem]:flex-row @min-[40rem]:gap-4">
-                  <span className="text-sm font-medium text-primary @min-[40rem]:w-40 @min-[40rem]:shrink-0">{g.name}</span>
+                  <span className="text-sm font-medium text-primary @min-[40rem]:w-40 @min-[40rem]:shrink-0">{toolGroupName(g.name, lang)}</span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="flex flex-wrap items-center gap-1.5">
                       {g.may.map((m) => (
                         <span key={m} className={cx(tag, MAY[m].className)}>
-                          {MAY[m].label}
+                          {toolMayLabel(m, lang)}
                         </span>
                       ))}
                       {g.claudeAi && (
                         <span className={cx(tag, data.own ? 'text-tertiary ring-secondary' : 'bg-utility-red-50 text-utility-red-700 ring-utility-red-200')}>
-                          {data.own ? 'Your account only' : 'Off now'}
+                          {data.own ? t('Your account only', 'Chỉ tài khoản của anh') : t('Off now', 'Đang tắt')}
                         </span>
                       )}
                     </span>
-                    {g.note && <span className="text-sm text-secondary">{g.note}</span>}
-                    <span className="text-xs break-words text-tertiary">{g.tools.map((t) => t.replace(/_/g, ' ')).join(', ')}</span>
+                    {g.note && <span className="text-sm text-secondary">{toolGroupNote(g.note, lang)}</span>}
+                    <span className="text-xs break-words text-tertiary">{g.tools.map((toolName) => toolName.replace(/_/g, ' ')).join(', ')}</span>
                   </span>
                 </li>
               ))}
@@ -864,11 +957,11 @@ export function AgentTools({ agent }: { agent: Agent }) {
           </>
         )}
       </Panel>
-      <Panel title="Reads">
-        <Bullets lines={agent.reads} />
+      <Panel title={t('Reads', 'Được đọc')}>
+        <Bullets lines={agentReads(agent.id, agent.reads, lang)} />
       </Panel>
-      <Panel title="Never">
-        <Bullets lines={agent.never} />
+      <Panel title={t('Never', 'Không bao giờ làm')}>
+        <Bullets lines={agentNever(agent.id, agent.never, lang)} />
       </Panel>
     </>
   )
@@ -900,6 +993,7 @@ function nextHalfHour(now = new Date()) {
  * His Refresh (AgentRefresh) reads it again (`fresh`), keeping a task he is typing.
  */
 export function AgentSchedule({ agent, fresh = 0, onOpenChat }: { agent: Agent; fresh?: number; onOpenChat: (agent: string, chat: string) => void }) {
+  const { lang, t } = useT()
   const [items, setItems] = useState<{ id: string; text: string; when?: string }[] | null>(null)
   const [text, setText] = useState('')
   const [when, setWhen] = useState(nextHalfHour)
@@ -919,7 +1013,7 @@ export function AgentSchedule({ agent, fresh = 0, onOpenChat }: { agent: Agent; 
   const send = (method: 'POST' | 'DELETE', body: object) =>
     fetch('/api/agents/queue', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, ...body }) }).then(async (r) => {
       const j = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(j.error ?? 'Not saved. Try again.')
+      if (!r.ok) throw new Error(j.error ?? (readLang() === 'vi' ? 'Chưa lưu được. Thử lại nhé.' : 'Not saved. Try again.'))
       take(j)
     })
   const add = async (e: React.FormEvent) => {
@@ -936,22 +1030,24 @@ export function AgentSchedule({ agent, fresh = 0, onOpenChat }: { agent: Agent; 
     setBusy(false)
   }
   return (
-    <Panel id="agent-schedule" aria-label={`${agent.name}'s schedule`} title="Schedule" className="scroll-mt-4">
+    <Panel id="agent-schedule" aria-label={t(`${agent.name}'s schedule`, `Lịch của ${agent.name}`)} title={t('Schedule', 'Lịch trình')} className="scroll-mt-4">
       <p className="mt-1 text-xs text-tertiary">
-        Give {agent.name} a task for a set time. {agent.name} starts it then, after hours too, as long as the screen is running on your laptop; if busy, as soon as
-        free.
+        {t(
+          `Give ${agent.name} a task for a set time. ${agent.name} starts it then, after hours too, as long as the screen is running on your laptop; if busy, as soon as free.`,
+          `Giao cho ${agent.name} một việc vào giờ hẹn. ${agent.name} sẽ bắt đầu đúng giờ đó (kể cả ngoài giờ), miễn máy chủ vẫn đang mở trên laptop của anh; nếu đang bận thì xong việc sẽ làm ngay.`,
+        )}
       </p>
       <form onSubmit={add} className="mt-2 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor={`task-${agent.id}`}>
-          Task
+          {t('Task', 'Công việc')}
         </label>
-        <input id={`task-${agent.id}`} value={text} onChange={(e) => setText(e.target.value)} placeholder={`What should ${agent.name} do?`} className={cx(field, 'min-w-56 flex-1')} />
+        <input id={`task-${agent.id}`} value={text} onChange={(e) => setText(e.target.value)} placeholder={t(`What should ${agent.name} do?`, `${agent.name} cần làm gì?`)} className={cx(field, 'min-w-56 flex-1')} />
         <label className="sr-only" htmlFor={`when-${agent.id}`}>
-          When
+          {t('When', 'Thời gian')}
         </label>
         <input id={`when-${agent.id}`} type="datetime-local" value={when} min={nextHalfHour().slice(0, 10) + 'T00:00'} onChange={(e) => setWhen(e.target.value)} className={field} />
         <button type="submit" disabled={!text.trim() || !when || busy} className={solid}>
-          {busy ? 'Scheduling…' : 'Schedule'}
+          {busy ? t('Scheduling…', 'Đang hẹn giờ…') : t('Schedule', 'Hẹn giờ')}
         </button>
       </form>
       {error && (
@@ -964,13 +1060,13 @@ export function AgentSchedule({ agent, fresh = 0, onOpenChat }: { agent: Agent; 
           {items.map((x) => (
             <li key={x.id} className="group flex items-center gap-3 py-2.5">
               <span className="w-32 shrink-0 text-sm font-medium text-utility-purple-700 tabular-nums">
-                {new Date(x.when ?? '').toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}
+                {new Date(x.when ?? '').toLocaleString(localeOf(lang), { weekday: 'short', hour: 'numeric', minute: '2-digit' })}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm text-primary">{x.text}</span>
               <button
                 type="button"
-                aria-label={`Cancel: ${x.text}`}
-                title="Take it off the schedule"
+                aria-label={t(`Cancel: ${x.text}`, `Hủy: ${x.text}`)}
+                title={t('Take it off the schedule', 'Xóa khỏi lịch hẹn')}
                 onClick={() => send('DELETE', { id: x.id }).catch((err: Error) => setError(err.message))}
                 className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
               >
@@ -997,6 +1093,7 @@ type Doc = { id: string; name: string; at: string }
  * same list on every agent's tab, kept under "all" (lib/docs.mjs TEAM_FILES), which every agent is told before their own.
  */
 export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boolean; className?: string }) {
+  const { lang, t } = useT()
   const owner = team ? 'all' : agent.id
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [busy, setBusy] = useState(0)
@@ -1012,7 +1109,7 @@ export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boo
   const change = (method: 'POST' | 'DELETE', body: object) =>
     fetch('/api/agents/docs', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: owner, ...body }) }).then(async (r) => {
       const j = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(j.error ?? 'not saved')
+      if (!r.ok) throw new Error(j.error ?? (readLang() === 'vi' ? 'chưa lưu được' : 'not saved'))
       setDocs(j.docs)
     })
   const add = async (files: File[]) => {
@@ -1044,13 +1141,13 @@ export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boo
       <Panel
         title={
           <>
-            {team ? 'Team files' : 'Files'} <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
+            {team ? t('Team files', 'Tài liệu chung cả đội') : t('Files', 'Tài liệu')} <span className="font-normal text-tertiary">· {docs?.length ?? 0}</span>
           </>
         }
         action={
           <button type="button" onClick={() => pick.current?.click()} className={cardAction}>
             <Upload01 aria-hidden="true" className="size-3.5" />
-            {busy ? 'Adding…' : 'Add file'}
+            {busy ? t('Adding…', 'Đang thêm…') : t('Add file', 'Thêm tệp')}
           </button>
         }
       >
@@ -1065,7 +1162,10 @@ export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boo
           }}
         />
         <p className="mt-1 text-xs text-tertiary">
-          {team ? 'Every agent' : agent.name} reads these before answering you. Drop files here or use Add file. Cover ID, card and account numbers first.
+          {t(
+            `${team ? 'Every agent' : agent.name} reads these before answering you. Drop files here or use Add file. Cover ID, card and account numbers first.`,
+            `${team ? 'Mọi agent' : agent.name} đều đọc các tệp này trước khi trả lời anh. Kéo thả tệp vào đây hoặc bấm Thêm tệp. Nhớ che giấy tờ tùy thân, số thẻ và số tài khoản trước khi tải lên.`,
+          )}
         </p>
         {error && (
           <p role="alert" className="mt-2 text-sm text-error-primary">
@@ -1073,7 +1173,7 @@ export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boo
           </p>
         )}
         {docs && docs.length === 0 && !busy && (
-          <p className="mt-1 py-2 text-sm text-tertiary">{team ? 'No team files yet.' : `No files for ${agent.name} yet.`}</p>
+          <p className="mt-1 py-2 text-sm text-tertiary">{team ? t('No team files yet.', 'Chưa có tài liệu chung nào.') : t(`No files for ${agent.name} yet.`, `Chưa có tệp nào cho ${agent.name}.`)}</p>
         )}
         {!!docs?.length && (
           <ul className="mt-1 divide-y divide-secondary">
@@ -1088,11 +1188,11 @@ export function AgentDocs({ agent, team, className }: { agent: Agent; team?: boo
                 >
                   {d.name}
                 </a>
-                <span className="shrink-0 text-xs text-tertiary">{ago(d.at)}</span>
+                <span className="shrink-0 text-xs text-tertiary">{agoText(d.at, lang)}</span>
                 <button
                   type="button"
-                  aria-label={team ? `Take ${d.name} off the team files` : `Take ${d.name} off ${agent.name}'s documents`}
-                  title="Take it off this list (the file stays)"
+                  aria-label={team ? t(`Take ${d.name} off the team files`, `Gỡ ${d.name} khỏi tài liệu chung`) : t(`Take ${d.name} off ${agent.name}'s documents`, `Gỡ ${d.name} khỏi tài liệu của ${agent.name}`)}
+                  title={t('Take it off this list (the file stays)', 'Gỡ khỏi danh sách (tệp gốc vẫn còn lưu)')}
                   onClick={() => change('DELETE', { id: d.id }).catch((err: Error) => setError(err.message))}
                   className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary opacity-0 outline-focus-ring group-hover:opacity-100 hover:bg-white/8 hover:text-error-primary focus-visible:opacity-100 focus-visible:outline-2 [@media(hover:none)]:opacity-100"
                 >

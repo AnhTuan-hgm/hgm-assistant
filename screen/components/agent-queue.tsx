@@ -7,7 +7,8 @@ import { Tray, useUploads } from '@/components/attachments'
 import { store, useStored } from '@/components/chat-sidebar'
 import { agentOf } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
-import { QUEUE_DRAG, type QueueItem, type QueuedRef, type ToRow } from '@/lib/frame'
+import { QUEUE_DRAG, type Lang, type QueueItem, type QueuedRef, type ToRow } from '@/lib/frame'
+import { localeOf, queueWhyText, readLang, useT } from '@/lib/i18n'
 
 // When he last opened each agent's To-do tab, agent id to ISO time, in this browser: what they added after it is New.
 const SEEN_KEY = 'hgm-todo-seen'
@@ -33,10 +34,11 @@ const PRIORITY = {
   low: 'bg-utility-neutral-50 text-utility-neutral-700 ring-utility-neutral-200',
 }
 // When an item was added: the time today, else its day too
-const added = (iso: string) => {
+const added = (iso: string, lang: Lang) => {
   const d = new Date(iso)
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+  const loc = localeOf(lang)
+  const time = d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(loc, { month: 'short', day: 'numeric' })}, ${time}`
 }
 
 /**
@@ -80,6 +82,7 @@ export function AgentQueue({
   whole?: boolean
   className?: string
 }) {
+  const { lang, t } = useT()
   const [items, setItems] = useState<QueueItem[]>([])
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -140,7 +143,7 @@ export function AgentQueue({
     fetch('/api/agents/queue', { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent, ...body }) })
       .then(async (r) => {
         const j = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(j.error ?? 'Could not save the to-do. Try again.')
+        if (!r.ok) throw new Error(j.error ?? (readLang() === 'vi' ? 'Không lưu được việc cần làm. Thử lại nhé.' : 'Could not save the to-do. Try again.'))
         setItems(j.items)
         setError('')
         window.postMessage({ type: 'hgm-queue', agent, items: j.items } satisfies ToRow, window.location.origin)
@@ -153,7 +156,7 @@ export function AgentQueue({
 
   const add = async () => {
     if (!text.trim() && !tray.length) return
-    if (uploading) return setError('Still uploading. Add it again in a moment.')
+    if (uploading) return setError(readLang() === 'vi' ? 'Đang tải tệp lên. Thử thêm lại sau giây lát.' : 'Still uploading. Add it again in a moment.')
     if (await save('POST', { text, files: tray.map((m) => ({ id: m.id, name: m.name ?? '' })), chat })) {
       setText('')
       setTray([])
@@ -178,10 +181,10 @@ export function AgentQueue({
 
   return (
     <Panel
-      aria-label={`${name}'s to-do`}
+      aria-label={t(`${name}'s to-do`, `Việc cần làm của ${name}`)}
       title={
         <>
-          To-do <span className="font-normal text-tertiary">· {items.length}</span>
+          {t('To-do', 'Việc cần làm')} <span className="font-normal text-tertiary">· {items.length}</span>
         </>
       }
       onDragOver={(e) => {
@@ -199,7 +202,10 @@ export function AgentQueue({
       className={cx(className, dropping && 'outline-2 outline-offset-4 outline-brand')}
     >
       <p className="mt-1 text-xs text-tertiary">
-        {name} takes the top one when free, High first, and adds what you give them in chat or on a call. Tap High or Low to flip one; drag one onto the message box, or tap its arrow, to send it now. Work that fails comes back to the top.
+        {t(
+          `${name} takes the top one when free, High first, and adds what you give them in chat or on a call. Tap High or Low to flip one; drag one onto the message box, or tap its arrow, to send it now. Work that fails comes back to the top.`,
+          `${name} sẽ lấy việc ở trên cùng khi rảnh (ưu tiên Cao trước) và tự thêm những việc anh giao qua chat hoặc gọi điện. Nhấn Cao/Thấp để đổi mức ưu tiên; kéo vào ô nhắn tin hoặc bấm mũi tên để gửi ngay. Việc bị lỗi sẽ quay lại lên đầu.`,
+        )}
       </p>
       {list.length > 0 && (
         <ol className={cx('mt-2 flex flex-col gap-0.5', !whole && 'max-h-96 overflow-y-auto overscroll-contain')}>
@@ -241,8 +247,11 @@ export function AgentQueue({
               aria-keyshortcuts={x.sent ? undefined : 'Alt+ArrowUp Alt+ArrowDown'}
               title={
                 x.sent
-                  ? 'In progress: it comes back to the top if its turn fails or its code change stops'
-                  : `Drag it, or Alt+arrow, to change the order among the ${isLow(x) ? 'Low' : 'High'} ones; drag it onto the message box to send it now`
+                  ? t('In progress: it comes back to the top if its turn fails or its code change stops', 'Đang chạy: nếu lượt làm bị lỗi hoặc thay đổi code bị dừng, việc sẽ quay lại lên đầu')
+                  : t(
+                      `Drag it, or Alt+arrow, to change the order among the ${isLow(x) ? 'Low' : 'High'} ones; drag it onto the message box to send it now`,
+                      `Kéo thả hoặc nhấn Alt+mũi tên để đổi thứ tự trong nhóm ${isLow(x) ? 'Thấp' : 'Cao'}; kéo vào ô nhắn tin để gửi ngay`,
+                    )
               }
               className={cx(
                 'group relative flex items-start gap-2 rounded-lg py-1.5 pr-16 pl-2 outline-focus-ring hover:bg-primary_hover focus-visible:outline-2',
@@ -261,37 +270,42 @@ export function AgentQueue({
                   <button
                     type="button"
                     onClick={() => save('PATCH', { id: x.id, priority: isLow(x) ? 'high' : 'low' })}
-                    aria-label={`${isLow(x) ? 'Low' : 'High'}: make it ${isLow(x) ? 'High' : 'Low'}`}
-                    title={`Make it ${isLow(x) ? 'High' : 'Low'}`}
+                    aria-label={t(
+                      `${isLow(x) ? 'Low' : 'High'}: make it ${isLow(x) ? 'High' : 'Low'}`,
+                      `${isLow(x) ? 'Thấp' : 'Cao'}: đổi thành ${isLow(x) ? 'Cao' : 'Thấp'}`,
+                    )}
+                    title={t(`Make it ${isLow(x) ? 'High' : 'Low'}`, `Đổi thành ${isLow(x) ? 'Cao' : 'Thấp'}`)}
                     className={cx(
                       'inline-flex h-6 cursor-pointer items-center rounded-full px-2 text-xs font-semibold ring-1 ring-inset outline-focus-ring focus-visible:outline-2',
                       PRIORITY[isLow(x) ? 'low' : 'high'],
                     )}
                   >
-                    {isLow(x) ? 'Low' : 'High'}
+                    {isLow(x) ? t('Low', 'Thấp') : t('High', 'Cao')}
                   </button>
                   <span>
-                    <span className="sr-only">Added </span>By {x.by ? (agentOf(x.by)?.name ?? x.by) : 'you'} · {added(x.at)}
+                    <span className="sr-only">{t('Added ', 'Thêm bởi ')}</span>
+                    {t('By', 'Bởi')} {x.by ? (agentOf(x.by)?.name ?? x.by) : t('you', 'anh')} · {added(x.at, lang)}
                   </span>
-                  {isNew(x) && <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-primary_on-brand uppercase">New</span>}
+                  {isNew(x) && <span className="rounded bg-brand-solid px-1.5 py-px text-[10px] font-bold tracking-wide text-primary_on-brand uppercase">{t('New', 'Mới')}</span>}
                 </span>
                 {x.sent && (
                   <span className="mt-0.5 block text-xs font-medium text-brand-secondary">
-                    In progress{x.sent.at && ` since ${new Date(x.sent.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}
-                    {x.sent.card && ', with its code change'}
+                    {t('In progress', 'Đang chạy')}
+                    {x.sent.at && ` ${t('since', 'từ')} ${new Date(x.sent.at).toLocaleTimeString(localeOf(lang), { hour: 'numeric', minute: '2-digit' })}`}
+                    {x.sent.card && t(', with its code change', ', kèm thay đổi code')}
                   </span>
                 )}
                 {/* when and why it came back; came back twice, the loop leaves it for him */}
                 {x.back && !x.sent && (
                   <span className={cx('mt-0.5 block text-xs', x.held ? 'font-medium text-fg-warning-primary' : 'text-tertiary')}>
                     {x.back}
-                    {x.held && ' Back twice, so it waits for you.'}
+                    {x.held && t(' Back twice, so it waits for you.', ' Đã quay lại 2 lần, đang chờ anh xử lý.')}
                   </span>
                 )}
                 {/* a time he set on their page: it waits for it (lib/queue.mjs dueItem) */}
                 {x.when && !x.sent && (
                   <span className="mt-0.5 block text-xs font-medium text-brand-secondary">
-                    Set for {new Date(x.when).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                    {t('Set for', 'Hẹn lúc')} {new Date(x.when).toLocaleString(localeOf(lang), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                   </span>
                 )}
                 {x.files.length > 0 && (
@@ -299,21 +313,21 @@ export function AgentQueue({
                     {x.files.map((f) => (
                       <span key={f.id} className="flex min-w-0 items-center gap-1">
                         <File04 aria-hidden="true" className="size-3.5 shrink-0" />
-                        <span className="truncate">{f.name || 'File'}</span>
+                        <span className="truncate">{f.name || t('File', 'Tệp')}</span>
                       </span>
                     ))}
                   </span>
                 )}
                 {/* a scheduled top item shows its own time above; the reason line would only say it again */}
-                {x.id === top && why && !(x.when && why.startsWith('Set for')) && <span className="mt-0.5 block text-xs text-tertiary">{why}</span>}
+                {x.id === top && why && !(x.when && why.startsWith('Set for')) && <span className="mt-0.5 block text-xs text-tertiary">{queueWhyText(why, lang)}</span>}
               </span>
               <span className="absolute top-1 right-1 flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 {!x.sent && (
                   <button
                     type="button"
                     onClick={() => onSend({ agent, id: x.id })}
-                    aria-label={`Send ${number.get(x.id)} now`}
-                    title="Send now, as your message in the open chat"
+                    aria-label={t(`Send ${number.get(x.id)} now`, `Gửi mục ${number.get(x.id)} ngay`)}
+                    title={t('Send now, as your message in the open chat', 'Gửi ngay như tin nhắn của anh trong đoạn chat đang mở')}
                     className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-brand-secondary focus-visible:outline-2"
                   >
                     <Send01 aria-hidden="true" className="size-4" />
@@ -322,8 +336,8 @@ export function AgentQueue({
                 <button
                   type="button"
                   onClick={() => save('DELETE', { id: x.id })}
-                  aria-label={x.sent ? 'Take the one in progress off the to-do' : `Remove ${number.get(x.id)} from the to-do`}
-                  title={x.sent ? 'Take it off the to-do: it will not come back if its work fails' : 'Remove from the to-do'}
+                  aria-label={x.sent ? t('Take the one in progress off the to-do', 'Bỏ việc đang chạy khỏi danh sách') : t(`Remove ${number.get(x.id)} from the to-do`, `Xóa mục ${number.get(x.id)} khỏi việc cần làm`)}
+                  title={x.sent ? t('Take it off the to-do: it will not come back if its work fails', 'Bỏ khỏi danh sách: việc sẽ không quay lại nếu bị lỗi') : t('Remove from the to-do', 'Xóa khỏi việc cần làm')}
                   className="flex size-7 cursor-pointer items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-white/8 hover:text-error-primary focus-visible:outline-2"
                 >
                   <XClose aria-hidden="true" className="size-4" />
@@ -358,13 +372,13 @@ export function AgentQueue({
               e.preventDefault()
               upload(files)
             }}
-            aria-label={`Add to ${name}'s to-do`}
-            placeholder={`A message, Loom link or file for ${name}`}
+            aria-label={t(`Add to ${name}'s to-do`, `Thêm vào việc cần làm của ${name}`)}
+            placeholder={t(`A message, Loom link or file for ${name}`, `Tin nhắn, link Loom hoặc tệp cho ${name}`)}
             className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-primary outline-hidden placeholder:text-tertiary"
           />
           <button
             type="button"
-            aria-label="Attach a file"
+            aria-label={t('Attach a file', 'Đính kèm tệp')}
             onClick={() => fileRef.current?.click()}
             className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
           >
@@ -386,7 +400,7 @@ export function AgentQueue({
             disabled={!text.trim() && !tray.length}
             className="h-9 shrink-0 cursor-pointer rounded-lg px-3 text-sm font-semibold text-secondary ring-1 ring-primary outline-focus-ring ring-inset hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
           >
-            Add
+            {t('Add', 'Thêm')}
           </button>
         </div>
       </form>

@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, File04, LinkExternal01, Microphone01, Paperclip, Send01, StopCircle, VideoRecorder } from '@untitledui/icons'
 import { Tray, useUploads } from '@/components/attachments'
 import { cx } from '@/lib/cx'
+import type { Lang } from '@/lib/frame'
+import { localeOf, readLang, useT } from '@/lib/i18n'
 import { Recognizer } from '@/lib/recognizer'
 
 type Msg = {
@@ -19,7 +21,8 @@ type Msg = {
 
 const EMOJI = ['👍', '❤️', '😂', '🎉', '🙏', '👀'] // lib/gchat.mjs REACTIONS (that file reads the disk, so the page cannot import it)
 
-const time = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const time = (iso: string, lang: Lang) =>
+  new Date(iso).toLocaleString(localeOf(lang), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 const tool =
   'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2'
 const media = (m: Msg, i: number) => `/api/gchat/attachment?message=${encodeURIComponent(m.name)}&index=${i}`
@@ -35,7 +38,7 @@ export function Thread({
   label,
   uri,
   onBack,
-  backLabel = 'All spaces',
+  backLabel,
   onSent,
   fill,
 }: {
@@ -47,6 +50,7 @@ export function Thread({
   onSent?: () => void
   fill?: { text: string; n: number } | null
 }) {
+  const { lang, t } = useT()
   const [msgs, setMsgs] = useState<Msg[] | null>(null)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState('')
@@ -64,8 +68,14 @@ export function Thread({
 
   const load = () =>
     fetch(`/api/gchat/messages?space=${encodeURIComponent(space)}`)
-      .then((r) => r.json().then((j) => (r.ok ? (setMsgs(j.messages), setError('')) : setError(j.error ?? 'Could not load the messages.'))))
-      .catch(() => setError('Could not reach the server.'))
+      .then((r) =>
+        r.json().then((j) =>
+          r.ok
+            ? (setMsgs(j.messages), setError(''))
+            : setError(j.error ?? (readLang() === 'vi' ? 'Không tải được tin nhắn.' : 'Could not load the messages.')),
+        ),
+      )
+      .catch(() => setError(readLang() === 'vi' ? 'Không kết nối được máy chủ.' : 'Could not reach the server.'))
 
   useEffect(() => {
     load()
@@ -90,7 +100,7 @@ export function Thread({
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) {
-        setNote(j.error ?? 'Could not send it. Try again.')
+        setNote(j.error ?? (readLang() === 'vi' ? 'Không gửi được. Thử lại nhé.' : 'Could not send it. Try again.'))
         return
       }
       request.current = crypto.randomUUID()
@@ -100,7 +110,7 @@ export function Thread({
       load()
       onSent?.()
     } catch {
-      setNote('Could not reach the server. Try again.')
+      setNote(readLang() === 'vi' ? 'Không kết nối được máy chủ. Thử lại nhé.' : 'Could not reach the server. Try again.')
     } finally {
       setSending(false)
     }
@@ -122,7 +132,16 @@ export function Thread({
       onError: (m) => {
         mic.current = null
         setHearing('')
-        setNote(m === 'not-allowed' ? 'Microphone blocked. Allow it in Chrome and try again.' : `Could not hear that: ${m}`)
+        const vi = readLang() === 'vi'
+        setNote(
+          m === 'not-allowed'
+            ? vi
+              ? 'Micro đang bị chặn. Hãy cấp quyền trong Chrome rồi thử lại.'
+              : 'Microphone blocked. Allow it in Chrome and try again.'
+            : vi
+              ? `Không nghe rõ: ${m}`
+              : `Could not hear that: ${m}`,
+        )
       },
     })
     void mic.current.start()
@@ -147,7 +166,11 @@ export function Thread({
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ message: m.name, emoji }),
     }).catch(() => null)
-    if (!r?.ok) setNote((await r?.json().catch(() => null))?.error ?? 'Could not add that reaction. Try again.')
+    if (!r?.ok)
+      setNote(
+        (await r?.json().catch(() => null))?.error ??
+          (readLang() === 'vi' ? 'Không thả biểu cảm được. Thử lại nhé.' : 'Could not add that reaction. Try again.'),
+      )
     else load()
   }
 
@@ -156,12 +179,17 @@ export function Thread({
     setNote('')
     const r = await fetch('/api/meet/link', { method: 'POST' }).catch(() => null)
     const j = await r?.json().catch(() => ({}))
+    const vi = readLang() === 'vi'
     if (r?.status === 409 && j.connect) {
       window.open(j.connect, '_blank', 'noopener')
-      setNote('Allow Google Meet in the tab that opened (once), then press the Meet button again.')
-    } else if (!r?.ok || !j.link) setNote(j?.error ?? 'Could not make a Meet link. Try again.')
+      setNote(
+        vi
+          ? 'Hãy cấp quyền Google Meet ở tab vừa mở (một lần thôi), rồi bấm lại nút Meet.'
+          : 'Allow Google Meet in the tab that opened (once), then press the Meet button again.',
+      )
+    } else if (!r?.ok || !j.link) setNote(j?.error ?? (vi ? 'Không tạo được link Meet. Thử lại nhé.' : 'Could not make a Meet link. Try again.'))
     else {
-      setDraft((d) => (d.trim() ? `${d.trimEnd()}\n${j.link}` : `Join me on Google Meet: ${j.link}`))
+      setDraft((d) => (d.trim() ? `${d.trimEnd()}\n${j.link}` : vi ? `Tham gia Google Meet cùng tôi: ${j.link}` : `Join me on Google Meet: ${j.link}`))
       box.current?.focus()
     }
   }
@@ -169,7 +197,7 @@ export function Thread({
   return (
     // Files dropped anywhere on the thread join the reply's tray (AnhTuan, 2026-10-16: "I drop it here").
     <section
-      aria-label={label || 'Messages'}
+      aria-label={label || t('Messages', 'Tin nhắn')}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
@@ -187,7 +215,7 @@ export function Thread({
       <header className="flex items-center gap-2 border-b border-secondary px-4 py-3 md:px-6">
         <button
           type="button"
-          aria-label={backLabel}
+          aria-label={backLabel ?? t('All spaces', 'Tất cả phòng')}
           onClick={onBack}
           className="flex size-8 items-center justify-center rounded-md text-secondary hover:bg-primary_hover lg:hidden"
         >
@@ -200,8 +228,8 @@ export function Thread({
             href={uri}
             target="_blank"
             rel="noreferrer"
-            aria-label="Open in Google Chat"
-            title="Open in Google Chat"
+            aria-label={t('Open in Google Chat', 'Mở trong Google Chat')}
+            title={t('Open in Google Chat', 'Mở trong Google Chat')}
             className="flex size-8 shrink-0 items-center justify-center rounded-md text-tertiary outline-focus-ring hover:bg-primary_hover hover:text-primary focus-visible:outline-2"
           >
             <LinkExternal01 aria-hidden="true" className="size-4" />
@@ -218,8 +246,8 @@ export function Thread({
         {/* One centered column, like Google Chat, not edge to edge (AnhTuan, 2026-10-16). */}
         <div className="mx-auto w-full max-w-180">
           {error && <p className="text-sm text-error-primary">{error}</p>}
-          {!msgs && !error && <p className="text-sm text-tertiary">Loading…</p>}
-          {msgs?.length === 0 && <p className="text-sm text-tertiary">No messages yet.</p>}
+          {!msgs && !error && <p className="text-sm text-tertiary">{t('Loading…', 'Đang tải…')}</p>}
+          {msgs?.length === 0 && <p className="text-sm text-tertiary">{t('No messages yet.', 'Chưa có tin nhắn nào.')}</p>}
           <ul>
             {msgs?.map((m, i) => {
               // A run of messages from one person shows their name and photo once, like Google Chat.
@@ -265,8 +293,8 @@ export function Thread({
                       <button
                         key={e}
                         type="button"
-                        aria-label={`React with ${e}`}
-                        title={`React with ${e}`}
+                        aria-label={t(`React with ${e}`, `Thả ${e}`)}
+                        title={t(`React with ${e}`, `Thả ${e}`)}
                         onClick={() => react(m, e)}
                         className="flex size-7 cursor-pointer items-center justify-center rounded-md text-sm outline-focus-ring hover:bg-primary_hover focus-visible:outline-2"
                       >
@@ -279,7 +307,7 @@ export function Thread({
               // His own messages on the right in blue, everyone else's on the left (AnhTuan, 2026-10-16).
               return m.sender.me ? (
                 <li key={m.name} className={cx('group/msg relative flex flex-col items-end', first ? 'mt-4' : 'mt-1')}>
-                  {first && <p className="mb-1 text-xs text-quaternary">{time(m.time)}</p>}
+                  {first && <p className="mb-1 text-xs text-quaternary">{time(m.time, lang)}</p>}
                   {m.text && <p className={cx(bubble, 'rounded-br-md bg-mine text-mine-ink')}>{m.text}</p>}
                   {files}
                   {reactions}
@@ -302,7 +330,7 @@ export function Thread({
                     {first && (
                       <p className="mb-1 text-xs">
                         <span className="font-semibold text-secondary">{m.sender.name}</span>
-                        <span className="ml-2 text-quaternary">{time(m.time)}</span>
+                        <span className="ml-2 text-quaternary">{time(m.time, lang)}</span>
                       </p>
                     )}
                     {m.text && <p className={cx(bubble, 'rounded-bl-md bg-primary_hover text-primary')}>{m.text}</p>}
@@ -336,7 +364,7 @@ export function Thread({
               dropping && 'ring-2 ring-brand',
             )}
           >
-            <button type="button" aria-label="Attach a file" title="Attach a file" onClick={() => pick.current?.click()} className={tool}>
+            <button type="button" aria-label={t('Attach a file', 'Đính kèm tệp')} title={t('Attach a file', 'Đính kèm tệp')} onClick={() => pick.current?.click()} className={tool}>
               <Paperclip aria-hidden="true" className="size-4" />
             </button>
             <input
@@ -367,14 +395,29 @@ export function Thread({
                 }
               }}
               rows={2}
-              aria-label={`Message ${label || 'this space'}`}
-              placeholder={`Message ${label || 'this space'}. Enter sends, Shift+Enter for a new line.`}
+              aria-label={t(`Message ${label || 'this space'}`, `Nhắn tới ${label || 'phòng này'}`)}
+              placeholder={t(
+                `Message ${label || 'this space'}. Enter sends, Shift+Enter for a new line.`,
+                `Nhắn tới ${label || 'phòng này'}. Enter để gửi, Shift+Enter để xuống dòng.`,
+              )}
               className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-primary outline-hidden placeholder:text-tertiary"
             />
             <button
               type="button"
-              aria-label={hearing === 'on' ? 'Stop and type what I said' : hearing ? 'Writing it out' : 'Say it'}
-              title={hearing === 'on' ? 'Stop and type what I said' : hearing ? 'Writing it out…' : 'Say it: press, talk, press again'}
+              aria-label={
+                hearing === 'on'
+                  ? t('Stop and type what I said', 'Dừng và chép thành chữ')
+                  : hearing
+                    ? t('Writing it out', 'Đang chép thành chữ')
+                    : t('Say it', 'Nói')
+              }
+              title={
+                hearing === 'on'
+                  ? t('Stop and type what I said', 'Dừng và chép thành chữ')
+                  : hearing
+                    ? t('Writing it out…', 'Đang chép thành chữ…')
+                    : t('Say it: press, talk, press again', 'Nói: bấm, nói, rồi bấm lại')
+              }
               aria-pressed={hearing === 'on'}
               disabled={hearing === 'typing'}
               onClick={talk}
@@ -390,13 +433,13 @@ export function Thread({
                 <Microphone01 aria-hidden="true" className="size-4" />
               )}
             </button>
-            <button type="button" aria-label="Add a Google Meet link" title="Add a Google Meet link" onClick={meet} className={tool}>
+            <button type="button" aria-label={t('Add a Google Meet link', 'Thêm link Google Meet')} title={t('Add a Google Meet link', 'Thêm link Google Meet')} onClick={meet} className={tool}>
               <VideoRecorder aria-hidden="true" className="size-4" />
             </button>
             <button
               type="submit"
               disabled={(!draft.trim() && !tray.length) || sending || uploading > 0}
-              aria-label="Send"
+              aria-label={t('Send', 'Gửi')}
               className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-fg-brand-primary text-white outline-focus-ring hover:bg-brand-700 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Send01 aria-hidden="true" className="size-4" />

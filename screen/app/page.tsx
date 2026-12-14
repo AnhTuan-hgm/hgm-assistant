@@ -1,4 +1,5 @@
 'use client'
+import { useT, readLang, localeOf } from '@/lib/i18n'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Image from 'next/image'
 import { AlertCircle, AlertTriangle, Check, CheckCircle, Copy01, InfoCircle, Microphone01, Paperclip, PauseCircle, PlayCircle, RefreshCw01 } from '@untitledui/icons'
@@ -47,8 +48,8 @@ type Turn = {
 /** When a turn was said, beside it (AnhTuan's Loom, 2026-10-28: "the time of when Leo or everybody reply"); the day too when not today. */
 const said = (iso: string) => {
   const d = new Date(iso)
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+  const time = d.toLocaleTimeString(localeOf(readLang()), { hour: 'numeric', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(localeOf(readLang()), { month: 'short', day: 'numeric' })}, ${time}`
 }
 
 const LABEL: Record<Status, string> = {
@@ -149,6 +150,7 @@ const FENCE = /^\s*```/
 const HEADING = /^\s*(#{1,6})\s+(.+)$/
 const ITEM = /^(\s*)(?:([-*•])|(\d+)[.)])\s+(.*)$/
 function Reply({ text }: { text: string }) {
+  const { t: ui } = useT()
   const lines = text.split('\n')
   const out = []
   for (let i = 0; i < lines.length; i++) {
@@ -174,7 +176,7 @@ function Reply({ text }: { text: string }) {
         <div key={i} className={cx('my-1.5 flex gap-2.5 rounded-lg px-3 py-2 text-md text-primary ring-1 ring-inset', c.box)}>
           <c.icon aria-hidden="true" className={cx('mt-0.5 size-5 shrink-0', c.mark)} />
           <div className="min-w-0 flex-1">
-            <span className="sr-only">{c.label}: </span>
+            <span className="sr-only">{ui(c.label)}: </span>
             <Rich text={line.slice(callout[0].length)} />
             {rest.length > 0 && <Reply text={rest.join('\n')} />}
           </div>
@@ -187,7 +189,7 @@ function Reply({ text }: { text: string }) {
       const end = turnEnd(lines, i)
       out.push(
         <div key={i} className="my-1.5 rounded-lg border-l-4 border-[#f5b83d] bg-[#f5b83d]/12 px-3 py-2 text-md font-medium text-primary">
-          <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">Your turn</span>
+          <span className="mr-2 rounded bg-[#f5b83d] px-1.5 py-0.5 text-xs font-bold tracking-wide text-black uppercase">{ui("Your turn")}</span>
           <Rich text={line.slice(turn[0].length)} />
           {end > i + 1 && <Reply text={lines.slice(i + 1, end).join('\n')} />}
         </div>,
@@ -222,12 +224,13 @@ function Reply({ text }: { text: string }) {
 // A code change job's progress lines ("Checking git state now.") folded above its summary, which is what he reads
 // (AnhTuan's Loom, 2026-10-28: "when I read this, it's hard for me to understand"). The name label stays outside.
 function Steps({ text }: { text: string }) {
+  const { t: ui } = useT()
   const label = /^\*\*[^*\n]+:\*\*\s*/.exec(text)?.[0] ?? ''
   return (
     <>
       {label && <Rich text={label.trim()} />}
       <details className="mt-1 mb-2 text-sm text-tertiary">
-        <summary className="cursor-pointer rounded outline-focus-ring select-none hover:text-primary focus-visible:outline-2">Working notes</summary>
+        <summary className="cursor-pointer rounded outline-focus-ring select-none hover:text-primary focus-visible:outline-2">{ui("Working notes")}</summary>
         <div className="mt-1 border-l-2 border-secondary pl-3">
           <Reply text={text.slice(label.length).trim()} />
         </div>
@@ -269,11 +272,12 @@ const yourTurns = (text: string) => {
  * cut short (AnhTuan's Loom, 2026-10-30: the bar said only "58%" and "About 51 min").
  */
 function Job({ turn }: { turn: Turn }) {
+  const { t: ui } = useT()
   const title = turn.run?.title ?? turn.title
   const body = turn.text.replace(LABEL_MARK, '').trim()
   const details = body && (
     <details className="mt-1 text-sm text-tertiary">
-      <summary className="cursor-pointer rounded outline-focus-ring select-none hover:text-primary focus-visible:outline-2">Details</summary>
+      <summary className="cursor-pointer rounded outline-focus-ring select-none hover:text-primary focus-visible:outline-2">{ui("Details")}</summary>
       <div className="mt-1 border-l-2 border-secondary pl-3">
         <Reply text={body} />
       </div>
@@ -299,7 +303,7 @@ function Job({ turn }: { turn: Turn }) {
         )}
         {now && (
           <p className="mt-1.5 text-sm text-secondary">
-            <span className="font-semibold text-tertiary">Now: </span>
+            <span className="font-semibold text-tertiary">{ui("Now:")} </span>
             <Rich text={now} />
           </p>
         )}
@@ -312,7 +316,7 @@ function Job({ turn }: { turn: Turn }) {
   return (
     <>
       <p className="flex gap-1.5 font-semibold text-primary">
-        <span className="shrink-0">{headOf(turn)}</span>
+        <span className="shrink-0">{ui(headOf(turn))}</span>
         {title && (
           <>
             <span className="shrink-0">·</span>
@@ -343,11 +347,12 @@ const summaryOf = (t: Turn) =>
 // Code, SQL or a command in a box with its own Copy, so the ``` lines never come along when he pastes it (AnhTuan's
 // Loom, 2026-10-28: "put a copy button or something like that, that I can copy and paste").
 function Code({ lang, code }: { lang: string; code: string }) {
+  const { t: ui } = useT()
   const [copied, setCopied] = useState(false)
   return (
     <span className="my-1.5 block rounded-lg bg-tertiary">
       <span className="flex items-center justify-between py-1 pr-1 pl-3 text-xs text-tertiary">
-        {lang || 'code'}
+        {lang || ui('Code', 'Mã')}
         <button
           type="button"
           onClick={() =>
@@ -359,7 +364,7 @@ function Code({ lang, code }: { lang: string; code: string }) {
           className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-semibold text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
         >
           {copied ? <Check aria-hidden="true" className="size-3.5" /> : <Copy01 aria-hidden="true" className="size-3.5" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? ui("Copied") : ui("Copy")}
         </button>
       </span>
       <code className="block px-3 pb-2.5 font-mono text-sm break-words whitespace-pre-wrap">{code}</code>
@@ -368,6 +373,7 @@ function Code({ lang, code }: { lang: string; code: string }) {
 }
 
 export default function Page() {
+  const { t: ui } = useT()
   const [status, setStatus] = useState<Status>('idle')
   const [paused, setPaused] = useState(false) // the spoken reply is on hold (Pause button)
   const [voiceAgent, setVoiceAgent] = useState('') // the AI team agent whose voice is speaking (Speaker onSentence)
@@ -1015,7 +1021,7 @@ export default function Page() {
       )}
       {/* Always in the page, so a screen reader announces the text when it appears. */}
       <div aria-live="polite" className={banner ? 'bg-warning-primary px-4 py-2.5 text-sm font-medium text-primary md:px-8' : undefined}>
-        {banner}
+        {ui(banner)}
       </div>
 
       {/* In an agent's chat panel only while the chat is empty, with their face (app/globals.css .orbit-hide). */}
@@ -1023,7 +1029,7 @@ export default function Page() {
         <button
           type="button"
           data-state={status}
-          aria-label={status === 'listening' ? 'Stop listening' : 'Tap to talk'}
+          aria-label={status === 'listening' ? ui("Stop listening") : ui("Tap to talk")}
           onClick={() => (status === 'listening' ? stopListening() : startListening())}
           className={cx(
             'hgm-avatar relative size-28 cursor-pointer overflow-hidden rounded-full bg-tertiary ring-offset-4 ring-offset-chat outline-focus-ring transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-8',
@@ -1046,7 +1052,7 @@ export default function Page() {
         </button>
         <div className="flex min-h-9 items-center gap-2">
           <p aria-live="polite" className="text-sm text-tertiary">
-            {!voiceOk ? 'Voice input needs Chrome. Type below.' : status === 'speaking' && paused ? 'Paused' : LABEL[status]}
+            {!voiceOk ? ui("Voice input needs Chrome. Type below.") : status === 'speaking' && paused ? ui("Paused") : LABEL[status]}
           </p>
           {/* Always there: Pause and Play while a reply speaks; when idle, Play reads the last reply again (new TTS credits). */}
           <button
@@ -1056,7 +1062,7 @@ export default function Page() {
             className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-secondary"
           >
             {status === 'speaking' && !paused ? <PauseCircle aria-hidden="true" className="size-5" /> : <PlayCircle aria-hidden="true" className="size-5" />}
-            {status === 'speaking' && !paused ? 'Pause' : 'Play'}
+            {status === 'speaking' && !paused ? ui("Pause") : ui("Play")}
           </button>
         </div>
         <Tips />
@@ -1093,7 +1099,7 @@ export default function Page() {
             // relative: the sr-only label is absolute, and without a positioned row it escaped the list and made the whole page
             // scroll past the last message (AnhTuan's Loom, 2026-10-23).
             <div key={i} className={cx('relative py-1.5', t.role === 'you' && 'flex flex-col items-end')}>
-              <p className="sr-only">{t.role === 'you' ? 'You' : 'HGM'}</p>
+              <p className="sr-only">{t.role === 'you' ? ui("You") : 'HGM'}</p>
               {(t.text || t.run || t.job) && (
                 <WithFace who={t.role === 'assistant' ? faceOf(t.text, face) : null}>
                   <div
@@ -1127,7 +1133,7 @@ export default function Page() {
                     ) : (
                       <PlayCircle aria-hidden="true" className="size-4" />
                     )}
-                    {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? 'Pause' : 'Play'}
+                    {status === 'speaking' && !paused && (playing ?? lastIndex) === i ? ui("Pause") : ui("Play")}
                   </button>
                   {/* The last reply can go stale: he may have answered those people himself, or Leo or Lucas finished
                       the job (AnhTuan's Loom, 2026-10-28). Refresh asks the agent to check and say what changed. */}
@@ -1137,11 +1143,11 @@ export default function Page() {
                       type="button"
                       disabled={status === 'thinking'}
                       onClick={() => send(REFRESH_ASK)}
-                      title="Check whether this reply is still right"
+                      title={ui("Check whether this reply is still right")}
                       className="flex h-7 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs font-medium text-tertiary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-tertiary"
                     >
                       <RefreshCw01 aria-hidden="true" className="size-4" />
-                      Refresh
+                      {ui("Refresh")}
                     </button>
                   )}
                 </div>
@@ -1166,7 +1172,7 @@ export default function Page() {
               {t.role === 'you' && t.at && (
                 <span className="mt-0.5 block text-xs text-quaternary">
                   {said(t.at)}
-                  {t.later && ' · goes when this reply ends'}
+                  {t.later && ui(" · goes when this reply ends")}
                 </span>
               )}
               {t.role === 'you' && <TurnMedia ids={t.media} />}
@@ -1201,7 +1207,7 @@ export default function Page() {
               aria-hidden="true"
               className={cx('mr-2 inline-block size-2 rounded-full motion-safe:animate-pulse', status === 'listening' ? 'bg-error-solid' : 'bg-busy')}
             />
-            {ORBIT_LABEL[status]}
+            {ui(ORBIT_LABEL[status] ?? '')}
           </p>
         )}
       </div>
@@ -1254,7 +1260,7 @@ export default function Page() {
             onPointerUp={micUp}
             onPointerLeave={() => !tapped.current && micUp()}
             disabled={!voiceOk}
-            aria-label={status === 'listening' ? 'Stop and send' : 'Talk: hold, or tap to start and tap again to send'}
+            aria-label={status === 'listening' ? ui("Stop and send") : ui("Talk: hold, or tap to start and tap again to send")}
             className={cx(
               'flex size-10 shrink-0 items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50',
               status === 'listening' && 'bg-error-primary text-fg-error-primary hover:bg-error-primary hover:text-fg-error-primary',
@@ -1280,13 +1286,13 @@ export default function Page() {
               e.preventDefault()
               upload(files)
             }}
-            aria-label="Message"
-            placeholder="Or type here and press enter"
+            aria-label={ui("Message")}
+            placeholder={ui("Or type here and press enter")}
             className="field-sizing-content max-h-52 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-md text-primary outline-hidden placeholder:text-tertiary"
           />
           <button
             type="button"
-            aria-label="Attach a file"
+            aria-label={ui("Attach a file")}
             onClick={() => fileRef.current?.click()}
             className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary outline-focus-ring hover:bg-white/8 hover:text-primary focus-visible:outline-2"
           >

@@ -7,7 +7,19 @@ import { ConfirmDialog, RenameDialog } from '@/components/dialogs'
 import { FOLDER_HEX, FolderGlyph, groupLabel } from '@/components/group-icon'
 import { dotsButton, item, itemIcon, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
+import { useT } from '@/lib/i18n'
 import { announce, send, type Group } from '@/lib/use-library'
+
+const COLOR_VI: Record<string, string> = {
+  slate: 'Xám đá',
+  lavender: 'Oải hương',
+  violet: 'Tím',
+  sage: 'Xanh xô thơm',
+  pink: 'Hồng',
+  yellow: 'Vàng',
+  peach: 'Cam đào',
+  sky: 'Xanh trời',
+}
 
 /**
  * A group's ⋯ menu: New chat, Star / Unstar, Rename…, Color, Delete group. Used in the sidebar and on the group's own
@@ -27,6 +39,7 @@ export function GroupMenu({
   onMoveUp?: () => void
   onMoveDown?: () => void
 }) {
+  const { lang, t } = useT()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const star = () => send('/api/groups', 'PATCH', { id: group.id, starred: !group.starred }).then(announce)
   const paint = (color: string) => send('/api/groups', 'PATCH', { id: group.id, color }).then(announce)
@@ -34,7 +47,7 @@ export function GroupMenu({
   return (
     <>
       <MenuTrigger>
-        <AriaButton aria-label={`Options for ${groupLabel(group.name)}`} className={cx(dotsButton, className)}>
+        <AriaButton aria-label={t(`Options for ${groupLabel(group.name)}`, `Tùy chọn cho ${groupLabel(group.name)}`)} className={cx(dotsButton, className)}>
           <DotsHorizontal aria-hidden="true" className="size-4" />
         </AriaButton>
         <Popover placement="bottom end" className={popover}>
@@ -49,41 +62,41 @@ export function GroupMenu({
           >
             <MenuItem id="new" href={`/?group=${group.id}`} className={item}>
               <Plus aria-hidden="true" className={itemIcon} />
-              New chat
+              {t('New chat', 'Chat mới')}
             </MenuItem>
             <Separator className="my-1 h-px bg-border-secondary" />
             <MenuItem id="star" className={item}>
               <Star01 aria-hidden="true" className={itemIcon} />
-              {group.starred ? 'Unstar' : 'Star'}
+              {group.starred ? t('Unstar', 'Bỏ gắn sao') : t('Star', 'Gắn sao')}
             </MenuItem>
             {onMoveUp && (
               <MenuItem id="up" className={item}>
                 <ArrowUp aria-hidden="true" className={itemIcon} />
-                Move up
+                {t('Move up', 'Di chuyển lên')}
               </MenuItem>
             )}
             {onMoveDown && (
               <MenuItem id="down" className={item}>
                 <ArrowDown aria-hidden="true" className={itemIcon} />
-                Move down
+                {t('Move down', 'Di chuyển xuống')}
               </MenuItem>
             )}
             <MenuItem id="rename" className={item}>
               <Edit05 aria-hidden="true" className={itemIcon} />
-              Rename…
+              {t('Rename…', 'Đổi tên…')}
             </MenuItem>
             <SubmenuTrigger>
               <MenuItem id="color" className={item}>
                 <Palette aria-hidden="true" className={itemIcon} />
-                Color
+                {t('Color', 'Màu sắc')}
                 <ChevronRight aria-hidden="true" className="ml-auto size-4 text-secondary" />
               </MenuItem>
               <Popover className={popover} offset={-4}>
-                <Menu className="outline-hidden" aria-label="Folder color" onAction={(key) => paint(String(key))}>
+                <Menu className="outline-hidden" aria-label={t('Folder color', 'Màu thư mục')} onAction={(key) => paint(String(key))}>
                   {Object.keys(FOLDER_HEX).map((c) => (
                     <MenuItem key={c} id={c} className={item}>
                       <FolderGlyph color={c} className="size-4" />
-                      <span className="capitalize">{c}</span>
+                      <span className={lang === 'vi' ? undefined : 'capitalize'}>{lang === 'vi' ? (COLOR_VI[c] ?? c) : c}</span>
                       {(group.color ?? 'slate') === c && <Check aria-hidden="true" className="ml-auto size-4 text-fg-brand-primary" />}
                     </MenuItem>
                   ))}
@@ -93,7 +106,7 @@ export function GroupMenu({
             <Separator className="my-1 h-px bg-border-secondary" />
             <MenuItem id="delete" className={cx(item, 'text-error-primary')}>
               <Trash01 aria-hidden="true" className="size-4 shrink-0 text-fg-error-primary" />
-              Delete group
+              {t('Delete group', 'Xóa nhóm')}
             </MenuItem>
           </Menu>
         </Popover>
@@ -101,7 +114,7 @@ export function GroupMenu({
 
       {dialog === 'rename' && (
         <RenameDialog
-          title="Rename group"
+          title={t('Rename group', 'Đổi tên nhóm')}
           initial={group.name}
           maxLength={40}
           withIcon
@@ -109,7 +122,7 @@ export function GroupMenu({
           onClose={() => setDialog(null)}
           onSave={async (name) => {
             const r = await send('/api/groups', 'PATCH', { id: group.id, name }).catch(() => null)
-            if (!r?.ok) return 'Could not rename it. Try again.'
+            if (!r?.ok) return t('Could not rename it. Try again.', 'Không đổi tên được. Vui lòng thử lại.')
             setDialog(null)
             announce()
             return null
@@ -118,12 +131,18 @@ export function GroupMenu({
       )}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title="Delete group?"
-          body={<>“{group.name}” will be deleted. Its chats stay, just without a group.</>}
+          title={t('Delete group?', 'Xóa nhóm?')}
+          body={
+            lang === 'vi' ? (
+              <>“{group.name}” sẽ bị xóa. Các đoạn chat vẫn được giữ lại nhưng không còn trong nhóm.</>
+            ) : (
+              <>“{group.name}” will be deleted. Its chats stay, just without a group.</>
+            )
+          }
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             const r = await send('/api/groups', 'DELETE', { id: group.id }).catch(() => null)
-            if (!r?.ok) return 'Could not delete it. Try again.'
+            if (!r?.ok) return t('Could not delete it. Try again.', 'Không xóa được. Vui lòng thử lại.')
             setDialog(null)
             announce()
             onDeleted?.()
