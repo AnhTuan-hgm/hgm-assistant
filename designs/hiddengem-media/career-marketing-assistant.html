@@ -16,7 +16,8 @@
 
   The hero's ground: Arca Roatan's no-text reel (media/hero-reels) held at 13 s, blurred under 85%
   ink, as the Option 5 deck's slides show one; a different property on each page, never playing (AnhTuan's Loom,
-  Nov 30).
+  Nov 30). Its poster is that frame's still as hiddengem.media serves it (/hero-stills), so the ground shows at
+  once (v11).
 
   One of the thirteen pages of the luxury redesign (AnhTuan's ask in Noah's chat, Nov 29, 2026): every page of
   hiddengem.media's sitemap in the look of the v8 homepage, luxury-redesign.html, which the header, the footer and
@@ -53,8 +54,10 @@
   --serif: "Cormorant Garamond", "Iowan Old Style", "Times New Roman", serif;
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --bar: 44px;
+  --grid-margin: 16px; /* the page's side margins, the one value every edge reads: 16 px on a phone, 20 from 768 */
   --ease: cubic-bezier(0.4, 0, 0.6, 1);
 }
+@media (min-width: 768px) { :root { --grid-margin: 20px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -65,7 +68,7 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
 .band--ivory :focus-visible { outline-color: var(--bronze); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.wrap { width: min(1200px, 100% - var(--grid-margin) * 2); margin-inline: auto; }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- the mockup's own bar: page switcher ---------- */
@@ -92,10 +95,11 @@ button { font: inherit; color: inherit; }
 .display { margin: 0; font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
 .display em { display: block; font-style: italic; font-weight: 400; }
 .h1 { font-size: 48px; line-height: 60px; }
-.h2 { font-size: 36px; line-height: 44px; }
+.h2 { font-size: 30px; line-height: 38px; } /* Display lg: 30/38 on a phone, 36/44 from 768, 48/60 from 1024 */
 .lede { margin: 0; font-size: 18px; line-height: 28px; color: var(--soft); text-wrap: pretty; }
 .lede strong { color: var(--white); font-weight: 600; }
 .band--ivory .lede { color: var(--on-ivory-muted); }
+@media (min-width: 768px) { .h2 { font-size: 36px; line-height: 44px; } }
 @media (min-width: 1024px) {
   .h1 { font-size: 72px; line-height: 90px; }
   .h2 { font-size: 48px; line-height: 60px; }
@@ -115,7 +119,22 @@ button { font: inherit; color: inherit; }
 .band--ivory .btn--gold { border-color: var(--bronze); }
 .btn--line { border-color: rgba(246, 243, 238, 0.42); color: var(--white); background: transparent; }
 .btn--line:hover { border-color: var(--gold); color: var(--gold); }
-.btn--sm { height: 40px; padding: 0 20px; font-size: 12px; line-height: 18px; letter-spacing: 0.16em; }
+.btn--sm { height: 44px; padding: 0 20px; font-size: 12px; line-height: 18px; letter-spacing: 0.16em; }
+/* Pause motion (v11): one switch for everything that moves in the mockup (the reel walls, the client strips,
+   step 01's row and every playing reel), kept for the visit. Every one switches together and says what a press
+   does. None in a hero, and none with reduced motion, when nothing moves. The keyboard-only one is each page's
+   first tab stop, unseen until it has focus, on solid ink with an ink, gold, ink ring. */
+.pause { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--gold-hair); border-radius: 999px; background: transparent; font: 600 12px/18px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--white); cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+.pause:hover { border-color: var(--gold); color: var(--gold); }
+.pause .ico { width: 16px; height: 16px; }
+.pause .ico-play, [data-paused] .pause .ico-pause { display: none; }
+[data-paused] .pause .ico-play { display: block; }
+.band--ivory .pause { border-color: var(--bronze); color: var(--on-ivory); }
+.band--ivory .pause:hover { color: var(--bronze); }
+.pause-key { position: absolute; top: 16px; left: var(--grid-margin); z-index: 20; scroll-margin-top: calc(var(--bar) + 16px); border-color: var(--ink); background: var(--ink); }
+.pause-key:not(:focus) { width: 1px; min-height: 0; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pause-key:focus { outline: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold), 0 0 0 6px var(--ink); }
+@media (prefers-reduced-motion: reduce) { .pause { display: none; } }
 
 /* ---------- bands ---------- */
 .band { padding: 64px 0; }
@@ -278,7 +297,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 }
 
 /* ---------- rails: scroll on a phone, full-bleed to the right ---------- */
-.rail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(50% - 50vw); padding: 0 20px 12px; scroll-padding-inline: 20px; scrollbar-width: thin; scrollbar-color: var(--gold-hair) transparent; }
+.rail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(50% - 50vw); padding: 0 var(--grid-margin) 12px; scroll-padding-inline: var(--grid-margin); scrollbar-width: thin; scrollbar-color: var(--gold-hair) transparent; }
 .rail > * { scroll-snap-align: start; }
 .band--ivory .rail { scrollbar-color: var(--hair-ivory) transparent; }
 
@@ -294,6 +313,9 @@ html:has(.sheet[open]) { overflow: hidden; }
 .fig b { display: block; font: 500 30px/38px var(--serif); font-variant-numeric: lining-nums; color: var(--gold); }
 .fig span { display: block; margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .ledger-note { margin: 24px 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.cases__note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 24px; }
+.cases__note .ledger-note { margin: 0; }
+.head-block .pause { margin-top: 20px; }
 @media (min-width: 1024px) {
   .figs { gap: 28px 32px; margin-top: 32px; }
   .fig b { font-size: 36px; line-height: 44px; }
@@ -325,10 +347,8 @@ html:has(.sheet[open]) { overflow: hidden; }
 .laptop__screen > video { position: absolute; object-fit: cover; }
 .laptop__screen > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .laptop__bezel { position: absolute; inset: 0; width: 100%; height: 100%; }
-.card .phone { --pw: 88; position: absolute; right: 7%; bottom: 8px; z-index: 1; transition: opacity 600ms var(--ease); }
-/* A phone stays unseen until its reel loads, so a reel not yet on storage leaves the card as it was.
-   Asheville's has no wait: its reel still shows as the poster meanwhile. */
-.card .phone[data-wait] { opacity: 0; visibility: hidden; }
+/* Each phone shows its property's still at once, as the reel's poster, until the reel plays (v11). */
+.card .phone { --pw: 88; position: absolute; right: 7%; bottom: 8px; z-index: 1; }
 .phone__screen > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 1024px) {
   .stack { gap: 40px; margin-top: 56px; }
@@ -411,11 +431,11 @@ html:has(.sheet[open]) { overflow: hidden; }
 .foot__brand .btn { margin-top: 24px; }
 .foot h2 { margin: 0 0 16px; font: 600 12px/18px var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.foot li a, .foot li span { display: inline-flex; align-items: center; min-height: 32px; text-decoration: none; color: var(--soft); }
+.foot li a, .foot li span { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--soft); }
 .foot li a:hover { color: var(--gold); }
-.foot__base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 20px; color: var(--muted); }
+.foot__base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 14px; line-height: 20px; color: var(--muted); }
 .foot__base nav { display: flex; gap: 24px; }
-.foot__base a { text-decoration: none; }
+.foot__base a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .foot__base a:hover { color: var(--gold); }
 @media (min-width: 768px) {
   .foot__grid { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
@@ -438,15 +458,15 @@ html:has(.sheet[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .wall[data-run] .wall__col { transform: none; animation: rise 70s linear var(--lag, 0s) infinite; }
   .wall[data-run] .wall__col:nth-child(even) { animation-direction: reverse; }
-  .wall[data-hold] .wall__col { animation-play-state: paused; } /* a tile in focus stays under the pointer */
   .strip[data-run] .strip__track { animation: slide var(--dur, 80s) linear infinite; }
+  [data-paused] .wall[data-run] .wall__col, [data-paused] .strip[data-run] .strip__track { animation-play-state: paused; } /* Pause motion */
 }
 @keyframes rise { to { transform: translateY(-50%); } }
 @keyframes slide { to { transform: translateX(-50%); } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .poster img, .pm, .scene, .clip__snd, .card .phone, .lib__card video, .lib__arrow, .viewer__btn { transition: none !important; }
+  .poster img, .pm, .scene, .clip__snd, .lib__card video, .lib__arrow, .viewer__btn { transition: none !important; }
   .poster:hover img, .lib__card:hover video { transform: none; }
 }
 
@@ -588,13 +608,15 @@ html:has(.sheet[open]) { overflow: hidden; }
 .band--ivory .shot figcaption { color: var(--on-ivory-muted); }
 
 /* What we do's phones, outside the stage: the same --vis as the homepage's steps, growing with the screen */
-.vis { --gap: 12; --vis: tan(atan2(min(224px, (min(1200px, 100vw - 40px) - var(--gap) * 2px) / 3), 1px)); }
+.vis { --gap: 12; --vis: tan(atan2(min(224px, (min(1200px, 100vw - var(--grid-margin) * 2) - var(--gap) * 2px) / 3), 1px)); }
 @media (min-width: 480px) { .vis { --gap: 16; } }
 @media (min-width: 640px) { .vis { --gap: 24; } }
 @media (min-width: 1024px) {
-  .vis { --gap: 16; --vis: tan(atan2(min((min(1200px, 100vw - 40px) - 300px - 64px - var(--gap) * 2px) / 3, (100svh - var(--bar) - 96px) / 2.065), 1px)); }
+  .vis { --gap: 16; --vis: tan(atan2(min((min(1200px, 100vw - var(--grid-margin) * 2) - 300px - 64px - var(--gap) * 2px) / 3, (100svh - var(--bar) - 96px) / 2.065), 1px)); }
   .split--vis { grid-template-columns: minmax(0, 1fr) calc(var(--vis) * 3px + var(--gap) * 2px); gap: 64px; }
 }
+/* Pause motion under each set of phones, as live /services had it until HiddenGem-Media #239 (v11) */
+.vis__pause { display: flex; justify-content: center; margin-top: 20px; }
 /* the content library's rail with nothing to drag it: a thin scrollbar instead of the arrows */
 .lib__rail--plain { cursor: auto; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--gold-hair) transparent; }
 
@@ -671,6 +693,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -717,7 +740,7 @@ html:has(.sheet[open]) { overflow: hidden; }
 <div class="page" id="top" role="region" aria-label="hiddengem.media career: Marketing Assistant">
 
 <section class="hero hero--page" aria-labelledby="page-h">
-    <div class="hero__media" aria-hidden="true"><video muted playsinline preload="metadata" data-backdrop src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/hero-reels/Arca%20Roatan.MP4#t=13"></video></div>
+    <div class="hero__media" aria-hidden="true"><video muted playsinline preload="metadata" data-backdrop poster="https://hiddengem.media/hero-stills/arca-roatan.jpg" src="https://omqpvhaezysplddyzjgz.supabase.co/storage/v1/object/public/media/hero-reels/Arca%20Roatan.MP4#t=13"></video></div>
     <div class="hero__shade"></div>
     <header class="head">
       <div class="wrap head__in">
