@@ -127,7 +127,7 @@
     {
       "id": "luke",
       "name": "Luke",
-      "role": "Developer · the portal",
+      "role": "Developer · hgmportal.com",
       "model": "claude-sonnet-5-5",
       "reportsTo": "leo",
       "about": "On Leo's team: the client portal and its SOPs.",
