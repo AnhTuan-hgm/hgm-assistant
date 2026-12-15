@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useT } from '@/lib/i18n'
 import { type ChatItem } from '@/lib/use-library'
 
 /**
@@ -9,6 +10,7 @@ import { type ChatItem } from '@/lib/use-library'
  * in the page's own chat view inside a frame (`in-tab`, no sidebar; components/agent-orbit.tsx does the same).
  */
 export function SophiaChat() {
+  const { t } = useT()
   const [src, setSrc] = useState<string | null>(null)
 
   useEffect(() => {
@@ -27,9 +29,9 @@ export function SophiaChat() {
   }, [])
 
   return (
-    <section aria-label="Chat with Sophia" className="flex h-[70dvh] flex-col overflow-hidden rounded-xl bg-primary_hover ring-1 ring-secondary ring-inset xl:h-[calc(100dvh-7rem)]">
+    <section aria-label={t('Chat with Sophia', 'Trò chuyện với Sophia')} className="flex h-[70dvh] flex-col overflow-hidden rounded-xl bg-primary_hover ring-1 ring-secondary ring-inset xl:h-[calc(100dvh-7rem)]">
       <h2 className="px-4 pt-4 text-md font-semibold text-primary">Sophia</h2>
-      {src && <iframe src={src} title="Chat with Sophia" className="mt-2 min-h-0 w-full flex-1 bg-primary" />}
+      {src && <iframe src={src} title={t('Chat with Sophia', 'Trò chuyện với Sophia')} className="mt-2 min-h-0 w-full flex-1 bg-primary" />}
     </section>
   )
 }

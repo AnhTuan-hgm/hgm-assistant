@@ -7,7 +7,8 @@ import { PauseCircle, PlayCircle, Stars02 } from '@untitledui/icons'
 import { Thread } from '@/components/gchat-thread'
 import { cx } from '@/lib/cx'
 import { ORBIT_FRAME, inTab, toRow, type ToRow, type ToTab } from '@/lib/frame'
-import { ago, announce, send, type ChatItem, type Group } from '@/lib/use-library'
+import { agoText, readLang, useT } from '@/lib/i18n'
+import { announce, send, type ChatItem, type Group } from '@/lib/use-library'
 
 /** lib/orbit.mjs person(). */
 export type Person = {
@@ -74,6 +75,7 @@ export const useWide = () =>
  * photo brings back the list of everyone waiting.
  */
 export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] }) {
+  const { lang, t } = useT()
   const [orbit, setOrbit] = useState<Orbit | null>(null)
   const [error, setError] = useState('')
   const [pick, setPick] = useState<string | null>(null)
@@ -92,8 +94,14 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
   const load = useCallback(
     (fresh = false) =>
       fetch(`/api/gchat/team${fresh ? '?fresh=1' : ''}`)
-        .then((r) => r.json().then((j) => (r.ok ? (setOrbit(j), setError('')) : setError(j.error ?? 'Could not load Google Chat.'))))
-        .catch(() => setError('Could not reach the server.')),
+        .then((r) =>
+          r.json().then((j) =>
+            r.ok
+              ? (setOrbit(j), setError(''))
+              : setError(j.error ?? (readLang() === 'vi' ? 'Không tải được Google Chat.' : 'Could not load Google Chat.')),
+          ),
+        )
+        .catch(() => setError(readLang() === 'vi' ? 'Không kết nối được máy chủ.' : 'Could not reach the server.')),
     [],
   )
   useEffect(() => {
@@ -160,7 +168,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
       space={open.space}
       label={open.name}
       uri={open.uri}
-      backLabel="Team"
+      backLabel={t('Team', 'Nhóm')}
       onBack={() => setPick(null)}
       onSent={() => load(true)}
       fill={fill}
@@ -172,14 +180,14 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
     // over the Google Chat on the left and Claude on the right.
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <section
-        aria-label="Team"
+        aria-label={t('Team', 'Nhóm')}
         className={cx(
           'shrink-0 px-4 pb-6 md:px-10 lg:min-h-0 lg:min-w-0 lg:flex-1 lg:pb-10',
           open ? 'hidden lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto',
         )}
       >
         {error && <p className="text-sm text-error-primary">{error}</p>}
-        {!orbit && !error && <p className="text-sm text-tertiary">Loading…</p>}
+        {!orbit && !error && <p className="text-sm text-tertiary">{t('Loading…', 'Đang tải…')}</p>}
         {orbit && (
           <div
             className={cx(
@@ -190,7 +198,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
             <button
               type="button"
               onClick={() => setPick(null)}
-              aria-label="You: everyone waiting on you"
+              aria-label={t('You: everyone waiting on you', 'Anh: những người đang chờ anh trả lời')}
               className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-2 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
             >
               <Face
@@ -198,7 +206,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                 name={orbit.me?.name ?? 'Me'}
                 className={cx('text-2xl ring-4', open ? 'size-16' : 'size-20 sm:size-24', pick ? 'ring-transparent' : 'ring-brand')}
               />
-              <span className="text-sm font-semibold text-primary">You</span>
+              <span className="text-sm font-semibold text-primary">{t('You', 'Anh')}</span>
             </button>
             {people.map((p, i) => {
               const angle = (i / people.length) * 2 * Math.PI - Math.PI / 2
@@ -209,7 +217,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                   type="button"
                   onClick={() => choose(p)}
                   aria-pressed={pick === p.space}
-                  aria-label={`${p.name}${n ? `, ${n} waiting on you` : ''}`}
+                  aria-label={`${p.name}${n ? (lang === 'vi' ? `, ${n} tin đang chờ anh` : `, ${n} waiting on you`) : ''}`}
                   title={p.name}
                   style={{ left: `${50 + 40 * Math.cos(angle)}%`, top: `${50 + 40 * Math.sin(angle)}%` }}
                   className="absolute flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-1.5 rounded-xl p-1 outline-focus-ring focus-visible:outline-2"
@@ -243,7 +251,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
         {open && wide && <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl ring-1 ring-secondary">{thread}</div>}
       </section>
       <aside
-        aria-label={open ? (wide ? `Claude about ${open.name}` : open.name) : 'Waiting on you'}
+        aria-label={open ? (wide ? t(`Claude about ${open.name}`, `Claude về ${open.name}`) : open.name) : t('Waiting on you', 'Đang chờ anh')}
         className={cx(
           'w-full min-w-0 flex-col border-secondary lg:flex lg:min-h-0 lg:shrink-0 lg:border-l',
           open ? 'flex min-h-0 flex-1 lg:w-1/2' : 'flex border-t lg:w-110 lg:border-t-0',
@@ -270,25 +278,25 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                     ) : (
                       <PlayCircle aria-hidden="true" className="size-5" />
                     )}
-                    {voice.status === 'speaking' && !voice.paused ? 'Pause' : 'Play'}
+                    {voice.status === 'speaking' && !voice.paused ? t('Pause', 'Tạm dừng') : t('Play', 'Phát')}
                   </button>
                 )}
               </div>
               {wide && busy && (
                 <span role="status" className="flex shrink-0 items-center gap-2 text-sm text-tertiary">
                   <span aria-hidden="true" className="size-2 rounded-full bg-busy motion-safe:animate-pulse" />
-                  Thinking…
+                  {t('Thinking…', 'Đang nghĩ…')}
                 </span>
               )}
               {wide ? (
                 <button type="button" onClick={() => ask(open)} className={askButton}>
                   <Stars02 aria-hidden="true" className="size-4" />
-                  Ask Claude
+                  {t('Ask Claude', 'Hỏi Claude')}
                 </button>
               ) : (
                 <a href={askUrl(open, group, chatFor(open, chats))} className={askButton}>
                   <Stars02 aria-hidden="true" className="size-4" />
-                  Ask Claude
+                  {t('Ask Claude', 'Hỏi Claude')}
                 </a>
               )}
             </div>
@@ -300,19 +308,22 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                 ref={frameRef}
                 name={ORBIT_FRAME}
                 src={frame.src}
-                title={`Claude chat about ${open.name}`}
+                title={t(`Claude chat about ${open.name}`, `Đoạn chat Claude về ${open.name}`)}
                 className="min-h-0 w-full flex-1 bg-primary"
               />
             ) : (
               <p className="m-auto max-w-72 px-4 text-center text-sm text-tertiary">
-                No Claude chat with {firstName(open.name)} yet. Ask Claude starts one here, in this group.
+                {t(
+                  `No Claude chat with ${firstName(open.name)} yet. Ask Claude starts one here, in this group.`,
+                  `Chưa có đoạn chat Claude nào với ${firstName(open.name)}. Nhấn Hỏi Claude để mở ngay trong nhóm này.`,
+                )}
               </p>
             )}
           </>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
-            <h2 className="text-md font-semibold text-primary">Waiting on you</h2>
-            {orbit && !waiting.length && <p className="mt-2 text-sm text-tertiary">Nobody is waiting on you right now.</p>}
+            <h2 className="text-md font-semibold text-primary">{t('Waiting on you', 'Đang chờ anh')}</h2>
+            {orbit && !waiting.length && <p className="mt-2 text-sm text-tertiary">{t('Nobody is waiting on you right now.', 'Hiện không có ai đang chờ anh trả lời.')}</p>}
             <ul className="mt-3 flex flex-col gap-1">
               {waiting.map((p) => (
                 <li key={p.space}>
@@ -325,7 +336,7 @@ export function TeamOrbit({ group, chats }: { group: Group; chats: ChatItem[] })
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">{p.name}</span>
-                        <span className="shrink-0 text-xs text-tertiary">{ago(p.last)}</span>
+                        <span className="shrink-0 text-xs text-tertiary">{agoText(p.last, lang)}</span>
                       </span>
                       <span className="mt-0.5 line-clamp-2 text-sm text-secondary">{p.waiting.at(-1)?.text}</span>
                     </span>

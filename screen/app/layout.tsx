@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { FrameBridge } from "@/components/frame-bridge";
-import { ORBIT_FRAME, THEME_KEY } from "@/lib/frame";
+import { ORBIT_FRAME, LANG_KEY, THEME_KEY } from "@/lib/frame";
 import "./globals.css";
 
 // The AI Team app's one face, for the body, headings and big numbers (app/globals.css --font-body, --font-display);
 // variable, so every weight the screen draws exists.
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", variable: "--font-jakarta" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "vietnamese"], display: "swap", variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
   title: "HGM screen",
@@ -31,6 +31,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             every frame of the app as he flips it (a storage event reaches each page but the one that changed it). With no
             pick saved, the Mac's light or dark, followed as it changes (the Sorbet spec; dark always until 2026-11-16). */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){var k=${JSON.stringify(THEME_KEY)},h=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)'),get=function(){try{return localStorage.getItem(k)}catch(e){return null}},set=function(v){h.classList.toggle('dark-mode',v==='dark'||(v!=='light'&&m.matches))};set(get());addEventListener('storage',function(e){if(e.key===k)set(e.newValue)});m.addEventListener('change',function(){set(get())})})()` }} />
+        {/* UI language (VN/EN switch in components/tabs-shell.tsx, LANG_KEY): sets <html lang> before first paint and on cross-frame flips. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){var k=${JSON.stringify(LANG_KEY)},h=document.documentElement,get=function(){try{return localStorage.getItem(k)}catch(e){return null}},set=function(v){h.lang=v==='vi'?'vi':'en'};set(get());addEventListener('storage',function(e){if(e.key===k)set(e.newValue)})})()` }} />
         {/* An agent's chat panel (ORBIT_FRAME) hides the big photo before the first paint too: added after load, his own
             photo flashed in Sophia's chat before it hid (AnhTuan's Loom, 2026-10-30). */}
         <script dangerouslySetInnerHTML={{ __html: `if(window.name===${JSON.stringify(ORBIT_FRAME)})document.documentElement.classList.add('in-orbit')` }} />

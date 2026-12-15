@@ -7,6 +7,7 @@ import { ConfirmDialog, RenameDialog } from '@/components/dialogs'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
 import { dotsButton, item, itemIcon, popover } from '@/components/menu-styles'
 import { cx } from '@/lib/cx'
+import { useT } from '@/lib/i18n'
 import { announce, send, type ChatItem, type Group } from '@/lib/use-library'
 
 /**
@@ -14,15 +15,16 @@ import { announce, send, type ChatItem, type Group } from '@/lib/use-library'
  * double-click on a chat in an agent's chats (agent-orbit.tsx; AnhTuan in Olivia's chat, 2026-11-13).
  */
 export function RenameChat({ chat, onClose }: { chat: ChatItem; onClose: () => void }) {
+  const { t } = useT()
   return (
     <RenameDialog
-      title="Rename chat"
+      title={t('Rename chat', 'Đổi tên đoạn chat')}
       initial={chat.title}
       maxLength={60}
       onClose={onClose}
       onSave={async (name) => {
         const r = await send('/api/chats', 'PATCH', { id: chat.id, title: name }).catch(() => null)
-        if (!r?.ok) return 'Could not rename it. Try again.'
+        if (!r?.ok) return t('Could not rename it. Try again.', 'Không đổi tên được. Vui lòng thử lại.')
         onClose()
         announce()
         return null
@@ -49,15 +51,16 @@ export function ChatMenu({
   onMoveUp?: () => void
   onMoveDown?: () => void
 }) {
+  const { t } = useT()
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
-  const title = chat.title || 'Untitled'
+  const title = chat.title || t('Untitled', 'Chưa đặt tên')
   const groupId = groups.find((g) => g.chatIds.includes(chat.id))?.id ?? null
   const move = (group: string | null) => send('/api/groups', 'PUT', { chat: chat.id, group }).then(announce)
 
   return (
     <>
       <MenuTrigger>
-        <AriaButton aria-label={`Options for ${title}`} className={cx(dotsButton, className)}>
+        <AriaButton aria-label={t(`Options for ${title}`, `Tùy chọn cho ${title}`)} className={cx(dotsButton, className)}>
           <DotsHorizontal aria-hidden="true" className="size-4" />
         </AriaButton>
         <Popover placement="bottom end" className={popover}>
@@ -72,24 +75,24 @@ export function ChatMenu({
             {onMoveUp && (
               <MenuItem id="up" className={item}>
                 <ArrowUp aria-hidden="true" className={itemIcon} />
-                Move up
+                {t('Move up', 'Di chuyển lên')}
               </MenuItem>
             )}
             {onMoveDown && (
               <MenuItem id="down" className={item}>
                 <ArrowDown aria-hidden="true" className={itemIcon} />
-                Move down
+                {t('Move down', 'Di chuyển xuống')}
               </MenuItem>
             )}
             <MenuItem id="rename" className={item}>
               <Edit05 aria-hidden="true" className={itemIcon} />
-              Rename…
+              {t('Rename…', 'Đổi tên…')}
             </MenuItem>
             {groups.length > 0 && (
               <SubmenuTrigger>
                 <MenuItem id="move" className={item}>
                   <Folder aria-hidden="true" className={itemIcon} />
-                  Move to group
+                  {t('Move to group', 'Chuyển vào nhóm')}
                   <ChevronRight aria-hidden="true" className="ml-auto size-4 text-secondary" />
                 </MenuItem>
                 <Popover className={popover} offset={-4}>
@@ -102,7 +105,7 @@ export function ChatMenu({
                     ))}
                     {groupId && (
                       <MenuItem id="none" className={item}>
-                        No group
+                        {t('No group', 'Không thuộc nhóm')}
                       </MenuItem>
                     )}
                   </Menu>
@@ -112,7 +115,7 @@ export function ChatMenu({
             <Separator className="my-1 h-px bg-border-secondary" />
             <MenuItem id="delete" className={cx(item, 'text-error-primary')}>
               <Trash01 aria-hidden="true" className="size-4 shrink-0 text-fg-error-primary" />
-              Delete
+              {t('Delete', 'Xóa')}
             </MenuItem>
           </Menu>
         </Popover>
@@ -121,12 +124,12 @@ export function ChatMenu({
       {dialog === 'rename' && <RenameChat chat={chat} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title="Delete chat?"
-          body={<>“{title}” will be deleted. This can’t be undone.</>}
+          title={t('Delete chat?', 'Xóa đoạn chat?')}
+          body={t(<>“{title}” will be deleted. This can’t be undone.</> as never, <>“{title}” sẽ bị xóa. Hành động này không thể hoàn tác.</> as never)}
           onClose={() => setDialog(null)}
           onConfirm={async () => {
             const r = await send('/api/chats', 'DELETE', { id: chat.id }).catch(() => null)
-            if (!r?.ok) return 'Could not delete it. Try again.'
+            if (!r?.ok) return t('Could not delete it. Try again.', 'Không xóa được. Vui lòng thử lại.')
             setDialog(null)
             // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load starts a fresh session
             if (new URLSearchParams(window.location.search).get('chat') === chat.id) window.location.href = '/'

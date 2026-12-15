@@ -10,6 +10,8 @@ import { ConfirmDialog, Frame, RenameDialog, button, quiet } from '@/components/
 import { dotsButton, item, itemIcon, popover } from '@/components/menu-styles'
 import { AGENTS } from '@/lib/agents.mjs'
 import { cx } from '@/lib/cx'
+import type { Lang } from '@/lib/frame'
+import { localeOf, readLang, useT } from '@/lib/i18n'
 import { address, cleanHtml, escape, safeHref, textHtml } from '@/lib/page-html.mjs'
 import { send } from '@/lib/use-library'
 
@@ -27,22 +29,40 @@ type Action = { id: string; label: string; icon: typeof Edit05 }
 const byId = Object.fromEntries(AGENTS.map((a) => [a.id, a])) as Record<string, Agent>
 // Where he was in each notebook (its section) and each section (its page), while the screen stays open.
 const kept: Record<string, string> = {}
-const UP: Action = { id: 'up', label: 'Move up', icon: ArrowUp }
-const DOWN: Action = { id: 'down', label: 'Move down', icon: ArrowDown }
-const SUB: Action = { id: 'sub', label: 'Make sub-page', icon: CornerDownRight }
-const PROMOTE: Action = { id: 'promote', label: 'Promote sub-page', icon: CornerUpLeft }
-const RENAME: Action = { id: 'rename', label: 'Rename…', icon: Edit05 }
+type LabeledAction = { id: string; label: { en: string; vi: string }; icon: typeof Edit05 }
+const UP: LabeledAction = { id: 'up', label: { en: 'Move up', vi: 'Đưa lên' }, icon: ArrowUp }
+const DOWN: LabeledAction = { id: 'down', label: { en: 'Move down', vi: 'Đưa xuống' }, icon: ArrowDown }
+const SUB: LabeledAction = { id: 'sub', label: { en: 'Make sub-page', vi: 'Đặt làm trang con' }, icon: CornerDownRight }
+const PROMOTE: LabeledAction = { id: 'promote', label: { en: 'Promote sub-page', vi: 'Đưa ra cấp chính' }, icon: CornerUpLeft }
+const RENAME: LabeledAction = { id: 'rename', label: { en: 'Rename…', vi: 'Đổi tên…' }, icon: Edit05 }
 const IMAGES = /^image\/(?:png|jpeg|gif|webp)$/
-const SAVED = { '': '', saving: 'Saving…', saved: 'Saved', failed: 'Not saved. Is the screen running?' }
+const SAVED: Record<'' | 'saving' | 'saved' | 'failed', { en: string; vi: string }> = {
+  '': { en: '', vi: '' },
+  saving: { en: 'Saving…', vi: 'Đang lưu…' },
+  saved: { en: 'Saved', vi: 'Đã lưu' },
+  failed: { en: 'Not saved. Is the screen running?', vi: 'Chưa lưu được. Kiểm tra xem máy chủ còn chạy không?' },
+}
+const KIND_VI: Record<Kind, string> = { notebook: 'sổ tay', section: 'mục', page: 'trang' }
 const field = 'h-11 w-full rounded-lg bg-primary px-3.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand'
 // A page's body as it reads: headings, lists, quotes, code, links and images (lib/page-html.mjs keeps no other tag).
 const BODY =
   'text-md leading-relaxed text-primary [&_a]:cursor-pointer [&_a]:text-brand-secondary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-secondary [&_blockquote]:pl-3 [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1 [&_code]:text-sm [&_h1]:mt-4 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:text-lg [&_h3]:font-semibold [&_hr]:my-4 [&_hr]:border-secondary [&_img]:my-2 [&_img]:max-w-full [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-secondary [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6'
 
-const reads = (b: Notebook) =>
-  b.for === 'all' ? 'Every agent reads this notebook.' : b.for === 'me' ? 'Only yours: no agent reads it.' : `${byId[b.for]?.name ?? 'Its agent'} reads this notebook.`
+const reads = (b: Notebook, lang: Lang) =>
+  lang === 'vi'
+    ? b.for === 'all'
+      ? 'Mọi agent đều đọc sổ tay này.'
+      : b.for === 'me'
+        ? 'Chỉ riêng anh: không agent nào đọc.'
+        : `${byId[b.for]?.name ?? 'Agent phụ trách'} đọc sổ tay này.`
+    : b.for === 'all'
+      ? 'Every agent reads this notebook.'
+      : b.for === 'me'
+        ? 'Only yours: no agent reads it.'
+        : `${byId[b.for]?.name ?? 'Its agent'} reads this notebook.`
 /** "page", "3 pages", or nothing for none. */
-const count = (n: number, word: string) => (n === 1 ? word : n ? `${n} ${word}s` : '')
+const count = (n: number, word: string, viWord: string, lang: Lang) =>
+  lang === 'vi' ? (n ? `${n} ${viWord}` : '') : n === 1 ? word : n ? `${n} ${word}s` : ''
 /** Whether a page has another at its level above (dir -1) or below (1) before its own page ends: where it can move. */
 function sibling(pages: Page[], i: number, dir: number) {
   for (let k = i + dir; k >= 0 && k < pages.length; k += dir) {
@@ -70,6 +90,7 @@ function Lead({ book }: { book: Notebook }) {
  * they wrote again shows its new body.
  */
 export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }) {
+  const { lang, t } = useT()
   const [tree, setTree] = useState<Tree | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(agent.id)
@@ -85,13 +106,13 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
     fetch('/api/notebooks')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j) => setTree(j.tree))
-      .catch(() => setError('Could not load the notebooks. Is the screen running?'))
+      .catch(() => setError(readLang() === 'vi' ? 'Không tải được sổ tay. Máy chủ còn chạy không?' : 'Could not load the notebooks. Is the screen running?'))
   }, [fresh])
 
   if (!tree)
     return (
       <p role={error ? 'alert' : undefined} className={cx(cardLook, 'text-sm', error ? 'text-error-primary' : 'text-tertiary')}>
-        {error || 'Loading notebooks…'}
+        {error || t('Loading notebooks…', 'Đang tải sổ tay…')}
       </p>
     )
 
@@ -118,7 +139,8 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
     )
     const r = await send('/api/notebooks', 'POST', body).catch(() => null)
     const j = await r?.json().catch(() => null)
-    if (!r?.ok || !j?.tree) return { error: j?.error ?? 'Not saved. Is the screen running?' }
+    if (!r?.ok || !j?.tree)
+      return { error: j?.error ?? (readLang() === 'vi' ? 'Chưa lưu được. Kiểm tra xem máy chủ còn chạy không?' : 'Not saved. Is the screen running?') }
     setTree(j.tree)
     setError('')
     return { id: j.id ?? undefined }
@@ -130,7 +152,7 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
     clearTimeout(titles.current.get(id)?.timer)
     const timer = setTimeout(() => {
       titles.current.delete(id)
-      saveTitle(id, title).catch(() => setError('The title was not saved. Try again.'))
+      saveTitle(id, title).catch(() => setError(readLang() === 'vi' ? 'Chưa lưu được tiêu đề. Thử lại nhé.' : 'The title was not saved. Try again.'))
     }, 500)
     titles.current.set(id, { timer, title })
   }
@@ -147,59 +169,65 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
     if (action === 'up' || action === 'down') return void quick({ op: 'move', kind: it.kind, id: it.id, dir: action === 'up' ? -1 : 1 })
     void quick({ op: 'level', id: it.id, level: action === 'sub' ? 1 : 0 })
   }
+  const toActions = (list: LabeledAction[]): Action[] => list.map((a) => ({ id: a.id, label: a.label[lang], icon: a.icon }))
+  const bookLabel = (b: Notebook) => (b.builtIn ? (b.id === 'team' ? t('Team', 'Nhóm') : b.id === 'me' ? t('Me', 'Cá nhân') : b.name) : b.name)
   const goneWith = (it: Item) => {
     if (it.kind === 'page') {
       const i = pages.findIndex((p) => p.id === it.id)
-      return pages[i]?.level === 0 && pages[i + 1]?.level ? ' Its sub-pages stay, as pages.' : ''
+      return pages[i]?.level === 0 && pages[i + 1]?.level ? t(' Its sub-pages stay, as pages.', ' Các trang con sẽ vẫn được giữ làm trang thường.') : ''
     }
     const secs = it.kind === 'section' ? [it.id] : tree.sections.filter((s) => s.notebook === it.id).map((s) => s.id)
     const n = tree.pages.filter((p) => secs.includes(p.section)).length
-    const parts = [it.kind === 'notebook' && count(secs.length, 'section'), count(n, 'page')].filter(Boolean)
-    return parts.length ? ` So ${parts.length === 1 && !/^\d/.test(String(parts[0])) ? 'does' : 'do'} its ${parts.join(' and ')}.` : ''
+    const parts = [it.kind === 'notebook' && count(secs.length, 'section', 'mục', lang), count(n, 'page', 'trang', lang)].filter(Boolean)
+    if (!parts.length) return ''
+    return lang === 'vi'
+      ? ` ${parts.join(' và ')} bên trong cũng sẽ bị xóa theo.`
+      : ` So ${parts.length === 1 && !/^\d/.test(String(parts[0])) ? 'does' : 'do'} its ${parts.join(' and ')}.`
   }
 
   return (
     <section
-      aria-label="Notebooks"
+      aria-label={t('Notebooks', 'Sổ tay')}
       className={cx(cardLook, 'grid overflow-hidden p-0 @xl:grid-cols-3 @5xl:h-[calc(100dvh-10rem)] @5xl:min-h-120 @5xl:grid-cols-[10rem_11rem_12rem_minmax(0,1fr)]')}
     >
-      <Column label="Notebooks" add="Add notebook" onAdd={() => setAsk({ do: 'add-notebook' })}>
+      <Column label={t('Notebooks', 'Sổ tay')} add={t('Add notebook', 'Thêm sổ tay')} onAdd={() => setAsk({ do: 'add-notebook' })}>
         {tree.notebooks.map((b) => {
           const k = own.indexOf(b) // his own move among his own
+          const label = bookLabel(b)
           return (
             <Row
               key={b.id}
               here={b.id === book.id}
-              label={b.name}
+              label={label}
               lead={<Lead book={b} />}
               onPick={() => setOpen(b.id)}
-              actions={b.builtIn ? undefined : [RENAME, ...(k > 0 ? [UP] : []), ...(k < own.length - 1 ? [DOWN] : [])]}
-              onAction={choose({ kind: 'notebook', id: b.id, name: b.name, label: b.name })}
+              actions={b.builtIn ? undefined : toActions([RENAME, ...(k > 0 ? [UP] : []), ...(k < own.length - 1 ? [DOWN] : [])])}
+              onAction={choose({ kind: 'notebook', id: b.id, name: b.name, label })}
             />
           )
         })}
       </Column>
-      <Column label="Sections" add="Add section" onAdd={() => setAsk({ do: 'add-section' })} empty={!sections.length && 'No sections yet.'}>
+      <Column label={t('Sections', 'Mục')} add={t('Add section', 'Thêm mục')} onAdd={() => setAsk({ do: 'add-section' })} empty={!sections.length && t('No sections yet.', 'Chưa có mục nào.')}>
         {sections.map((s, i) => (
           <Row
             key={s.id}
             here={s.id === section?.id}
             label={s.name}
             onPick={() => pick(book.id, s.id)}
-            actions={[RENAME, ...(i > 0 ? [UP] : []), ...(i < sections.length - 1 ? [DOWN] : [])]}
+            actions={toActions([RENAME, ...(i > 0 ? [UP] : []), ...(i < sections.length - 1 ? [DOWN] : [])])}
             onAction={choose({ kind: 'section', id: s.id, name: s.name, label: s.name })}
           />
         ))}
       </Column>
       <Column
-        label="Pages"
-        add="Add page"
+        label={t('Pages', 'Trang')}
+        add={t('Add page', 'Thêm trang')}
         onAdd={section ? () => void addPage() : undefined}
-        empty={!pages.length && (section ? 'No pages yet.' : 'Add a section first.')}
+        empty={!pages.length && (section ? t('No pages yet.', 'Chưa có trang nào.') : t('Add a section first.', 'Hãy thêm một mục trước.'))}
         className="@xl:@max-5xl:border-r-0"
       >
         {pages.map((p, i) => {
-          const label = p.title.trim() || 'Untitled page'
+          const label = p.title.trim() || t('Untitled page', 'Trang chưa đặt tên')
           const writer = p.by ? byId[p.by] : undefined
           return (
             <Row
@@ -209,7 +237,7 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
               label={label}
               lead={writer && <Mark agent={writer} className="size-4 shrink-0" />}
               onPick={() => pick(p.section, p.id)}
-              actions={[RENAME, ...(sibling(pages, i, -1) ? [UP] : []), ...(sibling(pages, i, 1) ? [DOWN] : []), ...(p.level ? [PROMOTE] : i > 0 ? [SUB] : [])]}
+              actions={toActions([RENAME, ...(sibling(pages, i, -1) ? [UP] : []), ...(sibling(pages, i, 1) ? [DOWN] : []), ...(p.level ? [PROMOTE] : i > 0 ? [SUB] : [])])}
               onAction={choose({ kind: 'page', id: p.id, name: p.title, label })}
             />
           )
@@ -223,10 +251,10 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
         )}
         {page ? (
           // keyed by when it was written too, so a page its agent wrote again shows the new body
-          <PageView key={`${page.id}:${page.at}`} page={page} reads={reads(book)} fresh={page.id === added} onTitle={(title) => retitle(page.id, title)} />
+          <PageView key={`${page.id}:${page.at}`} page={page} reads={reads(book, lang)} fresh={page.id === added} onTitle={(title) => retitle(page.id, title)} />
         ) : (
           <p className="px-6 py-5 text-sm text-tertiary">
-            {reads(book)} {section ? 'Add a page to start writing.' : 'Add a section, then a page.'}
+            {reads(book, lang)} {section ? t('Add a page to start writing.', 'Thêm một trang để bắt đầu viết.') : t('Add a section, then a page.', 'Hãy thêm một mục, rồi thêm trang.')}
           </p>
         )}
       </div>
@@ -246,7 +274,7 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
       )}
       {ask?.do === 'add-section' && (
         <RenameDialog
-          title={`New section in ${book.name}`}
+          title={t(`New section in ${bookLabel(book)}`, `Mục mới trong ${bookLabel(book)}`)}
           initial=""
           maxLength={80}
           onClose={() => setAsk(null)}
@@ -261,7 +289,7 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
       )}
       {ask?.do === 'rename' && (
         <RenameDialog
-          title={`Rename ${ask.it.kind}`}
+          title={t(`Rename ${ask.it.kind}`, `Đổi tên ${KIND_VI[ask.it.kind]}`)}
           initial={ask.it.name}
           maxLength={ask.it.kind === 'page' ? 200 : 80}
           onClose={() => setAsk(null)}
@@ -274,11 +302,17 @@ export function Notebooks({ agent, fresh = 0 }: { agent: Agent; fresh?: number }
       )}
       {ask?.do === 'delete' && (
         <ConfirmDialog
-          title={`Delete ${ask.it.kind}?`}
+          title={t(`Delete ${ask.it.kind}?`, `Xóa ${KIND_VI[ask.it.kind]}?`)}
           body={
-            <>
-              “{ask.it.label}” will be deleted.{goneWith(ask.it)} This can’t be undone.
-            </>
+            lang === 'vi' ? (
+              <>
+                “{ask.it.label}” sẽ bị xóa.{goneWith(ask.it)} Thao tác này không hoàn tác được.
+              </>
+            ) : (
+              <>
+                “{ask.it.label}” will be deleted.{goneWith(ask.it)} This can’t be undone.
+              </>
+            )
           }
           onClose={() => setAsk(null)}
           onConfirm={async () => {
@@ -334,6 +368,7 @@ function Row({
   actions?: Action[]
   onAction: (action: string) => void
 }) {
+  const { t } = useT()
   return (
     <li className={cx('group flex items-center rounded-lg', here ? 'bg-secondary' : 'hover:bg-primary_hover', sub && 'ml-4')}>
       <button
@@ -349,7 +384,7 @@ function Row({
       {actions && (
         <MenuTrigger>
           <AriaButton
-            aria-label={`Options for ${label}`}
+            aria-label={t(`Options for ${label}`, `Tùy chọn cho ${label}`)}
             className={cx(dotsButton, 'mr-0.5 shrink-0', !here && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100')}
           >
             <DotsHorizontal aria-hidden="true" className="size-4" />
@@ -365,7 +400,7 @@ function Row({
               <Separator className="my-1 h-px bg-border-secondary" />
               <MenuItem id="delete" className={cx(item, 'text-error-primary')}>
                 <Trash01 aria-hidden="true" className="size-4 shrink-0 text-fg-error-primary" />
-                Delete…
+                {t('Delete…', 'Xóa…')}
               </MenuItem>
             </Menu>
           </Popover>
@@ -377,12 +412,13 @@ function Row({
 
 /** A notebook of his: its name, and who follows it (everyone, only him, or one agent; this agent's at first). */
 function AddNotebook({ agent, onAdd, onClose }: { agent: Agent; onAdd: (name: string, who: string) => Promise<string | null>; onClose: () => void }) {
+  const { t } = useT()
   const [name, setName] = useState('')
   const [who, setWho] = useState(agent.id)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   return (
-    <Frame title="New notebook" onClose={onClose}>
+    <Frame title={t('New notebook', 'Sổ tay mới')} onClose={onClose}>
       <form
         className="mt-4 flex flex-col gap-4"
         onSubmit={async (e) => {
@@ -394,17 +430,17 @@ function AddNotebook({ agent, onAdd, onClose }: { agent: Agent; onAdd: (name: st
         }}
       >
         <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary">
-          Name
+          {t('Name', 'Tên')}
           <input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={field} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary">
-          Who reads it
+          {t('Who reads it', 'Ai được đọc')}
           <select value={who} onChange={(e) => setWho(e.target.value)} className={field}>
-            <option value="all">Every agent</option>
-            <option value="me">Only you</option>
+            <option value="all">{t('Every agent', 'Mọi agent')}</option>
+            <option value="me">{t('Only you', 'Chỉ mình anh')}</option>
             {AGENTS.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} only
+                {t(`${a.name} only`, `Chỉ ${a.name}`)}
               </option>
             ))}
           </select>
@@ -416,10 +452,10 @@ function AddNotebook({ agent, onAdd, onClose }: { agent: Agent; onAdd: (name: st
         )}
         <div className="mt-2 flex gap-3">
           <AriaButton onPress={onClose} className={quiet}>
-            Cancel
+            {t('Cancel', 'Hủy')}
           </AriaButton>
           <AriaButton type="submit" isDisabled={!name.trim() || busy} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
-            Add
+            {t('Add', 'Thêm')}
           </AriaButton>
         </div>
       </form>
@@ -436,6 +472,7 @@ function AddNotebook({ agent, onAdd, onClose }: { agent: Agent; onAdd: (name: st
  * leaves the page, and as the window closes.
  */
 function PageView({ page, reads: readers, fresh, onTitle }: { page: Page; reads: string; fresh: boolean; onTitle: (title: string) => void }) {
+  const { lang, t } = useT()
   const body = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [saved, setSaved] = useState<keyof typeof SAVED>('')
@@ -504,7 +541,13 @@ function PageView({ page, reads: readers, fresh, onTitle }: { page: Page; reads:
   }
   const addImages = async (files: File[], range: Range | null) => {
     const images = files.filter((f) => IMAGES.test(f.type))
-    setNote(images.length < files.length ? 'Only PNG, JPEG, GIF and WebP images go into a page. Add other files to the list below.' : '')
+    setNote(
+      images.length < files.length
+        ? readLang() === 'vi'
+          ? 'Chỉ ảnh PNG, JPEG, GIF và WebP mới dán vào trang được. Hãy thêm các tệp khác ở danh sách bên dưới.'
+          : 'Only PNG, JPEG, GIF and WebP images go into a page. Add other files to the list below.'
+        : '',
+    )
     let at = range
     for (const f of images) {
       const up = await uploadOne(f)
@@ -578,27 +621,32 @@ function PageView({ page, reads: readers, fresh, onTitle }: { page: Page; reads:
           e.preventDefault()
           body.current?.focus()
         }}
-        placeholder="Untitled page"
-        aria-label="Page title"
+        placeholder={t('Untitled page', 'Trang chưa đặt tên')}
+        aria-label={t('Page title', 'Tiêu đề trang')}
         className="w-full border-b border-secondary bg-transparent pb-1 text-2xl font-semibold tracking-tight text-primary outline-hidden placeholder:text-placeholder focus:border-brand"
       />
       <p className="mt-1.5 flex flex-wrap gap-x-2 text-xs text-tertiary">
-        <span>{new Date(page.at).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+        <span>{new Date(page.at).toLocaleString(localeOf(lang), { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
         <span aria-hidden="true">·</span>
         <span>{readers}</span>
         {page.by && (
           <>
             <span aria-hidden="true">·</span>
-            <span>Written by {byId[page.by]?.name ?? page.by}, yours once you edit it</span>
+            <span>
+              {t(
+                `Written by ${byId[page.by]?.name ?? page.by}, yours once you edit it`,
+                `Do ${byId[page.by]?.name ?? page.by} viết, sẽ thành của anh sau khi anh chỉnh sửa`,
+              )}
+            </span>
           </>
         )}
         <span role="status" className={cx('ml-auto', saved === 'failed' && 'text-error-primary')}>
-          {SAVED[saved]}
+          {SAVED[saved][lang]}
         </span>
       </p>
       {(note || state === 'failed') && (
         <p role="alert" className="mt-2 text-sm text-error-primary">
-          {state === 'failed' ? 'Could not open this page. Is the screen running?' : note}
+          {state === 'failed' ? t('Could not open this page. Is the screen running?', 'Không mở được trang này. Máy chủ còn chạy không?') : note}
         </p>
       )}
       <div
@@ -607,8 +655,8 @@ function PageView({ page, reads: readers, fresh, onTitle }: { page: Page; reads:
         suppressContentEditableWarning
         role="textbox"
         aria-multiline="true"
-        aria-label={`${page.title.trim() || 'Untitled page'}, page`}
-        data-placeholder="Type here, paste text or a link, or drop an image."
+        aria-label={t(`${page.title.trim() || 'Untitled page'}, page`, `${page.title.trim() || 'Trang chưa đặt tên'}, trang`)}
+        data-placeholder={t('Type here, paste text or a link, or drop an image.', 'Nhập nội dung tại đây, dán chữ/liên kết hoặc thả ảnh vào.')}
         onInput={changed}
         onPaste={paste}
         onDrop={drop}

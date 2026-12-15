@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Button as AriaButton, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { GroupIcon, groupLabel } from '@/components/group-icon'
 import { cx } from '@/lib/cx'
+import { useT } from '@/lib/i18n'
 
 // Render these only while open (parent keeps the target in state): each opening starts from fresh state.
 const overlay = 'fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 p-4 backdrop-blur-md'
@@ -30,6 +31,7 @@ export function Frame({ title, children, onClose, className }: { title: string; 
 
 /** "Delete X?" with a red Delete. onConfirm returns an error message, or null when done (the parent closes it). */
 export function ConfirmDialog({ title, body, onConfirm, onClose }: { title: string; body: ReactNode; onConfirm: () => Promise<string | null>; onClose: () => void }) {
+  const { t } = useT()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   return (
@@ -42,7 +44,7 @@ export function ConfirmDialog({ title, body, onConfirm, onClose }: { title: stri
       )}
       <div className="mt-6 flex gap-3">
         <AriaButton onPress={onClose} className={quiet}>
-          Cancel
+          {t('Cancel', 'Hủy')}
         </AriaButton>
         <AriaButton
           isDisabled={busy}
@@ -53,7 +55,7 @@ export function ConfirmDialog({ title, body, onConfirm, onClose }: { title: stri
           }}
           className={cx(button, 'bg-error-solid text-white hover:bg-error-solid_hover')}
         >
-          Delete
+          {t('Delete', 'Xóa')}
         </AriaButton>
       </div>
     </Frame>
@@ -82,6 +84,7 @@ export function RenameDialog({
   onSave: (name: string) => Promise<string | null>
   onClose: () => void
 }) {
+  const { t } = useT()
   const [value, setValue] = useState(initial)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -105,14 +108,14 @@ export function RenameDialog({
           maxLength={maxLength}
           onChange={(e) => setValue(e.target.value)}
           onFocus={(e) => e.currentTarget.select()}
-          aria-label="Name"
+          aria-label={t('Name', 'Tên')}
           className="h-11 w-full rounded-lg bg-primary px-3.5 text-md text-primary shadow-xs ring-1 ring-primary ring-inset outline-hidden focus:ring-2 focus:ring-brand"
         />
         {withIcon && (
           <div className="mt-3 flex items-center gap-2 text-sm text-secondary">
             <GroupIcon name={value} color={color} />
             <span className="truncate">{groupLabel(value)}</span>
-            <span className="ml-auto shrink-0 text-xs text-tertiary">Start with an emoji to make it the icon</span>
+            <span className="ml-auto shrink-0 text-xs text-tertiary">{t('Start with an emoji to make it the icon', 'Bắt đầu bằng emoji để làm biểu tượng')}</span>
           </div>
         )}
         {error && (
@@ -122,10 +125,10 @@ export function RenameDialog({
         )}
         <div className="mt-6 flex gap-3">
           <AriaButton onPress={onClose} className={quiet}>
-            Cancel
+            {t('Cancel', 'Hủy')}
           </AriaButton>
           <AriaButton type="submit" isDisabled={!clean || busy} className={cx(button, 'bg-brand-solid text-primary_on-brand hover:bg-brand-solid_hover')}>
-            Save
+            {t('Save', 'Lưu')}
           </AriaButton>
         </div>
       </form>
