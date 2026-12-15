@@ -14,6 +14,7 @@ import { addToQueue, takeQueue } from './queue.mjs'
 import { quietPhase } from './quiet.mjs'
 import { recentReports, report } from './reports.mjs'
 import { restartTick } from './restart.mjs'
+import { retitlePass } from './retitle.mjs'
 import { LESHAN_UPDATE, TZ, WEEKLY_RUNS, dataPath } from './settings.mjs'
 import { isStopped } from './stop.mjs'
 import { startWork } from './work.mjs'
@@ -297,23 +298,34 @@ export function syncTick(now = new Date(), state = g.__hgmLoop, start = startSyn
   return `design sync ${start(now.getTime())}`
 }
 
+/**
+ * Chats name themselves from what is in them (lib/retitle.mjs, AnhTuan's Loom, 2026-12-15): a pass at most every 10
+ * minutes, day and night; one due while the last still runs is skipped (retitlePass). Lines for the log.
+ */
+export async function retitleTick(now = new Date(), state = g.__hgmLoop, start = retitlePass) {
+  if (now.getTime() - (state.retitle ?? 0) < 10 * 60_000) return []
+  state.retitle = now.getTime()
+  return start(now.getTime())
+}
+
 // One loop per Node process; survives Next dev hot reloads via globalThis.
 const g = globalThis
-g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', report: '', sync: 0, held: false, timer: null }
+g.__hgmLoop ??= { last: 0, work: 0, plan: '', tidy: '', review: '', leshan: '', report: '', sync: 0, retitle: 0, held: false, timer: null }
 
-const LOOP_JOBS = { restartTick, tick, weeklyTick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick }
+const LOOP_JOBS = { restartTick, tick, weeklyTick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick, retitleTick }
 
 /**
  * One tick of the loop, every 20 seconds. A hub change with server code, pulled live, restarts the screen first, once
  * nothing runs (lib/restart.mjs): this loop keeps the code it started with, so until then the change does not run. While
  * that restart waits (a package change aside, whose restart is his), the team starts no work of its own: no work slot
- * (startWork), no Chat check of Emma's (watchEmma), no Design sync (syncTick), so the turns running end and the
- * restart comes within minutes (Olivia's daily review, 2026-12-01: #318, #320, #321 and #322 went live 3:15 to 3:37 PM,
- * but the last restart was #317's at 2:01 PM, as the loop kept starting turns). The daily loop's slots, his weekly runs,
- * his Queue, the daily review, the Leshan draft, Sophia's Daily report and the tidy still run, as do his own chats and taps.
+ * (startWork), no Chat check of Emma's (watchEmma), no Design sync (syncTick), no chat naming (retitleTick), so the
+ * turns running end and the restart comes within minutes (Olivia's daily review, 2026-12-01: #318, #320, #321 and #322
+ * went live 3:15 to 3:37 PM, but the last restart was #317's at 2:01 PM, as the loop kept starting turns). The daily
+ * loop's slots, his weekly runs, his Queue, the daily review, the Leshan draft, Sophia's Daily report and the tidy still
+ * run, as do his own chats and taps.
  */
 export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS) {
-  const { restartTick, tick, weeklyTick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick } = jobs
+  const { restartTick, tick, weeklyTick, takeQueue, startWork, watchEmma, tidyTick, reviewTick, leshanTick, reportTick, syncTick, retitleTick } = jobs
   const waits = restartTick()
   if (waits === 'restarting') return
   if (waits && !state.held) console.log(`[loop] ${torontoMinute(now)} the team starts no work, Chat check or Design sync until the screen restarts`)
@@ -376,6 +388,10 @@ export function loopTick(now = new Date(), state = g.__hgmLoop, jobs = LOOP_JOBS
   } catch (err) {
     console.error('[design]', err.message)
   }
+  // Quiet chats the screen named take a name from what is in them, a pass at most every 10 minutes (lib/retitle.mjs).
+  retitleTick()
+    .then((lines) => lines.length && console.log(`[retitle] ${torontoMinute(new Date())} ${lines.join('; ')}`))
+    .catch((err) => console.error('[retitle]', err.message))
 }
 
 export function startLoop() {

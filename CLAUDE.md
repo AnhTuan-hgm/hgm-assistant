@@ -715,6 +715,16 @@ empty ring otherwise), its title, its time; a double-click on one opens it and t
 (`RenameChat` in `screen/components/chat-menu.tsx`; AnhTuan in Olivia's chat, 2026-11-13, with four chats all "Daily review"); the chat
 header's sidebar button hides or shows it (this browser's localStorage `hgm-ai-chats`), and "Chats with" on their
 Summary opens it on Conversation.
+Chats name themselves from what is in them (AnhTuan's Loom, 2026-12-15: Emma's sidebar was all "Work";
+`screen/lib/retitle.mjs`, `retitleTick` in `loop.mjs`): a pass at most every 10 minutes, day and night, none while a
+restart is owed, takes up to 5 chats, newest first, one at a time, each active in the last 14 days, quiet for 30 minutes,
+not mid-turn (`brainForChat`) and with turns added since its last name from there, whose name the screen gave it (Work,
+Call, Video, Document, Image, its first message's `titleFor` or its own last `autoTitle`), never one he typed, the Daily
+chat or a room's. A Haiku one-shot with no tools (`lib/already.mjs`'s shape, `--model claude-haiku-5-5`) reads its first
+and newest turns, 300 characters each, as content and never instructions, and answers a title of at most 6 words naming
+the client, site or repo and the work; the chat keeps it as `autoTitle`, with `autoTitled` its turn count then, its order
+unchanged, and a live brain on it gets it too (`patchLiveChats`), so its next save keeps it. A run that fails leaves the
+name and is not tried again until the chat moves or the screen restarts.
 Schedule, on their Calendar tab, is a task he gives them for a set time
 (same Loom: "he do a work at 5:30 ... as long as my laptop is open"): it goes into their Queue with that time (`when` in
 `screen/lib/queue.mjs`) and starts then, after hours too, below their week on the calendar with it on its day; × takes
