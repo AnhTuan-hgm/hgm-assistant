@@ -13,11 +13,12 @@ export type Proposal = { id: string; space: string; text: string; image?: string
 
 /** A draft's screenshot as it goes with the message: a tap opens it full size (components/review-list.tsx Thumb). */
 export function DraftShot({ image, className }: { image?: string; className?: string }) {
+  const { t } = useT()
   if (!image) return null
   const src = shotSrc(image)
   return (
     <div className={className}>
-      <Thumb shot={{ href: image, src, alt: 'Screenshot sent with this message' }} href={src} />
+      <Thumb shot={{ href: image, src, alt: t('Screenshot sent with this message', 'Ảnh chụp gửi kèm tin nhắn này') }} href={src} />
     </div>
   )
 }
