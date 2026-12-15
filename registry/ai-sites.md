@@ -40,7 +40,8 @@ A read-only study of every AI client site and the two live templates under
   cited; the booking route (over 1,500 lines) and the gated `/manual` pages
   were not read end to end.
 - Per site, page and component code (design, copy) was not studied. This is a
-  map of engine, money and ops code.
+  map of engine, money and ops code; the front end is in
+  `registry/ai-sites-frontend.md`.
 
 ## At a glance
 

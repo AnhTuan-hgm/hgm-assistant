@@ -264,8 +264,10 @@ Read everything. Write only drafts:
   money rules with file:line, webhooks, crons, admin auth, tables, template
   lineage and drift. Hand-written 2026-10-30; line numbers drift.
 - `registry/ai-sites-frontend.md`: each AI client site's front end (components,
-  desktop and mobile header, homepage section order, mobile differences). Lucas
-  writes it and Noah reviews it (2026-10-30); not written yet.
+  desktop and mobile header, homepage section order, mobile differences, font
+  and colour tokens, shared vs drifted, what a clean template keeps). Lucas
+  writes it and Noah reviews it (2026-10-30). Hand-written 2026-10-30 from the
+  repos, not browser-checked; line numbers drift.
 - `docs/design-playbook.md`: AnhTuan's design lessons (homepage structure,
   luxury feel, UI psychology). Cooper, Lucy and Noah read it before any design job;
   Cooper turns each correction in AnhTuan's Looms and design comments into a rule
