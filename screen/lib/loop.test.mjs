@@ -268,7 +268,18 @@ test("reportTick: Sophia's Daily report from 10:00 on weekdays, once a day, late
   assert.equal(loop.reportTick(new Date('2026-12-15T15:10:00Z'), { report: '' }, () => null), null)
 })
 
-test('loopTick: while a restart is owed and something runs, no work slot, Chat check or Design sync starts; the rest still run', async () => {
+test('retitleTick: a pass at most every 10 minutes, day and night', async () => {
+  const passes = []
+  const start = (now) => (passes.push(now), Promise.resolve(['"Work" is now "FLOHOM deposit split"']))
+  const state = { retitle: 0 }
+  const at = (iso) => loop.retitleTick(new Date(iso), state, start)
+  assert.deepEqual(await at('2026-12-13T07:00:00Z'), ['"Work" is now "FLOHOM deposit split"'], 'a Sunday at 2 AM too')
+  assert.deepEqual(await at('2026-12-13T07:09:40Z'), [])
+  assert.deepEqual(await at('2026-12-13T07:10:00Z'), ['"Work" is now "FLOHOM deposit split"'])
+  assert.deepEqual(passes, [Date.parse('2026-12-13T07:00:00Z'), Date.parse('2026-12-13T07:10:00Z')])
+})
+
+test('loopTick: while a restart is owed and something runs, no work slot, Chat check, Design sync or chat naming starts; the rest still run', async () => {
   const { restartHolds, restartTick } = await import('./restart.mjs')
   const PR = 'https://github.com/AnhTuan-hgm/hgm-assistant/pull/318'
   const ran = []
@@ -287,11 +298,12 @@ test('loopTick: while a restart is owed and something runs, no work slot, Chat c
     leshanTick: job('leshanTick', Promise.resolve(null)),
     reportTick: job('reportTick', null),
     syncTick: job('syncTick', null),
+    retitleTick: job('retitleTick', Promise.resolve([])),
   })
   const owed = (over = {}) => ({ owed: [PR], npm: false, running: 0, why: '', ...over })
   const now = new Date('2026-12-01T20:45:00Z') // Tue 15:45 Toronto: a work slot and a Design sync slot
   const later = (min) => new Date(now.getTime() + min * 60_000)
-  const all = ['tick', 'weeklyTick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick', 'syncTick']
+  const all = ['tick', 'weeklyTick', 'takeQueue', 'startWork', 'watchEmma', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick', 'syncTick', 'retitleTick']
   const rest = ['tick', 'weeklyTick', 'takeQueue', 'tidyTick', 'reviewTick', 'leshanTick', 'reportTick']
   const lines = []
   const log = console.log
