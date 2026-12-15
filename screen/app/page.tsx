@@ -1052,7 +1052,7 @@ export default function Page() {
         </button>
         <div className="flex min-h-9 items-center gap-2">
           <p aria-live="polite" className="text-sm text-tertiary">
-            {!voiceOk ? ui("Voice input needs Chrome. Type below.") : status === 'speaking' && paused ? ui("Paused") : LABEL[status]}
+            {!voiceOk ? ui("Voice input needs Chrome. Type below.") : status === 'speaking' && paused ? ui("Paused") : ui(LABEL[status])}
           </p>
           {/* Always there: Pause and Play while a reply speaks; when idle, Play reads the last reply again (new TTS credits). */}
           <button
